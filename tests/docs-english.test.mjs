@@ -37,6 +37,8 @@ const ALLOWLIST = [
   "docs/ARASTIRMA-ANGR-TRITON.md",
   "docs/morluto-rea-karsilastirma.md",
   "docs/ROADMAP-NEXT.md",
+  "docs/BUG-PARITY-7.md",
+  "docs/UPSTREAM-PARITY-PLAN.md",
   "docs/GHIDRA.md",
   "docs/DETECTION.md",
   "docs/TOOL-COVERAGE.md",

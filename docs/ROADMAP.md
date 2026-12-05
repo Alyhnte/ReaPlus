@@ -1,6 +1,7 @@
 # ROADMAP — ReaPlus roadmap
 
 > Status: v0.17.1. Research tools execute REAVM, REAFZ, REALDB, and REATD. npm has `rea-plus@0.17.1`. Scoop and Homebrew use the measured tarball sha256. The winget installer hash is the measured tag archive. Numbers below are the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 
@@ -155,13 +156,31 @@ The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence i
 | ✅ Prompt library | CLOSED (v0.10.0): `docs/PROMPTS.md` (10 prompts with sample calls) | First value within minutes | S | — |
 | ✅ CONTRIBUTING + issue forms | CLOSED: English H2 contract (Setup, Tests, Code Style, Wave Rules, PR Flow, Release) and three issue forms | Contribution funnel is open | S | — |
 
+
+## J) Upstream parity (7.0.0 baseline)
+
+| Proposal | Current state / gap | Impact | Effort | Priority |
+|---|---|---|---|---|
+| Bug parity with upstream Fixes (6.8-7.0) | 52 audited candidates, 40 confirmed. Highest: HTTP job lifetime, TTL wiring, async error classification, host allow-list, Frida timer/cleanup, PE bounds, indexed source maps | Removes silent wrong answers and hangs | M | P0 |
+| Retained Evidence + `detail` + paging | ReaPlus has a JSON envelope and 197 output schemas, no retained identity or view contract | Agents keep large results usable without context loss | L | P0 |
+| Dynamic discovery (`discover_tools`, hot-cold, families) | `REA_TOOLSETS` is a static profile; 200 tools are advertised in one list | Smaller client context and recoverable tool lookup | M | P1 |
+| Typed failure envelope (`failure_kind`, `retry`, limit/refusal) | Free-text `reason` only; agents cannot self-recover | Fewer dead-end turns | M | P1 |
+| Rust byte-boundary core (PE, ELF, FAT, wire framing, supervisor) | No Rust crate today; bounds and cleanup ownership live in TypeScript | Compile-time limits, faster hot parsers | L | P1 |
+| New artifact formats (deb, VSIX, OCI, UEFI/NVRAM, ROMs, audit logs) | Absent from the 200-tool surface | Covers shipped software and acquired data | L | P2 |
+| ADB/android parameter parity | `serial`, `scope`, `limit`, `offset`, device kind; upstream has 24 ADB tools | Predictable paging and device identity | M | P1 |
+| GDB/Rizin debug families and provider options | Conduit covers x64dbg/cdb/Frida; GDB/Rizin are absent; Kuna unwired | Wider live coverage | L | P2 |
+
 ---
 
-**Next, in order.** The detailed jobs are in [`ROADMAP-NEXT.md`](ROADMAP-NEXT.md).
+**Next, in order.** The authoritative execution order is
+[`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md): waves 25-34, four jobs per wave,
+parallel lanes in isolated worktrees, red test first, one named integration owner per wave.
 
-1. Commit this working tree, then tag it only after CI on that commit is green. Measure the npm tarball hash. Do not invent a hash. Do not tag the older stdout-probe tree.
-2. Frida live VM, off this machine. Then a self-hosted Windows runner. Frida live stays off that runner until the VM rule is explicit.
-3. Trusted Publisher is an npm account setting. The workflow already requests provenance.
-4. A real visual session only if the recorder is installed. `iskelet` stays on AOT and MIPS until ObjC, Swift, and the JAL scan are parses. The four research tools already execute REAVM, REAFZ, REALDB, and REATD. CLR and ELF32 MIPS headers are read from the file.
+1. Close waves 25-28 (protocol, Rust parser core, JS/Android, process lifecycle) before any new tool.
+2. Close wave 29 (Evidence/discovery contract) before adding format tools.
+3. Add upstream format and parameter groups only through waves 30-33, with `all`-profile and schema-budget sync in the same job.
+4. Wave 34 is the release gate: docs/surface sync, version carriers, full verification, then tag and publish.
+5. External evidence G1-G4 stays operator-owned: Frida VM, Windows runner, Trusted Publisher, measured tarball hash.
+6. Frida live tests remain off this machine; live Frida is not run in a batch.
 
 Closed in v0.10.1: dead facade cleanup and the golden DEX corpus. Closed in v0.10.0: waves I, J, and K.

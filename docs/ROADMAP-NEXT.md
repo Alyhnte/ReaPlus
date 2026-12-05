@@ -1,6 +1,6 @@
 # ROADMAP-NEXT — work after v0.17.0
 
-Status: `main` is `4b6c359`. Surface is 200 tools, 197 output schemas, 200 annotations, 2 resources, 7 prompts. CI on that commit is green (Ubuntu, Node 20 and 22). Pages deployed. The `v0.17.0` tag's publish job failed in tests, so npm does not have this tree yet. de/fr/es/tr changelog and new tool entries through v0.17.0 are translated (`4b6c359`). `publish.yml` runs only on a `v*` tag and already requests npm provenance. Trusted Publisher and the Frida live VM are still external gates.
+Status: `main` is `5d0dfb8` (`v0.17.1-1-g5d0dfb8`); `rea-plus@0.17.1` is published. Surface is 200 tools, 197 output schemas, 200 annotations, 2 resources, 7 prompts. The four research tools execute REAVM, REAFZ, REALDB, and REATD files. The remaining commit after the tag records measured distribution hashes. CI is green on Ubuntu (Node 20 and 22); Pages deploy. de/fr/es/tr sources are translated through v0.17.0. Trusted Publisher, a Frida live VM, and a self-hosted Windows runner are still external gates.
 
 ## Items from the previous revision — closed with evidence (count of 2026-10-18)
 
@@ -97,9 +97,9 @@ English GitHub docs, the stale roadmap table, and English pages. Other languages
 
 ### Wave 19 — closed in v0.17.0 as stdout probes; replaced in the working tree
 
-v0.17.0 parsed `--version`. The working tree now executes REAVM, REAFZ, REALDB, and REATD. That replacement is not tagged.
+v0.17.0 parsed `--version`; v0.17.1 replaced that with file execution and is released. The npm tarball hash is measured and recorded.
 
-Still external: a tag after this tree is committed and CI is green, the npm tarball hash, a Frida VM off this machine, a Windows runner, and Trusted Publisher.
+Still external: a Frida VM off this machine, a self-hosted Windows runner, and Trusted Publisher.
 
 ## Next waves
 
@@ -151,8 +151,19 @@ The four tools no longer parse `--version`. Each reads a documented file and ret
 
 Exit: `node --test tests/wave19-research.test.mjs` is green, and a constant reply fails at least one fixture.
 
-### Not scheduled
 
-- Single-file SEA. The Frida binding, dynamic Playwright, and signing still block it. The portable Node bundle remains the ship path.
-- Triton, and unpack recipes for commercial protectors. Not started without a file format and a fixture that is not a protected sample on this machine.
-- Store submission for winget, scoop, or Homebrew. Wave 20 measures hashes first.
+### Waves 25-34 - upstream parity (new queue)
+
+The authoritative wave definitions, ownership map, language policy, and test gates are in
+[`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md). Findings are in
+[`BUG-PARITY-7.md`](BUG-PARITY-7.md). Waves 25-28 close confirmed defects; wave 29 introduces
+the retained-Evidence and discovery contract; waves 30-33 add upstream format and parameter
+groups; wave 34 is the release gate. Each wave runs four jobs, all lanes start together in
+isolated worktrees, and every lane ends with `reports/<WP>.md`, a red/green test transcript,
+and unchanged files outside its ownership column. No job is deferred and no stub is accepted.
+
+### Closed by decision or explicit owner
+
+- **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
+- **D-02 Triton and commercial-protector unpack recipes** - CLOSED by decision for this baseline: no documented format and no fixture exists on this machine. REAVM and REAFZ in-process tools cover the supported programs; exit evidence is `tests/wave19-research.test.mjs` and the boundary recorded in `docs/COVERAGE-GAPS.md`.
+- **D-03 store submission (winget, scoop, Homebrew)** - operator-owned job with an exit artifact, not a deferred code task: the three manifests are versioned and hashed and `tests/dagitim-manifest.test.mjs` passes; the operator's exit evidence is a published store entry for each manifest.
