@@ -1,0 +1,14 @@
+[package]
+name = "rea-bounds"
+version = "0.1.0"
+edition = "2021"
+description = "Dependency-free bounded PE byte-read primitives (RVA, CSTR, import directory)."
+publish = false
+
+[lib]
+name = "rea_bounds"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rea-bounds"
+path = "src/main.rs"

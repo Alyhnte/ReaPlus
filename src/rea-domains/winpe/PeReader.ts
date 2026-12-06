@@ -43,20 +43,40 @@ export function peBaslikOku(b: Buffer, dv: DataView): PeBaslik | null {
   if (secOff + nsec * 40 > b.length) return null;
   return { machine: dv.getUint16(coff, true), nsec, magic, is64, entry, impRVA, impBoy, dbgRVA, dbgBoy, secOff };
 }
-// RVA->dosya ofseti: ilgili bölümün [vaddr, vaddr+max(vsize,rawsize)) aralığı.
+// RVA->dosya ofseti: bölümün sanal aralığı [vaddr, vaddr+max(vsize,rawsize))
+// içinde olsa BİLE yalnızca SizeOfRawData kadar ham bayt okunabilir (P-02).
+// rust/rea-bounds::rva_to_offset ile birebir aynı algoritma.
 export function peRvaCev(b: Buffer, dv: DataView, h: PeBaslik, rva: number): number {
   for (let i = 0; i < h.nsec; i++) {
     const o = h.secOff + i * 40;
-    const va = dv.getUint32(o + 12, true), boy = Math.max(dv.getUint32(o + 8, true), dv.getUint32(o + 16, true));
-    if (rva >= va && rva < va + boy) return dv.getUint32(o + 20, true) + (rva - va);
+    if (o + 24 > b.length) break;
+    const va = dv.getUint32(o + 12, true);
+    const vs = dv.getUint32(o + 8, true), raw = dv.getUint32(o + 16, true);
+    const boy = Math.max(vs, raw);
+    if (rva < va || rva - va >= boy) continue;
+    const delta = rva - va;
+    if (delta >= raw) continue; // sanal sıfır kuyruğu: dosyada karşılığı yok
+    const off = dv.getUint32(o + 20, true) + delta;
+    if (off >= b.length) continue;
+    return off;
   }
   return -1;
 }
-// NUL-sonlu ASCII: DLL/fonksiyon adları (bozukta boş döner).
+// NUL-sonlu ASCII: DLL/fonksiyon adları. Arama PE_CSTR_MAX ile sınırlı;
+// pencerede NUL yoksa "bilinmiyor" (boş) döner. Doğrusal subarray kopyası;
+// karakter karakter birleştirme yok (P-03). rust/rea-bounds::cstr ile aynı.
+export const PE_CSTR_MAX = 512;
 export function peCstr(b: Buffer, off: number): string {
-  let s = "";
-  for (let i = off; i < b.length && b[i] !== 0; i++) s += String.fromCharCode(b[i]!);
-  return s;
+  if (!Number.isFinite(off) || off < 0 || off >= b.length) return "";
+  const end = Math.min(b.length, off + PE_CSTR_MAX);
+  const p = b.indexOf(0, off);
+  if (p < 0 || p >= end) return "";
+  return b.subarray(off, p).toString("latin1");
+}
+// Bildirilen import dizini boyutu yürüyüşü sınırlar; 20'den küçükse 1 descriptor
+// okunur. rust/rea-bounds::import_descriptor_limit ile birebir aynı (P-01).
+export function peImportSinir(bildirilenBoyut: number): number {
+  return Math.min(64, Math.max(1, Math.floor(bildirilenBoyut / 20)));
 }
 // GUID: ilk 3 alan LE, son 8 bayt BE (CodeView düzeni).
 export function peGuidBicim(dv: DataView, off: number): string {
@@ -86,13 +106,15 @@ export function rea_pe_imports(yol: string) {
   if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
   if (!h.impRVA || !h.impBoy) return { ok: true as const, arac: "rea_pe_imports", dosya: yol, dlls: [] as string[], fonksiyonlar: [] as string[], sayi: 0, not: "import dizini yok" };
   const dlls: string[] = [], fns: string[] = [], adim = h.is64 ? 8 : 4;
-  for (let k = 0; k < 64 && fns.length < 200; k++) {
+  const sinir = peImportSinir(h.impBoy);
+  for (let k = 0; k < sinir && fns.length < 200; k++) {
     const ro = peRvaCev(b, dv, h, h.impRVA + k * 20); if (ro < 0 || ro + 20 > b.length) break;
     const ilt = dv.getUint32(ro, true), adRVA = dv.getUint32(ro + 12, true), ft = dv.getUint32(ro + 16, true);
     if (!ilt && !adRVA && !ft) break;
     if (!adRVA) continue;
     const ao = peRvaCev(b, dv, h, adRVA); if (ao < 0) continue;
-    const dll = peCstr(b, ao); if (dll) dlls.push(dll);
+    const dll = peCstr(b, ao); if (!dll) continue; // NUL'suz/sınır aşan ad: bilinmiyor
+    dlls.push(dll);
     const thunk = ilt || ft;
     for (let j = 0; j < 512 && fns.length < 200; j++) {
       const to = peRvaCev(b, dv, h, thunk + j * adim); if (to < 0 || to + adim > b.length) break;
