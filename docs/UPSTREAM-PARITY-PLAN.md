@@ -1,6 +1,6 @@
 # Upstream parity work plan
 
-Status: wave 25 CLOSED (`v0.18.0`, `c1b29f3`); waves 26-34 are the remaining sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
+Status: wave 25 CLOSED; WP-26-A CLOSED (`ac840d2`); next job WP-26-B (`v0.18.0`, `c1b29f3`); waves 26-34 are the remaining sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
 
 ## Invariants
 
@@ -29,7 +29,7 @@ Rust is the first choice for the parser and supervisor work. It is not forced on
 
 The main agent keeps a single subagent session and hands it one job at a time. Each job is self-contained: worktree, owned files, red test, implementation, real test gate, report at `reports/<WP>.md`, then the main agent merges only a green result and hands over the next job.
 
-1. WP-26-A - PE bounds (Rust `rea-bounds` crate + TS wrapper). Input: `audit-parsers.md` P-01/02/03.
+1. WP-26-A - PE bounds. CLOSED (`ac840d2`): Rust `rea-bounds` crate + TS wrapper, 8/8 cargo tests, 20/20 PE tests.
 2. WP-26-B - JVM-vs-FAT admission and thin `arm64_32` (P-04/05/06).
 3. WP-26-C - ELF program-header bounds and byte ceilings (P-07, U-02).
 4. WP-26-D - WASM/EVM empty-vs-unknown and truncated operands (P-09, U-03).

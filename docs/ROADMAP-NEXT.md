@@ -172,6 +172,10 @@ and unchanged files outside its ownership column. No job is deferred and no stub
 
 Because the subagents hit the daily quota, the four lanes were completed sequentially by the main agent. No lane was merged before its own green test transcript.
 
+#### WP-26-A - CLOSED (2026-12-06)
+
+Commit `ac840d2`: PE import directory Size is enforced, RVA reads are clamped to raw bytes, and CSTR scans are capped at 512 bytes with linear decoding. A dependency-free `rust/rea-bounds` crate carries the byte-level specification and is an optional JSON-stdio parity oracle via `REA_BOUNDS_BIN`; TypeScript remains the runtime owner. Evidence: `cargo test` 8/8, PE tests 20/20, `npm test` 123/123 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
