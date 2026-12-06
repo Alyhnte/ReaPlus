@@ -40,7 +40,7 @@ import { rea_dos_mz, rea_dos_int21, rea_mips_funcs, rea_mips_psp_profile } from 
 import { rea_aot_detect, rea_aot_objc, rea_aot_swift, rea_aot_profile } from "../rea-domains/wasm-evm/NativeAotBridge.js";
 import { rea_go_module, rea_go_version, rea_go_funclines, rea_go_goresym, rea_go_buildinfo, rea_pwn_elf_layout, rea_pwn_gadgets } from "../rea-domains/wasm-evm/GoPwnBridge.js";
 import { rea_firmware_extract, rea_firmware_handoff, rea_firmware_caps } from "../rea-domains/firmware-browser/FirmwareBridge.js";
-import { buildEvidenceBundle, verifyEvidenceBundle } from "../facade/evidenceBundle.js";
+import { buildEvidenceBundle, verifyEvidenceBundleDetailed } from "../facade/evidenceBundle.js";
 import { build_reconstruction_obligation_ledger, advanceObligation, verifyObligationChain, closeObligationLedger } from "../facade/obligationLedger.js";
 import { rea_flutter_scan, rea_flutter_payload, rea_flutter_snapshot, rea_flutter_blutter } from "../rea-domains/flutter/Flutter.js";
 import { rea_apple_macho, rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
@@ -459,7 +459,7 @@ const R: Array<[string, string, any, H]> = [
   }],
   ["rea_evidence_verify", "Verify an evidence bundle.", J, (a) => {
     const p = jsonParse<any>("rea_evidence_verify", a.text); if ("err" in p) return p.err;
-    return { ok: verifyEvidenceBundle(p.v) };
+    return verifyEvidenceBundleDetailed(p.v);
   }],
   ["rea_obligation_ledger", "Defter kurma.", z.object({ bulgular: z.array(z.string()).min(1), tools_sha256: z.string().min(1), evidence_digest: z.string().min(1) }), (a) => build_reconstruction_obligation_ledger(a.bulgular, { tools_sha256: a.tools_sha256, evidence_digest: a.evidence_digest })],
   ["rea_obligation_advance", "Halka ilerletme.", z.object({ defter: z.string().min(1), bulgu: z.string().min(1), kod: z.string().min(1) }), (a) => {

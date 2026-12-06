@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
-import { createReaPlusMcpServer } from "../dist/server.js";
+import { createReaPlusMcpServer, isRequestHostAllowed } from "../dist/server.js";
 import { registry, SessionExpiredError } from "../dist/conduit-core/registry.js";
 import { raceWithCancellation } from "../dist/server/registerReaTools.js";
 
@@ -133,6 +133,27 @@ describe("server boundary wiring", () => {
       assert.equal(tools.some((t) => t.outputSchema !== undefined), false);
     } finally {
       delete process.env.REA_MCP_OUTPUT_SCHEMA_PROFILE;
+      await c.close();
+    }
+  });
+
+  it("gates Host headers on a non-loopback bind", () => {
+    assert.equal(isRequestHostAllowed("0.0.0.0", "lab.local:3847", { MCP_ALLOWED_HOSTS: "lab.local" }), true);
+    assert.equal(isRequestHostAllowed("0.0.0.0", "evil.example", { MCP_ALLOWED_HOSTS: "lab.local" }), false);
+    assert.equal(isRequestHostAllowed("127.0.0.1", "localhost", {}), true);
+  });
+
+  it("returns a typed envelope for a wrong-kind evidence verify call", async () => {
+    const c = await baglan();
+    try {
+      const r = c.govde(await c.call("rea_evidence_verify", {
+        text: JSON.stringify({ target: { kind: "file" }, execution: {} }),
+      }));
+      assert.equal(r.ok, false);
+      assert.equal(r.code, "invalid_request");
+      assert.equal(r.details.reason, "wrong-kind");
+      assert.ok(r.details.issues[0].field);
+    } finally {
       await c.close();
     }
   });

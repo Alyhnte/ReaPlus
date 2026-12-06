@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { localhostHostValidation, localhostOriginValidation, toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { parseServeOptions, PROTOCOL_VERSION } from "./conduit-core/server.js";
+import { parseServeOptions, parseAllowedHosts, isHostAllowed, PROTOCOL_VERSION } from "./conduit-core/server.js";
 import { registerTools } from "./conduit-core/tools.js";
 import { registry } from "./conduit-core/registry.js";
 import { parseSessionTtlConfig } from "./server/sessionTtl.js";
@@ -46,6 +46,18 @@ function editDistance(a: string, b: string): number {
     }
   }
   return prev[b.length];
+}
+
+const LOOPBACK_BIND_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+/** Loopback keeps SDK validation; non-loopback requires an explicit Host allow-list. */
+export function isRequestHostAllowed(
+  bindHost: string,
+  hostHeader: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (LOOPBACK_BIND_HOSTS.has(bindHost.toLowerCase())) return true;
+  return isHostAllowed(hostHeader, parseAllowedHosts(env));
 }
 
 export function suggestToolNames(query: string, names: readonly string[] = REA_TOOL_NAMES): string[] {
@@ -172,7 +184,14 @@ export function startHttp(o: Opts): void {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ status: "ok", name: REA_PLUS_NAME, version: REA_PLUS_VERSION, protocol: PROTOCOL_VERSION, transport: "streamable-http" })); return; }
     if (path !== "/mcp") { res.writeHead(404, { "content-type": "application/json" }); res.end('{"error":"not_found"}'); return; }
-    if (!vh(req, res) || !vo(req, res)) return;
+    if (!isRequestHostAllowed(o.host, req.headers.host)) {
+      res.writeHead(403, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: "host_not_allowed", detail: "MCP_ALLOWED_HOSTS" }));
+      return;
+    }
+    // SDK localhost validation is meaningful only for a loopback bind; on an
+    // explicit non-loopback bind the allow-list above is the authority.
+    if (LOOPBACK_BIND_HOSTS.has(o.host.toLowerCase()) && (!vh(req, res) || !vo(req, res))) return;
     // IP basina dakikalik hiz limiti: asimda handler'a hic ulasilmaz.
     const ip = req.socket.remoteAddress ?? "unknown";
     const karar = rateLimiter.check(ip);

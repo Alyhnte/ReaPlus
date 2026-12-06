@@ -64,8 +64,8 @@ export interface EvidenceVerifyResult {
     reason: "wrong-kind" | "digest-mismatch" | "tools-mismatch";
     issues: EvidenceIssue[];
   };
-  failure_kind?: "invalid_request" | "integrity_mismatch" | "ok";
-  retry: string | null;
+  failure_kind?: "invalid_request" | "integrity_mismatch";
+  retry?: string | null;
 }
 
 // Paketi doğrular: şekil hatası ile bütünlük hatası ayrılır; ajan hangi
@@ -116,7 +116,7 @@ export function verifyEvidenceBundleDetailed(value: unknown): EvidenceVerifyResu
       retry: null,
     };
   }
-  return { ok: true, failure_kind: "ok", retry: null };
+  return { ok: true };
 }
 
 // Eski boolean sözleşmesi birebir korunur.
