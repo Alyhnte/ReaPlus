@@ -1,6 +1,6 @@
-# ROADMAP-NEXT — work after v0.17.0
+# ROADMAP-NEXT - work after v0.17.1
 
-Status: `main` is `5d0dfb8` (`v0.17.1-1-g5d0dfb8`); `rea-plus@0.17.1` is published. Surface is 200 tools, 197 output schemas, 200 annotations, 2 resources, 7 prompts. The four research tools execute REAVM, REAFZ, REALDB, and REATD files. The remaining commit after the tag records measured distribution hashes. CI is green on Ubuntu (Node 20 and 22); Pages deploy. de/fr/es/tr sources are translated through v0.17.0. Trusted Publisher, a Frida live VM, and a self-hosted Windows runner are still external gates.
+Status: `main` is `f427715`; `rea-plus@0.17.1` is published. Surface is 200 tools, 197 output schemas, 200 annotations, 2 resources, 7 prompts. The four research tools execute REAVM, REAFZ, REALDB, and REATD files. CI is green on Ubuntu (Node 20 and 22); Pages deploy. de/fr/es/tr sources are translated through v0.17.0. Trusted Publisher, a Frida live VM, and a self-hosted Windows runner are still external gates. Wave 25 is closed; waves 26-34 remain in the parity plan.
 
 ## Items from the previous revision — closed with evidence (count of 2026-10-18)
 
@@ -161,6 +161,16 @@ the retained-Evidence and discovery contract; waves 30-33 add upstream format an
 groups; wave 34 is the release gate. Each wave runs four jobs, all lanes start together in
 isolated worktrees, and every lane ends with `reports/<WP>.md`, a red/green test transcript,
 and unchanged files outside its ownership column. No job is deferred and no stub is accepted.
+
+#### Wave 25 - CLOSED with evidence (2026-12-06)
+
+- WP-25-A `9ab8b3b`: one process-wide async job manager; physical failures stay `failed` even with an abort; completed results survive a late abort; `REA_SESSION_TTL_MS` now expires registry sessions (`SessionExpiredError`).
+- WP-25-B `1ade8d8` plus integration `b0802d3`: 1024-element transport budget enforced before handlers; `REA_MCP_OUTPUT_SCHEMA_PROFILE` (`off` default-compatible `full`) gates `outputSchema`; unknown calls get close-name suggestions.
+- WP-25-C `5b9f2ee` plus integration `f427715`: non-loopback binds require `MCP_ALLOWED_HOSTS`; evidence verification distinguishes `invalid_request` from `integrity_mismatch` with field-level issues.
+- WP-25-D `d8a55d1`: server-boundary wiring for shared jobs, TTL and the same-tick cancel/result race.
+- Evidence: `npm run typecheck` clean; `npm test` 122/122 PASS, 0 FAIL; wave reports in `reports/WP-25-*.md` in the comparison workspace.
+
+Because the subagents hit the daily quota, the four lanes were completed sequentially by the main agent. No lane was merged before its own green test transcript.
 
 ### Closed by decision or explicit owner
 
