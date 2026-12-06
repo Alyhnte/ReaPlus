@@ -75,7 +75,7 @@ import { rea_android_dinamik_recete, rea_android_recete_dogrula } from "../rea-d
 import { applyWorkspaceRoot } from "./workspaceRoot.js";
 import { existsSync } from "node:fs";
 import { reaToolMetadata } from "./toolMetadata.js";
-import { ASYNC_JOB_TOOLS, AsyncJobManager, asyncJobsEnabled } from "./asyncJobs.js";
+import { ASYNC_JOB_TOOLS, getSharedAsyncJobManager, asyncJobsEnabled } from "./asyncJobs.js";
 
 const P = z.object({ path: z.string().min(1) });
 const J = z.object({ text: z.string().min(1) });
@@ -142,6 +142,40 @@ function ok(v: unknown): Zarf {
 function kapı(tool: string, neden: string): Zarf & { isError: true } {
   return zarfYap({ ok: false, code: "capability_unsupported", tool, reason: neden }, true) as Zarf & { isError: true };
 }
+
+// Aynı tick'te iş ve iptal yarışınca sonuç çöpe atılmasın: iptal kazansa bile
+// o ana kadar tamamlanmış değer korunur. İş daha sonra biterse beklemeyiz;
+// kullanıcı iptali yine "cancelled" döner, geciken sonuç sessizce atılmaz.
+export interface RaceResult<T> {
+  cancelled: boolean;
+  hasValue: boolean;
+  value?: T;
+  error?: unknown;
+}
+
+export async function raceWithCancellation<T>(
+  work: Promise<T>,
+  cancellation: Promise<unknown>,
+): Promise<RaceResult<T>> {
+  let hasValue = false;
+  let value: T | undefined;
+  let failure: { error: unknown } | undefined;
+  const watched = work.then(
+    (v) => { hasValue = true; value = v; },
+    (e) => { failure = { error: e }; },
+  );
+  const winner = await Promise.race([
+    watched.then(() => "work" as const),
+    cancellation.then((c) => ({ cancelled: true as const, reason: c })),
+  ]);
+  if (typeof winner === "object") {
+    if (hasValue) return { cancelled: true, hasValue: true, value };
+    if (failure) throw failure.error;
+    return { cancelled: true, hasValue: false };
+  }
+  if (failure) throw failure.error;
+  return { cancelled: false, hasValue: true, value };
+}
 function jsonParse<T>(tool: string, s: string): { v: T } | { err: ReturnType<typeof kapı> } {
   try {
     return { v: JSON.parse(s) as T };
@@ -188,17 +222,16 @@ export async function reaScanRepoStaged(a: any, ctx?: ServerContext): Promise<un
     }
     await asama.advance("girdi", "girdi dogrulandi");
     const tarama = rea_scan_repo(yol);
-    const sonuc = signal ? await Promise.race([tarama, iptalSozu]) : await tarama;
-    if (sonuc === IPTAL || signal?.aborted) {
-      tarama.then(() => undefined, () => undefined);
-      return iptalGovde(arac, "iptal edildi");
-    }
+    const yarisan = signal ? await raceWithCancellation<unknown>(tarama, iptalSozu) : { cancelled: false, hasValue: true, value: await tarama as unknown };
+    if (!yarisan.hasValue) return iptalGovde(arac, "iptal edildi");
+    const sonuc = yarisan.value;
     await asama.advance("tarama", "tarama bitti");
     const govde = sonuc as { ok?: unknown; details?: { dosyalar?: unknown } };
     if (govde?.ok === true && Array.isArray(govde?.details?.dosyalar)) {
       await asama.advance("rapor", "rapor dogrulandi");
     }
-    if (signal?.aborted) return iptalGovde(arac, "iptal edildi (sonuc atildi)");
+    // Tamamlanmış sonuç geç iptal nedeniyle atılmaz; iptal yalnızca
+    // henüz bir değer yoksa görünür olur.
     return sonuc;
   } finally {
     birak();
@@ -271,12 +304,9 @@ export async function reaBehaviorJob(girdi: unknown, signal: AbortSignal | undef
       ...(api ? { apiOlaylari: api } : {}),
       ...(net ? { netOlaylari: net } : {}),
     });
-    const sonuc = signal ? await Promise.race([kosu, iptalSozu]) : await kosu;
-    if (sonuc === IPTAL || signal?.aborted) {
-      kosu.then(() => undefined, () => undefined);
-      return iptalGovde(arac, "iptal edildi");
-    }
-    return sonuc;
+    const yarisan = signal ? await raceWithCancellation<unknown>(kosu, iptalSozu) : { cancelled: false, hasValue: true, value: await kosu as unknown };
+    if (!yarisan.hasValue) return iptalGovde(arac, "iptal edildi");
+    return yarisan.value;
   } finally {
     birak();
   }
@@ -517,6 +547,9 @@ const R: Array<[string, string, any, H]> = [
   ["rea_ttd_info", "Read a REATD trace and return the module count and module names stored in that file. A truncated or non-REATD file is capability_unsupported. Does not open a time-travel debugger.", P, (a) => rea_ttd_info(a.path)],
 ];
 
+/** Public rea tool names, used by the unknown-tool suggestion gate. */
+export const REA_TOOL_NAMES: readonly string[] = R.map(([ad]) => qualifyReaTool(ad));
+
 export function registerReaTools(server: McpServer): void {
   assertNoCollision(R.map(([ad]) => qualifyReaTool(ad)));
   const handlerlar = new Map(R.map(([ad, , , is]) => [ad, is] as const));
@@ -550,7 +583,7 @@ export function registerReaTools(server: McpServer): void {
   // Async job pilotu: yalniz REA_ASYNC_JOBS=1 ile kaydolur; varsayilan 171
   // arac yuzeyi degismez. Acikken 5 job araci eklenir.
   if (!asyncJobsEnabled()) return;
-  const jobs = new AsyncJobManager();
+  const jobs = getSharedAsyncJobManager();
   const jobAraci = (ad: string, aciklama: string, sema: any, is: (a: any) => unknown) => {
     server.registerTool(qualifyReaTool(ad), { description: aciklama, inputSchema: sema }, async (args: unknown) => {
       try { return zarf(await is(args as any)); } catch (e) { return hataZarfi(qualifyReaTool(ad), e); }

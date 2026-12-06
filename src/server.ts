@@ -7,6 +7,8 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { parseServeOptions, PROTOCOL_VERSION } from "./conduit-core/server.js";
 import { registerTools } from "./conduit-core/tools.js";
+import { registry } from "./conduit-core/registry.js";
+import { parseSessionTtlConfig } from "./server/sessionTtl.js";
 import {
   auditLoggerFromEnv,
   createAuditLogger,
@@ -20,7 +22,7 @@ import {
   type AuditTransport,
 } from "./server/httpPolicy.js";
 import { registerWithConduitSurface } from "./server/conduitMetadata.js";
-import { registerReaTools } from "./server/registerReaTools.js";
+import { registerReaTools, REA_TOOL_NAMES } from "./server/registerReaTools.js";
 import { registerResourcesPrompts } from "./server/registerResourcesPrompts.js";
 import { attachLegacyRoots, resolveRootsEnabled } from "./server/roots.js";
 import { registerWithSessionQueue } from "./server/sessionQueue.js";
@@ -28,6 +30,54 @@ import { parseToolsets, registerWithToolsetFilter } from "./server/toolsets.js";
 
 export const REA_PLUS_NAME = "rea-plus";
 export const REA_PLUS_VERSION = "0.17.1";
+
+// SDK 2 rejects an unknown tools/call name before any registered handler runs.
+// Wrap its already-installed request handler so the agent gets an actionable
+// isError envelope with close tool names instead of a bare JSON-RPC error.
+function editDistance(a: string, b: string): number {
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    let diagonal = prev[0];
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const saved = prev[j];
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = saved;
+    }
+  }
+  return prev[b.length];
+}
+
+export function suggestToolNames(query: string, names: readonly string[] = REA_TOOL_NAMES): string[] {
+  const scored = names
+    .map((name) => ({ name, d: editDistance(query, name) }))
+    .filter((x) => x.d <= 3 || x.name.includes(query) || query.includes(x.name))
+    .sort((a, b) => a.d - b.d || (a.name < b.name ? -1 : 1))
+    .slice(0, 5)
+    .map((x) => x.name);
+  return scored;
+}
+
+function attachUnknownToolSuggestions(server: McpServer): void {
+  const low = server.server as unknown as {
+    _requestHandlers: Map<string, (request: unknown, ctx: unknown) => Promise<unknown>>;
+  };
+  const handler = low._requestHandlers.get("tools/call");
+  if (!handler) return;
+  low._requestHandlers.set("tools/call", async (request, ctx) => {
+    try {
+      return await handler(request, ctx);
+    } catch (e) {
+      const name = (request as { params?: { name?: unknown } })?.params?.name;
+      if (typeof name !== "string" || !/not found/i.test(String(e))) throw e;
+      const suggestions = suggestToolNames(name);
+      return {
+        content: [{ type: "text", text: JSON.stringify({ ok: false, code: "unknown_tool", tool: name, suggestions }) }],
+        isError: true,
+      };
+    }
+  });
+}
 
 export interface CreateReaPlusServerOptions {
   /**
@@ -51,6 +101,9 @@ export interface CreateReaPlusServerOptions {
 }
 
 export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {}): McpServer {
+  // Process-wide session TTL: stateless HTTP creates a fresh server per request,
+  // so the registry must be configured at this boundary, not inside a tool.
+  registry.configureTtl(parseSessionTtlConfig(process.env).ttlMs);
   // REA_TOOLSETS: tanimsiz/bos/all = 171 aracin tamami; bilinmeyen profil burada acik hata verir.
   const toolsets = parseToolsets(process.env.REA_TOOLSETS);
   // Tokensiz HTTP: toolset kumesi allowlist ile kesisir; aksi halde toolset sonucu aynendir.
@@ -79,6 +132,7 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
   registerResourcesPrompts(server, { name: REA_PLUS_NAME, version: REA_PLUS_VERSION }); // 2 resource + 3 prompt
   // Roots: cift opt-in yoksa attach hicbir handler'a dokunmaz (varsayilan birebir).
   if (resolveRootsEnabled(options.roots, process.env)) attachLegacyRoots(server, { enabled: true });
+  attachUnknownToolSuggestions(server);
   return server;
 }
 
