@@ -10,9 +10,17 @@ import { createReaPlusMcpServer } from "../dist/server.js";
 import { registry, SessionExpiredError } from "../dist/conduit-core/registry.js";
 import { raceWithCancellation } from "../dist/server/registerReaTools.js";
 
-const onceki = { async: process.env.REA_ASYNC_JOBS, ttl: process.env.REA_SESSION_TTL_MS };
+const onceki = {
+  async: process.env.REA_ASYNC_JOBS,
+  ttl: process.env.REA_SESSION_TTL_MS,
+  output: process.env.REA_MCP_OUTPUT_SCHEMA_PROFILE,
+};
 after(() => {
-  for (const [k, v] of [["REA_ASYNC_JOBS", onceki.async], ["REA_SESSION_TTL_MS", onceki.ttl]]) {
+  for (const [k, v] of [
+    ["REA_ASYNC_JOBS", onceki.async],
+    ["REA_SESSION_TTL_MS", onceki.ttl],
+    ["REA_MCP_OUTPUT_SCHEMA_PROFILE", onceki.output],
+  ]) {
     if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
 });
@@ -38,7 +46,17 @@ async function baglan() {
   await clientT.send({ jsonrpc: "2.0", method: "notifications/initialized", params: {} });
   const call = (name, args) => send("tools/call", { name, arguments: args });
   const govde = (r) => JSON.parse(r.content.find((c) => c.type === "text").text);
-  return { call, govde, close: () => server.close() };
+  const listTools = async () => {
+    const all = [];
+    let cursor;
+    do {
+      const page = await send("tools/list", cursor ? { cursor } : {});
+      all.push(...page.tools);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return all;
+  };
+  return { call, govde, listTools, close: () => server.close() };
 }
 
 describe("same-tick cancel retains a completed result", () => {
@@ -87,6 +105,34 @@ describe("server boundary wiring", () => {
       assert.ok(Array.isArray(r.suggestions));
       assert.ok(r.suggestions.includes("rea_ghidra_decompile"));
     } finally {
+      await c.close();
+    }
+  });
+
+  it("rejects an oversized inline array before the handler runs", async () => {
+    const c = await baglan();
+    try {
+      const r = await c.call("rea_behavior_full", {
+        api: JSON.stringify(Array.from({ length: 2000 }, (_, i) => ({ kaynak: "t", zaman: i, detay: "x" }))),
+      });
+      assert.equal(r.isError, true);
+      assert.equal(r.structuredContent.code, "resource_constraint");
+      assert.equal(r.structuredContent.resource, "transport");
+      assert.equal(r.structuredContent.reported_limits.max_input_elements, 1024);
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("omits outputSchema when the profile is off", async () => {
+    process.env.REA_MCP_OUTPUT_SCHEMA_PROFILE = "off";
+    const c = await baglan();
+    try {
+      const tools = await c.listTools();
+      assert.ok(tools.length > 0);
+      assert.equal(tools.some((t) => t.outputSchema !== undefined), false);
+    } finally {
+      delete process.env.REA_MCP_OUTPUT_SCHEMA_PROFILE;
       await c.close();
     }
   });

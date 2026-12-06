@@ -73,6 +73,8 @@ import { rea_scan_repo, rea_scan_repo_paralel } from "../rea-domains/reposcan/Re
 import { pcapAkislar } from "../rea-domains/behavior/PcapBridge.js";
 import { rea_android_dinamik_recete, rea_android_recete_dogrula } from "../rea-domains/android/DynamicRecipe.js";
 import { applyWorkspaceRoot } from "./workspaceRoot.js";
+import { enforceInputBudget, resourceConstraintResult } from "../facade/compactSchema.js";
+import { parseOutputSchemaProfile, shouldAdvertiseOutputSchema } from "./conduitMetadata.js";
 import { existsSync } from "node:fs";
 import { reaToolMetadata } from "./toolMetadata.js";
 import { ASYNC_JOB_TOOLS, getSharedAsyncJobManager, asyncJobsEnabled } from "./asyncJobs.js";
@@ -560,6 +562,9 @@ export function registerReaTools(server: McpServer): void {
     const isim = qualifyReaTool(ad);
     const is = handlerlar.get(ad);
     if (!is) return hataZarfi(isim, new Error(`bilinmeyen arac: ${ad}`));
+    // Pre-dispatch bütçe kapısı: büyük inline diziler handler'a hiç ulaşmaz.
+    const kisit = enforceInputBudget(ad, args);
+    if (kisit) return resourceConstraintResult(kisit) as unknown as Zarf;
     try {
       const girdi = applyWorkspaceRoot(ad, args) as any;
       if (PILOT_CTX.has(ad)) {
@@ -569,6 +574,7 @@ export function registerReaTools(server: McpServer): void {
       return zarf(await is(girdi));
     } catch (e) { return hataZarfi(isim, e); }
   }
+  const outputProfile = parseOutputSchemaProfile();
   for (const [ad, aciklama, sema] of R) {
     const isim = qualifyReaTool(ad);
     // REA_WORKSPACE_ROOT tanimliysa yollar handler oncesi dogrulanir; ihlalde handler cagrilmadan hataZarfi doner.
@@ -576,7 +582,7 @@ export function registerReaTools(server: McpServer): void {
     server.registerTool(isim, {
       description: aciklama,
       inputSchema: sema,
-      ...(meta?.outputSchema ? { outputSchema: meta.outputSchema } : {}),
+      ...(meta?.outputSchema && shouldAdvertiseOutputSchema(outputProfile) ? { outputSchema: meta.outputSchema } : {}),
       ...(meta?.annotations ? { annotations: meta.annotations } : {}),
     }, async (args: unknown, ctx?: ServerContext) => calistir(ad, args, ctx));
   }
