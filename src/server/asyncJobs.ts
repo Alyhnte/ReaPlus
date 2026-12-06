@@ -32,6 +32,8 @@ export interface AsyncJobSnapshot {
   startedAt?: string;
   finishedAt?: string;
   error?: string;
+  /** A cancel was requested; kept separately from the terminal outcome. */
+  cancellation?: "requested";
 }
 
 export type AsyncJobRunner = (signal: AbortSignal) => Promise<unknown>;
@@ -41,6 +43,7 @@ interface Kayit {
   controller: AbortController;
   run: AsyncJobRunner;
   result?: unknown;
+  cancellation?: "requested";
   settled: Promise<void>;
   settle: () => void;
 }
@@ -109,7 +112,11 @@ export class AsyncJobManager {
       k.result = { ok: false, code: "cancelled", reason: "kuyruktayken iptal edildi" };
       k.settle();
     } else if (k.snapshot.status === "running") {
-      k.controller.abort();
+      // Abort asks the runner to stop; the terminal status is decided by what
+      // actually happens next, so a physical failure cannot be demoted.
+      k.cancellation = "requested";
+      k.snapshot.cancellation = "requested";
+      k.controller.abort(new Error("user_cancel"));
     }
     return { ...k.snapshot };
   }
@@ -133,26 +140,31 @@ export class AsyncJobManager {
         try {
           const sonuc = await k.run(k.controller.signal);
           k.result = sonuc;
-          if (k.controller.signal.aborted) {
-            k.snapshot.status = "cancelled";
-          } else if (sonuc && typeof sonuc === "object" && (sonuc as Record<string, unknown>).ok === false) {
-            // Handler zarfi isError'a cevrilecek ok:false govdesi tasiyabilir;
-            // MCP zarfi (content) donerse isError bayragina bakilir.
+          // MCP zarfı (content[0].text) veya düz JSON gövdesi olabilir.
+          let govde: Record<string, unknown> | undefined;
+          if (sonuc && typeof sonuc === "object") {
             const zarf = sonuc as Record<string, unknown>;
             const icerik = Array.isArray(zarf.content)
               ? (zarf.content as Array<Record<string, unknown>>).find((c) => c.type === "text")
               : undefined;
-            let govde: Record<string, unknown> | undefined;
             if (typeof icerik?.text === "string") {
               try { govde = JSON.parse(icerik.text) as Record<string, unknown>; } catch { govde = undefined; }
+            } else {
+              govde = zarf;
             }
-            k.snapshot.status = govde?.code === "cancelled" ? "cancelled" : "failed";
-            if (typeof govde?.reason === "string") k.snapshot.error = govde.reason;
+          }
+          // Terminal durum sonuçtan gelir; abort yalnızca ayrı bir kayıttır.
+          // Böylece geç iptal tamamlanmış sonucu çöpe atmaz, fiziksel hata
+          // da "cancelled" olarak yanlış raporlanmaz.
+          if (govde?.code === "cancelled") {
+            k.snapshot.status = "cancelled";
           } else {
+            // ReaPlus sözleşmesi: runner fırlatmadıysa job "succeeded";
+            // ok:false gövdesi sonucun içinde taşınır (sync çağrıyla aynı).
             k.snapshot.status = "succeeded";
           }
         } catch (e) {
-          k.snapshot.status = k.controller.signal.aborted ? "cancelled" : "failed";
+          k.snapshot.status = "failed";
           k.snapshot.error = e instanceof Error ? e.message : String(e);
         } finally {
           k.snapshot.finishedAt = new Date().toISOString();
@@ -174,6 +186,14 @@ export class AsyncJobManager {
       this.isler.delete(id);
     }
   }
+}
+
+// Process-wide owner: stateless HTTP creates a fresh McpServer per request,
+// so a per-server manager would lose jobs between start and status calls.
+const sharedAsyncJobs = new AsyncJobManager();
+
+export function getSharedAsyncJobManager(): AsyncJobManager {
+  return sharedAsyncJobs;
 }
 
 // Ortam opt-in'i: yalniz tam "1" etkinlestirir; sessiz tahmin yok.

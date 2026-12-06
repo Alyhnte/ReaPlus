@@ -86,14 +86,35 @@ export class SessionNotFoundError extends Error {
   }
 }
 
+/** An expired session was live once; it is removed before this error is thrown. */
+export class SessionExpiredError extends Error {
+  readonly code = "session_expired";
+  readonly sessionId: string;
+
+  constructor(sessionId: string) {
+    super(`session expired: ${sessionId}`);
+    this.name = "SessionExpiredError";
+    this.sessionId = sessionId;
+  }
+}
+
 /**
  * In-process application sessions. The MCP transport stays stateless:
  * callers pass `session_id` on each tool call. There is no Mcp-Session-Id.
  */
 export class SessionRegistry {
   private readonly sessions = new Map<string, DebugSession>();
+  private ttlMs = 0;
 
   constructor(private readonly eventCapacity = 256) {}
+
+  /** 0 keeps the legacy no-expiry behavior; positive values enforce TTL on get/require. */
+  configureTtl(ttlMs: number): void {
+    if (!Number.isSafeInteger(ttlMs) || ttlMs < 0) {
+      throw new Error("session TTL must be 0 or a positive integer of milliseconds");
+    }
+    this.ttlMs = ttlMs;
+  }
 
   open(engine: EngineId): DebugSession {
     const session: DebugSession = {
@@ -107,14 +128,29 @@ export class SessionRegistry {
     return session;
   }
 
+  private expired(session: DebugSession): boolean {
+    if (this.ttlMs <= 0) return false;
+    const created = Date.parse(session.createdAt);
+    return !Number.isFinite(created) || Date.now() - created > this.ttlMs;
+  }
+
   get(sessionId: string): DebugSession | undefined {
-    return this.sessions.get(sessionId);
+    const session = this.sessions.get(sessionId);
+    if (session !== undefined && this.expired(session)) {
+      this.sessions.delete(sessionId);
+      return undefined;
+    }
+    return session;
   }
 
   require(sessionId: string): DebugSession {
     const session = this.sessions.get(sessionId);
     if (session === undefined) {
       throw new SessionNotFoundError(sessionId);
+    }
+    if (this.expired(session)) {
+      this.sessions.delete(sessionId);
+      throw new SessionExpiredError(sessionId);
     }
     return session;
   }
@@ -124,7 +160,13 @@ export class SessionRegistry {
   }
 
   list(): DebugSession[] {
-    return [...this.sessions.values()];
+    return [...this.sessions.values()].filter((session) => {
+      if (this.expired(session)) {
+        this.sessions.delete(session.id);
+        return false;
+      }
+      return true;
+    });
   }
 
   get size(): number {
