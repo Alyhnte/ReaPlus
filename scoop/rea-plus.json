@@ -1,11 +1,11 @@
 {
-  "version": "0.17.1",
+  "version": "0.18.0",
   "description": "Conduit live-debug core + Rea static domains. 30 frozen tools + prefixed rea domains over stdio/HTTP.",
   "homepage": "https://github.com/Alyhnte/ReaPlus",
   "license": "MIT",
-  "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-0.17.1.tgz",
-  "hash": "a9c76d623e9c2d28ec81624ad7f8984967013f259237299e6246bb17bdd2c78b",
-  "_hashNotu": "sha256 of https://registry.npmjs.org/rea-plus/-/rea-plus-0.17.1.tgz measured after publish. Store submission was not run.",
+  "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-0.18.0.tgz",
+  "hash": "bilinmiyor",
+  "_hashNotu": "sha256 will be measured after the v0.18.0 npm publish; no invented hash.",
   "bin": [
     "dist/cli/index.js"
   ],

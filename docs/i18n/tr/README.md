@@ -42,6 +42,16 @@ transfer(address,uint256) -> 0xa9059cbb
 // -> sniff + confidence + provider plan + evidence bundle, in one answer
 ```
 
+## What's new in 0.18.0
+
+![ReaPlus 0.18.0 release banner](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.18.0-cover.png)
+
+Wave 25 hardens the MCP boundary: stateless HTTP async jobs, honest cancellation, real session TTL, transport input budgets, an explicit output-schema profile, a non-loopback host gate and typed evidence errors. The tool surface stays at 200 tools.
+
+![ReaPlus 0.18.0 release highlights](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.18.0-highlights.png)
+
+Full notes: [`docs/releases/v0.18.0.md`](docs/releases/v0.18.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
+
 ## 🚀 Install
 
 > **Requirements:** Node.js ≥ 20. Everything else (Ghidra, rizin, jadx, Frida tooling, …) is optional — tools light up as backends appear; run `doctor` to see your machine's map. Windows is required for the live debuggers (x64dbg/cdb/Frida attach); static analysis runs anywhere.
@@ -83,7 +93,7 @@ Any stdio MCP client can launch it straight from the npm registry:
 }
 ```
 
-> **Publishing status:** `rea-plus@0.17.1` is live on the [npm registry](https://www.npmjs.com/package/rea-plus) and [`io.github.Alyhnte/rea-plus`](https://registry.modelcontextprotocol.io) is published on the MCP Registry. The supported installs are `npx -y rea-plus` (above) and GHCR (see [Docker](#-docker)).
+> **Publishing status:** `rea-plus@0.18.0` is live on the [npm registry](https://www.npmjs.com/package/rea-plus) and [`io.github.Alyhnte/rea-plus`](https://registry.modelcontextprotocol.io) is published on the MCP Registry. The supported installs are `npx -y rea-plus` (above) and GHCR (see [Docker](#-docker)).
 
 ### Clone & build
 
@@ -327,7 +337,7 @@ Three end-to-end analysis sessions written with **real tool commands and real ou
 
 Near the top of the list — the full, prioritized table lives in [`docs/ROADMAP.md`](docs/ROADMAP.md):
 
-- npm + MCP Registry are live (`rea-plus@0.17.1`, `io.github.Alyhnte/rea-plus`) — supported installs are `npx -y rea-plus` and GHCR
+- npm + MCP Registry are live (`rea-plus@0.18.0`, `io.github.Alyhnte/rea-plus`) — supported installs are `npx -y rea-plus` and GHCR
 - Tipli yüzey kapalıdır: 197 araç `outputSchema` taşır (3 araç kalıcı şemasız) ve 200 araç annotations taşır; async whitelist 3 araçtır, progress yardımcıları aşamalı araçları kapsar
 - Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test
 - Signed releases + SBOM, and a documented VM sandbox profile for live work
@@ -347,7 +357,7 @@ They mutate a running target (breakpoints, stepping, memory writes). The gate ke
 No. Conduit defaults to port 3847; rea-plus serves 3848, and the 30 conduit tool names are frozen.
 
 **npm says the package is not found?**
-Update your cache — `rea-plus@0.17.1` is on the [npm registry](https://www.npmjs.com/package/rea-plus) and published on the MCP Registry. Use `npx -y rea-plus` everywhere above or the GHCR image.
+Update your cache — `rea-plus@0.18.0` is on the [npm registry](https://www.npmjs.com/package/rea-plus) and published on the MCP Registry. Use `npx -y rea-plus` everywhere above or the GHCR image.
 
 ## 🤝 Contributing
 

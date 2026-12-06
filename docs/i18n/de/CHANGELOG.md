@@ -3,6 +3,33 @@
 Alle wichtigen Änderungen werden in dieser Datei festgehalten. Format: Keep a Changelog + SemVer.
 Alle nennenswerten Änderungen sind hier dokumentiert (deutsche Zusammenfassung + englisches Detail).
 
+## [0.18.0] - 2026-12-06
+
+### Added
+
+- Unknown tool calls now return `isError:true` with `code:"unknown_tool"` and up to five close tool-name suggestions (`9ab8b3b`, `d8a55d1`).
+- A pre-dispatch transport budget caps combined input elements at 1024 and rejects oversized inline JSON with `resource_constraint` before a handler runs (`1ade8d8`, `b0802d3`).
+- `REA_MCP_OUTPUT_SCHEMA_PROFILE` (`off`, `compact`, `full`) makes `outputSchema` advertisement explicit; `full` keeps the published surface stable.
+- Non-loopback HTTP binds require `MCP_ALLOWED_HOSTS`; `Host` headers are matched as exact DNS labels (`5b9f2ee`, `f427715`).
+- Evidence verification failures are typed: `invalid_request` with field-level issues versus `integrity_mismatch` for digest or catalog drift (`5b9f2ee`, `f427715`).
+
+### Fixed
+
+- Async jobs now use one process-wide manager, so `rea_job_start` on one stateless HTTP server and `rea_job_status` on another see the same job (`9ab8b3b`, `d8a55d1`).
+- A real physical failure is no longer demoted to `cancelled` when an abort signal is present; the cancellation is recorded separately.
+- A completed `ok:true` result is retained when cancellation settles in the same tick or during finalization (`d8a55d1`).
+- `REA_SESSION_TTL_MS` is wired into `SessionRegistry`; expired sessions are removed and `require()` raises `session_expired` (`9ab8b3b`).
+- `Host: localhost` spoofing can no longer pass a non-loopback bind; loopback keeps the SDK Host/Origin validation.
+- `rea_evidence_verify` no longer returns a bare `ok:false` for a wrong-shaped bundle.
+
+### Updated
+
+- Wave 25 is closed with evidence in `docs/ROADMAP-NEXT.md`; 52 upstream bug candidates were audited and the execution plan lives in `docs/UPSTREAM-PARITY-PLAN.md`.
+- Surface stays 200 tools, 197 output schemas, 200 annotations, 2 resources and 7 prompts.
+- Release visuals are committed under `docs/assets/releases/` and embedded in the GitHub release notes and README.
+- Verification: `npm run typecheck` clean; `npm test` 122/122 PASS, 0 FAIL.
+
+External gates unchanged: Frida live VM, self-hosted Windows runner, npm Trusted Publisher, and measured package hashes for this version after publish.
 ## [0.17.1] — 2026-11-25
 
 ### Behoben

@@ -45,6 +45,11 @@ transfer(address,uint256) -&gt; 0xa9059cbb</code></pre>
 <pre><code class="language-jsonc">// One MCP call your agent makes:
 { &quot;name&quot;: &quot;rea_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }
 // -&gt; sniff + confidence + provider plan + evidence bundle, in one answer</code></pre>
+<h2 id="whats-new-in-0180">What's new in 0.18.0</h2>
+<p><img src="https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.18.0-cover.png" alt="ReaPlus 0.18.0 release banner"></p>
+<p>Wave 25 hardens the MCP boundary: stateless HTTP async jobs, honest cancellation, real session TTL, transport input budgets, an explicit output-schema profile, a non-loopback host gate and typed evidence errors. The tool surface stays at 200 tools.</p>
+<p><img src="https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.18.0-highlights.png" alt="ReaPlus 0.18.0 release highlights"></p>
+<p>Full notes: <a href="https://github.com/Alyhnte/ReaPlus/blob/main/docs/releases/v0.18.0.md"><code>docs/releases/v0.18.0.md</code></a> and <a href="changelog.html"><code>CHANGELOG.md</code></a>.</p>
 <h2 id="-install">🚀 Install</h2>
 <blockquote><strong>Requirements:</strong> Node.js ≥ 20. Everything else (Ghidra, rizin, jadx, Frida tooling, …) is optional — tools light up as backends appear; run <code>doctor</code> to see your machine's map. Windows is required for the live debuggers (x64dbg/cdb/Frida attach); static analysis runs anywhere.</blockquote>
 <h3 id="one-click-cursor--vs-code">One-click (Cursor / VS Code)</h3>
@@ -68,7 +73,7 @@ node setup.mjs --yes         # write MCP config (asks unless --yes)</code></pre>
     }
   }
 }</code></pre>
-<blockquote><strong>Publishing status:</strong> this tree is <code>rea-plus@0.17.1</code>. The npm upload runs when the <code>v0.17.1</code> tag's publish job succeeds. Scoop and Homebrew hashes are the measured npm tarball sha256. Supported install paths remain <code>npx -y rea-plus</code> and GHCR (see <a href="#-docker">Docker</a>).</blockquote>
+<blockquote><strong>Publishing status:</strong> this tree is <code>rea-plus@0.18.0</code>. The npm upload runs when the <code>v0.18.0</code> tag's publish job succeeds. Scoop and Homebrew hashes are the measured npm tarball sha256. Supported install paths remain <code>npx -y rea-plus</code> and GHCR (see <a href="#-docker">Docker</a>).</blockquote>
 <h3 id="clone--build">Clone &amp; build</h3>
 <pre><code class="language-bash">git clone https://github.com/Alyhnte/ReaPlus.git
 cd ReaPlus
@@ -179,7 +184,7 @@ node --test tests/evm.test.mjs # single-domain runs work too</code></pre>
 <ul><li><a href="https://github.com/Alyhnte/ReaPlus/blob/main/docs/example-sessions/ghidra-analysis.md"><code>docs/example-sessions/ghidra-analysis.md</code></a> — Ghidra headless: import + analysis, <code>rea_ghidra_*</code> (funcs/disasm/strings/decompile), raw <code>analyzeHeadless</code>/<code>pyghidraRun</code> equivalents, common errors</li><li><a href="https://github.com/Alyhnte/ReaPlus/blob/main/docs/example-sessions/ida-comparison.md"><code>docs/example-sessions/ida-comparison.md</code></a> — IDA <code>idat</code> batch (<code>rea_ida_idb</code>/<code>rea_ida_flirt</code>), behavior when IDA is not installed, Ghidra ↔ r2 function comparison (<code>rea_diff_*</code>)</li><li><a href="https://github.com/Alyhnte/ReaPlus/blob/main/docs/example-sessions/r2-triage.md"><code>docs/example-sessions/r2-triage.md</code></a> — 60-second triage with radare2 (<code>iI</code>/<code>iz</code>/<code>afl</code>/<code>pdf</code>) + <code>rea_r2_callgraph</code>/<code>rea_r2_esil</code></li></ul>
 <h2 id="-roadmap">🗺️ Roadmap</h2>
 <p>Near the top of the list — the full, prioritized table lives in <a href="roadmap.html"><code>docs/ROADMAP.md</code></a>:</p>
-<ul><li>This tree is <code>rea-plus@0.17.1</code>. The <code>v0.17.1</code> tag publish uploads the package. Supported installs are <code>npx -y rea-plus</code> and GHCR</li><li>Typed surface is closed: 188 tools carry <code>outputSchema</code> (3 permanently schema-less) and 191 carry annotations; async whitelist is 3 tools, progress helpers cover the staged tools</li><li>Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test</li><li>Signed releases + SBOM, and a documented VM sandbox profile for live work</li></ul>
+<ul><li>This tree is <code>rea-plus@0.18.0</code>. The <code>v0.18.0</code> tag publish uploads the package. Supported installs are <code>npx -y rea-plus</code> and GHCR</li><li>Typed surface is closed: 188 tools carry <code>outputSchema</code> (3 permanently schema-less) and 191 carry annotations; async whitelist is 3 tools, progress helpers cover the staged tools</li><li>Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test</li><li>Signed releases + SBOM, and a documented VM sandbox profile for live work</li></ul>
 <h2 id="-faq">❓ FAQ</h2>
 <p><strong>Do I need Ghidra, IDA, Hopper, or JEB?</strong>
 No. Static JS/.NET/WASM/EVM and offline inspection work without them; provider-backed depth uses your own installations when present. Commercial tools are never bundled or licensed by rea-plus.</p>
@@ -190,7 +195,7 @@ They mutate a running target (breakpoints, stepping, memory writes). The gate ke
 <p><strong>Does it clash with conduit?</strong>
 No. Conduit defaults to port 3847; rea-plus serves 3848, and the 30 conduit tool names are frozen.</p>
 <p><strong>npm says the package is not found?</strong>
-After the <code>v0.17.1</code> publish, use <code>npx -y rea-plus</code> or the GHCR image. This tree is <code>rea-plus@0.17.1</code>.</p>
+After the <code>v0.18.0</code> publish, use <code>npx -y rea-plus</code> or the GHCR image. This tree is <code>rea-plus@0.18.0</code>.</p>
 <h2 id="-contributing">🤝 Contributing</h2>
 <p>Issues and PRs are welcome — bug reports, feature ideas, docs. Run <code>npm run typecheck</code> and <code>npm test</code> before submitting, keep conduit tool names frozen, and make new tools fail honestly (<code>capability_unsupported</code>, never a fake <code>ok</code>).</p>
 <p>If rea-plus saved you an afternoon of hex-editor archaeology, a ⭐ helps other reversers find it.</p>
