@@ -48,8 +48,6 @@ transfer(address,uint256) -> 0xa9059cbb
 
 Wave 25 hardens the MCP boundary: stateless HTTP async jobs, honest cancellation, real session TTL, transport input budgets, an explicit output-schema profile, a non-loopback host gate and typed evidence errors. The tool surface stays at 200 tools.
 
-![ReaPlus 0.18.0 release highlights](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.18.0-highlights.png)
-
 Full notes: [`docs/releases/v0.18.0.md`](docs/releases/v0.18.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 🚀 Install
