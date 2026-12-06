@@ -1,6 +1,6 @@
 # Upstream parity work plan
 
-Status: plan only, 2026-12-05. Baseline: ReaPlus `v0.17.1` (`5d0dfb8`) versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
+Status: wave 25 CLOSED (`v0.18.0`, `c1b29f3`); waves 26-34 are the remaining sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
 
 ## Invariants
 
@@ -23,6 +23,27 @@ Status: plan only, 2026-12-05. Baseline: ReaPlus `v0.17.1` (`5d0dfb8`) versus up
 | Offline research or one-off verification | throwaway script, never shipped | report only |
 
 Rust is the first choice for the parser and supervisor work. It is not forced onto SDK glue or JavaScript semantics: a rewrite there would duplicate ownership without removing a defect.
+
+
+## Sequential handoff queue (one subagent)
+
+The main agent keeps a single subagent session and hands it one job at a time. Each job is self-contained: worktree, owned files, red test, implementation, real test gate, report at `reports/<WP>.md`, then the main agent merges only a green result and hands over the next job.
+
+1. WP-26-A - PE bounds (Rust `rea-bounds` crate + TS wrapper). Input: `audit-parsers.md` P-01/02/03.
+2. WP-26-B - JVM-vs-FAT admission and thin `arm64_32` (P-04/05/06).
+3. WP-26-C - ELF program-header bounds and byte ceilings (P-07, U-02).
+4. WP-26-D - WASM/EVM empty-vs-unknown and truncated operands (P-09, U-03).
+5. WP-27-A - JS `exports` conditions, subpath, directory main, ESM backslash, `defineProperty` (JS-R1/2/3/5/6).
+6. WP-27-B - indexed source maps and unknown mappings (JS-SM1/2).
+7. WP-27-C - Electron fuse v2 and bounded wire (ELEC-1/2).
+8. WP-27-D - ADB serial classes, install errors, APK suffix admission, HAR offline gate (ADB-1/2, APK-1, BR-1).
+9. WP-28-A - Frida timer cleanup, stale sessions, cleanup authority (RP-FRIDA-01..05).
+10. WP-28-B - Rust process-tree supervisor (RP-PROC-01/02).
+11. WP-28-C - FridaPlus stale handles (RP-FRIDAPLUS-01/02).
+12. WP-28-D - session registry, radare2/cdb cleanup, capture coverage (RP-SESS-01, RP-R2-01, RP-CAPTURE-01).
+13. WP-29-A/B/C/D - retained Evidence, discovery, typed failure envelope, terminal progress.
+14. WP-30..33 - new artifact formats, native readers, parameter parity, session/PCAP/Flutter/JEB.
+15. WP-34 - release gate.
 
 ## Waves and parallel lanes
 
