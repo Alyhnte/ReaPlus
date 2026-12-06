@@ -15,6 +15,25 @@ export interface ConduitToolMetadata {
   annotations?: ToolAnnotations;
 }
 
+// MCP-05: outputSchema advertisement is an explicit profile, not an
+// unconditional field. ReaPlus keeps "full" as its default so the published
+// 197-schema surface stays stable; "off" and "compact" are opt-in.
+export type OutputSchemaProfile = "off" | "compact" | "full";
+
+export const REA_MCP_OUTPUT_SCHEMA_PROFILE_ENV = "REA_MCP_OUTPUT_SCHEMA_PROFILE";
+
+export function parseOutputSchemaProfile(env: NodeJS.ProcessEnv = process.env): OutputSchemaProfile {
+  const raw = env?.[REA_MCP_OUTPUT_SCHEMA_PROFILE_ENV];
+  if (raw === undefined || raw.trim() === "") return "full";
+  const value = raw.trim();
+  if (value === "off" || value === "compact" || value === "full") return value;
+  throw new Error(`${REA_MCP_OUTPUT_SCHEMA_PROFILE_ENV} invalid: "${raw}" (off, compact or full required)`);
+}
+
+export function shouldAdvertiseOutputSchema(profile: OutputSchemaProfile): boolean {
+  return profile !== "off";
+}
+
 // Dondurulmus 30 conduit adi; siniflandirma kumeleri yalniz bunlardan olusur.
 // Yeni arac buraya eklenmedikce annotations/outputSchema almaz (fail-closed).
 export const CONDUIT_TOOL_NAMES: readonly string[] = [
@@ -775,7 +794,7 @@ export function registerWithConduitSurface(server: McpServer, register: () => vo
     }
     const meta = conduitToolMetadata(ad);
     const yeniConfig: Record<string, unknown> = { ...config };
-    if (meta?.outputSchema && yeniConfig.outputSchema === undefined) {
+    if (meta?.outputSchema && shouldAdvertiseOutputSchema(parseOutputSchemaProfile()) && yeniConfig.outputSchema === undefined) {
       yeniConfig.outputSchema = meta.outputSchema;
     }
     if (meta?.annotations && yeniConfig.annotations === undefined) {

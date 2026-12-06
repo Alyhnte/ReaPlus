@@ -58,3 +58,101 @@ export function resolveInputSchemaProfile(env?: string): typeof REA_MCP_INPUT_SC
   if (v !== undefined && v !== "compact") throw new Error(`desteklenmeyen profil: ${v}`);
   return REA_MCP_INPUT_SCHEMA_PROFILE;
 }
+
+// --- MCP-04: pre-dispatch girdi bütçesi -------------------------------------
+// Kompakt şema profili var diye büyük girdi handler'a ulaşamaz: agents
+// resource_constraint alır ve hangi kontrolü gevşeteceğini bilir.
+export const MAX_INPUT_ELEMENTS = 1024;
+
+export interface InputBudgetViolation {
+  field: string;
+  elements: number;
+  limit: number;
+}
+
+export interface InputBudgetEnvelope {
+  ok: false;
+  code: "resource_constraint";
+  resource: "transport";
+  tool: string;
+  reason: "too_many_elements" | "too_many_bytes";
+  message: string;
+  reported_limits: { max_input_elements: number; max_input_bytes?: number };
+  violations: InputBudgetViolation[];
+}
+
+function countElements(value: unknown, field: string, violations: InputBudgetViolation[]): number {
+  if (Array.isArray(value)) {
+    if (value.length > 0) violations.push({ field, elements: value.length, limit: MAX_INPUT_ELEMENTS });
+    return value.length + value.reduce((n, item) => n + countElements(item, field, violations), 0);
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>).reduce(
+      (n, [k, v]) => n + countElements(v, field === "" ? k : `${field}.${k}`, violations),
+      0,
+    );
+  }
+  if (typeof value === "string") {
+    try {
+      return countElements(JSON.parse(value), field, violations);
+    } catch {
+      return 0; // düz metin dizi değildir; yanlış pozitif yok
+    }
+  }
+  return 0;
+}
+
+function budgetEnvelope(
+  tool: string,
+  reason: InputBudgetEnvelope["reason"],
+  violations: InputBudgetViolation[],
+  compact: boolean,
+): InputBudgetEnvelope {
+  return {
+    ok: false,
+    code: "resource_constraint",
+    resource: "transport",
+    tool,
+    reason,
+    message: `${tool}: girdi bütçesi aşıldı (${reason})`,
+    reported_limits: {
+      max_input_elements: MAX_INPUT_ELEMENTS,
+      ...(compact ? { max_input_bytes: COMPACT_INPUT_BUDGET_BYTES } : {}),
+    },
+    violations,
+  };
+}
+
+/** null = serbest; aksi halde handler çağrılmadan döndürülecek isError gövdesi. */
+export function enforceInputBudget(
+  tool: string,
+  args: unknown,
+  profile?: "full" | "compact",
+): InputBudgetEnvelope | null {
+  const secili = profile ?? "full";
+  if (secili !== "full" && secili !== "compact") {
+    throw new Error(`desteklenmeyen girdi profili: ${secili}`);
+  }
+  const violations: InputBudgetViolation[] = [];
+  const elements = countElements(args, "", violations);
+  if (elements > MAX_INPUT_ELEMENTS) {
+    return budgetEnvelope(tool, "too_many_elements", violations.filter((v) => v.elements > 0), secili === "compact");
+  }
+  if (secili === "compact" && args && typeof args === "object" && measureInputBytes(args as Record<string, unknown>) > COMPACT_INPUT_BUDGET_BYTES) {
+    return budgetEnvelope(tool, "too_many_bytes", [], true);
+  }
+  return null;
+}
+
+/** MCP isError zarfı: structuredContent ve text JSON aynı gövdeyi taşır. */
+export function resourceConstraintResult(env: InputBudgetEnvelope): {
+  content: Array<{ type: "text"; text: string }>;
+  isError: true;
+  structuredContent: InputBudgetEnvelope;
+} {
+  return {
+    content: [{ type: "text", text: JSON.stringify(env) }],
+    isError: true,
+    structuredContent: env,
+  };
+}
