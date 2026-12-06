@@ -37,6 +37,25 @@ function readFlag(argv: string[], name: string): string | undefined {
   return argv[index + 1];
 }
 
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+const DNS_LABEL = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+
+/** Explicit host names accepted when REA binds to a non-loopback address. */
+export function parseAllowedHosts(env: NodeJS.ProcessEnv = process.env): string[] {
+  return (env.MCP_ALLOWED_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter((h) => h !== "");
+}
+
+/** Host header check; port suffixes are removed, DNS-label form is enforced. */
+export function isHostAllowed(hostHeader: string | undefined, allowed: readonly string[]): boolean {
+  if (typeof hostHeader !== "string") return false;
+  const name = hostHeader.split(":")[0]?.trim().toLowerCase() ?? "";
+  if (!DNS_LABEL.test(name)) return false;
+  return allowed.includes(name);
+}
+
 export function parseServeOptions(argv: string[], env: NodeJS.ProcessEnv = process.env): ServeOptions {
   const flagged = readFlag(argv, "--transport") ?? (argv.includes("--http") ? "http" : undefined);
   const fromEnv = env.DBG_BRIDGE_TRANSPORT;
@@ -50,6 +69,9 @@ export function parseServeOptions(argv: string[], env: NodeJS.ProcessEnv = proce
     throw new Error(`invalid port: ${portText}`);
   }
   const host = readFlag(argv, "--host") ?? env.DBG_BRIDGE_HOST ?? "127.0.0.1";
+  if (!LOOPBACK_HOSTS.has(host.toLowerCase()) && parseAllowedHosts(env).length === 0) {
+    throw new Error("MCP_ALLOWED_HOSTS must be set to a comma-separated host list for a non-loopback bind");
+  }
   const rawToken = env.DBG_BRIDGE_TOKEN ?? "";
   const token = rawToken === "" ? undefined : rawToken;
   return { transport, host, port, ...(token === undefined ? {} : { token }) };

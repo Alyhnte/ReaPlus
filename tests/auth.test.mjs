@@ -3,7 +3,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { parseServeOptions } from "../dist/conduit-core/server.js";
+import { parseServeOptions, parseAllowedHosts, isHostAllowed } from "../dist/conduit-core/server.js";
 
 // Kapı mantığı: src/server.ts authed() ile birebir (hash + sabit-süreli karşılaştırma).
 function kapıKontrol(auth, want) {
@@ -54,5 +54,30 @@ describe("token okuma (parseServeOptions)", () => {
   it("env yoksa token tanımsız", () => {
     const o = parseServeOptions(["node", "x"], {});
     assert.equal(o.token, undefined);
+  });
+});
+
+describe("MCP-07 non-loopback host gate", () => {
+  it("loopback bind keeps the old behavior", () => {
+    const o = parseServeOptions(["node", "x", "--host", "127.0.0.1"], {});
+    assert.equal(o.host, "127.0.0.1");
+  });
+
+  it("non-loopback bind requires an explicit allow-list", () => {
+    assert.throws(
+      () => parseServeOptions(["node", "x", "--host", "0.0.0.0"], {}),
+      /MCP_ALLOWED_HOSTS/,
+    );
+    const o = parseServeOptions(["node", "x", "--host", "0.0.0.0"], { MCP_ALLOWED_HOSTS: "lab.local" });
+    assert.equal(o.host, "0.0.0.0");
+  });
+
+  it("host header is matched exactly against DNS labels", () => {
+    const allowed = parseAllowedHosts({ MCP_ALLOWED_HOSTS: "lab.local, lab2.local " });
+    assert.deepEqual(allowed, ["lab.local", "lab2.local"]);
+    assert.equal(isHostAllowed("lab.local:3847", allowed), true);
+    assert.equal(isHostAllowed("evil.example", allowed), false);
+    assert.equal(isHostAllowed("localhost", allowed), false);
+    assert.equal(isHostAllowed("bad..label", ["bad..label"]), false);
   });
 });

@@ -52,9 +52,74 @@ export function buildEvidenceBundle(items: EvidenceItem[], retained: RetainedEvi
   return { digest, tools_sha256, items, retained };
 }
 
-// Paketi doğrular: digest yeniden hesaplanır, tools_sha256 katalogla karşılaştırılır.
-export function verifyEvidenceBundle(bundle: EvidenceBundle): boolean {
-  const body = JSON.stringify({ items: bundle.items, retained: bundle.retained.map((r) => r.id), tools_sha256: bundle.tools_sha256 });
+export interface EvidenceIssue {
+  field: string;
+  reason: string;
+}
+
+export interface EvidenceVerifyResult {
+  ok: boolean;
+  code?: "invalid_request" | "integrity_mismatch";
+  details?: {
+    reason: "wrong-kind" | "digest-mismatch" | "tools-mismatch";
+    issues: EvidenceIssue[];
+  };
+  failure_kind?: "invalid_request" | "integrity_mismatch" | "ok";
+  retry: string | null;
+}
+
+// Paketi doğrular: şekil hatası ile bütünlük hatası ayrılır; ajan hangi
+// alanı düzelteceğini bilir. Boolean helper eski çağrılar için korunur.
+export function verifyEvidenceBundleDetailed(value: unknown): EvidenceVerifyResult {
+  const issues: EvidenceIssue[] = [];
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {
+      ok: false,
+      code: "invalid_request",
+      details: { reason: "wrong-kind", issues: [{ field: "$", reason: "object-required" }] },
+      failure_kind: "invalid_request",
+      retry: null,
+    };
+  }
+  const bundle = value as Record<string, unknown>;
+  if (!Array.isArray(bundle.items)) issues.push({ field: "items", reason: "array-required" });
+  if (!Array.isArray(bundle.retained)) issues.push({ field: "retained", reason: "array-required" });
+  if (typeof bundle.digest !== "string") issues.push({ field: "digest", reason: "string-required" });
+  if (typeof bundle.tools_sha256 !== "string") issues.push({ field: "tools_sha256", reason: "string-required" });
+  if (issues.length > 0) {
+    return {
+      ok: false,
+      code: "invalid_request",
+      details: { reason: "wrong-kind", issues },
+      failure_kind: "invalid_request",
+      retry: null,
+    };
+  }
+  const typed = bundle as unknown as EvidenceBundle;
+  const body = JSON.stringify({ items: typed.items, retained: typed.retained.map((r) => r.id), tools_sha256: typed.tools_sha256 });
   const digest = createHash("sha256").update(body, "utf8").digest("hex");
-  return digest === bundle.digest && bundle.tools_sha256 === buildToolsSha256();
+  if (digest !== typed.digest) {
+    return {
+      ok: false,
+      code: "integrity_mismatch",
+      details: { reason: "digest-mismatch", issues: [{ field: "digest", reason: "recomputed-mismatch" }] },
+      failure_kind: "integrity_mismatch",
+      retry: null,
+    };
+  }
+  if (typed.tools_sha256 !== buildToolsSha256()) {
+    return {
+      ok: false,
+      code: "integrity_mismatch",
+      details: { reason: "tools-mismatch", issues: [{ field: "tools_sha256", reason: "catalog-mismatch" }] },
+      failure_kind: "integrity_mismatch",
+      retry: null,
+    };
+  }
+  return { ok: true, failure_kind: "ok", retry: null };
+}
+
+// Eski boolean sözleşmesi birebir korunur.
+export function verifyEvidenceBundle(bundle: EvidenceBundle): boolean {
+  return verifyEvidenceBundleDetailed(bundle).ok;
 }

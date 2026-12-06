@@ -7,6 +7,7 @@ import {
   buildToolsSha256,
   isRetainedRef,
   verifyEvidenceBundle,
+  verifyEvidenceBundleDetailed,
 } from "../dist/facade/evidenceBundle.js";
 
 describe("evidence bundle", () => {
@@ -57,5 +58,27 @@ describe("evidence bundle", () => {
     const b = buildEvidenceBundle([{ ad: "not", inline: "orijinal" }], []);
     const sahte = { ...b, items: [{ ad: "not", inline: "kurcalandı" }] };
     assert.equal(verifyEvidenceBundle(sahte), false);
+  });
+});
+
+describe("typed evidence verification envelope", () => {
+  it("wrong-kind input is invalid_request with a field-level issue", () => {
+    const r = verifyEvidenceBundleDetailed({ target: { kind: "file" }, execution: {} });
+    assert.equal(r.ok, false);
+    assert.equal(r.code, "invalid_request");
+    assert.equal(r.details.reason, "wrong-kind");
+    assert.ok(r.details.issues[0].field.length > 0);
+    assert.equal(r.failure_kind, "invalid_request");
+    assert.equal(r.retry, null);
+  });
+
+  it("tampering is integrity_mismatch, not wrong-kind", () => {
+    const b = buildEvidenceBundle([{ ad: "not", inline: "orijinal" }], []);
+    const sahte = { ...b, items: [{ ad: "not", inline: "kurcalandı" }] };
+    const r = verifyEvidenceBundleDetailed(sahte);
+    assert.equal(r.ok, false);
+    assert.equal(r.code, "integrity_mismatch");
+    assert.equal(r.details.reason, "digest-mismatch");
+    assert.equal(verifyEvidenceBundle(b), true, "boolean helper stays compatible");
   });
 });
