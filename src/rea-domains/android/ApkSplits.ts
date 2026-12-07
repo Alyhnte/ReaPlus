@@ -163,11 +163,11 @@ function xmlSplitler(buf: Buffer): { manifest: string | null; hepsi: string[] } 
 
 function rolVeAd(dosya: string): { rol: "base" | "split" | "diger"; ad: string | null } {
   const taban = dosya.replace(/\\/g, "/").split("/").pop() ?? dosya;
-  const alt = taban.toLowerCase();
-  if (alt === "base.apk") return { rol: "base", ad: null };
-  if (alt.startsWith("split_") && alt.endsWith(".apk")) {
-    return { rol: "split", ad: taban.slice("split_".length, -".apk".length) };
-  }
+  // APK-1: uzantı zorunlu değil; yapısal kabulde split_base gibi adlar da rol alır.
+  const uzantisiz = taban.replace(/\.apk$/i, "");
+  const alt = uzantisiz.toLowerCase();
+  if (alt === "base") return { rol: "base", ad: null };
+  if (alt.startsWith("split_")) return { rol: "split", ad: uzantisiz.slice("split_".length) };
   return { rol: "diger", ad: null };
 }
 
@@ -177,7 +177,23 @@ export function rea_apk_splits(yol: string) {
   let bilgi;
   try { bilgi = statSync(yol); } catch { return engel(`dizin yok: ${yol}`); }
   if (!bilgi.isDirectory()) return engel("apk dizini değil");
-  const adlar = readdirSync(yol).filter((a) => a.toLowerCase().endsWith(".apk")).sort();
+  // APK-1: ad uzantısı değil, kök AndroidManifest.xml / DEX girdisi belirleyicidir.
+  // Geçerli ZIP ama yapısal işareti olmayanlara yalnızca .apk uzantısıyla izin verilir;
+  // ZIP olmayan keyfi dosyalar (readme.txt vb.) sessizce atlanır.
+  const hamlar = new Map<string, Buffer>();
+  const adlar = readdirSync(yol).filter((a) => {
+    let st;
+    try { st = statSync(join(yol, a)); } catch { return false; }
+    if (!st.isFile()) return false;
+    let b: Buffer;
+    try { b = readFileSync(join(yol, a)); } catch { return false; }
+    const m = merkez(b);
+    if (!m) return false;
+    hamlar.set(a, b);
+    const yapisal = m.some((g) =>
+      g.ad === "AndroidManifest.xml" || g.ad.endsWith("/AndroidManifest.xml") || /(^|\/)classes\d*\.dex$/i.test(g.ad));
+    return a.toLowerCase().endsWith(".apk") || yapisal;
+  }).sort();
   if (adlar.length === 0) return engel("dizinde apk yok");
   const apkler: {
     dosya: string;
@@ -188,8 +204,8 @@ export function rea_apk_splits(yol: string) {
     girisSayisi: number;
   }[] = [];
   for (const dosya of adlar) {
-    const b = readFileSync(join(yol, dosya));
-    const m = merkez(b);
+    const b = hamlar.get(dosya)!;
+    const m = merkez(b)!;
     if (!m) return engel(`zip merkezi dizin okunamadı: ${dosya}`);
     const manifestG = m.find((g) => g.ad === "AndroidManifest.xml" || g.ad.endsWith("/AndroidManifest.xml"));
     let manifestSplit: string | null = null;

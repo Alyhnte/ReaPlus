@@ -140,6 +140,26 @@ describe("rea_apk_splits", () => {
     assert.equal(split.manifestSplit, "config.xxhdpi");
   });
 
+  it("APK-1: uzantisiz ama kok manifest'i olan split paket kabul edilir", () => {
+    const kok = dizin();
+    writeFileSync(join(kok, "base.apk"), zipYaz([
+      { ad: "AndroidManifest.xml", data: Buffer.from("<?xml version=\"1.0\"?><manifest package=\"com.ornek\"/>"), yontem: 0 },
+      { ad: "classes.dex", data: Buffer.from("dex"), yontem: 0 },
+    ]));
+    writeFileSync(join(kok, "split_base"), zipYaz([
+      { ad: "AndroidManifest.xml", data: axmlSplit("base"), yontem: 8 },
+      { ad: "classes.dex", data: Buffer.from("dex"), yontem: 0 },
+    ]));
+    writeFileSync(join(kok, "readme.txt"), "yok say");
+    const r = rea_apk_splits(kok);
+    assert.equal(r.ok, true);
+    assert.ok(r.apkler.some((a) => a.dosya === "split_base"), "yapısal paket kabul edilmeli");
+    const s = r.apkler.find((a) => a.dosya === "split_base");
+    assert.equal(s.rol, "split");
+    assert.equal(s.ad, "base");
+    assert.equal(s.girisSayisi, 2);
+  });
+
   it("apk yoksa, dizin yoksa veya zip degilse capability_unsupported", () => {
     const bos = dizin();
     writeFileSync(join(bos, "readme.txt"), "apk yok");

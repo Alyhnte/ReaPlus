@@ -181,15 +181,16 @@ export async function rea_browser_scenario(stepsOrInput: BrowserScenarioInput, s
 }
 // HAR dosyasını gerçekten okur, request/response sayar.
 export function rea_browser_har_import(harPath: string): ReaBrResult {
-  const gate = needBrowser();
-  if (gate) return gate;
+  // BR-1: HAR yerel bir dosyadır; CDP/Playwright kapısı burada uygulanmaz.
+  // Gerçek tarayıcı yalnızca sayfa açan araçlarda gerekir.
+  if (!harPath) return { ok: false, code: "capability_unsupported", reason: "HAR yolu boş" };
   if (!existsSync(harPath)) return { ok: false, code: "capability_unsupported", reason: `HAR dosyası yok: ${harPath}` };
   try {
     const har = JSON.parse(readFileSync(harPath, "utf8")) as { log?: { entries?: Array<{ request?: unknown; response?: { status?: number } }> } };
     const entries = har.log?.entries ?? [];
     const req = entries.filter((e) => e.request).length; // istek sayımı
     const res = entries.filter((e) => e.response?.status && e.response.status > 0).length; // yanıt sayımı
-    return { ok: true, tool: "rea_browser_har_import", summary: `${entries.length} girdi (${req} req/${res} resp)`, details: { entries: entries.length, requests: req, responses: res, file: harPath } };
+    return { ok: true, tool: "rea_browser_har_import", summary: `${entries.length} girdi (${req} req/${res} resp)`, details: { entries: entries.length, requests: req, responses: res, file: harPath, offline: true } };
   } catch {
     return { ok: false, code: "capability_unsupported", reason: "HAR parse edilemedi" };
   }

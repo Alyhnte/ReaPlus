@@ -2,6 +2,7 @@
 // Koş: npm run build sonrası `node tests/apk-adb2.test.mjs` (apktool+aapt2 gerçek, adb/cihaz yok).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -126,5 +127,35 @@ test("screencap: boş çıktı yolu unsupported; cihaz yoksa unsupported", () =>
     const r = rea_adb_screencap(undefined, join(tmpdir(), "rea-ekran.png"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
+  }
+});
+
+// ADB-2: env ile verilen sahte adb (gerçek cihaz/adb kurulumu gerekmez).
+test("install: sahte adb install başarısız olunca açık kod döner, fırlatmaz", () => {
+  const onceki = process.env.REA_ADB_BIN;
+  const dir = mkdtempSync(join(tmpdir(), "rea-adb-stub-"));
+  const stub = join(dir, "fake-adb.js");
+  writeFileSync(stub, [
+    'const a = process.argv.slice(2);',
+    'if (a.includes("version")) { console.log("Android Debug Bridge version 1.0.41"); process.exit(0); }',
+    'if (a[0] === "devices") { console.log("List of devices attached\\nfake-serie\\t\\tdevice\\n"); process.exit(0); }',
+    'if (a.includes("install")) { console.error("Failure [INSTALL_FAILED_TEST_ONLY]"); process.exit(1); }',
+    'process.exit(0);',
+  ].join("\n"));
+  const apk = join(dir, "uygulama.apk");
+  writeFileSync(apk, "sahte apk");
+  try {
+    process.env.REA_ADB_BIN = stub;
+    const c = rea_adb_devices();
+    assert.equal(c.ok, true);
+    assert.deepEqual(c.cihazlar, ["fake-serie"]);
+    let r;
+    assert.doesNotThrow(() => { r = rea_adb_install(apk); });
+    assert.equal(r.ok, false);
+    assert.equal(r.code, "adb_install_failed");
+    assert.match(r.neden, /install|Failure/i);
+  } finally {
+    if (onceki === undefined) delete process.env.REA_ADB_BIN;
+    else process.env.REA_ADB_BIN = onceki;
   }
 });
