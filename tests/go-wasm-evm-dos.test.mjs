@@ -1,11 +1,13 @@
 // go-wasm-evm-dos.test.mjs: Go/WASM/EVM/DOS derinleştirme testleri (offline).
 // Koş: node --test tests/go-wasm-evm-dos.test.mjs
-import { describe, it } from "node:test";
+import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_go_pclntab, rea_go_vendor } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
+import {
+  rea_go_pclntab, rea_go_vendor, rea_go_funclines, rea_go_goresym, rea_go_buildinfo,
+} from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
 import { rea_wasm_sections, rea_wasm_imports } from "../dist/rea-domains/wasm-evm/WasmInfo.js";
 import { rea_evm_stats, rea_evm_selectors } from "../dist/rea-domains/wasm-evm/EvmInfo.js";
 import { rea_dos_com, rea_dos_psp } from "../dist/rea-domains/dos/DosCom.js";
@@ -177,5 +179,57 @@ describe("rea_dos_psp", () => {
     const r = rea_dos_psp(Buffer.from([1, 2, 3]).toString("base64"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
+  });
+});
+
+// U-02: beş Go metin okuyucusu da sınırı aşan dosyayı sessizce kırpmaz;
+// resource_constraint + gerçek boyut/limit döner. Env ile küçük sınır,
+// deterministik ve düşük bellekli red testi sağlar (varsayılan 256 MiB).
+describe("Go metin okumaları için bayt sınırı (U-02)", () => {
+  const oncekiSinir = process.env.REA_GO_MAX_BYTES;
+  let sinirDir = "";
+  let buyuk = "";
+  let kucuk = "";
+  const SINIR = 4096;
+
+  before(() => {
+    process.env.REA_GO_MAX_BYTES = String(SINIR);
+    sinirDir = mkdtempSync(join(tmpdir(), "go-limit-"));
+    buyuk = join(sinirDir, "buyuk.bin");
+    kucuk = join(sinirDir, "kucuk.bin");
+    const iz = "Go buildinf: go1.22.1 gopclntab funcnametab vendor/github.com/x/y main.main.func1 main.go:10\n";
+    writeFileSync(buyuk, Buffer.from(iz.padEnd(SINIR * 2, " "), "latin1"));
+    writeFileSync(kucuk, Buffer.from(iz, "latin1"));
+  });
+
+  after(() => {
+    if (oncekiSinir === undefined) delete process.env.REA_GO_MAX_BYTES;
+    else process.env.REA_GO_MAX_BYTES = oncekiSinir;
+    try { rmSync(sinirDir, { recursive: true, force: true }); } catch { /* temizlik */ }
+  });
+
+  const okuyucular = [
+    ["rea_go_pclntab", rea_go_pclntab],
+    ["rea_go_vendor", rea_go_vendor],
+    ["rea_go_funclines", rea_go_funclines],
+    ["rea_go_goresym", rea_go_goresym],
+    ["rea_go_buildinfo", rea_go_buildinfo],
+  ];
+
+  for (const [ad, fn] of okuyucular) {
+    it(`${ad}: sınır aşımı resource_constraint döner`, () => {
+      const r = fn(buyuk);
+      assert.equal(r.ok, false, ad);
+      assert.equal(r.code, "resource_constraint", ad);
+      assert.equal(r.maxBytes, SINIR, ad);
+      assert.equal(r.size, SINIR * 2, ad);
+      assert.match(String(r.reason), new RegExp(String(SINIR)));
+    });
+  }
+
+  it("sınır altındaki dosya normal okunur (kapı her şeyi reddetmiyor)", () => {
+    const r = rea_go_pclntab(kucuk);
+    assert.equal(r.ok, true);
+    assert.equal(r.details.buildid, "go1.22.1");
   });
 });

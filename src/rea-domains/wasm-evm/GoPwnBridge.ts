@@ -1,12 +1,56 @@
 // rea-domains/wasm-evm: Go metin taraması + saf ELF/gadget okuma (pwntools yok).
-import { existsSync, readFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 export type ReaGpResult =
   | { ok: true; tool: string; summary: string; details?: unknown }
-  | { ok: false; code: "capability_unsupported"; reason: string };
+  | { ok: false; code: "capability_unsupported"; reason: string }
+  | { ok: false; code: "resource_constraint"; resource: "file"; reason: string; maxBytes: number; size: number };
 
-function destekYok(reason: string): ReaGpResult {
+type GoEngel = Extract<ReaGpResult, { ok: false }>;
+function destekYok(reason: string): GoEngel {
   return { ok: false, code: "capability_unsupported", reason };
+}
+
+// U-02: metin tabanlı Go okuyucuları için açık bayt tavanı. Varsayılan 256 MiB;
+// REA_GO_MAX_BYTES ile düşürülebilir (testler ve operatör). Sınır aşımında
+// sessiz kırpma YOK: resource_constraint + gerçek boyut/limit döner.
+export const GO_OKU_SINIRI = 256 * 1024 * 1024;
+function goOkumaSiniri(): number {
+  const raw = process.env.REA_GO_MAX_BYTES;
+  if (raw === undefined || raw.trim() === "") return GO_OKU_SINIRI;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n > 0 ? n : GO_OKU_SINIRI;
+}
+
+// fstat + fd'den sabit tampon: dosya büyükse hiç okuma/allocation yapılmaz;
+// okuma sırasında küçülürse kısmi metin sessizce kabul edilmez.
+function sinirliMetinOku(yol: string): { metin: string } | GoEngel {
+  let fd = -1;
+  try {
+    fd = openSync(yol, "r");
+    const boy = fstatSync(fd).size;
+    const sinir = goOkumaSiniri();
+    if (boy > sinir) {
+      return {
+        ok: false, code: "resource_constraint", resource: "file",
+        reason: `dosya okuma sınırı aşıldı: ${boy} > ${sinir} bayt (REA_GO_MAX_BYTES)`,
+        maxBytes: sinir, size: boy,
+      };
+    }
+    const tampon = Buffer.allocUnsafe(boy);
+    let doldu = 0;
+    while (doldu < boy) {
+      const k = readSync(fd, tampon, doldu, boy - doldu, doldu);
+      if (k <= 0) break;
+      doldu += k;
+    }
+    if (doldu !== boy) return destekYok("dosya okunurken değişti (kısmi okuma kabul edilmez)");
+    return { metin: tampon.toString("latin1") };
+  } catch (e) {
+    return destekYok(`dosya okunamadı: ${(e as Error).message}`);
+  } finally {
+    if (fd >= 0) { try { closeSync(fd); } catch { /* zaten kapalı */ } }
+  }
 }
 
 // Go.mod özeti: module + go directive satırlarını çeker.
@@ -124,6 +168,11 @@ export function rea_pwn_elf_layout(elfPath: string): ReaGpResult {
   if (phentsize < expectEnt) return destekYok("truncated ELF program header");
   if (phoff > BigInt(Number.MAX_SAFE_INTEGER)) return destekYok("truncated ELF program header");
   const tableEnd = phoff + BigInt(phnum) * BigInt(phentsize);
+  // P-07: tablo ELF başlığının içine işaret edemez; aksi halde e_ident/e_entry
+  // baytları PT_LOAD olarak okunup loads/nx/relro uydurulur. phnum=0'da tablo
+  // yoktur ve e_phoff=0 meşgudur; kapı yalnız gerçek tabloya uygulanır.
+  if (phnum > 0 && phoff < BigInt(headerSize))
+    return destekYok("truncated ELF program header: table inside ELF header");
   if (phnum > 0 && (phoff < 0n || tableEnd > BigInt(buf.length))) return destekYok("truncated ELF program header");
   const phdrs: Phdr[] = [];
   for (let i = 0; i < phnum; i++) {
@@ -210,8 +259,9 @@ export function rea_pwn_gadgets(hintText: string): ReaGpResult {
 export function rea_go_pclntab(yol: string): ReaGpResult {
   // Yoksa erken kapı: dosya erişimi şart.
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
-  // Ham baytı latin1 metne çevir: Go izleri ASCII'dir.
-  const metin = readFileSync(yol).toString("latin1");
+  // Ham baytı latin1 metne çevir: Go izleri ASCII'dir (bayt sınırı zorunlu).
+  const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
+  const metin = okuma.metin;
   // Buildid kalıbı: go1.21 / go1.22.1 gibi.
   const buildid = metin.match(/go1\.\d+(\.\d+)?/)?.[0];
   // pclntab/funcnametab bayrakları: Go runtime tablo adları.
@@ -231,7 +281,8 @@ export function rea_go_vendor(yol: string): ReaGpResult {
   // Yoksa erken kapı.
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
   // latin1 metin: vendor öneki ve bilinen domain kalıpları aranır.
-  const metin = readFileSync(yol).toString("latin1");
+  const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
+  const metin = okuma.metin;
   const ham = [...metin.matchAll(/(?:vendor\/|github\.com\/|golang\.org\/|gopkg\.in\/)[A-Za-z0-9_\-/.]+/g)].map((m) => m[0]);
   // Tekille + ilk 100 ile kırp.
   const yollar = [...new Set(ham)].slice(0, 100);
@@ -262,7 +313,8 @@ export interface GoEsleme { fonksiyon: string | null; dosya: string; satir: numb
 // (4KB yakınlık heuristic; sembol tablosu çözümü değil, notta belirtilir).
 export function rea_go_funclines(yol: string): ReaGpResult {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
-  const metin = readFileSync(yol).toString("latin1");
+  const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
+  const metin = okuma.metin;
   if (!goSinyalVarMi(metin)) return { ok: false, code: "capability_unsupported", reason: "go sinyali yok (go1.x/pclntab bulunamadı)" };
   const funclar: { ad: string; at: number }[] = [];
   for (const m of metin.matchAll(/[A-Za-z0-9_/.@-]+\.func[A-Za-z0-9_.]*/g)) funclar.push({ ad: m[0], at: m.index ?? 0 });
@@ -285,7 +337,8 @@ export function rea_go_funclines(yol: string): ReaGpResult {
 // GoReSym: araç yoksa dürüst kapı + kurulum ipucu; varsa timeout'lu gerçek çağrı.
 export function rea_go_goresym(yol: string): ReaGpResult {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
-  const metin = readFileSync(yol).toString("latin1");
+  const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
+  const metin = okuma.metin;
   if (!goSinyalVarMi(metin)) return { ok: false, code: "capability_unsupported", reason: "go sinyali yok (go1.x/pclntab bulunamadı)" };
   const arac = goAracBul("REA_GORESYM_BIN", ["GoReSym", "goresym"]);
   if (!arac) return { ok: false, code: "capability_unsupported", reason: "GoReSym yok (kurulum: https://github.com/mandiant/GoReSym ; bulunan exe yolunu REA_GORESYM_BIN ile ver)" };
@@ -305,7 +358,8 @@ export function rea_go_goresym(yol: string): ReaGpResult {
 export interface GoModul { yol: string; surum: string }
 export function rea_go_buildinfo(yol: string): ReaGpResult {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
-  const metin = readFileSync(yol).toString("latin1");
+  const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
+  const metin = okuma.metin;
   if (!goSinyalVarMi(metin)) return { ok: false, code: "capability_unsupported", reason: "go sinyali yok (go1.x/pclntab bulunamadı)" };
   const surum = metin.match(/go1\.\d+(\.\d+)?/)?.[0] ?? null;
   const sinirliNot = "tam modül grafiği için `go version -m` ya da GoReSym";
