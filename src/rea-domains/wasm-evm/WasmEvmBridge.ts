@@ -24,8 +24,14 @@ export function rea_wasm_decode(watOrWasmPath: string): ReaWeResult {
 // WASM export listesi (metin taraması, offline).
 export function rea_wasm_exports(watText: string): ReaWeResult {
   const names = [...watText.matchAll(/\(export\s+"([^"]+)"/g)].map((m) => m[1]);
-  if (!names.length) return { ok: false, code: "capability_unsupported", reason: "export bulunamadı" };
-  return { ok: true, tool: "rea_wasm_exports", summary: `${names.length} export`, details: { names } };
+  const modulVar = /\(\s*module\b/.test(watText);
+  // P-09: geçerli bir modülün export listesi boş olabilir -> ok:true, names:[].
+  // Modül işareti de export da yoksa girdi WAT değildir -> capability_unsupported.
+  if (!names.length && !modulVar) return { ok: false, code: "capability_unsupported", reason: "WAT modülü/export yok" };
+  return {
+    ok: true, tool: "rea_wasm_exports", summary: `${names.length} export`,
+    details: { names, modulVar, kaydedilen: true },
+  };
 }
 // EVM selector: "transfer(address,uint256)" -> 0xa9059cbb (ilk 4 byte keccak).
 export function rea_evm_selector(sig: string): ReaWeResult {

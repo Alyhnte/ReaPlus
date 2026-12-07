@@ -38,16 +38,24 @@ export function rea_evm_disasm(hex: string): EvmSonuc {
   const s = hex.startsWith("0x") ? hex.slice(2) : hex;
   if (!s || s.length % 2 !== 0 || /[^0-9a-fA-F]/.test(s)) return { ok: false, code: "capability_unsupported", neden: "boş/geçersiz hex" };
   const bayt = Buffer.from(s, "hex");
-  const ops: { pc: number; opcode: string; ad: string; operand: string | null }[] = [];
+  const ops: { pc: number; opcode: string; ad: string; operand: string | null; truncated?: boolean }[] = [];
   let pc = 0;
+  let truncatedOps = 0;
   while (pc < bayt.length) {
     const b = bayt[pc] as number;
     const ad = AD[b] ?? aralikAd(b) ?? `UNKNOWN_0x${b.toString(16)}`;
     let operand: string | null = null;
+    let truncated: boolean | undefined;
     const baslangic = pc;
-    if (ad.startsWith("PUSH")) { const n = b - 95; operand = "0x" + Buffer.from(bayt.subarray(pc + 1, pc + 1 + n)).toString("hex"); pc += n; }
-    ops.push({ pc: baslangic, opcode: "0x" + b.toString(16).padStart(2, "0"), ad, operand });
+    if (ad.startsWith("PUSH")) {
+      const n = b - 95;
+      const veri = bayt.subarray(pc + 1, pc + 1 + n);
+      operand = "0x" + Buffer.from(veri).toString("hex"); // mevcut baytlar korunur
+      if (veri.length < n) { truncated = true; truncatedOps++; } // eksik kısım uydurulmaz
+      pc += n;
+    }
+    ops.push({ pc: baslangic, opcode: "0x" + b.toString(16).padStart(2, "0"), ad, operand, ...(truncated ? { truncated } : {}) });
     pc += 1;
   }
-  return { ok: true, arac: "rea_evm_disasm", ozet: `${ops.length} op`, detay: { ops } };
+  return { ok: true, arac: "rea_evm_disasm", ozet: `${ops.length} op`, detay: { ops, truncatedOps } };
 }

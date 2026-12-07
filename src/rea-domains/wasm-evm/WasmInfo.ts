@@ -32,7 +32,12 @@ function dizgi(b: Buffer, o: number): { s: string; n: number } | null {
 function cozumle(b64: string): { buf: Buffer } | null {
   try { const buf = Buffer.from(b64, "base64"); if (buf.length < 8) return null; if (buf[0] !== 0 || buf[1] !== 0x61 || buf[2] !== 0x73 || buf[3] !== 0x6d) return null; if (buf[4] !== 1 || buf[5] !== 0 || buf[6] !== 0 || buf[7] !== 0) return null; return { buf }; } catch { return null; }
 }
-type SokVeri = { sections: { id: number; ad: string; boyut: number }[]; imports: { modul: string; ad: string; tur: string }[]; exports: { ad: string; tur: string }[] };
+type SokVeri = {
+  sections: { id: number; ad: string; boyut: number; unknown?: boolean }[];
+  imports: { modul: string; ad: string; tur: string }[];
+  exports: { ad: string; tur: string }[];
+  bilinmeyenBolumler: number[];
+};
 // limits bayrak+min[+max] okur (table/mem importları için).
 function limitOku(buf: Buffer, p: number, son: number): { n: number } | null {
   const bayrak = leb(buf, p); if (!bayrak || bayrak.n > son) return null; p = bayrak.n;
@@ -44,12 +49,15 @@ function limitOku(buf: Buffer, p: number, son: number): { n: number } | null {
 // Bozuk girişte { hata } döner (çağıran açık invalid_wasm üretir).
 function sok(buf: Buffer): SokVeri | { hata: string } {
   // 8 bayt başlıktan sonra section kayıtları gelir.
-  let o = 8; const sections: SokVeri["sections"] = []; const imports: SokVeri["imports"] = []; const exports: SokVeri["exports"] = [];
+  let o = 8; const sections: SokVeri["sections"] = []; const imports: SokVeri["imports"] = []; const exports: SokVeri["exports"] = []; const bilinmeyenBolumler: number[] = [];
   while (o < buf.length) {
     const id = buf[o++] as number; const boy = leb(buf, o); if (!boy) return { hata: "section boyutu LEB taşması/kesik" }; o = boy.n;
     if (boy.v < 0) return { hata: "section boyutu negatif (LEB taşması)" };
     const son = o + boy.v; if (son < o || son > buf.length) return { hata: "section boyutu taşması" };
-    sections.push({ id, ad: AD[id] ?? `bilinmeyen${id}`, boyut: boy.v });
+    // Bilinmeyen section kimliği sessizce atılmaz: listede kalır + unknown işareti.
+    const bilinen = AD[id] !== undefined;
+    sections.push({ id, ad: AD[id] ?? `bilinmeyen${id}`, boyut: boy.v, ...(bilinen ? {} : { unknown: true }) });
+    if (!bilinen) bilinmeyenBolumler.push(id);
     if (id === 2) { // import: her kind kendi gövde düzenini okur.
       let p = o; const say = leb(buf, p); if (!say || say.n > son) return { hata: "import sayacı LEB taşması/kesik" }; p = say.n;
       for (let i = 0; i < say.v; i++) {
@@ -86,20 +94,29 @@ function sok(buf: Buffer): SokVeri | { hata: string } {
     }
     o = son;
   }
-  return { sections, imports, exports };
+  return { sections, imports, exports, bilinmeyenBolumler };
 }
 // Section listesi + export ad/kind (sihir+versiyon doğrulamalı).
 export function rea_wasm_sections(b64dosya: string): WasmSonuc {
   if (!b64dosya) return { ok: false, code: "capability_unsupported", reason: "boş girdi" };
   const c = cozumle(b64dosya); if (!c) return { ok: false, code: "capability_unsupported", reason: "geçersiz wasm (sihir/versiyon)" };
   const s = sok(c.buf); if ("hata" in s) return { ok: false, code: "invalid_wasm", reason: s.hata };
-  return { ok: true, tool: "rea_wasm_sections", summary: `v1 ${s.sections.length} section, ${s.exports.length} export`, details: { sihir: "0061736d", versiyon: 1, sections: s.sections, exports: s.exports } };
+  return { ok: true, tool: "rea_wasm_sections", summary: `v1 ${s.sections.length} section, ${s.exports.length} export`, details: { sihir: "0061736d", versiyon: 1, sections: s.sections, exports: s.exports, bilinmeyenBolumler: s.bilinmeyenBolumler } };
 }
 // Import listesi: modül+ad (+tür).
 export function rea_wasm_imports(b64dosya: string): WasmSonuc {
   if (!b64dosya) return { ok: false, code: "capability_unsupported", reason: "boş girdi" };
   const c = cozumle(b64dosya); if (!c) return { ok: false, code: "capability_unsupported", reason: "geçersiz wasm (sihir/versiyon)" };
   const s = sok(c.buf); if ("hata" in s) return { ok: false, code: "invalid_wasm", reason: s.hata };
-  if (!s.imports.length) return { ok: false, code: "capability_unsupported", reason: "import yok" };
-  return { ok: true, tool: "rea_wasm_imports", summary: `${s.imports.length} import`, details: { imports: s.imports } };
+  // P-09: kaydedilmiş boş import koleksiyonu geçerli bir okuma sonucudur.
+  // Bölümü hiç olmayan (yalnız sihir+versiyon) dosyada import envanteri
+  // kaydedilmemiştir: durum "bilinmiyor" kalır, uydurma boş liste verilmez.
+  if (!s.sections.length) return { ok: false, code: "capability_unsupported", reason: "WASM bölümü yok (import envanteri kaydedilmemiş)" };
+  return {
+    ok: true, tool: "rea_wasm_imports", summary: `${s.imports.length} import`,
+    details: {
+      imports: s.imports, bolumSayisi: s.sections.length, recorded: true,
+      bilinmeyenBolumler: s.bilinmeyenBolumler,
+    },
+  };
 }

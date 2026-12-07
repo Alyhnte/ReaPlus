@@ -82,4 +82,14 @@ describe("rea_evm_disasm (saf TS)", () => {
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
+
+  // U-03: eksik PUSH verisi kısa operand üretir; sessiz bırakılmaz.
+  it("kesik PUSH truncated işaretini taşır", () => {
+    const r = rea_evm_disasm("0x60");
+    assert.equal(r.ok, true);
+    assert.equal(r.detay.ops[0].ad, "PUSH1");
+    assert.equal(r.detay.ops[0].operand, "0x");
+    assert.equal(r.detay.ops[0].truncated, true);
+    assert.equal(r.detay.truncatedOps, 1);
+  });
 });

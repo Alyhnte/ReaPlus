@@ -40,7 +40,11 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
-    details: z.object({ names: z.array(z.string()) }),
+    details: z.object({
+      names: z.array(z.string()),
+      modulVar: z.boolean().optional(),
+      kaydedilen: z.boolean().optional(),
+    }),
   }),
   rea_evm_disasm: z.object({
     ok: z.literal(true),
@@ -53,8 +57,10 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
           opcode: z.string(),
           ad: z.string(),
           operand: z.string().nullable(),
+          truncated: z.boolean().optional(),
         }),
       ),
+      truncatedOps: z.number(),
     }),
   }),
   rea_coverage: z.object({
@@ -92,8 +98,11 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({
       sihir: z.string(),
       versiyon: z.number(),
-      sections: z.array(z.object({ id: z.number(), ad: z.string(), boyut: z.number() })),
+      sections: z.array(z.object({
+        id: z.number(), ad: z.string(), boyut: z.number(), unknown: z.boolean().optional(),
+      })),
       exports: z.array(z.object({ ad: z.string(), tur: z.string() })),
+      bilinmeyenBolumler: z.array(z.number()),
     }),
   }),
   rea_wasm_imports: z.object({
@@ -102,6 +111,9 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     summary: z.string(),
     details: z.object({
       imports: z.array(z.object({ modul: z.string(), ad: z.string(), tur: z.string() })),
+      bolumSayisi: z.number(),
+      recorded: z.boolean(),
+      bilinmeyenBolumler: z.array(z.number()),
     }),
   }),
   rea_evm_stats: z.object({
@@ -113,13 +125,17 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       pushSayisi: z.number(),
       jumpSayisi: z.number(),
       tahminiFonksiyon: z.number(),
+      truncatedOps: z.number(),
     }),
   }),
   rea_evm_selectors: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
-    details: z.object({ adaylar: z.array(z.string()), blokSayisi: z.number() }),
+    details: z.object({
+      adaylar: z.array(z.string()), blokSayisi: z.number(),
+      truncatedOps: z.number(), not: z.string().optional(),
+    }),
   }),
   rea_dos_mz: z.object({
     ok: z.literal(true),

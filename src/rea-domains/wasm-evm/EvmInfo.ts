@@ -4,8 +4,9 @@ export type EvmBilgiSonuc =
   | { ok: true; tool: string; summary: string; details?: unknown }
   | { ok: false; code: "capability_unsupported"; reason: string };
 // Disas kapısını aşıp tip güvenli op listesi döndürür.
-function coz(hex: string): { pc: number; opcode: string; ad: string; operand: string | null }[] | null {
-  const r = rea_evm_disasm(hex) as unknown as { ok: boolean; detay?: { ops?: { pc: number; opcode: string; ad: string; operand: string | null }[] }; neden?: string };
+type Op = { pc: number; opcode: string; ad: string; operand: string | null; truncated?: boolean };
+function coz(hex: string): Op[] | null {
+  const r = rea_evm_disasm(hex) as unknown as { ok: boolean; detay?: { ops?: Op[] }; neden?: string };
   if (!r.ok || !r.detay?.ops) return null;
   return r.detay.ops;
 }
@@ -19,7 +20,8 @@ export function rea_evm_stats(hex: string): EvmBilgiSonuc {
   let pushSayisi = 0; let jumpSayisi = 0; let jumpdest = 0;
   for (const o of ops) { if (o.ad.startsWith("PUSH")) pushSayisi++; else if (o.ad === "JUMP" || o.ad === "JUMPI") jumpSayisi++; else if (o.ad === "JUMPDEST") jumpdest++; }
   const opSayisi = ops.length;
-  return { ok: true, tool: "rea_evm_stats", summary: `${opSayisi} op, ~${jumpdest} func`, details: { opSayisi, pushSayisi, jumpSayisi, tahminiFonksiyon: jumpdest } };
+  const truncatedOps = ops.reduce((n, o) => n + (o.truncated ? 1 : 0), 0);
+  return { ok: true, tool: "rea_evm_stats", summary: `${opSayisi} op, ~${jumpdest} func`, details: { opSayisi, pushSayisi, jumpSayisi, tahminiFonksiyon: jumpdest, truncatedOps } };
 }
 // Seçici adayı: JUMPDEST bloklarına böl, her bloktaki ilk PUSH operandını listele.
 export function rea_evm_selectors(hex: string): EvmBilgiSonuc {
@@ -28,13 +30,25 @@ export function rea_evm_selectors(hex: string): EvmBilgiSonuc {
   const ops = coz(hex);
   if (!ops) return { ok: false, code: "capability_unsupported", reason: "geçersiz hex" };
   // Blok sınırları: her JUMPDEST yeni blok başlatır (ilk op da blok başıdır).
-  const bloklar: { pc: number; opcode: string; ad: string; operand: string | null }[][] = [[]];
-  for (const o of ops) { if (o.ad === "JUMPDEST" && (bloklar[bloklar.length - 1] as { pc: number }[]).length) bloklar.push([]); (bloklar[bloklar.length - 1] as { pc: number; opcode: string; ad: string; operand: string | null }[]).push(o); }
-  // Her bloktan ilk PUSH operandı aday olur (4-bayt avı yok, blok-başı kuralı).
+  const bloklar: Op[][] = [[]];
+  for (const o of ops) { if (o.ad === "JUMPDEST" && bloklar[bloklar.length - 1]!.length) bloklar.push([]); bloklar[bloklar.length - 1]!.push(o); }
+  // Her bloktan ilk *tam* PUSH operandı aday olur (4-bayt avı yok, blok-başı kuralı).
+  // Kesik operand kısa diye seçici sanılmaz; truncatedOps ile açıkça raporlanır.
   const ham: string[] = [];
-  for (const b of bloklar) { const ilk = b.find((o) => o.ad.startsWith("PUSH") && o.operand); if (ilk?.operand) ham.push(ilk.operand); }
+  for (const b of bloklar) {
+    const ilk = b.find((o) => o.ad.startsWith("PUSH") && o.operand && !o.truncated);
+    if (ilk?.operand) ham.push(ilk.operand);
+  }
   // Sıra korunarak tekille.
   const adaylar = [...new Set(ham)];
-  if (!adaylar.length) return { ok: false, code: "capability_unsupported", reason: "seçici adayı yok" };
-  return { ok: true, tool: "rea_evm_selectors", summary: `${adaylar.length} aday`, details: { adaylar, blokSayisi: bloklar.length } };
+  const truncatedOps = ops.reduce((n, o) => n + (o.truncated ? 1 : 0), 0);
+  if (!adaylar.length && !truncatedOps) return { ok: false, code: "capability_unsupported", reason: "seçici adayı yok" };
+  return {
+    ok: true, tool: "rea_evm_selectors",
+    summary: `${adaylar.length} aday${truncatedOps ? `, ${truncatedOps} kesik operand` : ""}`,
+    details: {
+      adaylar, blokSayisi: bloklar.length, truncatedOps,
+      ...(truncatedOps ? { not: "kesik PUSH operandları aday sayılmaz (truncatedOps)" } : {}),
+    },
+  };
 }
