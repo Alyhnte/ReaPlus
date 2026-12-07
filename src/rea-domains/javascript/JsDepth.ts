@@ -45,6 +45,8 @@ function jsTopla(cur: string, out: string[]): void {
 
 // Spek sınıfı: relative | builtin | scoped | bare | url (sıra belirleyici).
 type JsSpekTur = "relative" | "builtin" | "scoped" | "bare" | "url";
+// İstek kimliği: require() CommonJS, import/export-from ESM koşuludur.
+type JsKosul = "require" | "import";
 
 // Yerleşik Node modülleri: node: önekli her şey + bu sabit liste (alt yolsuz ad).
 const BUILTINLER: ReadonlySet<string> = new Set([
@@ -92,44 +94,97 @@ function paketİçiDosya(kok: string, rel: string): string | null {
   return dosyaMı(tam) ? tam : null;
 }
 
-// exports: düz dize, "." dizesi, ya da "." altında import sonra default.
-function exportsAdayları(exports: unknown): string[] {
-  if (typeof exports === "string") return [exports];
-  if (!exports || typeof exports !== "object" || Array.isArray(exports)) return [];
-  const kök = (exports as Record<string, unknown>)["."];
-  if (typeof kök === "string") return [kök];
-  if (!kök || typeof kök !== "object" || Array.isArray(kök)) return [];
-  const o = kök as Record<string, unknown>;
+// Koşullu exports hedefinden aday yollar: istek koşulu önce, import asla
+// require isteğine verilmez; nötr "node"/"default" sondadır.
+function exportsAdayları(kosul: JsKosul, hedef: unknown): string[] {
+  if (typeof hedef === "string") return [hedef];
+  if (!hedef || typeof hedef !== "object" || Array.isArray(hedef)) return [];
+  const o = hedef as Record<string, unknown>;
+  const sira: readonly string[] = kosul === "require" ? ["require", "node", "default"] : ["import", "node", "default"];
   const aday: string[] = [];
-  if (typeof o.import === "string") aday.push(o.import);
-  if (typeof o.default === "string") aday.push(o.default);
+  for (const k of sira) {
+    const v = o[k];
+    if (typeof v === "string") aday.push(v);
+    else if (v && typeof v === "object" && !Array.isArray(v)) {
+      const inner = v as Record<string, unknown>;
+      for (const k2 of sira) if (typeof inner[k2] === "string") aday.push(inner[k2] as string);
+    }
+  }
   return aday;
 }
 
-// İlk var olan exports dosyası. Yoksa çağıran main/index'e düşer.
-function exportsÇöz(kok: string, exports: unknown): string | null {
-  for (const rel of exportsAdayları(exports)) {
+// exports anahtarı: tam alt yol ya da en uzun "pattern/*" eşlemesi.
+// "exact-not-used" gibi ilgisiz anahtarlar asla eşleşmez.
+function exportsHedefi(exports: unknown, altYol: string): { hedef?: unknown; bulundu: boolean } {
+  if (typeof exports === "string") return altYol === "." ? { hedef: exports, bulundu: true } : { bulundu: false };
+  if (!exports || typeof exports !== "object" || Array.isArray(exports)) return { bulundu: false };
+  const e = exports as Record<string, unknown>;
+  if (Object.prototype.hasOwnProperty.call(e, altYol)) return { hedef: e[altYol], bulundu: true };
+  let enUzun = 0;
+  let secili: { hedef?: unknown; bulundu: boolean } = { bulundu: false };
+  for (const [key, val] of Object.entries(e)) {
+    const i = key.indexOf("*");
+    if (i < 0 || key.length <= enUzun) continue;
+    const pre = key.slice(0, i), post = key.slice(i + 1);
+    if (!altYol.startsWith(pre) || !altYol.endsWith(post) || altYol.length < pre.length + post.length) continue;
+    const mid = altYol.slice(pre.length, altYol.length - post.length);
+    enUzun = key.length;
+    secili = { hedef: typeof val === "string" ? val.replace("*", mid) : val, bulundu: true };
+  }
+  return secili;
+}
+
+// exports bildirilmişse main/index'e düşülmez: kapalı/eksik alt yol unavailable.
+function exportsÇöz(kok: string, exports: unknown, altYol: string, kosul: JsKosul): string | null {
+  const { hedef, bulundu } = exportsHedefi(exports, altYol);
+  if (!bulundu || hedef === null || hedef === undefined) return null;
+  for (const rel of exportsAdayları(kosul, hedef)) {
     const dosya = paketİçiDosya(kok, rel);
     if (dosya) return dosya;
   }
   return null;
 }
 
+// "sub/exact" -> paket "sub", alt yol "./exact" (scoped: @a/b/x -> @a/b + ./x).
+function bolSpec(spec: string): { kokSpec: string; altYol: string } {
+  if (spec.startsWith("@")) {
+    const ikinci = spec.indexOf("/", 1);
+    return ikinci < 0 ? { kokSpec: spec, altYol: "." } : { kokSpec: spec.slice(0, ikinci), altYol: "." + spec.slice(ikinci) };
+  }
+  const ilk = spec.indexOf("/");
+  return ilk < 0 ? { kokSpec: spec, altYol: "." } : { kokSpec: spec.slice(0, ilk), altYol: "." + spec.slice(ilk) };
+}
+
 // Paket çözümü: exports, sonra main, sonra index.js. Yukarı doğru node_modules aranır.
-function paketÇöz(importerTam: string, spec: string): string | null {
+function paketÇöz(importerTam: string, spec: string, kosul: JsKosul): string | null {
+  const { kokSpec, altYol } = bolSpec(spec);
   let dizin = dirname(importerTam);
   for (;;) {
-    const kok = join(dizin, "node_modules", spec);
+    const kok = join(dizin, "node_modules", kokSpec);
     if (dosyaMı(join(kok, "package.json"))) {
       try {
         const j = JSON.parse(readFileSync(join(kok, "package.json"), "utf8")) as { main?: unknown; exports?: unknown };
-        const dışa = exportsÇöz(kok, j.exports);
-        if (dışa) return dışa;
-        if (typeof j.main === "string") {
-          const m = join(kok, j.main);
-          if (dosyaMı(m)) return m;
-          if (dosyaMı(m + ".js")) return m + ".js";
-          if (dosyaMı(m + ".json")) return m + ".json";
+        if (j.exports !== undefined) return exportsÇöz(kok, j.exports, altYol, kosul);
+        if (altYol === "." && typeof j.main === "string") {
+          const ham = j.main;
+          const dizinFormu = ham.endsWith("/") || ham.endsWith("\\");
+          const m = join(kok, ham);
+          if (dizinFormu) {
+            // main "./lib/" yalnız dizin içindeki index'e bakar; kardeş lib.js seçilmez.
+            for (const ad of İNDEKS_ADLAR) { const p = join(m, ad); if (dosyaMı(p)) return p; }
+          } else {
+            if (dosyaMı(m)) return m;
+            if (dosyaMı(m + ".js")) return m + ".js";
+            if (dosyaMı(m + ".json")) return m + ".json";
+            for (const ad of İNDEKS_ADLAR) { const p = join(m, ad); if (dosyaMı(p)) return p; }
+          }
+        }
+        if (altYol !== ".") {
+          // exports olmayan pakette alt yol dosya/uzantı/index olarak aranır.
+          const hedef = join(kok, altYol.slice(2));
+          if (dosyaMı(hedef)) return hedef;
+          for (const u of GÖRELİ_UZANTI) if (dosyaMı(hedef + u)) return hedef + u;
+          for (const ad of İNDEKS_ADLAR) { const p = join(hedef, ad); if (dosyaMı(p)) return p; }
         }
       } catch { /* bozuk package.json: index'e düşülür */ }
       const ix = join(kok, "index.js");
@@ -159,10 +214,16 @@ export function rea_js_require(dizin: string): ReaJsDerinlikSonuç {
       for (const m of kod.matchAll(BAĞIMLILIK_RE)) { const d = m[1] ?? m[2] ?? m[3]; if (d && !out.includes(d)) out.push(d); }
       graf[göreli] = out;
       const dosyaÇözüm: Record<string, { tur: JsSpekTur; cozum?: string }> = {};
-      for (const spec of out) {
-        const tur = sınıfla(spec);
+      for (const m of kod.matchAll(BAĞIMLILIK_RE)) {
+        const spec = m[1] ?? m[2] ?? m[3];
+        if (!spec || spec in dosyaÇözüm) continue;
+        // JS-R1: birinci grup require(), diğerleri ESM isteğidir.
+        const kosul: JsKosul = m[1] !== undefined ? "require" : "import";
+        // JS-R5: Windows kaynaklı ters eğik çizgileri ayırıcıya çevir (anahtar ham kalır).
+        const norm = spec.replace(/\\/g, "/");
+        const tur = sınıfla(norm);
         if (tur === "relative") {
-          const hedef = göreliÇöz(tam, spec);
+          const hedef = göreliÇöz(tam, norm);
           if (hedef) dosyaÇözüm[spec] = { tur, cozum: relative(dizin, hedef).replace(/\\/g, "/") };
           else {
             dosyaÇözüm[spec] = { tur };
@@ -170,7 +231,7 @@ export function rea_js_require(dizin: string): ReaJsDerinlikSonuç {
             if (!eksik.includes(satır)) eksik.push(satır);
           }
         } else if (tur === "bare" || tur === "scoped") {
-          const hedef = paketÇöz(tam, spec);
+          const hedef = paketÇöz(tam, norm, kosul);
           dosyaÇözüm[spec] = hedef ? { tur, cozum: relative(dizin, hedef).replace(/\\/g, "/") } : { tur };
         } else {
           dosyaÇözüm[spec] = { tur };
@@ -187,7 +248,8 @@ export function rea_js_require(dizin: string): ReaJsDerinlikSonuç {
 // Doğrudan exports'ta nokta/kelime öncesi negatif bakış: module.exports.AD'ye çift yakalanmaz.
 const CJS_DOĞRUDAN_RE = /(?<![\w$.])exports\.([A-Za-z_$][\w$]*)\s*=/g;
 const CJS_MODUL_RE = /module\s*\.\s*exports\s*\.\s*([A-Za-z_$][\w$]*)\s*=/g;
-const CJS_TANIM_RE = /Object\s*\.\s*defineProperty\s*\(\s*exports\s*,\s*["']([^"']+)["']/g;
+// JS-R6: alıcı ya da exports ya da module.exports olabilir.
+const CJS_TANIM_RE = /Object\s*\.\s*defineProperty\s*\(\s*(?:module\s*\.\s*exports|exports)\s*,\s*["']([^"']+)["']/g;
 
 // CJS adları: üç kalıptan tekilleştirilmiş, sıralı liste.
 function cjsAdları(kod: string): string[] {

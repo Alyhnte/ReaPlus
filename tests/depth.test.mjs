@@ -357,7 +357,7 @@ function mtsSahnesi() {
   return dir;
 }
 
-// Yalnız exports girişi: main ve index.js yok; "." import/default de dosyaya bağlanır.
+// Yalnız exports girişi: main ve index.js yok; "." koşulları istek tipine bağlıdır.
 function exportsSahnesi() {
   const dir = tazeKlasör("exports");
   writeFileSync(join(dir, "app.js"), 'require("yalniz");\nrequire("kosullu");\nrequire("sadece");\n');
@@ -406,7 +406,9 @@ describe("rea_js_require .mts/.cts ve exports", () => {
       assert.equal(r.ok, true);
       const c = r.details.cozumleme["app.js"];
       assert.deepEqual(c.yalniz, { tur: "bare", cozum: "node_modules/yalniz/giris.mjs" });
-      assert.deepEqual(c.kosullu, { tur: "bare", cozum: "node_modules/kosullu/esm.mjs" });
+      // JS-R1: app.js require() kullanır; import koşulu (esm.mjs) bu isteğe
+      // verilmez, nötr default (def.cjs) seçilir. ESM isteği ayrı testte esm.mjs.
+      assert.deepEqual(c.kosullu, { tur: "bare", cozum: "node_modules/kosullu/def.cjs" });
       assert.deepEqual(c.sadece, { tur: "bare", cozum: "node_modules/sadece/tek.js" });
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
