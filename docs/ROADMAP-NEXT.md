@@ -188,6 +188,10 @@ Commit `abb68e4`: ELF program headers inside the ELF header are rejected; Go rea
 
 WP-26-A `ac840d2` PE bounds, WP-26-B `9fc29b3` JVM/FAT admission and arm64_32, WP-26-C `abb68e4` ELF phdr admission and bounded Go reads, WP-26-D `d5a8758` WASM/EVM empty-vs-unknown and truncated markers. Evidence: Rust 8/8; focused lanes 20/20, 78/78, 44/44 and 26/26; `npm test` 126/126 PASS.
 
+#### WP-27-C - CLOSED (2026-12-07)
+
+Commit `d33e5fe`: fuse wire v2 is retained as evidence with `durum:"unknown"`, bounded framing stops at the first invalid byte, and partial coverage is explicit. `toolMetadata.ts` outputSchema was widened to accept `surum: 1|2`, `unknown` fuse state and `kapsama`. Evidence: 12/12 focused tests including an MCP outputSchema validation, `npm test` 129/129 PASS.
+
 #### WP-27-B - CLOSED (2026-12-07)
 
 Commit `fcbbdbc`: `rea_js_sourcemap` reports `kind` (basic/indexed/unknown), `version`, `sources`, `mappingsDurum`, and indexed `sections` with their own facts; unsupported versions fail honestly. Evidence: 13/13 focused tests, `npm test` 128/128 PASS.
