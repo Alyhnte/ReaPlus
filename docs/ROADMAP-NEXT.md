@@ -184,6 +184,10 @@ Commit `9fc29b3`: `cafebabe` no longer routes Java class files to Hopper; FAT ta
 
 Commit `abb68e4`: ELF program headers inside the ELF header are rejected; Go readers use a bounded read with `REA_GO_MAX_BYTES` (default 256 MiB) and return `resource_constraint` instead of silently truncating. Evidence: 44/44 focused tests, `npm test` 125/125 PASS.
 
+#### Wave 26 - CLOSED (2026-12-07)
+
+WP-26-A `ac840d2` PE bounds, WP-26-B `9fc29b3` JVM/FAT admission and arm64_32, WP-26-C `abb68e4` ELF phdr admission and bounded Go reads, WP-26-D `d5a8758` WASM/EVM empty-vs-unknown and truncated markers. Evidence: Rust 8/8; focused lanes 20/20, 78/78, 44/44 and 26/26; `npm test` 126/126 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.

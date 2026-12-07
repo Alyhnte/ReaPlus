@@ -1,6 +1,6 @@
 # Upstream parity work plan
 
-Status: wave 25 CLOSED; WP-26-A CLOSED (`ac840d2`), WP-26-B CLOSED (`9fc29b3`), WP-26-C CLOSED (`abb68e4`); next job WP-26-D (`v0.18.0`, `c1b29f3`); waves 26-34 are the remaining sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
+Status: wave 25 CLOSED; WP-26-A CLOSED (`ac840d2`), WP-26-B CLOSED (`9fc29b3`), WP-26 ALL CLOSED (A `ac840d2`, B `9fc29b3`, C `abb68e4`, D `d5a8758`); next job WP-27-A (`v0.18.0`, `c1b29f3`); waves 26-34 are the remaining sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
 
 ## Invariants
 
@@ -32,7 +32,7 @@ The main agent keeps a single subagent session and hands it one job at a time. E
 1. WP-26-A - PE bounds. CLOSED (`ac840d2`): Rust `rea-bounds` crate + TS wrapper, 8/8 cargo tests, 20/20 PE tests.
 2. WP-26-B - JVM-vs-FAT admission and thin `arm64_32`. CLOSED (`9fc29b3`): Java class gate, FAT slice bounds, arm64_32 mapping.
 3. WP-26-C - ELF program-header bounds and byte ceilings. CLOSED (`abb68e4`): phdr header admission, bounded Go reads via REA_GO_MAX_BYTES.
-4. WP-26-D - WASM/EVM empty-vs-unknown and truncated operands (P-09, U-03).
+4. WP-26-D - WASM/EVM empty-vs-unknown and truncated operands. CLOSED (`d5a8758`).
 5. WP-27-A - JS `exports` conditions, subpath, directory main, ESM backslash, `defineProperty` (JS-R1/2/3/5/6).
 6. WP-27-B - indexed source maps and unknown mappings (JS-SM1/2).
 7. WP-27-C - Electron fuse v2 and bounded wire (ELEC-1/2).
