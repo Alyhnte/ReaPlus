@@ -13,6 +13,16 @@ function hamOku(yol: string): Buffer | null {
 }
 // Sihir oku: ilk 4 baytı LE hex olarak "cffaedfe" biçiminde verir.
 function sihir(buf: Buffer): string { return buf.subarray(0, 4).toString("hex"); }
+
+// CA FE BA BE hem big-endian FAT Mach-O hem Java class sihridir. JVM sınıfı,
+// offset 4-5 minor (0 veya 0xFFFF), offset 6-7 major (45..70) ile ayrılır.
+// Apache/older class versions below 45 are not valid class files.
+export function isJavaClassMagic(buf: Uint8Array): boolean {
+  if (buf.length < 8 || buf[0] !== 0xca || buf[1] !== 0xfe || buf[2] !== 0xba || buf[3] !== 0xbe) return false;
+  const minor = (buf[4] << 8) | buf[5];
+  const major = (buf[6] << 8) | buf[7];
+  return (minor === 0 || minor === 0xffff) && major >= 45 && major <= 70;
+}
 // dyld yolları: metin içindeki .dylib/.framework yollarını toplar.
 function dyldBul(txt: string): string[] {
   // LC_LOAD_DYLIB adları mutlak yol olduğundan metin taraması yeterlidir.
@@ -24,8 +34,23 @@ export function rea_apple_macho(yol: string): ReaAppleResult {
   const buf = hamOku(yol);
   // Dosya yoksa Mach-O bakılamaz.
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
+  // JVM class dosyası FAT sanılıp Hopper'a gönderilmemeli; bu kapı 8 baytla çalışır.
+  if (isJavaClassMagic(buf)) {
+    return { ok: false, code: "capability_unsupported", reason: "Java class dosyası (cafebabe + JVM major): Mach-O/FAT değil" };
+  }
   if (buf.length < 32) return { ok: false, code: "capability_unsupported", reason: "dosya çok kısa" };
   const s = sihir(buf);
+  // FAT tablosu bildirilen nfat kadar yer kaplıyor mu? Kesik tablo başarı sayılmaz.
+  const fatSihirleri = new Set(["cafebabe", "bebafeca", "cafebabf", "bfbafeca"]);
+  if (fatSihirleri.has(s)) {
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const le = s === "bebafeca" || s === "bfbafeca";
+    const nfat = dv.getUint32(4, le);
+    const adim = s === "cafebabf" || s === "bfbafeca" ? 32 : 20;
+    if (nfat === 0 || nfat > 32 || 8 + nfat * adim > buf.length) {
+      return { ok: false, code: "capability_unsupported", reason: `FAT tablosu kesik/bozuk: nfat=${nfat}` };
+    }
+  }
   // 64-bit LE cffaedfe, 64-bit BE feedfacf, 32-bit cefafeed/fe edface, fat cafebabe.
   const bilinen = new Set(["cffaedfe", "feedfacf", "cefaedfe", "feedface", "cafebabe", "bebafeca"]);
   // Sihir tutmazsa Mach-O değildir.

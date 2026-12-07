@@ -4,6 +4,7 @@
 // sabit tampon (64KB), erken çıkış, iptal desteği (Dalga G/8).
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import type { ReaPlusEngine } from "./sessionRouter.js";
+import { isJavaClassMagic } from "../rea-domains/apple/Apple.js";
 
 // sniffBytes ile aynı küme: dosya türü belirteci.
 export type SniffTip = "elf" | "apk" | "dex" | "wasm" | "pe" | "macho" | "bilinmiyor";
@@ -79,6 +80,7 @@ export function sniffBytes(buf: Uint8Array): SniffSonuc {
     const m = peMakine(buf);
     return m ? { tip: "pe", motor: "x64dbg", makine: m } : { tip: "pe", motor: "x64dbg" };
   }
+  if (isJavaClassMagic(buf)) return { ...VARSAYILAN }; // JVM class: Mach-O/FAT değil
   if (imza === "feedfacf" || imza === "cefaedfe" || imza === "cafebabe") return { tip: "macho", motor: "hopper" };
   return { ...VARSAYILAN }; // tanınmayan imza
 }

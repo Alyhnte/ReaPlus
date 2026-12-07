@@ -3,6 +3,7 @@
 // Kayıt dosyalarına dokunulmaz; bu modül yalnız export eder (entegrasyon ayrı dalgada).
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { isJavaClassMagic } from "./Apple.js";
 
 // Facade uyumu: rea_ prefix zorunlu.
 export const MACHO_TOOLS = ["rea_macho_info", "rea_macho_loads", "rea_macho_otool"] as const;
@@ -23,6 +24,7 @@ function sihirHex(buf: Buffer): string { return buf.subarray(0, 4).toString("hex
 function archAdi(cputype: number): string {
   if (cputype === 0x01000007) return "x86_64";
   if (cputype === 0x0100000c) return "arm64";
+  if (cputype === 0x0200000c) return "arm64_32";
   if (cputype === 7) return "x86";
   if (cputype === 12) return "arm";
   if (cputype === 18) return "powerpc";
@@ -173,7 +175,7 @@ function yukleriOku(buf: Buffer, dv: DataView, base: number, h: InceBaslik): Mac
 export type FatMimari = { cputype: number; cpusubtype: number; arch: string; offset: number; size: number };
 
 // Fat başlığını okur; kesik tabloda null döner.
-function fatOku(buf: Buffer, dv: DataView, sihir: string): { nfat: number; mimariler: FatMimari[]; fat64: boolean } | null {
+function fatOku(buf: Buffer, dv: DataView, sihir: string): { nfat: number; mimariler: FatMimari[]; gecerli: FatMimari[]; fat64: boolean } | null {
   const fat64 = sihir === "cafebabf" || sihir === "bfbafeca";
   const be = sihir === "cafebabe" || sihir === "cafebabf";
   const le = !be;
@@ -181,8 +183,10 @@ function fatOku(buf: Buffer, dv: DataView, sihir: string): { nfat: number; mimar
   const nfat = dv.getUint32(4, le);
   if (nfat === 0 || nfat > 32) return null;
   const adim = fat64 ? 32 : 20;
-  if (8 + nfat * adim > buf.length) return null;
+  const tabanSonu = 8 + nfat * adim;
+  if (tabanSonu > buf.length) return null;
   const mimariler: FatMimari[] = [];
+  const gecerli: FatMimari[] = [];
   for (let i = 0; i < nfat; i++) {
     const o = 8 + i * adim;
     const cputype = dv.getUint32(o, le);
@@ -195,9 +199,14 @@ function fatOku(buf: Buffer, dv: DataView, sihir: string): { nfat: number; mimar
       offset = dv.getUint32(o + 8, le);
       size = dv.getUint32(o + 12, le);
     }
-    mimariler.push({ cputype, cpusubtype, arch: archAdi(cputype), offset, size });
+    const m: FatMimari = { cputype, cpusubtype, arch: archAdi(cputype), offset, size };
+    mimariler.push(m);
+    // Slice tabloyu geçip dosya içinde bitmeli. Bozuk olan listelenir ama
+    // gecerli kümeye girmez; rea_macho_objc onu atlananDilimler olarak bildirir.
+    if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && size > 0 &&
+        offset >= tabanSonu && offset + size <= buf.length) gecerli.push(m);
   }
-  return { nfat, mimariler, fat64 };
+  return { nfat, mimariler, gecerli, fat64 };
 }
 
 // ---------------------------------------------------------------- araçlar ----
@@ -208,6 +217,7 @@ export function rea_macho_info(yol: string) {
   const buf = hamOku(yol);
   if (!buf) return engel(`dosya yok/okunamadı: ${yol}`);
   if (buf.length < 4) return engel("dosya çok kısa");
+  if (isJavaClassMagic(buf)) return engel("Java class dosyası: Mach-O/FAT değil");
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const sihir = sihirHex(buf);
   const { yok, sinirli } = otoolDurumu();
@@ -234,10 +244,11 @@ export function rea_macho_info(yol: string) {
   if (sihir === "cafebabe" || sihir === "bebafeca" || sihir === "cafebabf" || sihir === "bfbafeca") {
     const f = fatOku(buf, dv, sihir);
     if (!f) return engel("fat başlığı kesik/bozuk");
+    if (f.gecerli.length === 0) return engel("fat dilimleri dosya dışında/kesik");
     return {
       ok: true as const, tool: "rea_macho_info",
-      summary: `fat mimari=${f.mimariler.map((m) => m.arch).join(",")}${sinirli ? " sinirli" : ""}`,
-      details: { sihir, fat: true, nfat: f.nfat, mimariler: f.mimariler, sinirli, otool },
+      summary: `fat mimari=${f.gecerli.map((m) => m.arch).join(",")}${sinirli ? " sinirli" : ""}`,
+      details: { sihir, fat: true, nfat: f.nfat, mimariler: f.gecerli, sinirli, otool },
     };
   }
   return engel(`Mach-O/fat sihri yok: ${sihir}`);
