@@ -222,8 +222,33 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({ mangled: z.number() }),
   }),
   // Dalga 2: javascript/diff/recon/crash saf metin isleyiciler
-  // sourcemap ve bundle basarida details tasimaz (kayitta map argumani gecilmez).
-  rea_js_sourcemap: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string() }),
+  // WP-27-B: sourcemap artik details tasir (indexli bolum yollari + mappingsDurum).
+  rea_js_sourcemap: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      kind: z.enum(["basic", "indexed", "unknown"]),
+      version: z.number().nullable(),
+      sources: z.array(z.string()),
+      mappingsDurum: z.enum(["present", "unknown"]),
+      mappingsChars: z.number(),
+      sections: z.array(z.object({
+        kind: z.enum(["basic", "indexed", "unknown"]),
+        version: z.number().nullable(),
+        sources: z.array(z.string()),
+        mappingsDurum: z.enum(["present", "unknown"]),
+        mappingsChars: z.number(),
+        offset: z.object({ line: z.number(), column: z.number() }).optional(),
+        path: z.string().optional(),
+        not: z.string().optional(),
+        sections: z.array(z.any()).optional(),
+      })).optional(),
+      offset: z.object({ line: z.number(), column: z.number() }).optional(),
+      path: z.string().optional(),
+      not: z.string().optional(),
+    }),
+  }),
   rea_js_bundle: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string() }),
   rea_diff_match: z.object({
     ok: z.literal(true),

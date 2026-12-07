@@ -12,16 +12,86 @@ function needNode(): ReaJsResult | null {
   return null;
 }
 
-// Source-map çözümleme: mappings sayımı + kaynak listesi (iskelet).
+// Source-map özeti: gerçek VLQ decode yok (iskelet); mappings varlığı ve
+// uzunluğu sinyal, yokluğu "unknown" olarak açıkça raporlanır.
+type HaritaOzet = {
+  kind: "basic" | "indexed" | "unknown";
+  version: number | null;
+  sources: string[];
+  mappingsDurum: "present" | "unknown";
+  mappingsChars: number;
+  sections?: HaritaOzet[];
+  offset?: { line: number; column: number };
+  path?: string; // harici bölüm haritası yolu (url)
+  not?: string;
+};
+
+function haritaOzet(map: unknown, derinlik = 0): HaritaOzet | { hata: string } {
+  if (!map || typeof map !== "object" || Array.isArray(map)) return { hata: "source-map nesnesi değil" };
+  const o = map as Record<string, unknown>;
+  const version = typeof o.version === "number" ? o.version : null;
+  // JS-SM2: bilinmeyen sürüm dürüstçe null; desteklenen değilse açık kapı.
+  if (version !== null && version !== 3) return { hata: `desteklenmeyen source-map sürümü: ${version}` };
+  if (derinlik > 8) return { hata: "source-map bölüm iç içe sınırı aşıldı" };
+
+  if (Array.isArray(o.sections)) {
+    if (!o.sections.length) return { hata: "indexli source-map bölümü yok" };
+    const bolumler: HaritaOzet[] = [];
+    for (const ham of o.sections) {
+      if (!ham || typeof ham !== "object" || Array.isArray(ham)) return { hata: "geçersiz index bölümü" };
+      const s = ham as Record<string, unknown>;
+      const off = s.offset && typeof s.offset === "object" && !Array.isArray(s.offset)
+        ? s.offset as Record<string, unknown> : {};
+      const offset = {
+        line: typeof off.line === "number" ? off.line : 0,
+        column: typeof off.column === "number" ? off.column : 0,
+      };
+      const path = typeof s.url === "string" ? s.url : undefined;
+      if (s.map !== undefined) {
+        const alt = haritaOzet(s.map, derinlik + 1);
+        if ("hata" in alt) return { hata: `bölüm haritası: ${alt.hata}` };
+        bolumler.push({ ...alt, offset, ...(path ? { path } : {}) });
+      } else {
+        // Harici bölüm okunmadı: yolu koru, haritayı uydurma.
+        bolumler.push({
+          kind: "unknown", version: null, sources: [], mappingsDurum: "unknown", mappingsChars: 0,
+          offset, ...(path ? { path } : {}), not: "bölüm haritası yüklenmedi",
+        });
+      }
+    }
+    const tumKaynaklar = new Set<string>();
+    for (const b of bolumler) for (const k of b.sources) tumKaynaklar.add(k);
+    const mappingsChars = bolumler.reduce((t, b) => t + b.mappingsChars, 0);
+    return {
+      kind: "indexed", version, sources: [...tumKaynaklar],
+      mappingsDurum: bolumler.every((b) => b.mappingsDurum === "present") ? "present" : "unknown",
+      mappingsChars, sections: bolumler,
+    };
+  }
+
+  const sources = Array.isArray(o.sources) ? o.sources.filter((s): s is string => typeof s === "string") : [];
+  const mappings = typeof o.mappings === "string" ? o.mappings : null;
+  return {
+    kind: "basic", version, sources,
+    mappingsDurum: mappings === null ? "unknown" : "present",
+    mappingsChars: mappings?.length ?? 0,
+  };
+}
+
+// Source-map çözümleme: indexed/basic ayrımı + kaynak/listelenen bölüm facts.
 export function rea_js_sourcemap(mapText: string): ReaJsResult {
   const env = needNode();
   if (env) return env;
   try {
-    const map = JSON.parse(mapText) as { sources?: string[]; mappings?: string };
-    const sources = map.sources ?? [];
-    // Gerçek VLQ decode WP4d'de eklenecek, şimdilik uzunluk sinyali.
-    const size = (map.mappings ?? "").length;
-    return { ok: true, tool: "rea_js_sourcemap", summary: `${sources.length} kaynak, ${size} mappings char` };
+    const ozet = haritaOzet(JSON.parse(mapText));
+    if ("hata" in ozet) return { ok: false, code: "capability_unsupported", reason: ozet.hata };
+    const mappings = ozet.mappingsDurum === "present" ? `${ozet.mappingsChars} mappings char` : "mappings bilinmiyor";
+    const bolum = ozet.kind === "indexed" ? `, ${ozet.sections?.length ?? 0} bölüm` : "";
+    return {
+      ok: true, tool: "rea_js_sourcemap",
+      summary: `${ozet.sources.length} kaynak, ${mappings}${bolum}`,
+      details: ozet,
+    };
   } catch {
     return { ok: false, code: "capability_unsupported", reason: "source-map parse edilemedi" };
   }
