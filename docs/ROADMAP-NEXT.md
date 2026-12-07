@@ -200,6 +200,10 @@ Commit `fcbbdbc`: `rea_js_sourcemap` reports `kind` (basic/indexed/unknown), `ve
 
 Commit `35096d0`: request-kind `exports` conditions, exact and pattern subpaths, `main:"./lib/"` directory index, backslash normalization, and `Object.defineProperty(module.exports, ...)` shapes. Evidence: 26/26 focused tests, `npm test` 127/127 PASS. The one changed assertion in `depth.test.mjs` now reflects correct `require` semantics; ESM is covered by a separate test.
 
+#### Wave 27 - CLOSED (2026-12-07)
+
+WP-27-A `35096d0` JS exports conditions, WP-27-B `fcbbdbc` indexed source maps, WP-27-C `d33e5fe` Electron fuse v2 with widened outputSchema, WP-27-D `e54164c` ADB serial classes, structural APK admission and offline HAR. Evidence: focused lanes 26/26, 13/13, 12/12 and 24/24; `npm test` 131/131 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
