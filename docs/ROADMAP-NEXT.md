@@ -180,6 +180,10 @@ Commit `ac840d2`: PE import directory Size is enforced, RVA reads are clamped to
 
 Commit `9fc29b3`: `cafebabe` no longer routes Java class files to Hopper; FAT tables and slice extents are bounded; `arm64_32` is recognized. Existing `rea_macho_objc` behavior of skipping a bad slice while processing a healthy one is preserved. Evidence: 78/78 focused tests, `npm test` 124/124 PASS.
 
+#### WP-26-C - CLOSED (2026-12-07)
+
+Commit `abb68e4`: ELF program headers inside the ELF header are rejected; Go readers use a bounded read with `REA_GO_MAX_BYTES` (default 256 MiB) and return `resource_constraint` instead of silently truncating. Evidence: 44/44 focused tests, `npm test` 125/125 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
