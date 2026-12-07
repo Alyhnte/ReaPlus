@@ -188,6 +188,10 @@ Commit `abb68e4`: ELF program headers inside the ELF header are rejected; Go rea
 
 WP-26-A `ac840d2` PE bounds, WP-26-B `9fc29b3` JVM/FAT admission and arm64_32, WP-26-C `abb68e4` ELF phdr admission and bounded Go reads, WP-26-D `d5a8758` WASM/EVM empty-vs-unknown and truncated markers. Evidence: Rust 8/8; focused lanes 20/20, 78/78, 44/44 and 26/26; `npm test` 126/126 PASS.
 
+#### WP-27-A - CLOSED (2026-12-07)
+
+Commit `35096d0`: request-kind `exports` conditions, exact and pattern subpaths, `main:"./lib/"` directory index, backslash normalization, and `Object.defineProperty(module.exports, ...)` shapes. Evidence: 26/26 focused tests, `npm test` 127/127 PASS. The one changed assertion in `depth.test.mjs` now reflects correct `require` semantics; ESM is covered by a separate test.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
