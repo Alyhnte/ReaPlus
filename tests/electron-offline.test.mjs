@@ -46,18 +46,32 @@ describe("rea_electron_fuses", () => {
     assert.equal(r.code, "capability_unsupported");
   });
 
-  it("dosya yoksa veya tel eksikse capability_unsupported", () => {
+  it("dosya yoksa/sürüm baytı yoksa capability_unsupported", () => {
     const yok = rea_electron_fuses(join(dizin(), "yok.bin"));
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
-    const kisa = join(dizin(), "kisa.bin");
-    writeFileSync(kisa, Buffer.concat([Buffer.from(SENTINEL), Buffer.from([1, 0x31, 0x30])]));
-    const r = rea_electron_fuses(kisa);
+    const sadeceSentinel = join(dizin(), "yalniz-sentinel.bin");
+    writeFileSync(sadeceSentinel, Buffer.from(SENTINEL));
+    const r = rea_electron_fuses(sadeceSentinel);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
+  });
+
+  it("ELEC-1/ELEC-2: kısa tel ve sürüm 2 dürüstçe raporlanır", () => {
+    // Kısa tel: yalnız gelen baytlar okunur, kalan adlar unavailable listelenir.
+    const kisa = join(dizin(), "kisa.bin");
+    writeFileSync(kisa, Buffer.concat([Buffer.from(SENTINEL), Buffer.from([1, 0x31, 0x30])]));
+    const k = rea_electron_fuses(kisa);
+    assert.equal(k.ok, true);
+    assert.deepEqual(k.fuses, [{ ad: ADLAR[0], durum: "on" }, { ad: ADLAR[1], durum: "off" }]);
+    assert.deepEqual(k.eksikFuseler, ADLAR.slice(2));
+    // Sürüm 2: kanıt korunur, runtime etkileri unknown (eski davranış kapıydı).
     const surum = join(dizin(), "surum.bin");
     writeFileSync(surum, Buffer.concat([Buffer.from(SENTINEL), Buffer.from([2, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31])]));
-    assert.equal(rea_electron_fuses(surum).code, "capability_unsupported");
+    const v2 = rea_electron_fuses(surum);
+    assert.equal(v2.ok, true);
+    assert.equal(v2.surum, 2);
+    assert.ok(v2.fuses.every((f) => f.durum === "unknown"));
   });
 });
 

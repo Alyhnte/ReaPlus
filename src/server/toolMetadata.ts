@@ -1154,8 +1154,15 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
-    surum: z.literal(1),
-    fuses: z.array(z.object({ ad: z.string(), durum: z.enum(["on", "off"]) })),
+    surum: z.union([z.literal(1), z.literal(2)]),
+    fuses: z.array(z.object({
+      ad: z.string(),
+      durum: z.enum(["on", "off", "unknown"]),
+      bayt: z.number().optional(),
+    })),
+    kapsama: z.enum(["full", "partial"]),
+    eksikFuseler: z.array(z.string()).optional(),
+    not: z.string().optional(),
   }),
   rea_electron_window: z.object({
     ok: z.literal(true),
