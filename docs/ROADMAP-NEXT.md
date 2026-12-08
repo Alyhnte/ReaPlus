@@ -212,6 +212,10 @@ Commit `fc835d7`: `describe()`/`callAgent()` race timeouts clear their timers; `
 
 Commit `bf23d3c`: tree cleanup is awaited before the result settles, and taskkill/group/direct failures are reported in `secondary_failures` instead of being swallowed. Timeout, ENOBUFS and signalled termination now carry `kayıt.neden` (`timeout`, `output_limit`, `signal`); clean and spawn-error null exits stay untagged. A dependency-free `rust/rea-supervise` crate carries the owner/tag specification and is an optional JSON-stdio parity oracle via `REA_SUPERVISE_BIN`; TypeScript remains the runtime owner. Evidence: `cargo test` 8/8, 9/9 focused TS tests, `npm run typecheck` clean, `npm test` 134/134 PASS. No real taskkill or device tests.
 
+#### WP-28-C - CLOSED (2026-12-08)
+
+Commit `84f6964`: `baglan()` disposes a late first `dev.attach()` session after an attach timeout, so the retry never leaves two live sessions on one PID. RPC timeouts are typed (`FridaZamanAsimi`) and returned as `code:"engine_timeout"` instead of `capability_unsupported`; `script.unload()` and `session.detach()` now run once in a shared finally, with any detach failure reported as `cleanup_error`. A test seam (`__fridaPlusTestHooks`) keeps these scenarios offline. Evidence: 4/4 focused tests, `npm run typecheck` clean, `npm test` 136/136 PASS. The live notepad test remains a separate, opt-in lane.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.

@@ -1,6 +1,6 @@
 # Upstream parity work plan
 
-Status: wave 25 CLOSED; WP-26-A CLOSED (`ac840d2`), WP-26-B CLOSED (`9fc29b3`), WP-26 ALL CLOSED (A `ac840d2`, B `9fc29b3`, C `abb68e4`, D `d5a8758`); WP-27-A CLOSED (`35096d0`); WP-27-B CLOSED (`fcbbdbc`); WP-27-C CLOSED (`d33e5fe`); WP-27 ALL CLOSED (A `35096d0`, B `fcbbdbc`, C `d33e5fe`, D `e54164c`); WP-28-A CLOSED (`fc835d7`); WP-28-B CLOSED (`bf23d3c`); next job WP-28-C (`v0.18.0`, `c1b29f3`); waves 26-34 are the remaining sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
+Status: wave 25 CLOSED; WP-26-A CLOSED (`ac840d2`), WP-26-B CLOSED (`9fc29b3`), WP-26 ALL CLOSED (A `ac840d2`, B `9fc29b3`, C `abb68e4`, D `d5a8758`); WP-27-A CLOSED (`35096d0`); WP-27-B CLOSED (`fcbbdbc`); WP-27-C CLOSED (`d33e5fe`); WP-27 ALL CLOSED (A `35096d0`, B `fcbbdbc`, C `d33e5fe`, D `e54164c`); WP-28-A CLOSED (`fc835d7`); WP-28-B CLOSED (`bf23d3c`); WP-28-C CLOSED (`84f6964`); next job WP-28-D (`v0.18.0`, `c1b29f3`); waves 26-34 are the remaining sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
 
 ## Invariants
 
@@ -39,7 +39,7 @@ The main agent keeps a single subagent session and hands it one job at a time. E
 8. WP-27-D - ADB serial classes, install errors, APK suffix admission, HAR offline gate. CLOSED (`e54164c`).
 9. WP-28-A - Frida timer cleanup, stale sessions, cleanup authority (RP-FRIDA-01..05). CLOSED (`fc835d7`).
 10. WP-28-B - Rust process-tree supervisor and owned cleanup. CLOSED (`bf23d3c`).
-11. WP-28-C - FridaPlus stale handles (RP-FRIDAPLUS-01/02).
+11. WP-28-C - FridaPlus stale handles and error retention. CLOSED (`84f6964`).
 12. WP-28-D - session registry, radare2/cdb cleanup, capture coverage (RP-SESS-01, RP-R2-01, RP-CAPTURE-01).
 13. WP-29-A/B/C/D - retained Evidence, discovery, typed failure envelope, terminal progress.
 14. WP-30..33 - new artifact formats, native readers, parameter parity, session/PCAP/Flutter/JEB.
