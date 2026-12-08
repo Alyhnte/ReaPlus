@@ -208,6 +208,10 @@ WP-27-A `35096d0` JS exports conditions, WP-27-B `fcbbdbc` indexed source maps, 
 
 Commit `fc835d7`: `describe()`/`callAgent()` race timeouts clear their timers; `close()` keeps session ownership until unload, detach, kill and remote-device removal all succeed and reports secondary failures instead of swallowing them; cancellation preserves its original cause instead of a fake "exited" result; detach invalidates stale sessions; late `createScript` resolutions are unloaded. Evidence: 13/13 focused tests, `npm run typecheck` clean, `npm test` 132/132 PASS (a transient fuzz timeout cleared on rerun). No live Frida or device tests.
 
+#### WP-28-B - CLOSED (2026-12-08)
+
+Commit `bf23d3c`: tree cleanup is awaited before the result settles, and taskkill/group/direct failures are reported in `secondary_failures` instead of being swallowed. Timeout, ENOBUFS and signalled termination now carry `kayıt.neden` (`timeout`, `output_limit`, `signal`); clean and spawn-error null exits stay untagged. A dependency-free `rust/rea-supervise` crate carries the owner/tag specification and is an optional JSON-stdio parity oracle via `REA_SUPERVISE_BIN`; TypeScript remains the runtime owner. Evidence: `cargo test` 8/8, 9/9 focused TS tests, `npm run typecheck` clean, `npm test` 134/134 PASS. No real taskkill or device tests.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
