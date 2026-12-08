@@ -8,12 +8,18 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 
+export type ProcCleanupOwner = "taskkill" | "group" | "direct";
+export type ProcTemizlikHatası = { owner: ProcCleanupOwner; cause: string };
+export type ProcTemizlikSonucu = { owner: ProcCleanupOwner; completed: boolean; failures: ProcTemizlikHatası[] };
+export type ProcNeden = "timeout" | "output_limit" | "signal";
+
 export type ReaProcSonuç =
-  | { ok: true; tool: string; summary: string; kayıt: ProcKaydı }
+  | { ok: true; tool: string; summary: string; kayıt: ProcKaydı; secondary_failures?: ProcTemizlikHatası[] }
   | { ok: false; code: "capability_unsupported"; reason: string }
-  | { ok: false; code: "cancelled"; reason: string; kayıt: ProcKaydı };
+  | { ok: false; code: "cancelled"; reason: string; kayıt: ProcKaydı; secondary_failures?: ProcTemizlikHatası[] };
 
 // Tek koşu kaydı: komut + süre + çıkış + kullanılan kanal (şimdilik yalnız pipe).
+// neden yalnız timeout / ENOBUFS / sinyal sonuçlarında eklenir; temiz çıkışta yoktur.
 export interface ProcKaydı {
   komut: string;
   args: string[];
@@ -21,6 +27,7 @@ export interface ProcKaydı {
   süre_ms: number;
   çıkış_kodu: number | null;
   stdout_sha256_kısa: string;
+  neden?: ProcNeden;
 }
 
 // İlerleme geri çağrısı: paced katman (server/progress.ts) bunu MCP bildirimine çevirir.
@@ -39,6 +46,8 @@ export interface ProcKoşuSeçenek {
 // spawnSync varsayilan maxBuffer'i (1 MiB): asenkron cekirdek ayni siniri akis basina korur.
 const MAX_BUFFER_BYTES = 1024 * 1024;
 const VARSAYILAN_ZAMAN_AŞIMI_MS = 15000;
+// RP-PROC-01: taskkill asılı kalırsa sahiplik yine bırakılır (dakikalarca beklenmez).
+const TASKKILL_TIMEOUT_MS = 3000;
 // Kalp atisi: paced katman zaten ~20/sn tavani uygular; domain daha seyrek uretir.
 const İLERLEME_ARALIĞI_MS = 200;
 
@@ -46,6 +55,25 @@ const İLERLEME_ARALIĞI_MS = 200;
 function kısaHash(text: string): string {
   return createHash("sha256").update(text).digest("hex").slice(0, 16);
 }
+
+// rust/rea-supervise::cleanup_plan ile birebir aynı karar (Windows ağacı taskkill,
+// POSIX detached grup, aksi halde doğrudan çocuk).
+export function procCleanupPlan(platform: string, detached: boolean): ProcCleanupOwner {
+  if (platform.toLowerCase() === "win32" || platform.toLowerCase() === "windows") return "taskkill";
+  if (detached) return "group";
+  return "direct";
+}
+
+// rust/rea-supervise::outcome_tag ile birebir aynı öncelik.
+export function procSonuçNedeni(girdi: { zamanAşıldı: boolean; tamponAşıldı: boolean; sinyalli: boolean }): ProcNeden | undefined {
+  if (girdi.zamanAşıldı) return "timeout";
+  if (girdi.tamponAşıldı) return "output_limit";
+  if (girdi.sinyalli) return "signal";
+  return undefined;
+}
+
+// Test kancası: gerçek taskkill/SIGKILL yerine sahte temizlik (canlı süreç öldürme yok).
+export const __procTestHooks: { treeKill?: (pid: number, child: ChildProcess) => Promise<ProcTemizlikSonucu> } = {};
 
 // Süreç koşusu (senkron uyumluluk): spawnSync boru kanalı; pty istense bile kanal pipe raporlanır.
 // NOT: Event-loop'u blokladigi icin calisirken iptal/progress isleyemez; pilot arac
@@ -56,40 +84,98 @@ export function rea_process_run(komut: string, opts: ProcKoşuSeçenek = {}): Re
   const kanal: "pty" | "pipe" = "pipe";
   const baş = Date.now();
   const r = spawnSync(komut, args, { timeout: opts.zaman_aşımı_ms ?? VARSAYILAN_ZAMAN_AŞIMI_MS, encoding: "utf8", shell: false });
+  const hataKodu = (r.error as NodeJS.ErrnoException | undefined)?.code;
+  const kod = hataKodu === "ETIMEDOUT" || hataKodu === "ENOBUFS" ? null : r.status;
+  const neden = procSonuçNedeni({
+    zamanAşıldı: hataKodu === "ETIMEDOUT",
+    tamponAşıldı: hataKodu === "ENOBUFS",
+    sinyalli: r.signal !== null && r.signal !== undefined,
+  });
   const kayıt: ProcKaydı = {
     komut, args, kanal, süre_ms: Date.now() - baş,
-    çıkış_kodu: r.status, stdout_sha256_kısa: kısaHash(String(r.stdout ?? "")),
+    çıkış_kodu: kod, stdout_sha256_kısa: kısaHash(String(r.stdout ?? "")),
+    ...(neden === undefined ? {} : { neden }),
   };
-  return { ok: true, tool: "rea_process_run", summary: `${komut} [${kanal}] kod=${r.status}`, kayıt };
+  return { ok: true, tool: "rea_process_run", summary: `${komut} [${kanal}] kod=${kod}`, kayıt };
 }
 
-// Çocuk süreç ağacını öldürür: Windows'ta taskkill /T /F, POSIX'te detached grup (varsa -pid).
-// Kendi hatasini yutar; son care dogrudan cocugu SIGKILL ile vurur.
-function ağacıÖldür(child: ChildProcess): Promise<void> {
-  const pid = child.pid;
-  if (pid === undefined || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
-  if (process.platform === "win32") {
-    return new Promise((resolve) => {
-      let bitti = false;
-      const bitir = (): void => {
-        if (bitti) return;
-        bitti = true;
-        try { child.kill("SIGKILL"); } catch { /* zaten ölü */ }
-        resolve();
-      };
-      try {
-        const tk = spawn("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
-        tk.once("error", bitir);
-        tk.once("close", bitir);
-        // taskkill asilirsa bile akış takılmaz.
-        setTimeout(bitir, 3000).unref();
-      } catch {
-        bitir();
+// RP-PROC-01: sahiplik temizlik bitene kadar bırakılmaz. taskkill'ın stderr'i
+// ve çıkış kodu ikincil hata olarak raporlanır; asılı kalırsa 3 sn sonra
+// doğrudan çocuk kill ile son çare uygulanır. Hiçbir yol sessizce yutmaz.
+function taskkillAğacı(pid: number, child: ChildProcess): Promise<ProcTemizlikSonucu> {
+  return new Promise((resolve) => {
+    const failures: ProcTemizlikHatası[] = [];
+    let bitti = false;
+    let taskkillBaşarılı = false;
+    const bitir = (): void => {
+      if (bitti) return;
+      bitti = true;
+      // taskkill /T /F zaten ağacı bitirdiyse doğrudan ikinci kill gerekmez;
+      // aksi halde son çare olarak çocuğu vururuz.
+      if (!taskkillBaşarılı && child.exitCode === null && child.signalCode === null) {
+        let doğrudan = false;
+        try { doğrudan = child.kill("SIGKILL"); } catch { doğrudan = false; }
+        if (!doğrudan) failures.push({ owner: "direct", cause: "doğrudan çocuk kill başarısız" });
       }
+      resolve({ owner: "taskkill", completed: failures.length === 0, failures });
+    };
+    let tk: ChildProcess;
+    try {
+      tk = spawn("taskkill", ["/PID", String(pid), "/T", "/F"], {
+        stdio: ["ignore", "ignore", "pipe"], windowsHide: true,
+      });
+    } catch (hata) {
+      failures.push({ owner: "taskkill", cause: (hata as Error).message ?? String(hata) });
+      bitir();
+      return;
+    }
+    let stderr = "";
+    tk.stderr?.on("data", (parça: Buffer) => { stderr = `${stderr}${parça.toString("utf8")}`.slice(-512); });
+    tk.once("error", (hata: Error) => {
+      failures.push({ owner: "taskkill", cause: hata.message });
+      bitir();
     });
+    tk.once("close", (code: number | null) => {
+      if (code === 0) {
+        taskkillBaşarılı = true;
+      } else {
+        failures.push({ owner: "taskkill", cause: stderr.trim() || `taskkill exit ${code}` });
+      }
+      bitir();
+    });
+    setTimeout(() => {
+      try { tk.kill("SIGKILL"); } catch { /* zaten ölü */ }
+      failures.push({ owner: "taskkill", cause: "taskkill timeout" });
+      bitir();
+    }, TASKKILL_TIMEOUT_MS).unref();
+  });
+}
+
+async function ağacıÖldür(child: ChildProcess): Promise<ProcTemizlikSonucu> {
+  const pid = child.pid;
+  const sahip = procCleanupPlan(process.platform, process.platform !== "win32");
+  if (pid === undefined || child.exitCode !== null || child.signalCode !== null) {
+    return { owner: sahip, completed: true, failures: [] };
   }
-  try { process.kill(-pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch { /* zaten ölü */ } }
-  return Promise.resolve();
+  if (__procTestHooks.treeKill !== undefined) {
+    try {
+      return await __procTestHooks.treeKill(pid, child);
+    } catch (hata) {
+      return { owner: sahip, completed: false, failures: [{ owner: sahip, cause: (hata as Error).message ?? String(hata) }] };
+    }
+  }
+  if (sahip === "taskkill") return taskkillAğacı(pid, child);
+  try {
+    process.kill(sahip === "group" ? -pid : pid, "SIGKILL");
+    return { owner: sahip, completed: true, failures: [] };
+  } catch {
+    try {
+      if (child.kill("SIGKILL")) return { owner: "direct", completed: true, failures: [] };
+      return { owner: "direct", completed: false, failures: [{ owner: "direct", cause: "doğrudan çocuk kill başarısız" }] };
+    } catch (hata) {
+      return { owner: "direct", completed: false, failures: [{ owner: "direct", cause: (hata as Error).message ?? String(hata) }] };
+    }
+  }
 }
 
 // Süreç koşusu (asenkron pilot çekirdek): spawnSync ile ayni dönüş şekli ve varsayılanlar
@@ -142,7 +228,12 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
     let zamanAşıldı = false;
     let iptalEdildi = false;
     let bitti = false;
+    let sinyalli = false;
     let ilerlemeSayacı = 0;
+    // RP-PROC-01: sahiplik temizlik bitene kadar zarfı serbest bırakmaz.
+    let temizlik: Promise<ProcTemizlikSonucu> | null = null;
+    let temizlikSonuç: ProcTemizlikSonucu | null = null;
+    let sonuçKodu: number | null | undefined;
 
     const ilerlemeGönder = (message: string): void => {
       if (!opts.onProgress) return;
@@ -152,10 +243,34 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       } catch { /* bildirim hatası koşuyu etkilemez */ }
     };
 
+    const temizlikBaşlat = (): void => {
+      if (temizlik !== null) return;
+      const sahip = procCleanupPlan(process.platform, process.platform !== "win32");
+      temizlik = ağacıÖldür(child).then(
+        (sonuç) => {
+          temizlikSonuç = sonuç;
+          // sonuçKodu zaten alındıysa doğrudan sonuçlandır (bitir guard'ı yeniden girişi engeller).
+          // Temizlik başarısızsa çocuk kapanmayabilir; null kodla zarfı yine döndür.
+          if (sonuçKodu !== undefined) sonuçlandır();
+          else if (!sonuç.completed) { sonuçKodu = null; sonuçlandır(); }
+          return sonuç;
+        },
+        (hata: unknown) => {
+          temizlikSonuç = {
+            owner: sahip, completed: false,
+            failures: [{ owner: sahip, cause: (hata as Error)?.message ?? String(hata) }],
+          };
+          if (sonuçKodu !== undefined) sonuçlandır();
+          else { sonuçKodu = null; sonuçlandır(); }
+          return temizlikSonuç;
+        },
+      );
+    };
+
     const zamanlayıcı = setTimeout(() => {
       // Zaman aşımı: spawnSync gibi süreci bitir; sonuç ok:true/kod=null kalır.
       zamanAşıldı = true;
-      void ağacıÖldür(child);
+      temizlikBaşlat();
     }, Math.max(0, zamanAşımı));
     zamanlayıcı.unref();
 
@@ -164,7 +279,7 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
 
     const iptalDinleyici = (): void => {
       iptalEdildi = true;
-      void ağacıÖldür(child);
+      temizlikBaşlat();
     };
     signal?.addEventListener("abort", iptalDinleyici, { once: true });
 
@@ -172,7 +287,7 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       const parçalar = hangi === "stdout" ? stdoutParçaları : stderrParçaları;
       let toplam = hangi === "stdout" ? stdoutBayt : stderrBayt;
       if (toplam >= MAX_BUFFER_BYTES) {
-        if (!tamponAşıldı) { tamponAşıldı = true; void ağacıÖldür(child); }
+        if (!tamponAşıldı) { tamponAşıldı = true; temizlikBaşlat(); }
         return;
       }
       const kalan = MAX_BUFFER_BYTES - toplam;
@@ -184,14 +299,14 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
         parçalar.push(parça.subarray(0, kalan));
         toplam += kalan;
         tamponAşıldı = true;
-        void ağacıÖldür(child);
+        temizlikBaşlat();
       }
       if (hangi === "stdout") stdoutBayt = toplam; else stderrBayt = toplam;
     };
     child.stdout?.on("data", topla("stdout"));
     child.stderr?.on("data", topla("stderr"));
 
-    const bitir = (çıkışKodu: number | null): void => {
+    const sonuçlandır = (): void => {
       if (bitti) return;
       bitti = true;
       clearTimeout(zamanlayıcı);
@@ -199,20 +314,39 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       signal?.removeEventListener("abort", iptalDinleyici);
       const stdout = Buffer.concat(stdoutParçaları, stdoutBayt).toString("utf8");
       void stderrParçaları; // stderr tamponu sinir icin tutulur; kayda yalniz stdout hash'i girer.
+      const ek = temizlikSonuç !== null && temizlikSonuç.failures.length > 0
+        ? { secondary_failures: temizlikSonuç.failures }
+        : {};
       if (iptalEdildi || signal?.aborted) {
-        resolve({ ok: false, code: "cancelled", reason: "iptal edildi", kayıt: kayıtYap(null, stdout) });
+        resolve({ ok: false, code: "cancelled", reason: "iptal edildi", kayıt: kayıtYap(null, stdout), ...ek });
         return;
       }
       // spawnSync, timeout/ENOBUFS'te status=null verir (sinyalle ölüm): aynı kod raporlanır.
-      const kod = tamponAşıldı || zamanAşıldı ? null : çıkışKodu;
-      resolve({ ok: true, tool: "rea_process_run", summary: `${komut} [${kanal}] kod=${kod}`, kayıt: kayıtYap(kod, stdout) });
+      const kod = tamponAşıldı || zamanAşıldı ? null : sonuçKodu ?? null;
+      const neden = procSonuçNedeni({ zamanAşıldı, tamponAşıldı, sinyalli });
+      resolve({
+        ok: true, tool: "rea_process_run", summary: `${komut} [${kanal}] kod=${kod}`,
+        kayıt: { ...kayıtYap(kod, stdout), ...(neden === undefined ? {} : { neden }) },
+        ...ek,
+      });
+    };
+
+    const bitir = (çıkışKodu: number | null): void => {
+      if (sonuçKodu !== undefined) return;
+      sonuçKodu = çıkışKodu;
+      // RP-PROC-01: cleanup sürüyorsa zarfı erken döndürme; sonuç gelince sonuçlandır.
+      if (temizlik !== null && temizlikSonuç === null) return;
+      sonuçlandır();
     };
 
     // İlk ilerleme gecikmeden: süreç doğdu, koşu başladı.
     ilerlemeGönder("başladı");
     // Spawn hatasında (ENOENT vb.) close negatif/null kod verebilir: null'a normalize edilir.
     child.once("error", () => bitir(null));
-    child.once("close", (code) => bitir(typeof code === "number" && code >= 0 ? code : null));
+    child.once("close", (code, signalKod) => {
+      if (signalKod !== null && signalKod !== undefined) sinyalli = true;
+      bitir(typeof code === "number" && code >= 0 ? code : null);
+    });
   });
 }
 

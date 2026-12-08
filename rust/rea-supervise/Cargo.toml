@@ -1,0 +1,14 @@
+[package]
+name = "rea-supervise"
+version = "0.1.0"
+edition = "2021"
+description = "Dependency-free process-tree cleanup ownership and outcome tags (RP-PROC-01/02)."
+publish = false
+
+[lib]
+name = "rea_supervise"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rea-supervise"
+path = "src/main.rs"
