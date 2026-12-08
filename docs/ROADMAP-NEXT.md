@@ -204,6 +204,10 @@ Commit `35096d0`: request-kind `exports` conditions, exact and pattern subpaths,
 
 WP-27-A `35096d0` JS exports conditions, WP-27-B `fcbbdbc` indexed source maps, WP-27-C `d33e5fe` Electron fuse v2 with widened outputSchema, WP-27-D `e54164c` ADB serial classes, structural APK admission and offline HAR. Evidence: focused lanes 26/26, 13/13, 12/12 and 24/24; `npm test` 131/131 PASS.
 
+#### WP-28-A - CLOSED (2026-12-08)
+
+Commit `fc835d7`: `describe()`/`callAgent()` race timeouts clear their timers; `close()` keeps session ownership until unload, detach, kill and remote-device removal all succeed and reports secondary failures instead of swallowing them; cancellation preserves its original cause instead of a fake "exited" result; detach invalidates stale sessions; late `createScript` resolutions are unloaded. Evidence: 13/13 focused tests, `npm run typecheck` clean, `npm test` 132/132 PASS (a transient fuzz timeout cleared on rerun). No live Frida or device tests.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
