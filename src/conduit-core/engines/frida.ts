@@ -74,7 +74,10 @@ export type FridaErrorCode =
   | "engine_timeout"
   | "engine_error"
   | "capability_unsupported"
-  | "no_breakpoint_slot";
+  | "no_breakpoint_slot"
+  | "cancelled"
+  | "stale_session"
+  | "cleanup_incomplete";
 
 export class FridaError extends Error {
   readonly code: FridaErrorCode;
@@ -168,6 +171,31 @@ async function raceStepTimeout<T>(
   }
 }
 
+/**
+ * RP-FRIDA-01: aynı yarış deseni describe()/callAgent() için de zorunludur.
+ * Kazanan yol timer'ı finally içinde temizler; asili 30 s zamanlayıcı kalmaz.
+ */
+async function raceAgentCall<T>(
+  label: string,
+  timeoutMs: number,
+  pid: number,
+  work: Promise<T>,
+): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new FridaError("engine_timeout", `frida agent ${label} timed out after ${timeoutMs}ms`, { pid }));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 interface AgentInfo {
   arch: X64Arch;
   moduleBase: string;
@@ -226,7 +254,18 @@ interface FridaSession {
   pushes: BridgePushHandler[];
   /** Set when the session came from DeviceManager.addRemoteDevice. */
   remoteAddress: string | null;
+  /** Stale sessions are rejected instead of being reused after detach/release. */
+  stale?: boolean;
 }
+
+export type FridaCleanupOwner = "unload" | "detach" | "kill" | "removeRemoteDevice";
+export type FridaCleanupFailure = { owner: FridaCleanupOwner; cause: string };
+export type FridaCloseReport = {
+  sessionId: string;
+  closed: boolean;
+  secondary_failures: FridaCleanupFailure[];
+  cleanup_incomplete: boolean;
+};
 
 function agentSource(targetName: string): string {
   const here = dirname(fileURLToPath(import.meta.url));
@@ -436,7 +475,7 @@ export class FridaEngine implements DebugEngine {
     }
     const absolute = resolvePath(target.trim());
     await detectPeArch(absolute);
-    await this.close(sessionId);
+    await this.closeWithReport(sessionId);
     let pid: number;
     try {
       pid = await spawn(absolute);
@@ -459,7 +498,7 @@ export class FridaEngine implements DebugEngine {
       }
       return this.targetInfo(held);
     } catch (error) {
-      await this.close(sessionId);
+      await this.closeWithReport(sessionId);
       try {
         await kill(pid);
       } catch {
@@ -487,7 +526,7 @@ export class FridaEngine implements DebugEngine {
     }
     const exePath = await getProcessExePath(pid);
     await detectPeArch(exePath);
-    await this.close(sessionId);
+    await this.closeWithReport(sessionId);
     const held = await this.inject(sessionId, pid, exePath, true, "running", null);
     return this.targetInfo(held);
   }
@@ -514,44 +553,58 @@ export class FridaEngine implements DebugEngine {
     if (spec.gadget === undefined && spec.usb !== true) {
       throw new FridaError("invalid_argument", "gadget address or usb is required");
     }
-    await this.close(sessionId);
+    await this.closeWithReport(sessionId);
     if (spec.usb === true) {
       return this.attachUsbPackage(sessionId, spec.packageName);
     }
     return this.attachGadgetListen(sessionId, spec.gadget ?? "", spec.packageName ?? "Gadget");
   }
 
-  async close(sessionId: string): Promise<void> {
+  /**
+   * RP-FRIDA-02/03: cleanup authority is retained until every release succeeds.
+   * Secondary failures are reported instead of swallowed, and a pending waiter
+   * is failed with the caller's cancellation cause rather than a fake "exited".
+   */
+  async closeWithReport(
+    sessionId: string,
+    secenek: { reason?: "cancelled"; cause?: unknown } = {},
+  ): Promise<FridaCloseReport> {
     const session = this.sessions.get(sessionId);
     if (session === undefined) {
-      return;
+      return { sessionId, closed: false, secondary_failures: [], cleanup_incomplete: false };
     }
-    this.sessions.delete(sessionId);
     session.closing = true;
-    this.settleWaiter(session, { reason: "exited", address: "0x0" });
-    try {
-      await session.script.unload();
-    } catch {
-      // Script may already be destroyed.
+    if (secenek.reason === "cancelled") {
+      this.failWaiter(session, new FridaError("cancelled", `frida session ${sessionId} cancelled`, { cause: secenek.cause }));
+    } else {
+      this.failWaiter(session, new FridaError("stale_session", `frida session ${sessionId} closed while waiting`, { session_id: sessionId }));
     }
-    try {
-      await session.session.detach();
-    } catch {
-      // Already detached.
-    }
-    if (!session.attached) {
-      try {
-        await kill(session.pid);
-      } catch {
-        // Process already exited.
-      }
-    }
+    const secondary_failures: FridaCleanupFailure[] = [];
+    const dene = async (owner: FridaCleanupOwner, is: () => Promise<unknown>) => {
+      try { await is(); } catch (error) { secondary_failures.push({ owner, cause: (error as Error)?.message ?? String(error) }); }
+    };
+    await dene("unload", () => session.script.unload());
+    await dene("detach", () => session.session.detach());
+    if (!session.attached) await dene("kill", () => kill(session.pid));
     if (session.remoteAddress !== null) {
-      try {
-        await getDeviceManager().removeRemoteDevice(session.remoteAddress);
-      } catch {
-        // Device entry may already be gone.
-      }
+      await dene("removeRemoteDevice", () => getDeviceManager().removeRemoteDevice(session.remoteAddress as string));
+    }
+    const cleanup_incomplete = secondary_failures.length > 0;
+    if (!cleanup_incomplete) {
+      this.sessions.delete(sessionId); // yalnız başarılı release sonrası sahiplik bırakılır
+      session.stale = true;
+    }
+    return { sessionId, closed: !cleanup_incomplete, secondary_failures, cleanup_incomplete };
+  }
+
+  async close(sessionId: string): Promise<void> {
+    const rapor = await this.closeWithReport(sessionId);
+    if (rapor.cleanup_incomplete) {
+      throw new FridaError(
+        "cleanup_incomplete",
+        `frida cleanup incomplete for session ${sessionId}`,
+        { session_id: sessionId, secondary_failures: rapor.secondary_failures },
+      );
     }
   }
 
@@ -748,7 +801,7 @@ export class FridaEngine implements DebugEngine {
       const held = await this.inject(sessionId, proc.pid, `${name}@${address}`, true, "running", address, fridaSession);
       return this.targetInfo(held);
     } catch (error) {
-      await this.close(sessionId);
+      await this.closeWithReport(sessionId);
       try {
         await manager.removeRemoteDevice(address);
       } catch {
@@ -788,7 +841,7 @@ export class FridaEngine implements DebugEngine {
       const held = await this.inject(sessionId, app.pid, app.identifier, true, "running", null, fridaSession);
       return this.targetInfo(held);
     } catch (error) {
-      await this.close(sessionId);
+      await this.closeWithReport(sessionId);
       throw error instanceof FridaError ? error : mapAgentError(error);
     }
   }
@@ -803,6 +856,7 @@ export class FridaEngine implements DebugEngine {
     existing?: Session,
   ): Promise<FridaSession> {
     let timedOutAttach = false;
+    let timedOutScript = false; // RP-FRIDA-05: geciken createScript sonrası sızıntı
     const doAttach = __fridaTestHooks.attach ?? attach;
     const fridaSession =
       existing ??
@@ -856,8 +910,15 @@ export class FridaEngine implements DebugEngine {
       "createScript",
       fridaScriptTimeoutMs(),
       pid,
-      fridaSession.createScript(agentSource(basename(target))),
-    );
+      fridaSession.createScript(agentSource(basename(target))).then((geciken) => {
+        // RP-FRIDA-05: timeout sonrası geç çözülen script bağlı oturuma yazılmaz.
+        if (timedOutScript) void geciken.unload().catch(() => {});
+        return geciken;
+      }),
+    ).catch((error) => {
+      if (error instanceof FridaError && error.code === "engine_timeout") timedOutScript = true;
+      throw error;
+    });
     held.script = script;
     script.message.connect((message) => {
       this.onScriptMessage(held, message);
@@ -865,12 +926,7 @@ export class FridaEngine implements DebugEngine {
     await raceStepTimeout("load", fridaLoadTimeoutMs(), pid, script.load());
     let info: AgentInfo;
     try {
-      info = await Promise.race([
-        exportsOf(script).describe(),
-        new Promise<never>((_resolve, reject) => {
-          setTimeout(() => reject(new FridaError("engine_timeout", `frida agent describe timed out after ${fridaTimeoutMs()}ms`, { pid })), fridaTimeoutMs());
-        }),
-      ]);
+      info = await raceAgentCall("describe", fridaTimeoutMs(), pid, exportsOf(script).describe());
     } catch (error) {
       throw mapAgentError(error);
     }
@@ -961,13 +1017,22 @@ export class FridaEngine implements DebugEngine {
     if (session.closing) {
       return;
     }
+    // RP-FRIDA-04: detach her nedenden olursa olsun oturumu stale yapar ve
+    // sahiplik tablosundan çıkarır; sonraki çağrılar eski oturumu kullanmaz.
+    session.stale = true;
+    for (const [id, kayit] of this.sessions) {
+      if (kayit === session) { this.sessions.delete(id); break; }
+    }
     if (reason === SessionDetachReason.ProcessTerminated) {
       session.phase = "exited";
       session.pauseReason = null;
-      this.settleWaiter(session, { reason: "exited", address: "0x0" });
+      this.settleWaiter(session, { reason: "exited", address: "0x0" }); // fiziksel çıkış
       return;
     }
-    this.failWaiter(session, new FridaError("engine_error", `frida detached: ${reason}`, { reason }));
+    this.failWaiter(
+      session,
+      new FridaError("stale_session", `frida detached: ${reason}`, { reason, stale: true }),
+    );
   }
 
   private emit(session: FridaSession, type: "stateChange" | "debugEvent", payload: unknown): void {
@@ -984,12 +1049,7 @@ export class FridaEngine implements DebugEngine {
       throw new FridaError("capability_unsupported", `frida agent has no ${method}`);
     }
     try {
-      return await Promise.race([
-        fn(...args),
-        new Promise<never>((_resolve, reject) => {
-          setTimeout(() => reject(new FridaError("engine_timeout", `frida agent ${method} timed out after ${fridaTimeoutMs()}ms`, { pid: session.pid })), fridaTimeoutMs());
-        }),
-      ]);
+      return await raceAgentCall(method, fridaTimeoutMs(), session.pid, fn(...args));
     } catch (error) {
       throw mapAgentError(error);
     }
@@ -1000,6 +1060,13 @@ export class FridaEngine implements DebugEngine {
     if (session === undefined) {
       throw new FridaError("target_not_open", `no target open for session ${sessionId}; call debug_open first`, {
         session_id: sessionId,
+      });
+    }
+    // RP-FRIDA-04: stale oturum yeniden kullanılmaz.
+    if (session.stale || session.closing) {
+      throw new FridaError("stale_session", `session ${sessionId} is stale; reopen the target`, {
+        session_id: sessionId,
+        stale: true,
       });
     }
     return session;
