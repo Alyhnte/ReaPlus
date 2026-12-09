@@ -27,19 +27,24 @@ export function getDebugEngine(id: DebugEngineId): LiveDebugEngine {
   }
 }
 
-/** Best-effort teardown of every registered debug engine for one session. */
-export async function closeRegisteredDebugEngines(sessionId: string): Promise<void> {
-  let firstError: unknown;
-  for (const engine of Object.values(debugEngines)) {
+/** One teardown failure: which engine and why. Nothing is silently dropped. */
+export type EngineCleanupFailure = { owner: DebugEngineId; cause: string };
+
+/** Teardown of every registered debug engine; all failures are returned. */
+export async function closeRegisteredDebugEngines(
+  sessionId: string,
+  engines: Record<DebugEngineId, Pick<LiveDebugEngine, "close">> = debugEngines,
+): Promise<EngineCleanupFailure[]> {
+  const failures: EngineCleanupFailure[] = [];
+  for (const [id, engine] of Object.entries(engines) as Array<[DebugEngineId, Pick<LiveDebugEngine, "close">]>) {
     try {
       await engine.close(sessionId);
     } catch (error) {
-      if (firstError === undefined) {
-        firstError = error;
-      }
+      failures.push({
+        owner: id,
+        cause: error instanceof Error ? error.message : String(error),
+      });
     }
   }
-  if (firstError !== undefined) {
-    throw firstError;
-  }
+  return failures;
 }

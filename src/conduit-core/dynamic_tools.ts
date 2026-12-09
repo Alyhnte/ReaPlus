@@ -706,54 +706,65 @@ function stopEvent(reason: string, reached: boolean): string {
   return reached ? "debug.breakpoint_hit" : "debug.continued";
 }
 
-async function capture(engine: LiveDebugEngine, sessionId: string, memorySize: number) {
-  const listed = await listThreads(engine, sessionId);
-  const address = await instructionPointer(engine, sessionId);
-  const memory = await readMemory(engine, sessionId, address, memorySize);
+export type CaptureSecondaryFailure = { step: string; cause: string };
+
+// RP-CAPTURE-01: her adım bağımsız sahiplikle çalışır; sonraki bir adım
+// patlasa bile başarılı okumalar kısmi checkpoint olarak kaydedilir.
+export async function capture(engine: LiveDebugEngine, sessionId: string, memorySize: number): Promise<{
+  checkpoint: ReturnType<typeof addCheckpoint>;
+  secondary_failures?: CaptureSecondaryFailure[];
+}> {
+  const failures: CaptureSecondaryFailure[] = [];
+  const neden = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+  let listed: Awaited<ReturnType<typeof listThreads>> | undefined;
+  let address: string | undefined;
+  let memory: Awaited<ReturnType<typeof readMemory>> | undefined;
   let registers: Record<string, string> = {};
-  switch (engine.id) {
-    case "cdb":
-    case "x64dbg": {
-      const regs = await engine.registers(sessionId);
-      registers = regs.general;
-      break;
-    }
-    case "frida": {
-      if (listed.active_thread_id !== null) {
-        const raw = asRecord(
-          await engine.callAgent(sessionId, "threadContext", [listed.active_thread_id]),
-          "threadContext",
-        );
-        const general = asRecord(raw.general ?? {}, "general");
-        for (const [name, value] of Object.entries(general)) {
-          if (typeof value === "string") {
-            registers[name] = value;
-          }
-        }
-      }
-      break;
-    }
-    default: {
-      const neverEngine: never = engine;
-      throw new ToolInputError(String(neverEngine));
-    }
+
+  try {
+    listed = await listThreads(engine, sessionId);
+  } catch (e) { failures.push({ step: "listThreads", cause: neden(e) }); }
+  try {
+    address = await instructionPointer(engine, sessionId);
+  } catch (e) { failures.push({ step: "instructionPointer", cause: neden(e) }); }
+  if (address !== undefined) {
+    try {
+      memory = await readMemory(engine, sessionId, address, memorySize);
+    } catch (e) { failures.push({ step: "readMemory", cause: neden(e) }); }
   }
-  const threads: CheckpointThread[] = listed.threads.map((row) => ({
+  const registerAdimi = engine.id === "frida" ? "threadContext" : "registers";
+  try {
+    if (engine.id === "cdb" || engine.id === "x64dbg") {
+      registers = (await engine.registers(sessionId)).general;
+    } else if (engine.id === "frida" && listed?.active_thread_id !== null && listed !== undefined) {
+      const raw = asRecord(
+        await engine.callAgent(sessionId, "threadContext", [listed.active_thread_id as number]),
+        "threadContext",
+      );
+      const general = asRecord(raw.general ?? {}, "general");
+      for (const [name, value] of Object.entries(general)) {
+        if (typeof value === "string") registers[name] = value;
+      }
+    }
+  } catch (e) { failures.push({ step: registerAdimi, cause: neden(e) }); }
+
+  const threads: CheckpointThread[] = (listed?.threads ?? []).map((row) => ({
     id: row.id,
     current: row.current,
     state: row.state,
     entry: row.entry,
   }));
-  return addCheckpoint({
+  const checkpoint = addCheckpoint({
     sessionId,
     engine: engine.id,
-    address,
-    threadId: listed.active_thread_id,
+    address: address ?? "0x0",
+    threadId: listed?.active_thread_id ?? null,
     registers,
     threads,
-    memoryAddress: memory.address,
-    memoryHex: memory.hex,
+    memoryAddress: memory?.address ?? address ?? "0x0",
+    memoryHex: memory?.hex ?? "",
   });
+  return { checkpoint, ...(failures.length > 0 ? { secondary_failures: failures } : {}) };
 }
 
 async function restoreRegisters(engine: LiveDebugEngine, sessionId: string, registers: Record<string, string>): Promise<void> {
@@ -1215,9 +1226,12 @@ export function registerDynamicTools(server: McpServer): void {
           });
         }
         if (action === "snapshot") {
-          const checkpoint = await capture(engine, session_id, memory_size ?? 64);
-          session.events.push("debug.checkpoint", { id: checkpoint.id, address: checkpoint.address });
-          return jsonResult({ session_id, engine: engine.id, action, checkpoint });
+          const sonuç = await capture(engine, session_id, memory_size ?? 64);
+          session.events.push("debug.checkpoint", { id: sonuç.checkpoint.id, address: sonuç.checkpoint.address });
+          return jsonResult({
+            session_id, engine: engine.id, action, checkpoint: sonuç.checkpoint,
+            ...(sonuç.secondary_failures === undefined ? {} : { secondary_failures: sonuç.secondary_failures }),
+          });
         }
         if (action === "rewind") {
           const checkpoint = getCheckpoint(session_id, checkpoint_id ?? "");

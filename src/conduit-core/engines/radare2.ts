@@ -284,10 +284,14 @@ class R2Pipe {
       return Promise.reject(new R2Error("engine_error", "radare2 pipe is closed", { target: this.target }));
     }
     this.writeLine(command);
-    return this.readChunk(timeoutMs).catch((error: unknown) => {
-      // A reply that never arrives leaves the stream position unknown;
-      // the pipe cannot be trusted afterwards, so retire it.
-      void this.kill();
+    return this.readChunk(timeoutMs).catch(async (error: unknown) => {
+      // RP-R2-01: stream position is unknown after a missing reply. Retire the
+      // pipe and wait for its exit before surfacing the command error.
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([
+        this.kill(),
+        new Promise<void>((resolve) => { timer = setTimeout(resolve, 3000); }),
+      ]).finally(() => { if (timer !== undefined) clearTimeout(timer); });
       if (error instanceof R2Error) {
         throw error;
       }
@@ -540,8 +544,18 @@ export interface TargetInfo {
   binary: TargetBinaryInfo;
 }
 
+export interface R2PipeLike {
+  cmd(command: string, timeoutMs: number): Promise<string>;
+  close(): Promise<void>;
+}
+
+/** Offline test seam: no real r2 process is spawned when spawnPipe is set. */
+export const __r2TestHooks: {
+  spawnPipe?: (binary: R2Binary, target: string, timeoutMs: number) => Promise<R2PipeLike>;
+} = {};
+
 interface OpenTarget {
-  pipe: R2Pipe;
+  pipe: R2PipeLike;
   path: string;
   openedAt: string;
 }
@@ -616,7 +630,9 @@ export class Radare2Engine implements StaticEngine {
     }
     await this.close(sessionId);
     const binary = await resolveR2Binary();
-    const pipe = await R2Pipe.spawn(binary, absolute, cmdTimeoutMs());
+    const pipe = __r2TestHooks.spawnPipe !== undefined
+      ? await __r2TestHooks.spawnPipe(binary, absolute, cmdTimeoutMs())
+      : await R2Pipe.spawn(binary, absolute, cmdTimeoutMs());
     const openedAt = new Date().toISOString();
     this.targets.set(sessionId, { pipe, path: absolute, openedAt });
     try {
@@ -632,8 +648,17 @@ export class Radare2Engine implements StaticEngine {
     if (open === undefined) {
       return;
     }
+    try {
+      await open.pipe.close();
+    } catch (error) {
+      // RP-R2-01: cleanup başarısızsa sahiplik korunur, hata yutulmaz.
+      throw new R2Error(
+        "engine_error",
+        `radare2 cleanup failed: ${error instanceof Error ? error.message : String(error)}`,
+        { target: open.path },
+      );
+    }
     this.targets.delete(sessionId);
-    await open.pipe.close();
   }
 
   isOpen(sessionId: string): boolean {
@@ -644,7 +669,7 @@ export class Radare2Engine implements StaticEngine {
     return this.targets.get(sessionId)?.path;
   }
 
-  private requirePipe(sessionId: string): R2Pipe {
+  private requirePipe(sessionId: string): R2PipeLike {
     const open = this.targets.get(sessionId);
     if (open === undefined) {
       throw new R2Error(
@@ -724,7 +749,7 @@ export class Radare2Engine implements StaticEngine {
     return result;
   }
 
-  private async functionInfo(pipe: R2Pipe, location: string): Promise<CfgFunction | null> {
+  private async functionInfo(pipe: R2PipeLike, location: string): Promise<CfgFunction | null> {
     const raw = await pipe.cmd(`afij @ ${location}`, cmdTimeoutMs());
     if (raw.trim() === "" || raw.trim() === "[]") {
       return null;

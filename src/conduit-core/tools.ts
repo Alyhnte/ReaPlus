@@ -30,6 +30,54 @@ function jsonResult(value: unknown, isError = false): { content: ToolContent[]; 
   };
 }
 
+export type SessionCleanupFailure = { owner: string; cause: string };
+export type SessionCloseResult = {
+  closed: boolean;
+  session_id: string;
+  error?: string;
+  cleanup_incomplete?: boolean;
+  secondary_failures?: SessionCleanupFailure[];
+};
+
+// RP-SESS-01: sahiplik yalnız tüm teardown başarılıysa bırakılır.
+export const __toolsTestHooks: {
+  registry?: Pick<typeof registry, "get" | "close">;
+  radare2Close?: (sessionId: string) => Promise<void>;
+  debugEnginesClose?: (sessionId: string) => Promise<SessionCleanupFailure[]>;
+  clearCheckpoints?: (sessionId: string) => void;
+} = {};
+
+function hataNedeni(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export async function closeSessionWithCleanup(sessionId: string): Promise<SessionCloseResult> {
+  const kayit = __toolsTestHooks.registry ?? registry;
+  if (kayit.get(sessionId) === undefined) {
+    return { closed: false, session_id: sessionId, error: "session_not_found" };
+  }
+  const failures: SessionCleanupFailure[] = [];
+  try {
+    const kapat = __toolsTestHooks.radare2Close ?? ((id: string) => radare2Engine.close(id));
+    await kapat(sessionId);
+  } catch (error) {
+    failures.push({ owner: "radare2", cause: hataNedeni(error) });
+  }
+  try {
+    const kapat = __toolsTestHooks.debugEnginesClose ?? closeRegisteredDebugEngines;
+    failures.push(...(await kapat(sessionId)));
+  } catch (error) {
+    failures.push({ owner: "debug_engines", cause: hataNedeni(error) });
+  }
+  if (failures.length > 0) {
+    return { closed: false, session_id: sessionId, cleanup_incomplete: true, secondary_failures: failures };
+  }
+  kayit.close(sessionId);
+  const temizle = __toolsTestHooks.clearCheckpoints ?? clearCheckpoints;
+  temizle(sessionId);
+  return { closed: true, session_id: sessionId };
+}
+
 const sessionIdSchema = z.uuid().describe("Application session id. Not an MCP protocol session.");
 
 /** Hex string ("0x..."), decimal string, flag name, or a plain number. */
@@ -159,18 +207,8 @@ export function registerTools(server: McpServer): void {
       inputSchema: z.object({ session_id: sessionIdSchema }),
     },
     async ({ session_id }) => {
-      const removed = registry.close(session_id);
-      if (!removed) {
-        return jsonResult({ error: "session_not_found", session_id }, true);
-      }
-      // Best-effort teardown of whatever the session held; the session is
-      // gone either way. The static engine and every registered debug
-      // engine are closed unconditionally so a session_close without a
-      // prior close_target/debug_close cannot leak a child process.
-      await radare2Engine.close(session_id).catch(() => undefined);
-      await closeRegisteredDebugEngines(session_id).catch(() => undefined);
-      clearCheckpoints(session_id);
-      return jsonResult({ closed: true, session_id });
+      const sonuç = await closeSessionWithCleanup(session_id);
+      return jsonResult(sonuç, sonuç.closed === false);
     },
   );
 
