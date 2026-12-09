@@ -216,6 +216,10 @@ Commit `bf23d3c`: tree cleanup is awaited before the result settles, and taskkil
 
 Commit `84f6964`: `baglan()` disposes a late first `dev.attach()` session after an attach timeout, so the retry never leaves two live sessions on one PID. RPC timeouts are typed (`FridaZamanAsimi`) and returned as `code:"engine_timeout"` instead of `capability_unsupported`; `script.unload()` and `session.detach()` now run once in a shared finally, with any detach failure reported as `cleanup_error`. A test seam (`__fridaPlusTestHooks`) keeps these scenarios offline. Evidence: 4/4 focused tests, `npm run typecheck` clean, `npm test` 136/136 PASS. The live notepad test remains a separate, opt-in lane.
 
+#### WP-28-D - CLOSED (2026-12-09)
+
+Commit `4cc88bc`: `session_close` retains the registry entry until every teardown succeeds and returns all `secondary_failures` instead of swallowing them; `closeRegisteredDebugEngines` aggregates every engine cause. `Radare2Engine.close` keeps ownership until pipe close succeeds, and a timed-out command awaits tree-kill before surfacing `engine_timeout`. `snapshot` keeps successful thread/IP/memory reads as a partial checkpoint with `secondary_failures` when a later step (e.g. Frida `threadContext`) fails. Test seams (`__toolsTestHooks`, `__r2TestHooks`) keep these scenarios offline. Evidence: 7/7 focused tests, `npm run typecheck` clean, `npm test` 139/139 PASS (a transient fuzz timeout cleared on rerun). No real taskkill or debugger attach.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
