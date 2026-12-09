@@ -89,7 +89,7 @@ Any stdio MCP client can launch it straight from the npm registry:
 }
 ```
 
-> **Publishing status:** this tree is `rea-plus@0.19.0`. The npm upload runs when the `v0.19.0` tag's publish job succeeds. Scoop and Homebrew hashes are the measured npm tarball sha256. Supported install paths remain `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
+> **Publishing status:** `rea-plus@0.19.0` is live on the [npm registry](https://www.npmjs.com/package/rea-plus) and `io.github.Alyhnte/rea-plus` is published on the MCP Registry. The `v0.19.0` tag workflow created the GitHub release with SBOM and portable bundle. Supported install paths remain `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
 
 ### Clone & build
 
@@ -333,7 +333,7 @@ Three end-to-end analysis sessions written with **real tool commands and real ou
 
 Near the top of the list — the full, prioritized table lives in [`docs/ROADMAP.md`](docs/ROADMAP.md):
 
-- This tree is `rea-plus@0.19.0`. The `v0.19.0` tag publish uploads the package. Supported installs are `npx -y rea-plus` and GHCR
+- `rea-plus@0.19.0` is published on npm and in the MCP Registry. Supported installs are `npx -y rea-plus` and GHCR
 - Typed surface is closed: 188 tools carry `outputSchema` (3 permanently schema-less) and 191 carry annotations; async whitelist is 3 tools, progress helpers cover the staged tools
 - Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test
 - Signed releases + SBOM, and a documented VM sandbox profile for live work
@@ -353,7 +353,7 @@ They mutate a running target (breakpoints, stepping, memory writes). The gate ke
 No. Conduit defaults to port 3847; rea-plus serves 3848, and the 30 conduit tool names are frozen.
 
 **npm says the package is not found?**
-After the `v0.19.0` publish, use `npx -y rea-plus` or the GHCR image. This tree is `rea-plus@0.19.0`.
+Use `npx -y rea-plus` or the GHCR image. `rea-plus@0.19.0` is published on npm and in the MCP Registry.
 
 ## 🤝 Contributing
 
