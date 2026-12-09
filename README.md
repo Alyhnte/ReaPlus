@@ -42,13 +42,11 @@ transfer(address,uint256) -> 0xa9059cbb
 // -> sniff + confidence + provider plan + evidence bundle, in one answer
 ```
 
-## What's new in 0.18.0
+## What's new in 0.19.0
 
-![ReaPlus 0.18.0 release banner](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.18.0-cover.png)
+Waves 26-28 close the upstream-parity queue: bounded PE/ELF/FAT and WASM/EVM byte reads, JS `exports`/sourcemap and Electron fuse parity, plus owned lifecycle cleanup across Frida, FridaPlus, radare2 and session teardown. Two dependency-free Rust crates (`rea-bounds`, `rea-supervise`) carry the byte and process-tree specifications; TypeScript remains the runtime owner. Timed-out and signalled process results are tagged, cleanup failures are aggregated instead of swallowed, and partial snapshots keep successful reads. The tool surface stays at 200 tools.
 
-Wave 25 hardens the MCP boundary: stateless HTTP async jobs, honest cancellation, real session TTL, transport input budgets, an explicit output-schema profile, a non-loopback host gate and typed evidence errors. The tool surface stays at 200 tools.
-
-Full notes: [`docs/releases/v0.18.0.md`](docs/releases/v0.18.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
+Full notes: [`docs/releases/v0.19.0.md`](docs/releases/v0.19.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 🚀 Install
 
@@ -91,7 +89,7 @@ Any stdio MCP client can launch it straight from the npm registry:
 }
 ```
 
-> **Publishing status:** this tree is `rea-plus@0.18.0`. The npm upload runs when the `v0.18.0` tag's publish job succeeds. Scoop and Homebrew hashes are the measured npm tarball sha256. Supported install paths remain `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
+> **Publishing status:** this tree is `rea-plus@0.19.0`. The npm upload runs when the `v0.19.0` tag's publish job succeeds. Scoop and Homebrew hashes are the measured npm tarball sha256. Supported install paths remain `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
 
 ### Clone & build
 
@@ -335,7 +333,7 @@ Three end-to-end analysis sessions written with **real tool commands and real ou
 
 Near the top of the list — the full, prioritized table lives in [`docs/ROADMAP.md`](docs/ROADMAP.md):
 
-- This tree is `rea-plus@0.18.0`. The `v0.18.0` tag publish uploads the package. Supported installs are `npx -y rea-plus` and GHCR
+- This tree is `rea-plus@0.19.0`. The `v0.19.0` tag publish uploads the package. Supported installs are `npx -y rea-plus` and GHCR
 - Typed surface is closed: 188 tools carry `outputSchema` (3 permanently schema-less) and 191 carry annotations; async whitelist is 3 tools, progress helpers cover the staged tools
 - Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test
 - Signed releases + SBOM, and a documented VM sandbox profile for live work
@@ -355,7 +353,7 @@ They mutate a running target (breakpoints, stepping, memory writes). The gate ke
 No. Conduit defaults to port 3847; rea-plus serves 3848, and the 30 conduit tool names are frozen.
 
 **npm says the package is not found?**
-After the `v0.18.0` publish, use `npx -y rea-plus` or the GHCR image. This tree is `rea-plus@0.18.0`.
+After the `v0.19.0` publish, use `npx -y rea-plus` or the GHCR image. This tree is `rea-plus@0.19.0`.
 
 ## 🤝 Contributing
 

@@ -1,6 +1,6 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.18.0. Research tools execute REAVM, REAFZ, REALDB, and REATD. npm has `rea-plus@0.18.0`. Scoop and Homebrew use the measured tarball sha256. The winget installer hash is the measured tag archive. Numbers below are the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.19.0. Research tools execute REAVM, REAFZ, REALDB, and REATD. npm has `rea-plus@0.19.0`. Scoop and Homebrew use the measured tarball sha256. The winget installer hash is the measured tag archive. Numbers below are the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
@@ -58,7 +58,7 @@ The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence i
 | Retained Evidence + `detail` + paging | NOT DONE | ReaPlus still has a JSON envelope and 197 output schemas; no retained identity, view selector, or paging contract. Wave 29-A | Agents keep large results usable without context loss | L | P0 |
 | Dynamic discovery (`discover_tools`, hot-cold, families) | NOT DONE | Only unknown-tool suggestions exist. No `discover_tools`, no hot-cold catalog profile, no 19 tool families. Wave 29-B | Smaller client context and recoverable tool lookup | M | P1 |
 | Typed failure envelope (`failure_kind`, `retry`, limit/refusal) | PARTIAL | Evidence verification and transport budget now carry typed codes; general tool errors still use free-text `reason`. Wave 29-C/D | Fewer dead-end turns | M | P1 |
-| Rust byte-boundary core (PE, ELF, FAT, wire framing, supervisor) | NOT DONE | No Rust crate or `cargo test` gate exists yet. Wave 26 and WP-28-B | Compile-time limits, faster hot parsers | L | P1 |
+| Rust byte-boundary core (PE, ELF, FAT, wire framing, supervisor) | DONE | Two dependency-free crates: `rea-bounds` (PE/RVA/CSTR, ELF phdr) and `rea-supervise` (cleanup owner, outcome tags), both with `cargo test` gates and optional JSON-stdio parity oracles. TypeScript remains the runtime owner | Compile-time limits, faster hot parsers | L | P1 |
 | New artifact formats (deb, VSIX, OCI, UEFI/NVRAM, ROMs, audit logs) | NOT DONE | Absent from the 200-tool surface. Waves 30-31 | Covers shipped software and acquired data | L | P2 |
 | ADB/android parameter parity | NOT DONE | `serial`, `scope`, `limit`, `offset` and device kind are still absent; upstream has 24 ADB tools. WP-32-A/B/D | Predictable paging and device identity | M | P1 |
 | GDB/Rizin debug families and provider options | NOT DONE | Conduit covers x64dbg/cdb/Frida; GDB/Rizin are absent; Kuna remains unwired. WP-31-C | Wider live coverage | L | P2 |
