@@ -551,7 +551,7 @@ export interface R2PipeLike {
 
 /** Offline test seam: no real r2 process is spawned when spawnPipe is set. */
 export const __r2TestHooks: {
-  spawnPipe?: (binary: R2Binary, target: string, timeoutMs: number) => Promise<R2PipeLike>;
+  spawnPipe?: (binary: string, target: string, timeoutMs: number) => Promise<R2PipeLike>;
 } = {};
 
 interface OpenTarget {
@@ -629,10 +629,10 @@ export class Radare2Engine implements StaticEngine {
       throw new R2Error("invalid_target", `target is not a file: ${trimmed}`);
     }
     await this.close(sessionId);
-    const binary = await resolveR2Binary();
+    // The fake pipe seam needs no installed r2 binary (CI may not have r2 on PATH).
     const pipe = __r2TestHooks.spawnPipe !== undefined
-      ? await __r2TestHooks.spawnPipe(binary, absolute, cmdTimeoutMs())
-      : await R2Pipe.spawn(binary, absolute, cmdTimeoutMs());
+      ? await __r2TestHooks.spawnPipe("", absolute, cmdTimeoutMs())
+      : await R2Pipe.spawn(await resolveR2Binary(), absolute, cmdTimeoutMs());
     const openedAt = new Date().toISOString();
     this.targets.set(sessionId, { pipe, path: absolute, openedAt });
     try {
