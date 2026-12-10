@@ -259,6 +259,10 @@ Commit `af0b318`: ROM (iNES/Genesis/GBA), auditd text log, DTB walk and UBI/DTBO
 
 Commit `3c5a53d`: Ghidra signature/type bridge writes with strict pre-validation, bounded batch decompile, Kuna capability probe and Hex-Rays registration/caps. Surface is now 222 tools / 219 outputSchemas / 222 annotations; schema-list budget raised from measured 213700B to 216KiB. Evidence: focused 190/190, `npm test` 150/150 PASS. Live provider execution remains operator-installed.
 
+#### Wave 31 - CLOSED (2026-12-11)
+
+WP-31-A `783dac1` native readers (PE overlay, ELF notes/deps/unwind, Mach-O function starts), WP-31-B `af0b318` ROM/audit/DTB/firmware images, WP-31-C `3c5a53d` Ghidra writes + Kuna/Hex-Rays probes, WP-31-D `fa2c777` application graph + ledger summary. Surface is now 224 tools / 221 outputSchemas / 224 annotations. Evidence: focused lanes green, `npm test` 151/151 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
