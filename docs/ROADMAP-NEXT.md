@@ -235,6 +235,10 @@ Integration follow-up `6db326f` (merge `c98d52a`): both tools registered on MCP 
 
 Commit `efdc5f9`: dependency-free `rust/rea-formats` crate (`deb.rs` ar/tar inventory, `pkg.rs` xar TOC/components) plus the TS domain owner `DebPkgTools.ts` (`rea_deb_inspect`, `rea_pkg_inspect`) with an optional JSON-stdio parity oracle via `REA_FORMATS_BIN`. A red-first audit found the xar TOC inflate unbounded; both sides now cap it at 16 MiB (`ARTIFACT_TOC_MAX_BYTES`) and reject header/length lies instead of inflating claimed sizes. Registration is deliberately deferred to the WP-30-D integration owner. Evidence: `cargo test` 6/6, focused 7/7 (parity arm executed), typecheck/build clean, `npm test` 143/143 PASS. No real package install or extraction.
 
+#### WP-30-B - CLOSED (2026-12-11)
+
+Commit `66d058e`: VSIX manifest identity/targets/assets/native members and OCI layout with SHA-256 blob verification, Rust `rea-formats` mirror included. Surface is now 204 tools / 201 outputSchemas / 204 annotations. Evidence: cargo 10/10, focused 190/190, `npm test` 144/144 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
