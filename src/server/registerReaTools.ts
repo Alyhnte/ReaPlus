@@ -41,6 +41,8 @@ import { rea_aot_detect, rea_aot_objc, rea_aot_swift, rea_aot_profile } from "..
 import { rea_go_module, rea_go_version, rea_go_funclines, rea_go_goresym, rea_go_buildinfo, rea_pwn_elf_layout, rea_pwn_gadgets } from "../rea-domains/wasm-evm/GoPwnBridge.js";
 import { rea_firmware_extract, rea_firmware_handoff, rea_firmware_caps } from "../rea-domains/firmware-browser/FirmwareBridge.js";
 import { buildEvidenceBundle, verifyEvidenceBundleDetailed } from "../facade/evidenceBundle.js";
+import { defaultToolInventory, discoverTools, MAX_DISCOVERY_TOOLS } from "./catalogDiscovery.js";
+import { parseCatalogProfile, toolFamiliesFromEnv } from "./toolsets.js";
 import { build_reconstruction_obligation_ledger, advanceObligation, verifyObligationChain, closeObligationLedger } from "../facade/obligationLedger.js";
 import { rea_flutter_scan, rea_flutter_payload, rea_flutter_snapshot, rea_flutter_blutter } from "../rea-domains/flutter/Flutter.js";
 import { rea_apple_macho, rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
@@ -143,6 +145,57 @@ function ok(v: unknown): Zarf {
 }
 function kapı(tool: string, neden: string): Zarf & { isError: true } {
   return zarfYap({ ok: false, code: "capability_unsupported", tool, reason: neden }, true) as Zarf & { isError: true };
+}
+
+// WP-29-D: yapılandırılmış hata/kurtarma sözleşmesi. Ajana yalnız kod değil,
+// failure_kind, alan seviyesi issues/ suggestions ve retry verilir.
+export type TypedFailureKind = "invalid_request" | "integrity_mismatch" | "unknown_tool" | "capacity" | "cancelled";
+
+export interface TypedFailureEnvelope {
+  ok: false;
+  code: TypedFailureKind;
+  failure_kind: TypedFailureKind;
+  retry: string | null;
+  details: {
+    reason: string;
+    issues?: readonly { field: string; reason: string }[];
+    suggestions?: readonly string[];
+  };
+}
+
+const FAILURE_KINDS: ReadonlySet<string> = new Set<TypedFailureKind>([
+  "invalid_request", "integrity_mismatch", "unknown_tool", "capacity", "cancelled",
+]);
+
+const DEFAULT_RETRY: Readonly<Record<TypedFailureKind, string>> = {
+  invalid_request: "Correct the field-level issues in details.issues and retry.",
+  integrity_mismatch: "Rebuild the evidence bundle from the retained record and retry.",
+  unknown_tool: "Check tools/list or call discover_tools to find an in-scope tool, then retry.",
+  capacity: "Reduce the request size or page the result, then retry.",
+  cancelled: "Resolve the cancel provenance in details.reason before retrying.",
+};
+
+export function typedFailureEnvelope(
+  kind: TypedFailureKind,
+  options: {
+    reason: string;
+    issues?: readonly { field: string; reason: string }[];
+    suggestions?: readonly string[];
+    retry?: string | null;
+  },
+): TypedFailureEnvelope {
+  if (!FAILURE_KINDS.has(kind)) throw new Error(`invalid failure kind: ${String(kind)}`);
+  return {
+    ok: false,
+    code: kind,
+    failure_kind: kind,
+    retry: options.retry === undefined ? DEFAULT_RETRY[kind] : options.retry,
+    details: {
+      reason: options.reason,
+      ...(options.issues ? { issues: options.issues } : {}),
+      ...(options.suggestions ? { suggestions: options.suggestions } : {}),
+    },
+  };
 }
 
 // Aynı tick'te iş ve iptal yarışınca sonuç çöpe atılmasın: iptal kazansa bile
@@ -561,7 +614,13 @@ export function registerReaTools(server: McpServer): void {
   async function calistir(ad: string, args: unknown, ctx?: ServerContext, signal?: AbortSignal): Promise<Zarf> {
     const isim = qualifyReaTool(ad);
     const is = handlerlar.get(ad);
-    if (!is) return hataZarfi(isim, new Error(`bilinmeyen arac: ${ad}`));
+    if (!is) {
+      const suggestions = REA_TOOL_NAMES.filter((n) => n.includes(ad)).slice(0, 5);
+      return zarfYap(typedFailureEnvelope("unknown_tool", {
+        reason: `bilinmeyen arac: ${ad}`,
+        suggestions,
+      }), true) as Zarf & { isError: true };
+    }
     // Pre-dispatch bütçe kapısı: büyük inline diziler handler'a hiç ulaşmaz.
     const kisit = enforceInputBudget(ad, args);
     if (kisit) return resourceConstraintResult(kisit) as unknown as Zarf;
@@ -586,6 +645,46 @@ export function registerReaTools(server: McpServer): void {
       ...(meta?.annotations ? { annotations: meta.annotations } : {}),
     }, async (args: unknown, ctx?: ServerContext) => calistir(ad, args, ctx));
   }
+  // WP-29-D: discover_tools yalniz hot-cold katalog profilinde kaydolur;
+  // varsayilan full yuzey birebir korunur (200 arac). REA_TOOL_NAMES'e girmez:
+  // katalog envanteri 200 sabit kalir, bu arac ek yuzey olarak sunulur.
+  if (parseCatalogProfile() === "hot-cold") {
+    const discoverInputSchema = z.object({
+      query: z.string().trim().optional(),
+      names: z.array(z.string().min(1)).min(1).max(MAX_DISCOVERY_TOOLS).optional(),
+      offset: z.number().int().min(0).optional(),
+      limit: z.number().int().min(1).max(MAX_DISCOVERY_TOOLS).optional(),
+    });
+    // names/query birlikte verilirse SDK yerine handler kapsar: böylece ajan
+    // alan seviyesi issues + retry içeren typed envelope alır (WP-29-D).
+    const discoveredSchemas = new Map<string, Record<string, unknown>>(
+      R.map(([ad, , sema]) => [qualifyReaTool(ad), z.toJSONSchema(sema) as Record<string, unknown>]),
+    );
+    const meta = reaToolMetadata("discover_tools");
+    server.registerTool("discover_tools", {
+      description: "Find and load REA tools by keyword or exact name on demand. Searching returns ranked descriptors; exact names return full descriptors with input schemas. This only reads the catalog; it does not run a tool.",
+      inputSchema: discoverInputSchema,
+      ...(meta?.outputSchema ? { outputSchema: meta.outputSchema } : {}),
+      ...(meta?.annotations ? { annotations: meta.annotations } : {}),
+    }, async (args: unknown) => {
+      try {
+        const a = args as { query?: string; names?: string[]; offset?: number; limit?: number };
+        const result = discoverTools(defaultToolInventory(), a, "hot-cold", toolFamiliesFromEnv());
+        const tools = result.tools.map((tool) => {
+          const input_schema = discoveredSchemas.get(tool.name);
+          return input_schema ? { ...tool, input_schema } : tool;
+        });
+        return zarf({ ok: true, ...result, tools });
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e);
+        return zarfYap(typedFailureEnvelope("invalid_request", {
+          reason,
+          issues: [{ field: "$", reason }],
+        }), true) as Zarf & { isError: true };
+      }
+    });
+  }
+
   // Async job pilotu: yalniz REA_ASYNC_JOBS=1 ile kaydolur; varsayilan 171
   // arac yuzeyi degismez. Acikken 5 job araci eklenir.
   if (!asyncJobsEnabled()) return;
