@@ -1,6 +1,6 @@
 # ROADMAP-NEXT - work after v0.17.1
 
-Status: `main` is `f427715`; `rea-plus@0.17.1` is published. Surface is 200 tools, 197 output schemas, 200 annotations, 2 resources, 7 prompts. The four research tools execute REAVM, REAFZ, REALDB, and REATD files. CI is green on Ubuntu (Node 20 and 22); Pages deploy. de/fr/es/tr sources are translated through v0.17.0. Trusted Publisher, a Frida live VM, and a self-hosted Windows runner are still external gates. Wave 25 is closed; waves 26-34 remain in the parity plan.
+Status: `main` is `f427715`; `rea-plus@0.17.1` is published. Surface is 200 tools, 197 output schemas, 200 annotations, 2 resources, 7 prompts. The four research tools execute REAVM, REAFZ, REALDB, and REATD files. CI is green on Ubuntu (Node 20 and 22); Pages deploy. de/fr/es/tr sources are translated through v0.17.0. Trusted Publisher, a Frida live VM, and a self-hosted Windows runner are still external gates. Waves 25-29 are closed; waves 30-34 remain in the parity plan.
 
 ## Items from the previous revision — closed with evidence (count of 2026-10-18)
 
@@ -156,7 +156,7 @@ Exit: `node --test tests/wave19-research.test.mjs` is green, and a constant repl
 
 The authoritative wave definitions, ownership map, language policy, and test gates are in
 [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md). Findings are in
-[`BUG-PARITY-7.md`](BUG-PARITY-7.md). Waves 25-28 close confirmed defects; wave 29 introduces
+[`BUG-PARITY-7.md`](BUG-PARITY-7.md). Waves 25-28 close confirmed defects; wave 29 closed
 the retained-Evidence and discovery contract; waves 30-33 add upstream format and parameter
 groups; wave 34 is the release gate. Each wave runs four jobs, all lanes start together in
 isolated worktrees, and every lane ends with `reports/<WP>.md`, a red/green test transcript,
@@ -219,6 +219,15 @@ Commit `84f6964`: `baglan()` disposes a late first `dev.attach()` session after 
 #### WP-28-D - CLOSED (2026-12-09)
 
 Commit `4cc88bc`: `session_close` retains the registry entry until every teardown succeeds and returns all `secondary_failures` instead of swallowing them; `closeRegisteredDebugEngines` aggregates every engine cause. `Radare2Engine.close` keeps ownership until pipe close succeeds, and a timed-out command awaits tree-kill before surfacing `engine_timeout`. `snapshot` keeps successful thread/IP/memory reads as a partial checkpoint with `secondary_failures` when a later step (e.g. Frida `threadContext`) fails. Test seams (`__toolsTestHooks`, `__r2TestHooks`) keep these scenarios offline. Evidence: 7/7 focused tests, `npm run typecheck` clean, `npm test` 139/139 PASS (a transient fuzz timeout cleared on rerun). No real taskkill or debugger attach.
+
+#### Wave 29 - CLOSED (2026-12-10)
+
+- WP-29-A `e94f2a2`: content-addressed `ev_<sha256>` Evidence identity, `complete`/`summary` detail selector and stable bounded paging (`next_offset`, `has_more`). Focused 14/14, `npm test` 139/139.
+- WP-29-B `7023ce0`: 19 tool families, fail-closed `REA_MCP_TOOL_FAMILIES`, `REA_MCP_TOOL_CATALOG_PROFILE` (`full` default / `hot-cold`), and `discover_tools` catalog search (max 20 loaded, ranked, paged) over the unchanged 200-tool inventory. Focused 20/20, `npm test` 139/139.
+- WP-29-C `22360e8`: terminal `progress === total` notification is no longer paced away; `cancelProvenance` keeps the real abort reason and `onAbort` forwards it to cleanup. Focused 34/34, `npm test` 140/140.
+- WP-29-D `2a07b8b`: typed failure envelope (`failure_kind`, issues/suggestions, retry), `discover_tools` registration with real schemas in the hot-cold profile only, and verified generated surface. Focused 8/8, `npm test` 142/142, `generate-tool-reference --check` green. Default `full` surface stays at 200 tools; version carriers are untouched until the wave 34 release gate.
+
+Reports: `Temp/opencode/rea-compare/reports/WP-29-{A,B,C,D}.md`. No live Frida, debugger, process-tree kill, device or browser test.
 
 ### Closed by decision or explicit owner
 
