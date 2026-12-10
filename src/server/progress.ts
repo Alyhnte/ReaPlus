@@ -52,9 +52,12 @@ export function createPacedProgress(
     }
     // Monotonluk: artmayan progress protokolce gecersizdir, sessizce atilir.
     if (lastProgress !== undefined && update.progress <= lastProgress) return Promise.resolve();
+    // WP-29-C: progress === total terminal bildirimidir. Hiz tavani yuzunden
+    // atilamaz; aksi halde istemci isin bittigini hic gormez.
+    const terminal = typeof update.total === "number" && update.progress >= update.total;
     const t = now();
-    // Pacing: ilk bildirim beklemez; erken gelen sonrakiler atilir.
-    if (lastSentAt !== undefined && t - lastSentAt < intervalMs) return Promise.resolve();
+    // Pacing: ilk bildirim ve terminal bildirim beklemez; diger erken gelenler atilir.
+    if (!terminal && lastSentAt !== undefined && t - lastSentAt < intervalMs) return Promise.resolve();
     lastSentAt = t;
     lastProgress = update.progress;
 
@@ -236,9 +239,30 @@ export function toolStageProgress(reporter: ProgressReporter, tool: string): Sta
 // - Sinyal zaten iptalse temizlik HEMEN (senkron) calisir, noop doner.
 // - Sinyal tanımsızsa veya temizlik fonksiyon degilse noop doner, atmaz.
 // - Temizlik icinden firlayan hata yutulur: iptal yolu hicbir zaman cokertmez.
+/** İptalin kaynağı: `cancelled` nedeni bir sahte "exited" sonucuyla değiştirilmez. */
+export interface CancelProvenance {
+  cancelled: true;
+  code: "cancelled";
+  reason: unknown;
+  message: string;
+}
+
+export function cancelProvenance(signal: AbortSignal | undefined | null): CancelProvenance | null {
+  if (!signal || typeof signal !== "object" || signal.aborted !== true) return null;
+  const reason = (signal as AbortSignal & { reason?: unknown }).reason;
+  const message = reason instanceof Error
+    ? reason.message
+    : typeof reason === "string" && reason.length > 0
+      ? reason
+      : reason === undefined
+        ? "aborted"
+        : String(reason);
+  return { cancelled: true, code: "cancelled", reason, message };
+}
+
 export function onAbort(
   signal: AbortSignal | undefined | null,
-  cleanup: () => void,
+  cleanup: (reason?: unknown) => void,
 ): () => void {
   const noop = (): void => {};
   if (typeof cleanup !== "function") return noop;
@@ -247,7 +271,7 @@ export function onAbort(
   }
   if (signal.aborted) {
     try {
-      cleanup();
+      cleanup(signal.reason);
     } catch {
       // Temizlik hatasi iptal akisini bozmaz.
     }
@@ -258,7 +282,7 @@ export function onAbort(
     if (done) return;
     done = true;
     try {
-      cleanup();
+      cleanup(signal.reason);
     } catch {
       // Temizlik hatasi iptal akisini bozmaz.
     }
