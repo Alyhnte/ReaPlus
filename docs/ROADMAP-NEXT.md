@@ -247,6 +247,10 @@ Commit `1d7ec70`: UEFI FV volumes/FFS files, bounded extract to a new path only,
 
 WP-30-A deb/pkg (`efdc5f9`, integration `6db326f`), WP-30-B VSIX/OCI (`66d058e`), WP-30-C UEFI/NVAR (`1d7ec70`), WP-30-D GPU/BEAM/pyc/V8 headers (`3359951`). Surface is now 211 tools / 208 outputSchemas / 211 annotations. Evidence: cargo 16/16, focused lanes green, `npm test` 146/146 PASS.
 
+#### WP-31-A - CLOSED (2026-12-11)
+
+Commit `783dac1`: `rea_pe_overlay` (overlay/cert/load-config), ELF layout notes/DT_NEEDED/eh_frame_hdr facts, and `rea_macho_function_starts` (ULEB128). Surface is now 213 tools / 210 outputSchemas / 213 annotations; the measured schema-list budget was raised to 208KiB (205293B measured). Evidence: 182/182 focused, `npm test` 147/147 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
