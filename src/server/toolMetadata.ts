@@ -1215,6 +1215,47 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       note: z.string().nullable(),
     }),
   }),
+  rea_uefi_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      volumes: z.array(z.object({
+        signature: z.string(), offset: z.number(), header_length: z.number(), fv_length: z.number(),
+      })),
+      files: z.array(z.object({
+        name: z.string(), guid: z.string(), type: z.number(), size: z.number(), offset: z.number(), data_offset: z.number(),
+      })),
+    }),
+  }),
+  rea_uefi_extract: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      extracted_bytes: z.number(),
+      out: z.string(),
+      file: z.object({
+        name: z.string(), guid: z.string(), type: z.number(), size: z.number(), offset: z.number(), data_offset: z.number(),
+      }),
+    }),
+  }),
+  rea_uefi_nvram_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      signature: z.string(),
+      size: z.number().nullable(),
+      format: z.number().nullable(),
+      state: z.number().nullable(),
+      variables: z.array(z.object({
+        name: z.string(), data_size: z.number(), attributes: z.number(), offset: z.number(),
+      })),
+      truncated: z.boolean(),
+      unknown_records: z.number(),
+    }),
+  }),
   rea_vsix_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -1443,8 +1484,10 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_sqlite_snapshot",
   "rea_deb_inspect",
   "rea_pkg_inspect",
+  "rea_uefi_inspect",
   "rea_vsix_inspect",
   "rea_oci_inspect",
+  "rea_uefi_nvram_inspect",
   // REAVM / REAFZ / REALDB / REATD dosyasini okur, yazmaz, alt surec acmaz.
   "rea_angr_explore",
   "rea_afl_fuzz",
@@ -1470,6 +1513,7 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   "rea_browser_shot",
   "rea_browser_scenario",
   "rea_firmware_extract",
+  "rea_uefi_extract",
   "rea_ghidra_analyze",
   "rea_ghidra_trace",
   "rea_ida_idb",
@@ -1553,6 +1597,7 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "rea_wasm_decode",
   "rea_wasm_validate",
   "rea_firmware_extract",
+  "rea_uefi_extract",
   "rea_ida_idb",
   // Dalga 3: alt surec yetenek yoklamasi yapan okuyucular
   "rea_dotnet_metadata",

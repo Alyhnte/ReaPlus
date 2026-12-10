@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 204
+- Toplam araç: 207
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 201
-- annotations taşıyan araç: 204
+- outputSchema taşıyan araç: 204
+- annotations taşıyan araç: 207
 
 ## Araçlar
 
@@ -1816,6 +1816,38 @@ Argüman adı önerisi + yayılım.
   - `text` (string, zorunlu)
 - outputSchema: var (alanlar: arac, ok, oneriler, sayi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_uefi_extract`
+
+Extract one FFS file payload from a UEFI image to a new output path (never overwrites).
+
+- Input fields:
+  - `name` (string, optional)
+  - `out` (string, required)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+
+### `rea_uefi_inspect`
+
+Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not flash or execute.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
+### `rea_uefi_nvram_inspect`
+
+Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. Does not write variables.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_unpack_hunt`
 

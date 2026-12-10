@@ -5,4 +5,5 @@
 pub mod deb;
 pub mod oci;
 pub mod pkg;
+pub mod uefi;
 pub mod vsix;

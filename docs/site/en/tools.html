@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dark theme</button>
 </header>
 <section class="ozet reveal" aria-label="Surface summary">
-<p class="ozet-metin">Surface summary (real run, TOOLS.md): 204 tools · 201 outputSchema · 204 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="204">204</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="201">201</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="204">204</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Surface summary (real run, TOOLS.md): 207 tools · 204 outputSchema · 207 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="207">207</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="204">204</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="207">207</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Tool Reference</h1>
@@ -28,7 +28,7 @@
 surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="summary">Summary</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 204</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 201</li><li>Tools with annotations: 204</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 207</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 204</li><li>Tools with annotations: 207</li></ul>
 <h2 id="tools">Tools</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -594,6 +594,15 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_typedef_oner"><code>rea_typedef_oner</code></h3>
 <p>Argument-name suggestion + spread.</p>
 <ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>ok</code>, <code>oneriler</code>, <code>sayi</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_uefi_extract"><code>rea_uefi_extract</code></h3>
+<p>Extract one FFS file payload from a UEFI image to a new output path (never overwrites).</p>
+<ul><li>Input fields:</li><li><code>name</code> (string, optional)</li><li><code>out</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_uefi_inspect"><code>rea_uefi_inspect</code></h3>
+<p>Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not flash or execute.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_uefi_nvram_inspect"><code>rea_uefi_nvram_inspect</code></h3>
+<p>Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. Does not write variables.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_unpack_hunt"><code>rea_unpack_hunt</code></h3>
 <p>Guided flow for an unknown packer.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>adimlar</code>, <code>arac</code>, <code>karar</code>, <code>ok</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>

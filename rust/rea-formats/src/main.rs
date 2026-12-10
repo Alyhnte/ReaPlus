@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::io::{self, BufRead, Write};
 
-use rea_formats::{deb, oci, pkg, vsix};
+use rea_formats::{deb, oci, pkg, uefi, vsix};
 
 fn json_string(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
@@ -123,6 +123,33 @@ fn oci_details(o: &oci::OciInfo) -> String {
     s
 }
 
+fn uefi_details(u: &uefi::UefiInfo) -> String {
+    let mut s = String::new();
+    s.push_str("{\"volumes\":[");
+    for (i, v) in u.volumes.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        let _ = write!(s, "{{\"signature\":\"_FVH\",\"offset\":{},\"header_length\":{},\"fv_length\":{}}}", v.offset, v.header_length, v.fv_length);
+    }
+    s.push_str("],\"files\":[");
+    for (i, f) in u.files.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        let _ = write!(s, "{{\"name\":{},\"type\":{},\"size\":{},\"offset\":{}}}", json_string(&f.name), f.file_type, f.size, f.offset);
+    }
+    s.push_str("]}");
+    s
+}
+
+fn nvram_details(n: &uefi::NvramInfo) -> String {
+    let mut s = String::new();
+    let _ = write!(s, "{{\"signature\":\"VARS\",\"size\":{},\"format\":{},\"state\":{},\"variables\":[", n.size, n.format, n.state);
+    for (i, v) in n.variables.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        let _ = write!(s, "{{\"name\":{},\"data_size\":{},\"attributes\":{}}}", json_string(&v.name), v.data_size, v.attributes);
+    }
+    let _ = write!(s, "],\"truncated\":{}}}", n.truncated);
+    s
+}
+
 fn hata(op: &str, msg: &str) -> String {
     format!("{{\"op\":{},\"error\":{}}}", json_string(op), json_string(msg))
 }
@@ -164,6 +191,20 @@ fn handle(satir: &str) -> String {
             match oci::parse_oci_dir(std::path::Path::new(arg)) {
                 Ok(o) => format!("{{\"op\":\"oci\",\"details\":{}}}", oci_details(&o)),
                 Err(e) => hata("oci", &e),
+            }
+        }
+        "UEFI" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("uefi", &e.to_string()) };
+            match uefi::parse_uefi(&b) {
+                Ok(u) => format!("{{\"op\":\"uefi\",\"details\":{}}}", uefi_details(&u)),
+                Err(e) => hata("uefi", &e),
+            }
+        }
+        "NVAR" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("nvar", &e.to_string()) };
+            match uefi::parse_vars(&b) {
+                Ok(n) => format!("{{\"op\":\"nvar\",\"details\":{}}}", nvram_details(&n)),
+                Err(e) => hata("nvar", &e),
             }
         }
         _ => hata(&op, "bilinmeyen komut"),

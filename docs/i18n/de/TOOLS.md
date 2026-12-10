@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 201
-- Werkzeuge mit annotations: 204
+- Werkzeuge mit outputSchema: 204
+- Werkzeuge mit annotations: 207
 
 ## Werkzeuge
 
@@ -1814,6 +1814,38 @@ Argumentnamenvorschlag + Propagation.
   - `text` (string, erforderlich)
 - outputSchema: vorhanden (Felder: arac, ok, oneriler, sayi)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_uefi_extract`
+
+Extract one FFS file payload from a UEFI image to a new output path (never overwrites).
+
+- Input fields:
+  - `name` (string, optional)
+  - `out` (string, required)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+
+### `rea_uefi_inspect`
+
+Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not flash or execute.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
+### `rea_uefi_nvram_inspect`
+
+Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. Does not write variables.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_unpack_hunt`
 
