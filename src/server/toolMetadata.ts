@@ -1224,6 +1224,23 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     module_count: z.number(),
     modules: z.array(z.string()),
   }),
+  // WP-29-D: hot-cold katalog profilinde kaydolur; katalog taramasi disinda
+  // dunyaya cikmaz, arac calistirma yetkisi vermez.
+  discover_tools: z.object({
+    ok: z.literal(true),
+    profile: z.enum(["full", "hot-cold"]),
+    inventory_count: z.number(),
+    loaded_count: z.number(),
+    total_matches: z.number(),
+    next_offset: z.number().nullable(),
+    tools: z.array(z.object({
+      name: z.string(),
+      description: z.string(),
+      family: z.string(),
+      input_schema: z.record(z.string(), z.unknown()).optional(),
+    })),
+    next_step: z.string(),
+  }),
 };
 
 // Salt-okunur kume: saf, surec-icinde hesap; dosya okumaz/yazmaz, surec
@@ -1238,6 +1255,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
 // olmadigi icin bu dort arac outputSchema almaz; gerekce handler bazinda
 // sabittir, tahmin degildir.
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  // WP-29-D: salt katalog okuması
+  "discover_tools",
   // Dalga 1
   "rea_evm_selector",
   "rea_wasm_exports",
