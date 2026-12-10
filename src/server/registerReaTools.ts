@@ -46,9 +46,10 @@ import { rea_aot_detect, rea_aot_objc, rea_aot_swift, rea_aot_profile } from "..
 import { rea_go_module, rea_go_version, rea_go_funclines, rea_go_goresym, rea_go_buildinfo, rea_pwn_elf_layout, rea_pwn_gadgets } from "../rea-domains/wasm-evm/GoPwnBridge.js";
 import { rea_firmware_extract, rea_firmware_handoff, rea_firmware_caps } from "../rea-domains/firmware-browser/FirmwareBridge.js";
 import { buildEvidenceBundle, verifyEvidenceBundleDetailed } from "../facade/evidenceBundle.js";
+import { projectApplicationGraph } from "../facade/appGraph.js";
 import { defaultToolInventory, discoverTools, MAX_DISCOVERY_TOOLS } from "./catalogDiscovery.js";
 import { parseCatalogProfile, toolFamiliesFromEnv } from "./toolsets.js";
-import { build_reconstruction_obligation_ledger, advanceObligation, verifyObligationChain, closeObligationLedger } from "../facade/obligationLedger.js";
+import { build_reconstruction_obligation_ledger, advanceObligation, verifyObligationChain, closeObligationLedger, summarizeObligationLedger } from "../facade/obligationLedger.js";
 import { rea_flutter_scan, rea_flutter_payload, rea_flutter_snapshot, rea_flutter_blutter } from "../rea-domains/flutter/Flutter.js";
 import { rea_apple_macho, rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
 import { rea_macho_info, rea_macho_loads, rea_macho_otool, rea_macho_objc, rea_macho_classdump, rea_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
@@ -533,6 +534,14 @@ const R: Array<[string, string, any, H]> = [
   ["rea_obligation_verify", "Chain verification.", J, (a) => {
     const p = jsonParse<any>("rea_obligation_verify", a.text); if ("err" in p) return p.err;
     return verifyObligationChain(p.v);
+  }],
+  ["rea_app_graph", "Project an application graph from supplied nodes/edges JSON (bounded).", J, (a) => {
+    const p = jsonParse<any>("rea_app_graph", a.text); if ("err" in p) return p.err;
+    return projectApplicationGraph(p.v);
+  }],
+  ["rea_obligation_summary", "Ledger state counts, coverage and open findings.", J, (a) => {
+    const p = jsonParse<any>("rea_obligation_summary", a.text); if ("err" in p) return p.err;
+    return summarizeObligationLedger(p.v);
   }],
   ["rea_obligation_close", "Seal the ledger.", J, (a) => {
     const p = jsonParse<any>("rea_obligation_close", a.text); if ("err" in p) return p.err;

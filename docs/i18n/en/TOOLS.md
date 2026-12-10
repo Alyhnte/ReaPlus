@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 222
+- Total tools: 224
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 219
-- Tools with annotations: 222
+- Tools with outputSchema: 221
+- Tools with annotations: 224
 
 ## Tools
 
@@ -475,6 +475,15 @@ apktool+aapt2 versions.
 - Input fields: none
 - outputSchema: present (fields: `arac`, `ok`, `surum`, `surumGozlem`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_app_graph`
+
+Project an application graph from supplied nodes/edges JSON (bounded).
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_apple_bundle`
 
@@ -1653,6 +1662,15 @@ Defter kurma.
   - `tools_sha256` (string, required)
 - outputSchema: present (fields: `evidence_digest`, `kapatıldı`, `ledger_id`, `links`, `tools_sha256`)
 - annotations: present (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)
+
+### `rea_obligation_summary`
+
+Ledger state counts, coverage and open findings.
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `acik_bulgular`, `coverage_percent`, `durumlar`, `kapatildi`, `total`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_obligation_verify`
 

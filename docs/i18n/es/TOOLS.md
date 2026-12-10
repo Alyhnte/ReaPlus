@@ -10,8 +10,8 @@
 - Herramientas totales: 200
 - Recursos totales: 2
 - Prompts totales: 7
-- Herramientas con outputSchema: 219
-- Herramientas con annotations: 222
+- Herramientas con outputSchema: 221
+- Herramientas con annotations: 224
 
 ## Herramientas
 
@@ -474,6 +474,16 @@ Versiones apktool+aapt2.
 - Campos de entrada: ninguno
 - outputSchema: sí (campos: arac, ok, surum)
 - annotations: sí (openWorldHint=true, readOnlyHint=false)
+
+### `rea_app_graph`
+
+Project an application graph from supplied nodes/edges JSON (bounded).
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_apple_bundle`
 
@@ -1662,6 +1672,16 @@ Creación del libro.
   - `tools_sha256` (string, obligatorio)
 - outputSchema: sí (campos: evidence_digest, kapatıldı, ledger_id, links, tools_sha256)
 - annotations: sí (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)
+
+### `rea_obligation_summary`
+
+Ledger state counts, coverage and open findings.
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `acik_bulgular`, `coverage_percent`, `durumlar`, `kapatildi`, `total`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_obligation_verify`
 

@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 222
+- Toplam araç: 224
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 219
-- annotations taşıyan araç: 222
+- outputSchema taşıyan araç: 221
+- annotations taşıyan araç: 224
 
 ## Araçlar
 
@@ -476,6 +476,16 @@ apktool+aapt2 sürümleri.
 - Girdi alanları: yok
 - outputSchema: var (alanlar: arac, ok, surum)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
+
+### `rea_app_graph`
+
+Project an application graph from supplied nodes/edges JSON (bounded).
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_apple_bundle`
 
@@ -1664,6 +1674,16 @@ Defter kurma.
   - `tools_sha256` (string, zorunlu)
 - outputSchema: var (alanlar: evidence_digest, kapatıldı, ledger_id, links, tools_sha256)
 - annotations: var (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)
+
+### `rea_obligation_summary`
+
+Ledger state counts, coverage and open findings.
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `acik_bulgular`, `coverage_percent`, `durumlar`, `kapatildi`, `total`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_obligation_verify`
 

@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Koyu tema</button>
 </header>
 <section class="ozet reveal" aria-label="Yüzey özeti">
-<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 222 araç · 219 outputSchema · 222 annotations · 2 resource · 7 prompt</p>
-<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="219">219</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 224 araç · 221 outputSchema · 224 annotations · 2 resource · 7 prompt</p>
+<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="221">221</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Araç Referansı</h1>
@@ -30,7 +30,7 @@ Yüzey değişince bu kopya elle güncellenir; üretici İngilizce <code>docs/TO
 yazar. Sayılar gerçek koşudan gelir:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs --check</code></blockquote>
 <h2 id="özet">Özet</h2>
-<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 222</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 219</li><li>annotations taşıyan araç: 222</li></ul>
+<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 224</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 221</li><li>annotations taşıyan araç: 224</li></ul>
 <h2 id="araçlar">Araçlar</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -164,6 +164,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_apktool_info"><code>rea_apktool_info</code></h3>
 <p>apktool+aapt2 sürümleri.</p>
 <ul><li>Girdi alanları: yok</li><li>outputSchema: var (alanlar: arac, ok, surum)</li><li>annotations: var (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_app_graph"><code>rea_app_graph</code></h3>
+<p>Project an application graph from supplied nodes/edges JSON (bounded).</p>
+<ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_apple_bundle"><code>rea_apple_bundle</code></h3>
 <p>Bundle anatomisi.</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: details, ok, summary, tool)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -542,6 +545,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_obligation_ledger"><code>rea_obligation_ledger</code></h3>
 <p>Defter kurma.</p>
 <ul><li>Girdi alanları:</li><li><code>bulgular</code> (string[], zorunlu)</li><li><code>evidence_digest</code> (string, zorunlu)</li><li><code>tools_sha256</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: evidence_digest, kapatıldı, ledger_id, links, tools_sha256)</li><li>annotations: var (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_obligation_summary"><code>rea_obligation_summary</code></h3>
+<p>Ledger state counts, coverage and open findings.</p>
+<ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>acik_bulgular</code>, <code>coverage_percent</code>, <code>durumlar</code>, <code>kapatildi</code>, <code>total</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_obligation_verify"><code>rea_obligation_verify</code></h3>
 <p>Zincir doğrulama.</p>
 <ul><li>Girdi alanları:</li><li><code>text</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: eksik, ok)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

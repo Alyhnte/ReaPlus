@@ -62,3 +62,27 @@ export function closeObligationLedger(ledger: ObligationLedger): ObligationLedge
   const links = ledger.links.map((l) => ({ ...l, durum: "kapalı" as const }));
   return { ...ledger, links, kapatıldı: true };
 }
+
+// WP-31-D: defter ozeti (sayim + acik bulgular). verify sozlesmesi degismez.
+export interface ObligationSummary {
+  total: number;
+  durumlar: Record<ObligationDurum, number>;
+  coverage_percent: number;
+  acik_bulgular: string[];
+  kapatildi: boolean;
+}
+
+export function summarizeObligationLedger(ledger: ObligationLedger): ObligationSummary {
+  const durumlar: Record<ObligationDurum, number> = { "açık": 0, "kodlandı": 0, "testli": 0, "kapalı": 0 };
+  for (const l of ledger.links) durumlar[l.durum] = (durumlar[l.durum] ?? 0) + 1;
+  const total = ledger.links.length;
+  const covered = (durumlar["testli"] ?? 0) + (durumlar["kapalı"] ?? 0);
+  return {
+    total,
+    durumlar,
+    coverage_percent: total === 0 ? 0 : Math.round((covered / total) * 1000) / 10,
+    acik_bulgular: ledger.links.filter((l) => l.durum === "açık").map((l) => l.bulgu),
+    kapatildi: ledger.kapatıldı,
+  };
+}
+

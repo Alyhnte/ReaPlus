@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 222 herramientas · 219 outputSchema · 222 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="219">219</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 224 herramientas · 221 outputSchema · 224 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="221">221</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 219</li><li>Herramientas con annotations: 222</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 221</li><li>Herramientas con annotations: 224</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -162,6 +162,9 @@
 <h3 id="rea_apktool_info"><code>rea_apktool_info</code></h3>
 <p>Versiones apktool+aapt2.</p>
 <ul><li>Campos de entrada: ninguno</li><li>outputSchema: sí (campos: arac, ok, surum)</li><li>annotations: sí (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_app_graph"><code>rea_app_graph</code></h3>
+<p>Project an application graph from supplied nodes/edges JSON (bounded).</p>
+<ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_apple_bundle"><code>rea_apple_bundle</code></h3>
 <p>Anatomía del bundle.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -540,6 +543,9 @@
 <h3 id="rea_obligation_ledger"><code>rea_obligation_ledger</code></h3>
 <p>Creación del libro.</p>
 <ul><li>Campos de entrada:</li><li><code>bulgular</code> (string[], obligatorio)</li><li><code>evidence_digest</code> (string, obligatorio)</li><li><code>tools_sha256</code> (string, obligatorio)</li><li>outputSchema: sí (campos: evidence_digest, kapatıldı, ledger_id, links, tools_sha256)</li><li>annotations: sí (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_obligation_summary"><code>rea_obligation_summary</code></h3>
+<p>Ledger state counts, coverage and open findings.</p>
+<ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>acik_bulgular</code>, <code>coverage_percent</code>, <code>durumlar</code>, <code>kapatildi</code>, <code>total</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_obligation_verify"><code>rea_obligation_verify</code></h3>
 <p>Verificación de la cadena.</p>
 <ul><li>Campos de entrada:</li><li><code>text</code> (string, obligatorio)</li><li>outputSchema: sí (campos: eksik, ok)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

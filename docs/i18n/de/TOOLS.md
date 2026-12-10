@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 219
-- Werkzeuge mit annotations: 222
+- Werkzeuge mit outputSchema: 221
+- Werkzeuge mit annotations: 224
 
 ## Werkzeuge
 
@@ -474,6 +474,16 @@ apktool-+aapt2-Versionen.
 - Eingabefelder: keine
 - outputSchema: vorhanden (Felder: arac, ok, surum)
 - annotations: vorhanden (openWorldHint=true, readOnlyHint=false)
+
+### `rea_app_graph`
+
+Project an application graph from supplied nodes/edges JSON (bounded).
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_apple_bundle`
 
@@ -1662,6 +1672,16 @@ Ledger-Einrichtung.
   - `tools_sha256` (string, erforderlich)
 - outputSchema: vorhanden (Felder: evidence_digest, kapatıldı, ledger_id, links, tools_sha256)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)
+
+### `rea_obligation_summary`
+
+Ledger state counts, coverage and open findings.
+
+- Input fields:
+  - `text` (string, required)
+- outputSchema: present (fields: `acik_bulgular`, `coverage_percent`, `durumlar`, `kapatildi`, `total`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_obligation_verify`
 
