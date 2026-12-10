@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 197
-- Werkzeuge mit annotations: 200
+- Werkzeuge mit outputSchema: 199
+- Werkzeuge mit annotations: 202
 
 ## Werkzeuge
 
@@ -733,6 +733,16 @@ Cutter-/rizin-Xref-Liste.
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: addr, arac, hedef, ok, xrefs)
 - annotations: vorhanden (openWorldHint=true, readOnlyHint=false)
+
+### `rea_deb_inspect`
+
+Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_diff_match`
 
@@ -1604,6 +1614,16 @@ PE-Section-Tabelle.
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: arac, bolumler, dosya, ok, sayi)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pkg_inspect`
+
+Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_process_caps`
 
