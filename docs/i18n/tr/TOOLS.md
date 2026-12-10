@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 213
+- Toplam araç: 217
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 210
-- annotations taşıyan araç: 213
+- outputSchema taşıyan araç: 214
+- annotations taşıyan araç: 217
 
 ## Araçlar
 
@@ -504,6 +504,16 @@ Info.plist anahtar okuma.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_auditlog_inspect`
+
+Inspect an auditd text log offline: record count, types and timestamps.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_beam_inspect`
 
 Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
@@ -749,6 +759,16 @@ Cutter/rizin xref listesi.
 ### `rea_deb_inspect`
 
 Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
+### `rea_devicetree_inspect`
+
+Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.
 
 - Input fields:
   - `path` (string, required)
@@ -1072,6 +1092,16 @@ Dizin snapshot.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: kayıt, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_fwimage_inspect`
+
+Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_ghidra_analyze`
 
@@ -1803,6 +1833,16 @@ API olaylarından registry yazma.
   - `text` (string, zorunlu)
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_rom_inspect`
+
+Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_scan_repo`
 

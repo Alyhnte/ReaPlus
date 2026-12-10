@@ -24,6 +24,7 @@ import { rea_deb_inspect, rea_pkg_inspect } from "../rea-domains/artifact/DebPkg
 import { rea_vsix_inspect, rea_oci_inspect } from "../rea-domains/artifact/VsixOciTools.js";
 import { rea_uefi_inspect, rea_uefi_extract, rea_uefi_nvram_inspect } from "../rea-domains/artifact/UefiTools.js";
 import { rea_gpu_header_inspect, rea_beam_inspect, rea_pyc_inspect, rea_v8cache_inspect } from "../rea-domains/artifact/HeaderTools.js";
+import { rea_rom_inspect, rea_auditlog_inspect, rea_devicetree_inspect, rea_fwimage_inspect } from "../rea-domains/artifact/FirmwareImageTools.js";
 import { rea_angr_explore, rea_afl_fuzz, rea_lldb_script, rea_ttd_info } from "../rea-domains/research/ResearchProbes.js";
 import { rea_dotnet_metadata, rea_dotnet_cil, rea_il2cpp_metadata, rea_il2cpp_dump, rea_il2cpp_methods } from "../rea-domains/dotnet/ManagedInspector.js";
 import { rea_r2_callgraph, rea_r2_esil, rea_r2_debug } from "../rea-domains/r2plus/R2Plus.js";
@@ -612,6 +613,10 @@ const R: Array<[string, string, any, H]> = [
   ["rea_beam_inspect", "Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.", P, (a) => rea_beam_inspect(a.path)],
   ["rea_pyc_inspect", "Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.", P, (a) => rea_pyc_inspect(a.path)],
   ["rea_v8cache_inspect", "Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.", P, (a) => rea_v8cache_inspect(a.path)],
+  ["rea_rom_inspect", "Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).", P, (a) => rea_rom_inspect(a.path)],
+  ["rea_auditlog_inspect", "Inspect an auditd text log offline: record count, types and timestamps.", P, (a) => rea_auditlog_inspect(a.path)],
+  ["rea_devicetree_inspect", "Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.", P, (a) => rea_devicetree_inspect(a.path)],
+  ["rea_fwimage_inspect", "Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).", P, (a) => rea_fwimage_inspect(a.path)],
   ["rea_angr_explore", "Symbolically execute a REAVM program. A symbolic JZ forks both sides. Returns finished path and constraint counts from that run. A file that is not REAVM is capability_unsupported. Does not launch angr and does not invent a path count.", P, (a) => rea_angr_explore(a.path)],
   ["rea_afl_fuzz", "Run a deterministic single-byte mutation campaign against a REAFZ target. Returns the executions performed and the crashes observed. A file that is not REAFZ is capability_unsupported. Does not spawn afl-fuzz.", P, (a) => rea_afl_fuzz(a.path)],
   ["rea_lldb_script", "Step a REALDB memory image one byte at a time and stop at the breakpoint in the script file. Returns the stop reason and pc from that run. A missing breakpoint or a non-REALDB image is capability_unsupported. Does not attach to a process.", z.object({ path: z.string().min(1), script: z.string().min(1) }), (a) => rea_lldb_script(a.path, a.script)],

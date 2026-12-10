@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::io::{self, BufRead, Write};
 
-use rea_formats::{deb, headers, oci, pkg, uefi, vsix};
+use rea_formats::{deb, fwimage, headers, oci, pkg, uefi, vsix};
 
 fn json_string(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
@@ -265,6 +265,54 @@ fn handle(satir: &str) -> String {
                 hata("v8", "dosya cok kisa")
             } else {
                 format!("{{\"op\":\"v8\",\"details\":{{\"size\":{},\"magic_hex\":{},\"recognized\":false,\"coverage\":\"unknown\"}}}}", b.len(), json_string(&headers::v8_magic_hex(&b)))
+            }
+        }
+        "ROM" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("rom", &e.to_string()) };
+            match fwimage::parse_rom(&b) {
+                Ok(r) => {
+                    let mut s = String::new();
+                    let _ = write!(s, "{{\"format\":{},\"values\":{{", json_string(&r.format));
+                    for (i, (k, v)) in r.values.iter().enumerate() {
+                        if i > 0 { s.push(','); }
+                        let _ = write!(s, "{}:{}", json_string(k), json_string(v));
+                    }
+                    s.push_str("}}");
+                    format!("{{\"op\":\"rom\",\"details\":{}}}", s)
+                }
+                Err(e) => hata("rom", &e),
+            }
+        }
+        "AUDIT" => {
+            let text = match std::fs::read(arg) { Ok(v) => String::from_utf8_lossy(&v).to_string(), Err(e) => return hata("audit", &e.to_string()) };
+            match fwimage::parse_audit(&text) {
+                Ok(a) => {
+                    let mut s = String::new();
+                    let _ = write!(s, "{{\"record_count\":{},\"types\":[", a.record_count);
+                    for (i, t) in a.types.iter().enumerate() {
+                        if i > 0 { s.push(','); }
+                        s.push_str(&json_string(t));
+                    }
+                    let _ = write!(s, "],\"first_timestamp\":{},\"last_timestamp\":{},\"coverage\":\"auditd-text\"}}",
+                        a.first_timestamp.map(|v| v.to_string()).unwrap_or_else(|| "null".into()),
+                        a.last_timestamp.map(|v| v.to_string()).unwrap_or_else(|| "null".into()));
+                    format!("{{\"op\":\"audit\",\"details\":{}}}", s)
+                }
+                Err(e) => hata("audit", &e),
+            }
+        }
+        "DTB" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("dtb", &e.to_string()) };
+            match fwimage::parse_dtb(&b) {
+                Ok(d) => format!("{{\"op\":\"dtb\",\"details\":{{\"total_size\":{},\"version\":{},\"nodes\":{},\"truncated\":{}}}}}", d.total_size, d.version, { let mut s = String::from("["); for (i, n) in d.nodes.iter().enumerate() { if i > 0 { s.push(','); } s.push_str(&json_string(n)); } s.push(']'); s }, d.truncated),
+                Err(e) => hata("dtb", &e),
+            }
+        }
+        "FWIMG" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("fwimg", &e.to_string()) };
+            match fwimage::parse_fwimage(&b) {
+                Ok(f) => format!("{{\"op\":\"fwimg\",\"details\":{{\"format\":{},\"version\":{},\"total_count\":{}}}}}", json_string(&f.format), f.version.map(|v| v.to_string()).unwrap_or_else(|| "null".into()), f.total_count.map(|v| v.to_string()).unwrap_or_else(|| "null".into())),
+                Err(e) => hata("fwimg", &e),
             }
         }
         _ => hata(&op, "bilinmeyen komut"),

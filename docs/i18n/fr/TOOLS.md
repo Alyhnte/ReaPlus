@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 210
-- Outils avec annotations : 213
+- Outils avec outputSchema : 214
+- Outils avec annotations : 217
 
 ## Outils
 
@@ -502,6 +502,16 @@ Lecture de clés Info.plist.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_auditlog_inspect`
+
+Inspect an auditd text log offline: record count, types and timestamps.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_beam_inspect`
 
 Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
@@ -747,6 +757,16 @@ Liste de xrefs Cutter/rizin.
 ### `rea_deb_inspect`
 
 Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
+### `rea_devicetree_inspect`
+
+Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.
 
 - Input fields:
   - `path` (string, required)
@@ -1070,6 +1090,16 @@ Instantané de répertoire.
   - `path` (string, requis)
 - outputSchema : présent (champs : kayıt, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_fwimage_inspect`
+
+Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_ghidra_analyze`
 
@@ -1801,6 +1831,16 @@ Squelette de harnais C.
   - `text` (string, requis)
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_rom_inspect`
+
+Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_scan_repo`
 

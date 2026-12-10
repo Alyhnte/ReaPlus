@@ -47,7 +47,7 @@ export function buildServerInfo(info: ReaServerInfoInput) {
     version: info.version,
     description: "Conduit live-debug core + Rea static reverse-engineering domains over stdio/HTTP.",
     transports: ["stdio", "streamable-http"],
-    tools: { total: 213, conduit: 30, rea: 183 },
+    tools: { total: 217, conduit: 30, rea: 187 },
     resources: [REA_SERVER_INFO_URI, REA_CAPABILITIES_SAFETY_URI],
     prompts: [...REA_PROMPT_NAMES],
   };
@@ -56,7 +56,7 @@ export function buildServerInfo(info: ReaServerInfoInput) {
 export function buildCapabilitiesSafety() {
   return {
     capabilities: {
-      tools: { total: 213, conduit: 30, rea: 183 },
+      tools: { total: 217, conduit: 30, rea: 187 },
       resources: { subscribe: false, uris: [REA_SERVER_INFO_URI, REA_CAPABILITIES_SAFETY_URI] },
       prompts: { names: [...REA_PROMPT_NAMES], sideEffectFree: true },
     },

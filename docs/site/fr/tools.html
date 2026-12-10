@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Thème sombre</button>
 </header>
 <section class="ozet reveal" aria-label="Résumé de surface">
-<p class="ozet-metin">Résumé de surface (exécution réelle, TOOLS.md) : 213 outils · 210 outputSchema · 213 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>outils</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="210">210</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Résumé de surface (exécution réelle, TOOLS.md) : 217 outils · 214 outputSchema · 217 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>outils</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="214">214</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Référence des outils</h1>
@@ -28,7 +28,7 @@
 surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le régénérer :
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="résumé">Résumé</h2>
-<ul><li>Serveur : <code>rea-plus</code> 0.19.0</li><li>Total outils : 200</li><li>Total resources : 2</li><li>Total prompts : 7</li><li>Outils avec outputSchema : 210</li><li>Outils avec annotations : 213</li></ul>
+<ul><li>Serveur : <code>rea-plus</code> 0.19.0</li><li>Total outils : 200</li><li>Total resources : 2</li><li>Total prompts : 7</li><li>Outils avec outputSchema : 214</li><li>Outils avec annotations : 217</li></ul>
 <h2 id="outils">Outils</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libère la cible binaire (et son processus radare2) détenue par une session.</p>
@@ -171,6 +171,9 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <h3 id="rea_apple_plist"><code>rea_apple_plist</code></h3>
 <p>Lecture de clés Info.plist.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_auditlog_inspect"><code>rea_auditlog_inspect</code></h3>
+<p>Inspect an auditd text log offline: record count, types and timestamps.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_beam_inspect"><code>rea_beam_inspect</code></h3>
 <p>Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -251,6 +254,9 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, arac, hedef, ok, xrefs)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_deb_inspect"><code>rea_deb_inspect</code></h3>
 <p>Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_devicetree_inspect"><code>rea_devicetree_inspect</code></h3>
+<p>Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_diff_match"><code>rea_diff_match</code></h3>
 <p>Mise en correspondance de fonctions (tableaux JSON).</p>
@@ -354,6 +360,9 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <h3 id="rea_fs_snapshot"><code>rea_fs_snapshot</code></h3>
 <p>Instantané de répertoire.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : kayıt, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_fwimage_inspect"><code>rea_fwimage_inspect</code></h3>
+<p>Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ghidra_analyze"><code>rea_ghidra_analyze</code></h3>
 <p>Import+analyse Ghidra headless.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, hedef, log, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -588,6 +597,9 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <h3 id="rea_registry_izi"><code>rea_registry_izi</code></h3>
 <p>Écritures registre depuis des événements API.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_rom_inspect"><code>rea_rom_inspect</code></h3>
+<p>Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_scan_repo"><code>rea_scan_repo</code></h3>
 <p>Analyse de dépôt (type+plan).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

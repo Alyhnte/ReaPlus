@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dark theme</button>
 </header>
 <section class="ozet reveal" aria-label="Surface summary">
-<p class="ozet-metin">Surface summary (real run, TOOLS.md): 213 tools · 210 outputSchema · 213 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="210">210</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Surface summary (real run, TOOLS.md): 217 tools · 214 outputSchema · 217 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="214">214</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Tool Reference</h1>
@@ -28,7 +28,7 @@
 surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="summary">Summary</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 213</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 210</li><li>Tools with annotations: 213</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 217</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 214</li><li>Tools with annotations: 217</li></ul>
 <h2 id="tools">Tools</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -171,6 +171,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_apple_plist"><code>rea_apple_plist</code></h3>
 <p>Info.plist anahtar okuma.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_auditlog_inspect"><code>rea_auditlog_inspect</code></h3>
+<p>Inspect an auditd text log offline: record count, types and timestamps.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_beam_inspect"><code>rea_beam_inspect</code></h3>
 <p>Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -251,6 +254,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <ul><li>Input fields:</li><li><code>addr</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>addr</code>, <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>xrefs</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_deb_inspect"><code>rea_deb_inspect</code></h3>
 <p>Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_devicetree_inspect"><code>rea_devicetree_inspect</code></h3>
+<p>Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_diff_match"><code>rea_diff_match</code></h3>
 <p>Function matching (JSON arrays).</p>
@@ -354,6 +360,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_fs_snapshot"><code>rea_fs_snapshot</code></h3>
 <p>Dizin snapshot.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>kayıt</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_fwimage_inspect"><code>rea_fwimage_inspect</code></h3>
+<p>Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ghidra_analyze"><code>rea_ghidra_analyze</code></h3>
 <p>Ghidra headless import+analiz.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>log</code>, <code>ok</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -588,6 +597,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_registry_izi"><code>rea_registry_izi</code></h3>
 <p>Registry writes from API events.</p>
 <ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_rom_inspect"><code>rea_rom_inspect</code></h3>
+<p>Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_scan_repo"><code>rea_scan_repo</code></h3>
 <p>Repo scan (type + plan).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

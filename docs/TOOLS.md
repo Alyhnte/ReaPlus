@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 213
+- Total tools: 217
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 210
-- Tools with annotations: 213
+- Tools with outputSchema: 214
+- Tools with annotations: 217
 
 ## Tools
 
@@ -503,6 +503,15 @@ Info.plist anahtar okuma.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_auditlog_inspect`
+
+Inspect an auditd text log offline: record count, types and timestamps.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_beam_inspect`
 
 Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
@@ -747,6 +756,15 @@ Cutter/rizin xref listesi.
 ### `rea_deb_inspect`
 
 Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_devicetree_inspect`
+
+Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.
 
 - Input fields:
   - `path` (string, required)
@@ -1068,6 +1086,15 @@ Dizin snapshot.
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `kayıt`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_fwimage_inspect`
+
+Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_ghidra_analyze`
@@ -1795,6 +1822,15 @@ Registry writes from API events.
 - Input fields:
   - `text` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_rom_inspect`
+
+Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_scan_repo`
