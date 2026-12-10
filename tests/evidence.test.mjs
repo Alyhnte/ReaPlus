@@ -9,6 +9,7 @@ import {
   verifyEvidenceBundle,
   verifyEvidenceBundleDetailed,
 } from "../dist/facade/evidenceBundle.js";
+import * as evidenceFacade from "../dist/facade/evidenceBundle.js";
 
 describe("evidence bundle", () => {
   // En küçük paket kurulup doğrulanmalı (digest yeniden hesapla tutar).
@@ -80,5 +81,59 @@ describe("typed evidence verification envelope", () => {
     assert.equal(r.code, "integrity_mismatch");
     assert.equal(r.details.reason, "digest-mismatch");
     assert.equal(verifyEvidenceBundle(b), true, "boolean helper stays compatible");
+  });
+});
+
+describe("WP-29-A retained evidence identity, detail and paging", () => {
+  it("evidence_id is content-addressed and stable under key order", () => {
+    const a = evidenceFacade.evidenceIdOf({ b: 2, a: 1 });
+    const b = evidenceFacade.evidenceIdOf({ a: 1, b: 2 });
+    assert.equal(a, b);
+    assert.match(a, /^ev_[0-9a-f]{64}$/);
+    assert.equal(evidenceFacade.isRetainedRef(a), true);
+    assert.notEqual(a, evidenceFacade.evidenceIdOf({ a: 1, b: 3 }));
+  });
+
+  it("summary detail retains inline values as ev_ records", () => {
+    const bundle = buildEvidenceBundle([{ ad: "b", inline: "two" }, { ad: "a", inline: "one" }], []);
+    const view = evidenceFacade.selectEvidenceDetail(bundle, "summary");
+    assert.equal(view.detail, "summary");
+    assert.equal(view.parent_evidence_id, `ev_${bundle.digest}`);
+    assert.equal(view.items.length, 2);
+    assert.ok(view.items.every((item) => typeof item.ref === "string" && item.inline === undefined));
+    assert.equal(view.retained.length, 2);
+    assert.equal(verifyEvidenceBundle(bundle), true, "the original bundle stays verifiable");
+  });
+
+  it("complete detail keeps inline values and summary is the default selector", () => {
+    const bundle = buildEvidenceBundle([{ ad: "x", inline: "value" }], []);
+    const complete = evidenceFacade.selectEvidenceDetail(bundle, "complete");
+    assert.equal(complete.detail, "complete");
+    assert.equal(complete.items[0].inline, "value");
+    assert.equal(evidenceFacade.selectEvidenceDetail(bundle).detail, "summary");
+  });
+
+  it("paging is stable, bounded and reports the next offset", () => {
+    const bundle = buildEvidenceBundle(["d", "c", "b", "a"].map((ad) => ({ ad, inline: ad })), []);
+    const view = evidenceFacade.selectEvidenceDetail(bundle, "complete");
+    const first = evidenceFacade.pageEvidenceDetail(view, { offset: 0, limit: 2 });
+    assert.deepEqual(first.items.map((item) => item.ad), ["a", "b"]);
+    assert.equal(first.total, 4);
+    assert.equal(first.next_offset, 2);
+    assert.equal(first.has_more, true);
+    const second = evidenceFacade.pageEvidenceDetail(view, { offset: 2, limit: 2 });
+    assert.deepEqual(second.items.map((item) => item.ad), ["c", "d"]);
+    assert.equal(second.next_offset, null);
+    assert.equal(second.has_more, false);
+    assert.deepEqual(evidenceFacade.pageEvidenceDetail(view, { limit: 2 }), first);
+  });
+
+  it("invalid paging is rejected, not silently clamped", () => {
+    const bundle = buildEvidenceBundle([{ ad: "x", inline: "v" }], []);
+    const view = evidenceFacade.selectEvidenceDetail(bundle, "complete");
+    assert.throws(() => evidenceFacade.pageEvidenceDetail(view, { offset: -1 }), /invalid evidence page offset/);
+    assert.throws(() => evidenceFacade.pageEvidenceDetail(view, { limit: 0 }), /invalid evidence page limit/);
+    assert.throws(() => evidenceFacade.pageEvidenceDetail(view, { limit: 1001 }), /invalid evidence page limit/);
+    assert.throws(() => evidenceFacade.pageEvidenceDetail(view, { offset: 9 }), /evidence page offset out of range/);
   });
 });
