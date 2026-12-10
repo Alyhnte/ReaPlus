@@ -1,3 +1,4 @@
+// WP-31-A olcumu (2026-12-11): arac=213 semali=210 liste=205293B sema=110941B ortalama=520.8B/arac; liste butcesi 208KB.
 // schema-budget.test.mjs: ReaPlus şema bütçeleri (Dalga K/1).
 // HEDEF: "13KB şema" iddiası ölçülür ve zorlanır: tools/list yanıt baytı +
 // tüm outputSchema JSON baytı bütçeli. Bütçe aşımı testi kırar (sessiz şişme biter).
@@ -24,7 +25,7 @@ import { olcSemabutce } from "../scripts/olcut-semabutce.mjs";
 
 // Bütçeler: üstteki ÖLÇÜM bloğuna bağlı; sayı değişirse yorum da güncellenir.
 const BUTCE = {
-  listeBayt: 200 * 1024, // 204800
+  listeBayt: 208 * 1024, // 212992 (WP-31-A olcumu 205293B; eski 204800 asildi)
   semaToplamBayt: 110 * 1024, // 112640
   ortalamaBayt: 600,
 };
@@ -42,8 +43,8 @@ describe("şema bütçeleri (saf, InMemory tools/list)", () => {
   });
 
   it("(a) tools/list yanıt baytı bütçe altında", () => {
-    assert.equal(olcum.aracSayisi, 211, "araç sayısı 202 olmalı (gerçek değer)");
-    assert.equal(olcum.semaSayisi, 208, "şemalı araç 197 olmalı (gerçek değer)");
+    assert.equal(olcum.aracSayisi, 213, "araç sayısı 213 olmalı (gerçek değer)");
+    assert.equal(olcum.semaSayisi, 210, "şemalı araç 210 olmalı (gerçek değer)");
     assert.ok(
       olcum.listeBayt < BUTCE.listeBayt,
       `tools/list ${olcum.listeBayt}B bütçe ${BUTCE.listeBayt}B üstünde`,

@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Koyu tema</button>
 </header>
 <section class="ozet reveal" aria-label="Yüzey özeti">
-<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 211 araç · 208 outputSchema · 211 annotations · 2 resource · 7 prompt</p>
-<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="208">208</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 213 araç · 210 outputSchema · 213 annotations · 2 resource · 7 prompt</p>
+<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="210">210</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Araç Referansı</h1>
@@ -30,7 +30,7 @@ Yüzey değişince bu kopya elle güncellenir; üretici İngilizce <code>docs/TO
 yazar. Sayılar gerçek koşudan gelir:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs --check</code></blockquote>
 <h2 id="özet">Özet</h2>
-<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 211</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 208</li><li>annotations taşıyan araç: 211</li></ul>
+<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 213</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 210</li><li>annotations taşıyan araç: 213</li></ul>
 <h2 id="araçlar">Araçlar</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -473,6 +473,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_macho_classdump"><code>rea_macho_classdump</code></h3>
 <p>class-dump çıktısı (yoksa dürüst hata).</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: details, ok, summary, tool)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_macho_function_starts"><code>rea_macho_function_starts</code></h3>
+<p>Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_macho_info"><code>rea_macho_info</code></h3>
 <p>Mach-O başlık (mimari + dosya tipi).</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: details, ok, summary, tool)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -536,6 +539,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_pe_info"><code>rea_pe_info</code></h3>
 <p>PE başlık bilgisi.</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_pe_overlay"><code>rea_pe_overlay</code></h3>
+<p>PE overlay size, certificate table and load-config summary (offline, bounded).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>details</code>, <code>dosya</code>, <code>ok</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_pe_sections"><code>rea_pe_sections</code></h3>
 <p>PE section tablosu.</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, bolumler, dosya, ok, sayi)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

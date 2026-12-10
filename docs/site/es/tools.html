@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 211 herramientas · 208 outputSchema · 211 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="208">208</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 213 herramientas · 210 outputSchema · 213 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="210">210</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 208</li><li>Herramientas con annotations: 211</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 210</li><li>Herramientas con annotations: 213</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -471,6 +471,9 @@
 <h3 id="rea_macho_classdump"><code>rea_macho_classdump</code></h3>
 <p>Salida class-dump (error honesto si falta).</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_macho_function_starts"><code>rea_macho_function_starts</code></h3>
+<p>Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_macho_info"><code>rea_macho_info</code></h3>
 <p>Encabezado Mach-O (arquitectura + tipo de archivo).</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -534,6 +537,9 @@
 <h3 id="rea_pe_info"><code>rea_pe_info</code></h3>
 <p>Info de encabezado PE.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_pe_overlay"><code>rea_pe_overlay</code></h3>
+<p>PE overlay size, certificate table and load-config summary (offline, bounded).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>details</code>, <code>dosya</code>, <code>ok</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_pe_sections"><code>rea_pe_sections</code></h3>
 <p>Tabla de secciones PE.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, bolumler, dosya, ok, sayi)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

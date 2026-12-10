@@ -10,8 +10,8 @@
 - Herramientas totales: 200
 - Recursos totales: 2
 - Prompts totales: 7
-- Herramientas con outputSchema: 208
-- Herramientas con annotations: 211
+- Herramientas con outputSchema: 210
+- Herramientas con annotations: 213
 
 ## Herramientas
 
@@ -1438,6 +1438,16 @@ Salida class-dump (error honesto si falta).
 - outputSchema: sí (campos: details, ok, summary, tool)
 - annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_macho_function_starts`
+
+Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_macho_info`
 
 Encabezado Mach-O (arquitectura + tipo de archivo).
@@ -1635,6 +1645,16 @@ Info de encabezado PE.
   - `path` (string, obligatorio)
 - outputSchema: sí (campos: arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)
 - annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pe_overlay`
+
+PE overlay size, certificate table and load-config summary (offline, bounded).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `details`, `dosya`, `ok`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_pe_sections`
 

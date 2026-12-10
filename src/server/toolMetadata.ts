@@ -207,6 +207,37 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       nx: z.boolean().nullable(),
       relro: z.enum(["full", "partial", "none", "unknown"]),
       loads: z.number(),
+      notes: z.array(z.object({ name: z.string(), type: z.number(), desc_size: z.number() })),
+      needed: z.array(z.string()),
+      unwind: z.object({
+        present: z.boolean(), offset: z.number().nullable(), size: z.number().nullable(), fde_count: z.number().nullable(),
+      }),
+    }),
+  }),
+  rea_pe_overlay: z.object({
+    ok: z.literal(true),
+    arac: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      overlay_offset: z.number(),
+      overlay_size: z.number(),
+      certificate: z.object({
+        present: z.boolean(), offset: z.number(), size: z.number(),
+        revision: z.number().nullable(), type: z.number().nullable(),
+      }),
+      load_config: z.object({
+        present: z.boolean(), rva: z.number(), size: z.number(), timedatestamp: z.number().nullable(),
+      }),
+    }),
+  }),
+  rea_macho_function_starts: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      count: z.number(),
+      addresses: z.array(z.number()),
+      truncated: z.boolean(),
     }),
   }),
   rea_aot_objc: z.object({
@@ -1500,6 +1531,8 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_pe_info",
   "rea_pe_imports",
   "rea_pe_sections",
+  "rea_pe_overlay",
+  "rea_macho_function_starts",
   "rea_dos_com",
   "rea_hopper_tara",
   "rea_ida_flirt",

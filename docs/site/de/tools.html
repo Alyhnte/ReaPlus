@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dunkles Design</button>
 </header>
 <section class="ozet reveal" aria-label="Oberflächenzusammenfassung">
-<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 211 Werkzeuge · 208 outputSchema · 211 annotations · 2 Ressourcen · 7 Prompts</p>
-<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="208">208</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 213 Werkzeuge · 210 outputSchema · 213 annotations · 2 Ressourcen · 7 Prompts</p>
+<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="210">210</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="213">213</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Werkzeugreferenz</h1>
@@ -28,7 +28,7 @@
 echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zur Neuerzeugung:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="zusammenfassung">Zusammenfassung</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 208</li><li>Werkzeuge mit annotations: 211</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 210</li><li>Werkzeuge mit annotations: 213</li></ul>
 <h2 id="werkzeuge">Werkzeuge</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Gibt das binäre Ziel (samt zugehörigem radare2-Prozess) frei, das von einer Sitzung gehalten wird.</p>
@@ -471,6 +471,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_macho_classdump"><code>rea_macho_classdump</code></h3>
 <p>class-dump-Ausgabe (ehrlicher Fehler, falls nicht vorhanden).</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: details, ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_macho_function_starts"><code>rea_macho_function_starts</code></h3>
+<p>Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_macho_info"><code>rea_macho_info</code></h3>
 <p>Mach-O-Header (Architektur + Dateityp).</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: details, ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -534,6 +537,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_pe_info"><code>rea_pe_info</code></h3>
 <p>PE-Header-Info.</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_pe_overlay"><code>rea_pe_overlay</code></h3>
+<p>PE overlay size, certificate table and load-config summary (offline, bounded).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>details</code>, <code>dosya</code>, <code>ok</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_pe_sections"><code>rea_pe_sections</code></h3>
 <p>PE-Section-Tabelle.</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, bolumler, dosya, ok, sayi)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

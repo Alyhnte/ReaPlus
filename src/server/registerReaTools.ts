@@ -50,10 +50,10 @@ import { parseCatalogProfile, toolFamiliesFromEnv } from "./toolsets.js";
 import { build_reconstruction_obligation_ledger, advanceObligation, verifyObligationChain, closeObligationLedger } from "../facade/obligationLedger.js";
 import { rea_flutter_scan, rea_flutter_payload, rea_flutter_snapshot, rea_flutter_blutter } from "../rea-domains/flutter/Flutter.js";
 import { rea_apple_macho, rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
-import { rea_macho_info, rea_macho_loads, rea_macho_otool, rea_macho_objc, rea_macho_classdump } from "../rea-domains/apple/MachoBridge.js";
+import { rea_macho_info, rea_macho_loads, rea_macho_otool, rea_macho_objc, rea_macho_classdump, rea_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
 import { rea_bindiff_fonksiyonlar, rea_bindiff_karsilastir } from "../rea-domains/diff/BinaryDiff.js";
 import { rea_hap_liste, rea_hap_manifest } from "../rea-domains/harmony/Harmony.js";
-import { rea_pe_info, rea_pe_imports, rea_pe_sections } from "../rea-domains/winpe/PeReader.js";
+import { rea_pe_info, rea_pe_imports, rea_pe_sections, rea_pe_overlay } from "../rea-domains/winpe/PeReader.js";
 import { rea_wasm_sections, rea_wasm_imports } from "../rea-domains/wasm-evm/WasmInfo.js";
 import { rea_evm_stats, rea_evm_selectors } from "../rea-domains/wasm-evm/EvmInfo.js";
 import { rea_dos_com, rea_dos_psp } from "../rea-domains/dos/DosCom.js";
@@ -540,7 +540,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_apple_bundle", "Bundle anatomisi.", P, (a) => rea_apple_bundle(a.path)],
   ["rea_macho_info", "Mach-O header (architecture + file type).", P, (a) => rea_macho_info(a.path)],
   ["rea_macho_loads", "Mach-O load commands (segment/dylib).", P, (a) => rea_macho_loads(a.path)],
-  ["rea_macho_otool", "otool output (honest error if missing).", P, (a) => rea_macho_otool(a.path)],
+  ["rea_macho_function_starts", "Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).", P, (a) => rea_macho_function_starts(a.path)],  ["rea_macho_otool", "otool output (honest error if missing).", P, (a) => rea_macho_otool(a.path)],
   ["rea_macho_objc", "ObjC class/category list (read-only).", P, (a) => rea_macho_objc(a.path)],
   ["rea_macho_classdump", "class-dump output (honest error if missing).", P, (a) => rea_macho_classdump(a.path)],
   ["rea_hap_liste", "HAP dosya listesi.", P, (a) => rea_hap_liste(a.path)],
@@ -548,6 +548,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_pe_info", "PE header info.", P, (a) => rea_pe_info(a.path)],
   ["rea_pe_imports", "PE import listesi.", P, (a) => rea_pe_imports(a.path)],
   ["rea_pe_sections", "PE section tablosu.", P, (a) => rea_pe_sections(a.path)],
+  ["rea_pe_overlay", "PE overlay size, certificate table and load-config summary (offline, bounded).", P, (a) => rea_pe_overlay(a.path)],
   ["rea_wasm_sections", "WASM section tablosu.", B64, (a) => rea_wasm_sections(a.b64)],
   ["rea_wasm_imports", "WASM import listesi.", B64, (a) => rea_wasm_imports(a.b64)],
   ["rea_evm_stats", "EVM opcode statistics.", z.object({ hex: z.string().min(1) }), (a) => rea_evm_stats(a.hex)],

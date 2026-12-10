@@ -1,7 +1,7 @@
 // WinPE saf okuyucu: DataView little-endian (MZ->e_lfanew->PE, COFF, import thunk).
 import { existsSync, readFileSync } from "node:fs";
 // Facade uyumu: rea_ prefix zorunlu.
-export const WINPE_TOOLS = ["rea_pe_info", "rea_pe_imports", "rea_pe_sections"] as const;
+export const WINPE_TOOLS = ["rea_pe_info", "rea_pe_imports", "rea_pe_sections", "rea_pe_overlay"] as const;
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", neden });
 // PE başlığı: MZ + e_lfanew + PE sig + COFF + optional magic (DataView LE).
@@ -10,6 +10,7 @@ const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsuppor
 export type PeBaslik = {
   machine: number; nsec: number; magic: number; is64: boolean; entry: number;
   impRVA: number; impBoy: number; dbgRVA: number; dbgBoy: number; secOff: number;
+  certOff: number; certBoy: number; lcRVA: number; lcBoy: number;
 };
 export type PeHam = { b: Buffer; dv: DataView };
 // Ham dosya oku: hata dizesi döndürür (çağıran kendi code'uyla sarar).
@@ -39,9 +40,15 @@ export function peBaslikOku(b: Buffer, dv: DataView): PeBaslik | null {
   const impBoy = sizeOpt >= impO + 8 ? dv.getUint32(opt + impO + 4, true) : 0;
   const dbgRVA = sizeOpt >= dbgO + 8 ? dv.getUint32(opt + dbgO, true) : 0;
   const dbgBoy = sizeOpt >= dbgO + 8 ? dv.getUint32(opt + dbgO + 4, true) : 0;
+  const dirBase = is64 ? 112 : 96;
+  const certO = dirBase + 4 * 8, lcO = dirBase + 10 * 8;
+  const certOff = sizeOpt >= certO + 8 ? dv.getUint32(opt + certO, true) : 0;
+  const certBoy = sizeOpt >= certO + 8 ? dv.getUint32(opt + certO + 4, true) : 0;
+  const lcRVA = sizeOpt >= lcO + 8 ? dv.getUint32(opt + lcO, true) : 0;
+  const lcBoy = sizeOpt >= lcO + 8 ? dv.getUint32(opt + lcO + 4, true) : 0;
   const secOff = opt + sizeOpt;
   if (secOff + nsec * 40 > b.length) return null;
-  return { machine: dv.getUint16(coff, true), nsec, magic, is64, entry, impRVA, impBoy, dbgRVA, dbgBoy, secOff };
+  return { machine: dv.getUint16(coff, true), nsec, magic, is64, entry, impRVA, impBoy, dbgRVA, dbgBoy, secOff, certOff, certBoy, lcRVA, lcBoy };
 }
 // RVA->dosya ofseti: bölümün sanal aralığı [vaddr, vaddr+max(vsize,rawsize))
 // içinde olsa BİLE yalnızca SizeOfRawData kadar ham bayt okunabilir (P-02).
@@ -138,4 +145,39 @@ export function rea_pe_sections(yol: string) {
     out.push({ ad: String(b.subarray(o, o + 8)).replace(/\0.*$/, ""), vsize: dv.getUint32(o + 8, true), vaddr: dv.getUint32(o + 12, true) });
   }
   return { ok: true as const, arac: "rea_pe_sections", dosya: yol, sayi: out.length, bolumler: out };
+}
+
+// PE overlay + sertifika tablosu + load config ozeti (salt okuma).
+export function rea_pe_overlay(yol: string) {
+  const r = peOku(yol); if (!("b" in r)) return r;
+  const { b, dv } = r, h = peBaslikOku(b, dv);
+  if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
+  let rawEnd = 0;
+  for (let i = 0; i < h.nsec; i++) {
+    const o = h.secOff + i * 40;
+    const rawPtr = dv.getUint32(o + 20, true), rawSize = dv.getUint32(o + 16, true);
+    if (rawSize > 0) rawEnd = Math.max(rawEnd, rawPtr + rawSize);
+  }
+  const certPresent = h.certOff > 0 && h.certBoy >= 8 && h.certOff + h.certBoy <= b.length;
+  let certRevision: number | null = null, certType: number | null = null;
+  if (certPresent) {
+    certRevision = dv.getUint16(h.certOff + 4, true);
+    certType = dv.getUint16(h.certOff + 6, true);
+  }
+  let lcStamp: number | null = null;
+  if (h.lcRVA && h.lcBoy >= 8) {
+    const lo = peRvaCev(b, dv, h, h.lcRVA);
+    if (lo >= 0 && lo + 8 <= b.length) lcStamp = dv.getUint32(lo + 4, true);
+  }
+  const certInOverlay = certPresent && h.certOff >= rawEnd;
+  const overlaySize = Math.max(0, b.length - rawEnd - (certInOverlay ? h.certBoy : 0));
+  return {
+    ok: true as const, arac: "rea_pe_overlay", dosya: yol,
+    details: {
+      overlay_offset: rawEnd,
+      overlay_size: overlaySize,
+      certificate: { present: certPresent, offset: h.certOff, size: h.certBoy, revision: certRevision, type: certType },
+      load_config: { present: h.lcRVA !== 0 && h.lcBoy > 0, rva: h.lcRVA, size: h.lcBoy, timedatestamp: lcStamp },
+    },
+  };
 }

@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 208
-- Werkzeuge mit annotations: 211
+- Werkzeuge mit outputSchema: 210
+- Werkzeuge mit annotations: 213
 
 ## Werkzeuge
 
@@ -1438,6 +1438,16 @@ class-dump-Ausgabe (ehrlicher Fehler, falls nicht vorhanden).
 - outputSchema: vorhanden (Felder: details, ok, summary, tool)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_macho_function_starts`
+
+Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_macho_info`
 
 Mach-O-Header (Architektur + Dateityp).
@@ -1635,6 +1645,16 @@ PE-Header-Info.
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pe_overlay`
+
+PE overlay size, certificate table and load-config summary (offline, bounded).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `details`, `dosya`, `ok`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_pe_sections`
 

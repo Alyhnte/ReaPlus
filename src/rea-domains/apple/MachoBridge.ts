@@ -696,3 +696,86 @@ function rea_macho_objc_fat(
     },
   };
 }
+
+// LC_FUNCTION_STARTS (0x26): linkedit verisindeki ULEB128 delta dizisi.
+export function rea_macho_function_starts(yol: string, limit = 1000) {
+  const buf = hamOku(yol);
+  if (!buf) return engel(`dosya yok/okunamadı: ${yol}`);
+  if (buf.length < 4) return engel("dosya çok kısa");
+  if (isJavaClassMagic(buf)) return engel("Java class dosyası: Mach-O/FAT değil");
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const sihir = sihirHex(buf);
+  const inceMi =
+    sihir === "cffaedfe" ? { le: true, is64: true }
+    : sihir === "feedfacf" ? { le: false, is64: true }
+    : sihir === "cefaedfe" ? { le: true, is64: false }
+    : sihir === "feedface" ? { le: false, is64: false }
+    : null;
+  let base = 0;
+  let dim = inceMi;
+  if (!dim) {
+    if (sihir === "cafebabe" || sihir === "bebafeca" || sihir === "cafebabf" || sihir === "bfbafeca") {
+      const f = fatOku(buf, dv, sihir);
+      if (!f || f.gecerli.length === 0) return engel("fat başlığı kesik/bozuk");
+      const m = f.gecerli[0];
+      base = m.offset;
+      const dsihir = sihirHex(buf.subarray(base, base + 4));
+      dim =
+        dsihir === "cffaedfe" ? { le: true, is64: true }
+        : dsihir === "feedfacf" ? { le: false, is64: true }
+        : dsihir === "cefaedfe" ? { le: true, is64: false }
+        : dsihir === "feedface" ? { le: false, is64: false }
+        : null;
+      if (!dim) return engel("fat dilimi ince Mach-O değil");
+    } else {
+      return engel("Mach-O sihri yok");
+    }
+  }
+  const h = inceBaslikOku(buf, dv, base, dim.le, dim.is64);
+  if (!h) return engel("Mach-O başlığı kesik/bozuk");
+  let off = base + h.baslikBoy;
+  let found: { dataoff: number; datasize: number } | null = null;
+  for (let i = 0; i < h.ncmds; i++) {
+    if (off + 8 > buf.length) return engel("load komutları kesik/bozuk");
+    const cmd = dv.getUint32(off, dim.le);
+    const cmdsize = dv.getUint32(off + 4, dim.le);
+    if (cmdsize < 8 || off + cmdsize > buf.length) return engel("load komutları kesik/bozuk (cmdsize taşması)");
+    if (cmd === 0x26) {
+      if (cmdsize < 16) return engel("LC_FUNCTION_STARTS kesik");
+      found = { dataoff: dv.getUint32(off + 8, dim.le), datasize: dv.getUint32(off + 12, dim.le) };
+      break;
+    }
+    off += cmdsize;
+  }
+  if (!found) return engel("LC_FUNCTION_STARTS yok");
+  const start = base + found.dataoff;
+  const end = start + found.datasize;
+  if (found.datasize <= 0 || end > buf.length) return engel("function starts verisi dosya dışında/kesik");
+  const addresses: number[] = [];
+  let acc = 0;
+  let p = start;
+  const lim = Math.max(0, Math.min(10000, Math.trunc(limit) || 0));
+  let truncated = false;
+  while (p < end) {
+    let val = 0;
+    let shift = 0;
+    let cont = true;
+    while (cont) {
+      if (p >= end || shift > 28) { truncated = true; break; }
+      const byte = buf[p++];
+      cont = (byte & 0x80) !== 0;
+      val += (byte & 0x7f) * 2 ** shift;
+      shift += 7;
+    }
+    if (truncated) break;
+    acc += val;
+    if (addresses.length < lim) addresses.push(acc);
+    if (addresses.length >= lim && lim > 0) { truncated = p < end; break; }
+  }
+  return {
+    ok: true as const, tool: "rea_macho_function_starts",
+    summary: `function_starts=${addresses.length}`,
+    details: { count: addresses.length, addresses, truncated },
+  };
+}
+

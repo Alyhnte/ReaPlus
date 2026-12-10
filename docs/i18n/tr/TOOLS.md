@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 211
+- Toplam araç: 213
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 208
-- annotations taşıyan araç: 211
+- outputSchema taşıyan araç: 210
+- annotations taşıyan araç: 213
 
 ## Araçlar
 
@@ -1440,6 +1440,16 @@ class-dump çıktısı (yoksa dürüst hata).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_macho_function_starts`
+
+Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_macho_info`
 
 Mach-O başlık (mimari + dosya tipi).
@@ -1637,6 +1647,16 @@ PE başlık bilgisi.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pe_overlay`
+
+PE overlay size, certificate table and load-config summary (offline, bounded).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `details`, `dosya`, `ok`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_pe_sections`
 

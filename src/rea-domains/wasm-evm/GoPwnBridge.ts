@@ -101,24 +101,26 @@ function readU(buf: Buffer, off: number, size: number, be: boolean): bigint | nu
   return null;
 }
 
-interface Phdr { type: number; flags: number; offset: number; filesz: number }
+interface Phdr { type: number; flags: number; offset: number; filesz: number; vaddr: number }
 
 function readPhdr(buf: Buffer, off: number, elf64: boolean, be: boolean): Phdr | null {
   if (elf64) {
     const type = readU(buf, off, 4, be);
     const flags = readU(buf, off + 4, 4, be);
     const offset = readU(buf, off + 8, 8, be);
+    const vaddr = readU(buf, off + 16, 8, be);
     const filesz = readU(buf, off + 32, 8, be);
-    if (type === null || flags === null || offset === null || filesz === null) return null;
-    if (offset > BigInt(Number.MAX_SAFE_INTEGER) || filesz > BigInt(Number.MAX_SAFE_INTEGER)) return null;
-    return { type: Number(type), flags: Number(flags), offset: Number(offset), filesz: Number(filesz) };
+    if (type === null || flags === null || offset === null || vaddr === null || filesz === null) return null;
+    if (offset > BigInt(Number.MAX_SAFE_INTEGER) || vaddr > BigInt(Number.MAX_SAFE_INTEGER) || filesz > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    return { type: Number(type), flags: Number(flags), offset: Number(offset), filesz: Number(filesz), vaddr: Number(vaddr) };
   }
   const type = readU(buf, off, 4, be);
   const offset = readU(buf, off + 4, 4, be);
+  const vaddr = readU(buf, off + 8, 4, be);
   const filesz = readU(buf, off + 16, 4, be);
   const flags = readU(buf, off + 24, 4, be);
-  if (type === null || flags === null || offset === null || filesz === null) return null;
-  return { type: Number(type), flags: Number(flags), offset: Number(offset), filesz: Number(filesz) };
+  if (type === null || flags === null || offset === null || vaddr === null || filesz === null) return null;
+  return { type: Number(type), flags: Number(flags), offset: Number(offset), filesz: Number(filesz), vaddr: Number(vaddr) };
 }
 
 // BIND_NOW yoksa false; segment okunamazsa null (tam RELRO uydurulmaz).
@@ -199,6 +201,66 @@ export function rea_pwn_elf_layout(elfPath: string): ReaGpResult {
       relro = bind ? "full" : unread ? "unknown" : "partial";
     }
   }
+
+  // --- WP-31-A: PT_NOTE envanteri, DT_NEEDED ve eh_frame_hdr ozeti ---
+  const PT_NOTE = 4;
+  const PT_GNU_EH_FRAME = 0x6474e550;
+  const u32At = (off: number) => { const v = readU(buf, off, 4, be); return v === null ? null : Number(v); };
+  const vaToOff = (va: number): number => {
+    for (const ph of phdrs) {
+      if (ph.type !== PT_LOAD) continue;
+      if (va >= ph.vaddr && va < ph.vaddr + ph.filesz) return ph.offset + (va - ph.vaddr);
+    }
+    return -1;
+  };
+  const notes: Array<{ name: string; type: number; desc_size: number }> = [];
+  for (const ph of phdrs) {
+    if (ph.type !== PT_NOTE) continue;
+    let p = ph.offset;
+    const end = Math.min(ph.offset + ph.filesz, buf.length);
+    while (p + 12 <= end && notes.length < 128) {
+      const namesz = u32At(p), descsz = u32At(p + 4), ntype = u32At(p + 8);
+      if (namesz === null || descsz === null || ntype === null) break;
+      const nameEnd = p + 12 + namesz;
+      if (nameEnd > end) break;
+      const name = buf.subarray(p + 12, Math.min(nameEnd, p + 12 + 256)).toString("latin1").replace(/\0.*$/, "");
+      notes.push({ name, type: ntype, desc_size: descsz });
+      p = p + 12 + Math.ceil(namesz / 4) * 4 + Math.ceil(descsz / 4) * 4;
+    }
+  }
+  const needed: string[] = [];
+  for (const ph of phdrs) {
+    if (ph.type !== PT_DYNAMIC) continue;
+    const step = elf64 ? 16 : 8;
+    if (ph.filesz < step || ph.offset < 0 || ph.offset + ph.filesz > buf.length) continue;
+    let strOff = -1;
+    const offs: number[] = [];
+    for (let at = ph.offset; at + step <= ph.offset + ph.filesz && needed.length < 128; at += step) {
+      const tag = readU(buf, at, 4, be), val = readU(buf, at + (elf64 ? 8 : 4), elf64 ? 8 : 4, be);
+      if (tag === null || val === null) break;
+      const tagN = Number(tag);
+      if (tagN === 0) break;
+      if (tagN === 5) strOff = vaToOff(Number(val));
+      else if (tagN === 1) offs.push(Number(val));
+    }
+    if (strOff >= 0) {
+      for (const o of offs) {
+        const s = buf.indexOf(0, strOff + o);
+        if (s >= 0 && s <= strOff + o + 512) needed.push(buf.subarray(strOff + o, s).toString("latin1"));
+      }
+    }
+    break;
+  }
+  let unwind: { present: boolean; offset: number | null; size: number | null; fde_count: number | null } =
+    { present: false, offset: null, size: null, fde_count: null };
+  const eh = phdrs.find((x) => x.type === PT_GNU_EH_FRAME);
+  if (eh && eh.offset + 12 <= buf.length && eh.offset + eh.filesz <= buf.length) {
+    let fdeCount: number | null = null;
+    if (buf[eh.offset] === 1 && buf[eh.offset + 1] === 0x1b && buf[eh.offset + 2] === 0x03 && buf[eh.offset + 3] === 0x3b) {
+      fdeCount = u32At(eh.offset + 8);
+    }
+    unwind = { present: true, offset: eh.offset, size: eh.filesz, fde_count: fdeCount };
+  }
   const eName = ET_NAME[eType] ?? "unknown";
   const machine = ELF_MACHINE[eMachine];
   const elfClass = elf64 ? 64 : 32;
@@ -212,6 +274,9 @@ export function rea_pwn_elf_layout(elfPath: string): ReaGpResult {
     nx,
     relro,
     loads,
+    notes,
+    needed,
+    unwind,
   };
   return { ok: true, tool: "rea_pwn_elf_layout", summary: `${eName} class=${elfClass} pie=${eType === 3} nx=${nx} relro=${relro} loads=${loads}`, details };
 }

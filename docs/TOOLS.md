@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 211
+- Total tools: 213
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 208
-- Tools with annotations: 211
+- Tools with outputSchema: 210
+- Tools with annotations: 213
 
 ## Tools
 
@@ -1438,6 +1438,15 @@ class-dump output (honest error if missing).
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_macho_function_starts`
+
+Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_macho_info`
 
 Mach-O header (architecture + file type).
@@ -1633,6 +1642,15 @@ PE header info.
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `bit`, `dosya`, `entry`, `entry_hex`, `machine`, `machine_hex`, `ok`, `section_sayisi`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pe_overlay`
+
+PE overlay size, certificate table and load-config summary (offline, bounded).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `details`, `dosya`, `ok`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_pe_sections`

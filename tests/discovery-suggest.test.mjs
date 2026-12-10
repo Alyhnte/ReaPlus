@@ -56,10 +56,10 @@ async function tools(send) {
 }
 
 describe("WP-29-D discover_tools registration", () => {
-  it("default full profile keeps the 211-tool surface unchanged", async () => {
+  it("default full profile keeps the 213-tool surface unchanged", async () => {
     await withServer({}, async ({ send }) => {
       const list = await tools(send);
-      assert.equal(list.length, 211);
+      assert.equal(list.length, 213);
       assert.ok(!list.some((t) => t.name === "discover_tools"));
     });
   });
@@ -67,7 +67,7 @@ describe("WP-29-D discover_tools registration", () => {
   it("hot-cold profile registers discover_tools with schema and read-only annotation", async () => {
     await withServer({ REA_MCP_TOOL_CATALOG_PROFILE: "hot-cold" }, async ({ send }) => {
       const list = await tools(send);
-      assert.equal(list.length, 212);
+      assert.equal(list.length, 214);
       const tool = list.find((t) => t.name === "discover_tools");
       assert.ok(tool);
       assert.ok(tool.inputSchema);
