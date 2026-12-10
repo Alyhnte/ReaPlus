@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 214
-- Outils avec annotations : 217
+- Outils avec outputSchema : 219
+- Outils avec annotations : 222
 
 ## Outils
 
@@ -1110,6 +1110,29 @@ Import+analyse Ghidra headless.
 - outputSchema : présent (champs : arac, hedef, log, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
+### `rea_ghidra_apply_signature`
+
+Apply a function prototype/name in the ephemeral Ghidra project (headless only).
+
+- Input fields:
+  - `addr` (string, required)
+  - `path` (string, required)
+  - `signature` (string, required)
+- outputSchema: present (fields: `addr`, `arac`, `hedef`, `ok`, `sonuc`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+
+### `rea_ghidra_batch_decompile`
+
+Batch-decompile up to 50 addresses in one call (bounded headless runs).
+
+- Input fields:
+  - `addrs` (string, required)
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `hedef`, `ok`, `sonuclar`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_ghidra_decompile`
 
 Pseudo-code Ghidra.
@@ -1119,6 +1142,17 @@ Pseudo-code Ghidra.
   - `path` (string, requis)
 - outputSchema : présent (champs : addr, arac, hedef, kod, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
+
+### `rea_ghidra_define_type`
+
+Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.
+
+- Input fields:
+  - `path` (string, required)
+  - `spec` (string, required)
+- outputSchema: present (fields: `arac`, `hedef`, `ok`, `sonuc`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_ghidra_disasm`
 
@@ -1278,6 +1312,15 @@ Estimation compilateur/bibliothèque basée sur les chaînes (pas une vraie sign
   - `path` (string, requis)
 - outputSchema : présent (champs : arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_ida_hexrays_caps`
+
+Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).
+
+- Input fields: none
+- outputSchema: present (fields: `arac`, `kurulu`, `neden`, `ok`, `protocol`, `yol`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_ida_idb`
 
@@ -1450,6 +1493,15 @@ Résolution de source-map.
   - `text` (string, requis)
 - outputSchema : présent (champs : ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_kuna_caps`
+
+Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
+
+- Input fields: none
+- outputSchema: present (fields: `arac`, `kurulu`, `neden`, `ok`, `surum`, `yol`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_lldb_script`
 

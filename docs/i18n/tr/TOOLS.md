@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 217
+- Toplam araç: 222
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 214
-- annotations taşıyan araç: 217
+- outputSchema taşıyan araç: 219
+- annotations taşıyan araç: 222
 
 ## Araçlar
 
@@ -1112,6 +1112,29 @@ Ghidra headless import+analiz.
 - outputSchema: var (alanlar: arac, hedef, log, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
+### `rea_ghidra_apply_signature`
+
+Apply a function prototype/name in the ephemeral Ghidra project (headless only).
+
+- Input fields:
+  - `addr` (string, required)
+  - `path` (string, required)
+  - `signature` (string, required)
+- outputSchema: present (fields: `addr`, `arac`, `hedef`, `ok`, `sonuc`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+
+### `rea_ghidra_batch_decompile`
+
+Batch-decompile up to 50 addresses in one call (bounded headless runs).
+
+- Input fields:
+  - `addrs` (string, required)
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `hedef`, `ok`, `sonuclar`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_ghidra_decompile`
 
 Ghidra sözde-kod.
@@ -1121,6 +1144,17 @@ Ghidra sözde-kod.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: addr, arac, hedef, kod, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
+
+### `rea_ghidra_define_type`
+
+Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.
+
+- Input fields:
+  - `path` (string, required)
+  - `spec` (string, required)
+- outputSchema: present (fields: `arac`, `hedef`, `ok`, `sonuc`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_ghidra_disasm`
 
@@ -1280,6 +1314,15 @@ String-tabanlı derleyici/kütüphane tahmini (gerçek FLIRT imzası değil; IDA
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_ida_hexrays_caps`
+
+Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).
+
+- Input fields: none
+- outputSchema: present (fields: `arac`, `kurulu`, `neden`, `ok`, `protocol`, `yol`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_ida_idb`
 
@@ -1452,6 +1495,15 @@ Source-map çözümleme.
   - `text` (string, zorunlu)
 - outputSchema: var (alanlar: ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_kuna_caps`
+
+Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
+
+- Input fields: none
+- outputSchema: present (fields: `arac`, `kurulu`, `neden`, `ok`, `surum`, `yol`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_lldb_script`
 

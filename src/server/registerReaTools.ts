@@ -11,7 +11,7 @@ import { suggestConfig } from "../facade/configSuggest.js";
 import { rea_evm_selector, rea_wasm_exports, rea_wasm_decode } from "../rea-domains/wasm-evm/WasmEvmBridge.js";
 import { rea_wasm_validate, rea_evm_disasm } from "../rea-domains/wasm-evm/EvmTools.js";
 import { rea_cutter_funcs, rea_cutter_disasm, rea_cutter_xrefs, rea_cutter_strings, rea_cutter_decompile, rea_cutter_caps } from "../rea-domains/cutter/CutterBridge.js";
-import { rea_ghidra_analyze, rea_ghidra_funcs, rea_ghidra_decompile, rea_ghidra_xrefs, rea_ghidra_strings, rea_ghidra_disasm, rea_ghidra_vt, rea_ghidra_trace } from "../rea-domains/ghidra/GhidraBridge.js";
+import { rea_ghidra_analyze, rea_ghidra_funcs, rea_ghidra_decompile, rea_ghidra_xrefs, rea_ghidra_strings, rea_ghidra_disasm, rea_ghidra_vt, rea_ghidra_trace, rea_ghidra_apply_signature, rea_ghidra_define_type, rea_ghidra_batch_decompile } from "../rea-domains/ghidra/GhidraBridge.js";
 import { rea_jadx_manifest, rea_jadx_classes, rea_jadx_decompile, rea_jadx_full, rea_jadx_methods, rea_jadx_xrefs, rea_jadx_read } from "../rea-domains/android/JadxBridge.js";
 import { rea_apktool_decode, rea_apktool_info, rea_apktool_build, rea_apktool_framework, rea_apktool_caps } from "../rea-domains/android/ApktoolBridge.js";
 import { rea_adb_devices, rea_adb_packages, rea_adb_install, rea_adb_logcat, rea_adb_screencap } from "../rea-domains/android/AdbBridge.js";
@@ -61,7 +61,8 @@ import { rea_dos_com, rea_dos_psp } from "../rea-domains/dos/DosCom.js";
 import { rea_managed_compare, rea_managed_verify, rea_managed_import } from "../rea-domains/dotnet/ManagedWorkflow.js";
 import { rea_readiness, rea_coverage } from "../facade/readiness.js";
 import { rea_hopper_istek, rea_hopper_tara } from "../rea-domains/hopper/HopperProvider.js";
-import { rea_ida_idb, rea_ida_flirt } from "../rea-domains/ida/IdaProvider.js";
+import { rea_ida_idb, rea_ida_flirt, rea_ida_hexrays_caps } from "../rea-domains/ida/IdaProvider.js";
+import { rea_kuna_caps } from "../rea-domains/providers/KunaProvider.js";
 import { rea_jeb_sorgu } from "../rea-domains/jeb/JebProvider.js";
 import { rea_crash_kayit_parse, rea_crash_ozet } from "../rea-domains/crash/RecordedCrash.js";
 import { rea_fs_snapshot, rea_fs_diff } from "../rea-domains/process/FsJournal.js";
@@ -402,6 +403,11 @@ const R: Array<[string, string, any, H]> = [
   ["rea_ghidra_disasm", "Ghidra disassembly.", ADDR, (a) => rea_ghidra_disasm(a.path, a.addr)],
   ["rea_ghidra_vt", "Function diff of two binaries (version tracking).", z.object({ eski: z.string().min(1), yeni: z.string().min(1) }), (a) => rea_ghidra_vt(a.eski, a.yeni)],
   ["rea_ghidra_trace", "Snapshot -> Ghidra Trace import.", z.object({ path: z.string().min(1), kayit: z.string().min(1) }), (a) => rea_ghidra_trace(a.path, a.kayit)],
+  ["rea_ghidra_apply_signature", "Apply a function prototype/name in the ephemeral Ghidra project (headless only).", z.object({ path: z.string().min(1), addr: z.string().min(1), signature: z.string().min(1) }), (a) => rea_ghidra_apply_signature(a.path, a.addr, a.signature)],
+  ["rea_ghidra_define_type", "Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.", z.object({ path: z.string().min(1), spec: z.string().min(1) }), (a) => rea_ghidra_define_type(a.path, a.spec)],
+  ["rea_ghidra_batch_decompile", "Batch-decompile up to 50 addresses in one call (bounded headless runs).", z.object({ path: z.string().min(1), addrs: z.string().min(1) }), (a) => rea_ghidra_batch_decompile(a.path, a.addrs)],
+  ["rea_kuna_caps", "Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).", O, () => rea_kuna_caps()],
+  ["rea_ida_hexrays_caps", "Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).", O, () => rea_ida_hexrays_caps()],
   ["rea_cutter_funcs", "Cutter/rizin fonksiyon listesi.", P, (a) => rea_cutter_funcs(a.path)],
   ["rea_cutter_disasm", "Cutter/rizin disassembly.", ADDR, (a) => rea_cutter_disasm(a.path, a.addr)],
   ["rea_cutter_xrefs", "Cutter/rizin xref listesi.", ADDR, (a) => rea_cutter_xrefs(a.path, a.addr)],

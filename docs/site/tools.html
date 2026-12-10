@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Koyu tema</button>
 </header>
 <section class="ozet reveal" aria-label="Yüzey özeti">
-<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 217 araç · 214 outputSchema · 217 annotations · 2 resource · 7 prompt</p>
-<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="214">214</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 222 araç · 219 outputSchema · 222 annotations · 2 resource · 7 prompt</p>
+<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="219">219</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Araç Referansı</h1>
@@ -30,7 +30,7 @@ Yüzey değişince bu kopya elle güncellenir; üretici İngilizce <code>docs/TO
 yazar. Sayılar gerçek koşudan gelir:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs --check</code></blockquote>
 <h2 id="özet">Özet</h2>
-<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 217</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 214</li><li>annotations taşıyan araç: 217</li></ul>
+<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 222</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 219</li><li>annotations taşıyan araç: 222</li></ul>
 <h2 id="araçlar">Araçlar</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -368,9 +368,18 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_ghidra_analyze"><code>rea_ghidra_analyze</code></h3>
 <p>Ghidra headless import+analiz.</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, hedef, log, ok)</li><li>annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_apply_signature"><code>rea_ghidra_apply_signature</code></h3>
+<p>Apply a function prototype/name in the ephemeral Ghidra project (headless only).</p>
+<ul><li>Input fields:</li><li><code>addr</code> (string, required)</li><li><code>path</code> (string, required)</li><li><code>signature</code> (string, required)</li><li>outputSchema: present (fields: <code>addr</code>, <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_batch_decompile"><code>rea_ghidra_batch_decompile</code></h3>
+<p>Batch-decompile up to 50 addresses in one call (bounded headless runs).</p>
+<ul><li>Input fields:</li><li><code>addrs</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuclar</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ghidra_decompile"><code>rea_ghidra_decompile</code></h3>
 <p>Ghidra sözde-kod.</p>
 <ul><li>Girdi alanları:</li><li><code>addr</code> (string, zorunlu)</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: addr, arac, hedef, kod, ok)</li><li>annotations: var (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_define_type"><code>rea_ghidra_define_type</code></h3>
+<p>Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li><code>spec</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_ghidra_disasm"><code>rea_ghidra_disasm</code></h3>
 <p>Ghidra disassembly.</p>
 <ul><li>Girdi alanları:</li><li><code>addr</code> (string, zorunlu)</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: addr, arac, hedef, kod, ok, sayi, talimatlar)</li><li>annotations: var (openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -422,6 +431,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_ida_flirt"><code>rea_ida_flirt</code></h3>
 <p>String-tabanlı derleyici/kütüphane tahmini (gerçek FLIRT imzası değil; IDA kuruluysa doğrulama için rea_ida_idb çıktısını IDA'da imza uygulayarak kullanın).</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_ida_hexrays_caps"><code>rea_ida_hexrays_caps</code></h3>
+<p>Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>protocol</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ida_idb"><code>rea_ida_idb</code></h3>
 <p>IDB batch üretimi (idat).</p>
 <ul><li>Girdi alanları:</li><li><code>out</code> (string, zorunlu)</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, hedef, idat, idb, ok)</li><li>annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -476,6 +488,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_js_sourcemap"><code>rea_js_sourcemap</code></h3>
 <p>Source-map çözümleme.</p>
 <ul><li>Girdi alanları:</li><li><code>text</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: ok, summary, tool)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_kuna_caps"><code>rea_kuna_caps</code></h3>
+<p>Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>surum</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_lldb_script"><code>rea_lldb_script</code></h3>
 <p>REA_LLDB_BIN --version çalıştır ve <code>stop reason = …</code> satırını ayrıştır. Bağlanmaz ve canlı hata ayıklama oturumu açmaz. İkili yoksa veya stop reason yoksa capability_unsupported.</p>
 <ul><li>Girdi alanları: yok</li><li>outputSchema: var (alanlar: <code>arac</code>, <code>ok</code>, <code>stop_reason</code>)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

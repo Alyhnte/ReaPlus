@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 217 herramientas · 214 outputSchema · 217 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="214">214</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 222 herramientas · 219 outputSchema · 222 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="219">219</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 214</li><li>Herramientas con annotations: 217</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 219</li><li>Herramientas con annotations: 222</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -366,9 +366,18 @@
 <h3 id="rea_ghidra_analyze"><code>rea_ghidra_analyze</code></h3>
 <p>Importación+análisis headless Ghidra.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, hedef, log, ok)</li><li>annotations: sí (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_apply_signature"><code>rea_ghidra_apply_signature</code></h3>
+<p>Apply a function prototype/name in the ephemeral Ghidra project (headless only).</p>
+<ul><li>Input fields:</li><li><code>addr</code> (string, required)</li><li><code>path</code> (string, required)</li><li><code>signature</code> (string, required)</li><li>outputSchema: present (fields: <code>addr</code>, <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_batch_decompile"><code>rea_ghidra_batch_decompile</code></h3>
+<p>Batch-decompile up to 50 addresses in one call (bounded headless runs).</p>
+<ul><li>Input fields:</li><li><code>addrs</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuclar</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ghidra_decompile"><code>rea_ghidra_decompile</code></h3>
 <p>Pseudocódigo Ghidra.</p>
 <ul><li>Campos de entrada:</li><li><code>addr</code> (string, obligatorio)</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: addr, arac, hedef, kod, ok)</li><li>annotations: sí (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_define_type"><code>rea_ghidra_define_type</code></h3>
+<p>Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li><code>spec</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_ghidra_disasm"><code>rea_ghidra_disasm</code></h3>
 <p>Desensamblado Ghidra.</p>
 <ul><li>Campos de entrada:</li><li><code>addr</code> (string, obligatorio)</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: addr, arac, hedef, kod, ok, sayi, talimatlar)</li><li>annotations: sí (openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -420,6 +429,9 @@
 <h3 id="rea_ida_flirt"><code>rea_ida_flirt</code></h3>
 <p>Estimación de compilador/biblioteca por strings (no firma FLIRT real; si IDA está instalado, usa la salida rea_ida_idb para verificar aplicando la firma en IDA).</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_ida_hexrays_caps"><code>rea_ida_hexrays_caps</code></h3>
+<p>Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>protocol</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ida_idb"><code>rea_ida_idb</code></h3>
 <p>Generación batch de IDB (idat).</p>
 <ul><li>Campos de entrada:</li><li><code>out</code> (string, obligatorio)</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, hedef, idat, idb, ok)</li><li>annotations: sí (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -474,6 +486,9 @@
 <h3 id="rea_js_sourcemap"><code>rea_js_sourcemap</code></h3>
 <p>Resolución de source-map.</p>
 <ul><li>Campos de entrada:</li><li><code>text</code> (string, obligatorio)</li><li>outputSchema: sí (campos: ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_kuna_caps"><code>rea_kuna_caps</code></h3>
+<p>Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>surum</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_lldb_script"><code>rea_lldb_script</code></h3>
 <p>Ejecutar REA_LLDB_BIN --version y analizar <code>stop reason = …</code>. No se adjunta ni abre una sesión de depuración en vivo. Binario ausente o sin stop reason: capability_unsupported.</p>
 <ul><li>Campos de entrada: ninguno</li><li>outputSchema: sí (campos: <code>arac</code>, <code>ok</code>, <code>stop_reason</code>)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

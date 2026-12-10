@@ -129,3 +129,24 @@ export function rea_ida_flirt(hedef: string, env = process.env) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `flirt taraması hatası: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
+
+// Hex-Rays IDA MCP (headless stdio) kayit tanimi + yetenek probu.
+// Sahte sonuc uretilmez: IDA yoksa kurulu:false ve neden dondurulur.
+export function hexraysRegistration(command: string) {
+  return { protocol: "hexrays", transport: "stdio", command } as const;
+}
+
+export function rea_ida_hexrays_caps() {
+  const durum = idaDurumu();
+  if (!durum.tamam) {
+    return {
+      ok: true as const, arac: "rea_ida_hexrays_caps", kurulu: false, yol: null,
+      protocol: "hexrays" as const, neden: durum.neden,
+    };
+  }
+  return {
+    ok: true as const, arac: "rea_ida_hexrays_caps", kurulu: true, yol: durum.yol,
+    protocol: "hexrays" as const, neden: "",
+  };
+}
+

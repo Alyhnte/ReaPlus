@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dunkles Design</button>
 </header>
 <section class="ozet reveal" aria-label="Oberflächenzusammenfassung">
-<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 217 Werkzeuge · 214 outputSchema · 217 annotations · 2 Ressourcen · 7 Prompts</p>
-<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="214">214</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="217">217</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 222 Werkzeuge · 219 outputSchema · 222 annotations · 2 Ressourcen · 7 Prompts</p>
+<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="219">219</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Werkzeugreferenz</h1>
@@ -28,7 +28,7 @@
 echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zur Neuerzeugung:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="zusammenfassung">Zusammenfassung</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 214</li><li>Werkzeuge mit annotations: 217</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 219</li><li>Werkzeuge mit annotations: 222</li></ul>
 <h2 id="werkzeuge">Werkzeuge</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Gibt das binäre Ziel (samt zugehörigem radare2-Prozess) frei, das von einer Sitzung gehalten wird.</p>
@@ -366,9 +366,18 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_ghidra_analyze"><code>rea_ghidra_analyze</code></h3>
 <p>Ghidra-Headless-Import+Analyse.</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, hedef, log, ok)</li><li>annotations: vorhanden (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_apply_signature"><code>rea_ghidra_apply_signature</code></h3>
+<p>Apply a function prototype/name in the ephemeral Ghidra project (headless only).</p>
+<ul><li>Input fields:</li><li><code>addr</code> (string, required)</li><li><code>path</code> (string, required)</li><li><code>signature</code> (string, required)</li><li>outputSchema: present (fields: <code>addr</code>, <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_batch_decompile"><code>rea_ghidra_batch_decompile</code></h3>
+<p>Batch-decompile up to 50 addresses in one call (bounded headless runs).</p>
+<ul><li>Input fields:</li><li><code>addrs</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuclar</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ghidra_decompile"><code>rea_ghidra_decompile</code></h3>
 <p>Ghidra-Pseudocode.</p>
 <ul><li>Eingabefelder:</li><li><code>addr</code> (string, erforderlich)</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: addr, arac, hedef, kod, ok)</li><li>annotations: vorhanden (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_ghidra_define_type"><code>rea_ghidra_define_type</code></h3>
+<p>Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li><code>spec</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_ghidra_disasm"><code>rea_ghidra_disasm</code></h3>
 <p>Ghidra-Disassembly.</p>
 <ul><li>Eingabefelder:</li><li><code>addr</code> (string, erforderlich)</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: addr, arac, hedef, kod, ok, sayi, talimatlar)</li><li>annotations: vorhanden (openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -420,6 +429,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_ida_flirt"><code>rea_ida_flirt</code></h3>
 <p>String-basierte Compiler-/Bibliotheksschätzung (keine echte FLIRT-Signatur; falls IDA installiert ist, rea_ida_idb-Ausgabe zur Verifikation in IDA mit angewandter Signatur nutzen).</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_ida_hexrays_caps"><code>rea_ida_hexrays_caps</code></h3>
+<p>Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>protocol</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_ida_idb"><code>rea_ida_idb</code></h3>
 <p>IDB-Batch-Erzeugung (idat).</p>
 <ul><li>Eingabefelder:</li><li><code>out</code> (string, erforderlich)</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, hedef, idat, idb, ok)</li><li>annotations: vorhanden (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -474,6 +486,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_js_sourcemap"><code>rea_js_sourcemap</code></h3>
 <p>Source-Map-Auflösung.</p>
 <ul><li>Eingabefelder:</li><li><code>text</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_kuna_caps"><code>rea_kuna_caps</code></h3>
+<p>Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>surum</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_lldb_script"><code>rea_lldb_script</code></h3>
 <p>REA_LLDB_BIN --version ausführen und <code>stop reason = …</code> parsen. Hängt sich nicht an und öffnet keine Live-Debug-Sitzung. Fehlende Binärdatei oder kein Stop-Grund ist capability_unsupported.</p>
 <ul><li>Eingabefelder: keine</li><li>outputSchema: vorhanden (Felder: <code>arac</code>, <code>ok</code>, <code>stop_reason</code>)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
