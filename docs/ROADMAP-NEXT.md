@@ -251,6 +251,10 @@ WP-30-A deb/pkg (`efdc5f9`, integration `6db326f`), WP-30-B VSIX/OCI (`66d058e`)
 
 Commit `783dac1`: `rea_pe_overlay` (overlay/cert/load-config), ELF layout notes/DT_NEEDED/eh_frame_hdr facts, and `rea_macho_function_starts` (ULEB128). Surface is now 213 tools / 210 outputSchemas / 213 annotations; the measured schema-list budget was raised to 208KiB (205293B measured). Evidence: 182/182 focused, `npm test` 147/147 PASS.
 
+#### WP-31-B - CLOSED (2026-12-11)
+
+Commit `af0b318`: ROM (iNES/Genesis/GBA), auditd text log, DTB walk and UBI/DTBO/Image4 header inspectors with Rust mirror. Surface is now 217 tools / 214 outputSchemas / 217 annotations; schema-total budget raised from measured 113750B to 120KiB. Evidence: cargo 19/19, focused 186/186, `npm test` 148/148 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
