@@ -1,0 +1,14 @@
+[package]
+name = "rea-formats"
+version = "0.1.0"
+edition = "2021"
+description = "Dependency-free offline inventory parsers for Debian .deb and macOS flat .pkg (xar)."
+publish = false
+
+[lib]
+name = "rea_formats"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rea-formats"
+path = "src/main.rs"
