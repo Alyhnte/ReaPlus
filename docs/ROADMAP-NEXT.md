@@ -243,6 +243,10 @@ Commit `66d058e`: VSIX manifest identity/targets/assets/native members and OCI l
 
 Commit `1d7ec70`: UEFI FV volumes/FFS files, bounded extract to a new path only, and EDK2 VARS variable inventory with Rust mirror. Surface is now 207 tools / 204 outputSchemas / 207 annotations. Evidence: cargo 13/13, focused 182/182, `npm test` 145/145 PASS.
 
+#### Wave 30 - CLOSED (2026-12-11)
+
+WP-30-A deb/pkg (`efdc5f9`, integration `6db326f`), WP-30-B VSIX/OCI (`66d058e`), WP-30-C UEFI/NVAR (`1d7ec70`), WP-30-D GPU/BEAM/pyc/V8 headers (`3359951`). Surface is now 211 tools / 208 outputSchemas / 211 annotations. Evidence: cargo 16/16, focused lanes green, `npm test` 146/146 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
