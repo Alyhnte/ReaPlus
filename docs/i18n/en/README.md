@@ -44,6 +44,8 @@ transfer(address,uint256) -> 0xa9059cbb
 
 ## What's new in 0.19.0
 
+![ReaPlus 0.19.0 release banner](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.19.0-cover.png)
+
 Waves 26-28 close the upstream-parity queue: bounded PE/ELF/FAT and WASM/EVM byte reads, JS `exports`/sourcemap and Electron fuse parity, plus owned lifecycle cleanup across Frida, FridaPlus, radare2 and session teardown. Two dependency-free Rust crates (`rea-bounds`, `rea-supervise`) carry the byte and process-tree specifications; TypeScript remains the runtime owner. Timed-out and signalled process results are tagged, cleanup failures are aggregated instead of swallowed, and partial snapshots keep successful reads. The tool surface stays at 200 tools.
 
 Full notes: [`docs/releases/v0.19.0.md`](docs/releases/v0.19.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
