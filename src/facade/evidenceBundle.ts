@@ -123,3 +123,135 @@ export function verifyEvidenceBundleDetailed(value: unknown): EvidenceVerifyResu
 export function verifyEvidenceBundle(bundle: EvidenceBundle): boolean {
   return verifyEvidenceBundleDetailed(bundle).ok;
 }
+
+// WP-29-A: retained-evidence kimliği, detail seçici ve sayfalama sözleşmesi.
+// Anahtar sırası anlam taşımaz; canonical JSON aynı içerik için aynı kimliği verir.
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+function sha256(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+/** İçerikten türetilen kararlı ev_* kimliği (aynı içerik = aynı kimlik). */
+export function evidenceIdOf(value: unknown): `ev_${string}` {
+  return `ev_${sha256(canonicalJson(value))}`;
+}
+
+export type EvidenceDetail = "complete" | "summary";
+
+export interface EvidenceDetailView {
+  detail: EvidenceDetail;
+  // Özet view'ın dayandığı tam paketin kimliği; sayfalama bu kimliği taşır.
+  parent_evidence_id: `ev_${string}`;
+  items: EvidenceItem[];
+  retained: RetainedEvidence[];
+  digest: string;
+  tools_sha256: string;
+  total: number;
+}
+
+/**
+ * detail=complete satır içi değerleri korur; detail=summary (öntanımlı) her
+ * satır içi değeri retained deposuna alıp yalnızca ev_* referansı döndürür.
+ * Böylece büyük Evidence inline olarak tokens bütçesini doldurmaz.
+ */
+export function selectEvidenceDetail(bundle: EvidenceBundle, detail: EvidenceDetail = "summary"): EvidenceDetailView {
+  if (detail !== "complete" && detail !== "summary") throw new Error(`invalid evidence detail: ${detail}`);
+  const check = verifyEvidenceBundleDetailed(bundle);
+  if (!check.ok) throw new Error(`invalid evidence bundle: ${check.code}`);
+
+  const retained = [...bundle.retained];
+  const byId = new Map(retained.map((r) => [r.id, r]));
+  const items = detail === "complete"
+    ? [...bundle.items]
+    : bundle.items.map((item) => {
+        if (item.ref) {
+          if (!byId.has(item.ref)) throw new Error(`missing retained evidence: ${item.ref}`);
+          return { ad: item.ad, ref: item.ref };
+        }
+        const payload = { ad: item.ad, inline: item.inline };
+        const id = evidenceIdOf(payload);
+        if (!byId.has(id)) {
+          const inline = item.inline ?? "";
+          let mime = "text/plain";
+          try {
+            JSON.parse(inline);
+            mime = "application/json";
+          } catch {
+            // Düz metin için varsayılan mime korunur.
+          }
+          byId.set(id, {
+            id,
+            sha256: sha256(inline),
+            bytes: Buffer.byteLength(inline, "utf8"),
+            mime,
+          });
+          retained.push(byId.get(id)!);
+        }
+        return { ad: item.ad, ref: id };
+      });
+
+  const parent_evidence_id = `ev_${bundle.digest}` as `ev_${string}`;
+  const digest = sha256(canonicalJson({
+    detail,
+    parent_evidence_id,
+    items,
+    retained: retained.map((r) => r.id),
+    tools_sha256: bundle.tools_sha256,
+  }));
+  return {
+    detail,
+    parent_evidence_id,
+    items,
+    retained,
+    digest,
+    tools_sha256: bundle.tools_sha256,
+    total: items.length,
+  };
+}
+
+export interface EvidencePageRequest {
+  offset?: number;
+  limit?: number;
+}
+
+export interface EvidencePage extends EvidenceDetailView {
+  offset: number;
+  limit: number;
+  next_offset: number | null;
+  has_more: boolean;
+}
+
+/**
+ * View öğelerini ad (ve eşitlikte ref) sırasına göre sabitler; aynı view ve
+ * aynı istek her zaman aynı sayfayı verir. Hatalı istek sessizce kırpılmaz.
+ */
+export function pageEvidenceDetail(view: EvidenceDetailView, request: EvidencePageRequest = {}): EvidencePage {
+  const offset = request.offset ?? 0;
+  const limit = request.limit ?? 25;
+  if (!Number.isInteger(offset) || offset < 0) throw new RangeError("invalid evidence page offset");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new RangeError("invalid evidence page limit");
+  const sorted = [...view.items].sort((a, b) =>
+    a.ad < b.ad ? -1 : a.ad > b.ad ? 1 : (a.ref ?? "") < (b.ref ?? "") ? -1 : (a.ref ?? "") > (b.ref ?? "") ? 1 : 0,
+  );
+  if (offset > sorted.length) throw new RangeError("evidence page offset out of range");
+  const next = offset + limit < sorted.length ? offset + limit : null;
+  return {
+    ...view,
+    items: sorted.slice(offset, offset + limit),
+    offset,
+    limit,
+    total: sorted.length,
+    next_offset: next,
+    has_more: next !== null,
+  };
+}
