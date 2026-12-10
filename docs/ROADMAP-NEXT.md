@@ -230,6 +230,8 @@ Commit `4cc88bc`: `session_close` retains the registry entry until every teardow
 Reports: `Temp/opencode/rea-compare/reports/WP-29-{A,B,C,D}.md`. No live Frida, debugger, process-tree kill, device or browser test.
 
 #### WP-30-A - CLOSED (2026-12-11)
+Integration follow-up `6db326f` (merge `c98d52a`): both tools registered on MCP (202 tools / 199 outputSchemas / 202 annotations), families and Pages synced; `npm test` 143/143 PASS on main.
+
 
 Commit `efdc5f9`: dependency-free `rust/rea-formats` crate (`deb.rs` ar/tar inventory, `pkg.rs` xar TOC/components) plus the TS domain owner `DebPkgTools.ts` (`rea_deb_inspect`, `rea_pkg_inspect`) with an optional JSON-stdio parity oracle via `REA_FORMATS_BIN`. A red-first audit found the xar TOC inflate unbounded; both sides now cap it at 16 MiB (`ARTIFACT_TOC_MAX_BYTES`) and reject header/length lies instead of inflating claimed sizes. Registration is deliberately deferred to the WP-30-D integration owner. Evidence: `cargo test` 6/6, focused 7/7 (parity arm executed), typecheck/build clean, `npm test` 143/143 PASS. No real package install or extraction.
 
