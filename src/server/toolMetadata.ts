@@ -1215,6 +1215,43 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       note: z.string().nullable(),
     }),
   }),
+  rea_gpu_header_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      format: z.enum(["dds", "ktx2", "glb"]),
+      width: z.number().nullable(), height: z.number().nullable(),
+      version: z.number().nullable(), declared_length: z.number().nullable(), header_size: z.number().nullable(),
+    }),
+  }),
+  rea_beam_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      form_size: z.number(),
+      chunks: z.array(z.object({ id: z.string(), size: z.number() })),
+      truncated: z.boolean(),
+    }),
+  }),
+  rea_pyc_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      magic: z.number(), flags: z.number(),
+      timestamp: z.number().nullable(), hash_hex: z.string().nullable(), version_hint: z.string().nullable(),
+    }),
+  }),
+  rea_v8cache_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      size: z.number(), magic_hex: z.string(), recognized: z.literal(false), coverage: z.literal("unknown"),
+    }),
+  }),
   rea_uefi_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -1488,6 +1525,10 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_vsix_inspect",
   "rea_oci_inspect",
   "rea_uefi_nvram_inspect",
+  "rea_gpu_header_inspect",
+  "rea_beam_inspect",
+  "rea_pyc_inspect",
+  "rea_v8cache_inspect",
   // REAVM / REAFZ / REALDB / REATD dosyasini okur, yazmaz, alt surec acmaz.
   "rea_angr_explore",
   "rea_afl_fuzz",

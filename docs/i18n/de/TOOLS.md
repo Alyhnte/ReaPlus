@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 204
-- Werkzeuge mit annotations: 207
+- Werkzeuge mit outputSchema: 208
+- Werkzeuge mit annotations: 211
 
 ## Werkzeuge
 
@@ -501,6 +501,16 @@ Info.plist-Schlüssellesen.
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: details, ok, summary, tool)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_beam_inspect`
+
+Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_behavior_full`
 
@@ -1183,6 +1193,16 @@ Go-Versionsspur.
 - outputSchema: vorhanden (Felder: details, ok, summary, tool)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_gpu_header_inspect`
+
+Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_hap_liste`
 
 HAP-Dateiliste.
@@ -1679,6 +1699,16 @@ Gadget-Hinweis.
 - outputSchema: vorhanden (Felder: details, ok, summary, tool)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_pyc_inspect`
+
+Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_r2_callgraph`
 
 r2-Funktions-Callgraph.
@@ -1883,6 +1913,16 @@ UPX-Entpacken.
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: arac, cikti, dosya, log, ok)
 - annotations: vorhanden (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_v8cache_inspect`
+
+Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_vsix_inspect`
 

@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 204
-- Outils avec annotations : 207
+- Outils avec outputSchema : 208
+- Outils avec annotations : 211
 
 ## Outils
 
@@ -501,6 +501,16 @@ Lecture de clés Info.plist.
   - `path` (string, requis)
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_beam_inspect`
+
+Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_behavior_full`
 
@@ -1183,6 +1193,16 @@ Trace de version Go.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_gpu_header_inspect`
+
+Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_hap_liste`
 
 Liste de fichiers HAP.
@@ -1679,6 +1699,16 @@ Indice de gadgets.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_pyc_inspect`
+
+Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_r2_callgraph`
 
 Graphe d'appels de fonctions r2.
@@ -1883,6 +1913,16 @@ Décompression UPX.
   - `path` (string, requis)
 - outputSchema : présent (champs : arac, cikti, dosya, log, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_v8cache_inspect`
+
+Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_vsix_inspect`
 

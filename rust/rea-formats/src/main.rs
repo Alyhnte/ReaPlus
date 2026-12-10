@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::io::{self, BufRead, Write};
 
-use rea_formats::{deb, oci, pkg, uefi, vsix};
+use rea_formats::{deb, headers, oci, pkg, uefi, vsix};
 
 fn json_string(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
@@ -150,6 +150,37 @@ fn nvram_details(n: &uefi::NvramInfo) -> String {
     s
 }
 
+fn opt_num(v: &Option<u32>) -> String {
+    v.map(|x| x.to_string()).unwrap_or_else(|| "null".to_string())
+}
+
+fn gpu_details(g: &headers::GpuInfo) -> String {
+    format!(
+        "{{\"format\":{},\"width\":{},\"height\":{},\"version\":{},\"declared_length\":{},\"header_size\":{}}}",
+        json_string(&g.format), opt_num(&g.width), opt_num(&g.height),
+        opt_num(&g.version), opt_num(&g.declared_length), opt_num(&g.header_size),
+    )
+}
+
+fn beam_details(bm: &headers::BeamInfo) -> String {
+    let mut s = String::new();
+    let _ = write!(s, "{{\"form_size\":{},\"chunks\":[", bm.form_size);
+    for (i, c) in bm.chunks.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        let _ = write!(s, "{{\"id\":{},\"size\":{}}}", json_string(&c.id), c.size);
+    }
+    let _ = write!(s, "],\"truncated\":{}}}", bm.truncated);
+    s
+}
+
+fn pyc_details(p: &headers::PycInfo) -> String {
+    format!(
+        "{{\"magic\":{},\"flags\":{},\"timestamp\":{},\"hash_hex\":{},\"version_hint\":{}}}",
+        p.magic, p.flags, opt_num(&p.timestamp),
+        json_opt(&p.hash_hex), json_opt(&p.version_hint),
+    )
+}
+
 fn hata(op: &str, msg: &str) -> String {
     format!("{{\"op\":{},\"error\":{}}}", json_string(op), json_string(msg))
 }
@@ -205,6 +236,35 @@ fn handle(satir: &str) -> String {
             match uefi::parse_vars(&b) {
                 Ok(n) => format!("{{\"op\":\"nvar\",\"details\":{}}}", nvram_details(&n)),
                 Err(e) => hata("nvar", &e),
+            }
+        }
+        "GPU" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("gpu", &e.to_string()) };
+            match headers::parse_gpu(&b) {
+                Ok(g) => format!("{{\"op\":\"gpu\",\"details\":{}}}", gpu_details(&g)),
+                Err(e) => hata("gpu", &e),
+            }
+        }
+        "BEAM" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("beam", &e.to_string()) };
+            match headers::parse_beam(&b) {
+                Ok(v) => format!("{{\"op\":\"beam\",\"details\":{}}}", beam_details(&v)),
+                Err(e) => hata("beam", &e),
+            }
+        }
+        "PYC" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("pyc", &e.to_string()) };
+            match headers::parse_pyc(&b) {
+                Ok(p) => format!("{{\"op\":\"pyc\",\"details\":{}}}", pyc_details(&p)),
+                Err(e) => hata("pyc", &e),
+            }
+        }
+        "V8" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("v8", &e.to_string()) };
+            if b.len() < 8 {
+                hata("v8", "dosya cok kisa")
+            } else {
+                format!("{{\"op\":\"v8\",\"details\":{{\"size\":{},\"magic_hex\":{},\"recognized\":false,\"coverage\":\"unknown\"}}}}", b.len(), json_string(&headers::v8_magic_hex(&b)))
             }
         }
         _ => hata(&op, "bilinmeyen komut"),

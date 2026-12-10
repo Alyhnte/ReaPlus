@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 207
+- Total tools: 211
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 204
-- Tools with annotations: 207
+- Tools with outputSchema: 208
+- Tools with annotations: 211
 
 ## Tools
 
@@ -501,6 +501,15 @@ Info.plist anahtar okuma.
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_beam_inspect`
+
+Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_behavior_full`
@@ -1183,6 +1192,15 @@ Go version fingerprint.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_gpu_header_inspect`
+
+Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_hap_liste`
 
 HAP dosya listesi.
@@ -1679,6 +1697,15 @@ Gadget ipucu.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_pyc_inspect`
+
+Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_r2_callgraph`
 
 r2 function call graph.
@@ -1881,6 +1908,15 @@ UPX unpack.
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `cikti`, `dosya`, `log`, `ok`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_v8cache_inspect`
+
+Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_vsix_inspect`
 

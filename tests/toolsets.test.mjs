@@ -117,10 +117,10 @@ describe("parseToolsets (birim)", () => {
 });
 
 describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
-  it("varsayilan (tanimsiz/bos/all) mevcut 207 araci aynen korur", async () => {
+  it("varsayilan (tanimsiz/bos/all) mevcut 211 araci aynen korur", async () => {
     const tam = await listeleriAl(undefined);
-    assert.equal(tam.araclar.length, 207);
-    assert.equal(new Set(tam.araclar).size, 207, "arac adlari benzersiz olmali");
+    assert.equal(tam.araclar.length, 211);
+    assert.equal(new Set(tam.araclar).size, 211, "arac adlari benzersiz olmali");
     for (const v of ["", "all"]) {
       const r = await listeleriAl(v);
       assert.deepEqual(r.araclar, tam.araclar, `REA_TOOLSETS=${JSON.stringify(v)} varsayilandan sapiyor`);
@@ -181,7 +181,7 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
     });
     // Sarmalayici prototipi kirletmemeli: filtreli ve filtresiz kurulumlar birbirini etkilemez.
     assert.equal((await listeleriAl("minimal")).araclar.length, 8);
-    assert.equal((await listeleriAl(undefined)).araclar.length, 207);
+    assert.equal((await listeleriAl(undefined)).araclar.length, 211);
     assert.equal((await listeleriAl("web")).araclar.length, 26);
   });
 });
@@ -197,10 +197,10 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
     assert.throws(() => families.parseCatalogProfile({ REA_MCP_TOOL_CATALOG_PROFILE: "x" }), /REA_MCP_TOOL_CATALOG_PROFILE/);
   });
 
-  it("inventory covers all 207 tools and each tool has a published family", () => {
+  it("inventory covers all 211 tools and each tool has a published family", () => {
     const inventory = catalog.defaultToolInventory();
-    assert.equal(inventory.length, 207);
-    assert.equal(new Set(inventory.map((t) => t.name)).size, 207);
+    assert.equal(inventory.length, 211);
+    assert.equal(new Set(inventory.map((t) => t.name)).size, 211);
     assert.ok(inventory.every((t) => families.TOOL_FAMILY_IDS.includes(t.family)));
     assert.equal(families.toolFamilyOf("rea_adb_devices"), "adb");
     assert.equal(families.toolFamilyOf("rea_js_bundle"), "javascript-runtime");
@@ -211,7 +211,7 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
     const inventory = catalog.defaultToolInventory();
     const first = catalog.discoverTools(inventory, { query: "adb", limit: 2 });
     assert.equal(first.profile, "full");
-    assert.equal(first.inventory_count, 207);
+    assert.equal(first.inventory_count, 211);
     assert.ok(first.loaded_count <= 2);
     assert.ok(first.total_matches > 2);
     assert.equal(first.next_offset, 2);

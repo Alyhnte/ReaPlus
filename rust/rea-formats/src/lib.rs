@@ -3,6 +3,7 @@
 //! isteğe bağlı JSON-stdio parity oracle sunar (WP-26-A deseni).
 
 pub mod deb;
+pub mod headers;
 pub mod oci;
 pub mod pkg;
 pub mod uefi;

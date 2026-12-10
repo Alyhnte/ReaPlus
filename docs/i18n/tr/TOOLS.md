@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 207
+- Toplam araç: 211
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 204
-- annotations taşıyan araç: 207
+- outputSchema taşıyan araç: 208
+- annotations taşıyan araç: 211
 
 ## Araçlar
 
@@ -503,6 +503,16 @@ Info.plist anahtar okuma.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_beam_inspect`
+
+Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_behavior_full`
 
@@ -1185,6 +1195,16 @@ Go sürüm izi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_gpu_header_inspect`
+
+Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_hap_liste`
 
 HAP dosya listesi.
@@ -1681,6 +1701,16 @@ Gadget ipucu.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_pyc_inspect`
+
+Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_r2_callgraph`
 
 r2 fonksiyon çağrı grafı.
@@ -1885,6 +1915,16 @@ UPX açma.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: arac, cikti, dosya, log, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_v8cache_inspect`
+
+Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_vsix_inspect`
 

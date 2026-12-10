@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 207 herramientas · 204 outputSchema · 207 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="207">207</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="204">204</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="207">207</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 211 herramientas · 208 outputSchema · 211 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="208">208</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="211">211</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 204</li><li>Herramientas con annotations: 207</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 208</li><li>Herramientas con annotations: 211</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -171,6 +171,9 @@
 <h3 id="rea_apple_plist"><code>rea_apple_plist</code></h3>
 <p>Lectura de claves Info.plist.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_beam_inspect"><code>rea_beam_inspect</code></h3>
+<p>Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_behavior_full"><code>rea_behavior_full</code></h3>
 <p>Informe de comportamiento en una llamada.</p>
 <ul><li>Campos de entrada:</li><li><code>api</code> (string, obligatorio)</li><li><code>net</code> (string, opcional)</li><li>outputSchema: sí (campos: bulgular, cizelge, ok, ozet, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -390,6 +393,9 @@
 <h3 id="rea_go_version"><code>rea_go_version</code></h3>
 <p>Traza de versión Go.</p>
 <ul><li>Campos de entrada:</li><li><code>text</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_gpu_header_inspect"><code>rea_gpu_header_inspect</code></h3>
+<p>Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_hap_liste"><code>rea_hap_liste</code></h3>
 <p>Lista de archivos HAP.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, dosya, dosyalar, ok, sayi)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -549,6 +555,9 @@
 <h3 id="rea_pwn_gadgets"><code>rea_pwn_gadgets</code></h3>
 <p>Pista de gadgets.</p>
 <ul><li>Campos de entrada:</li><li><code>text</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_pyc_inspect"><code>rea_pyc_inspect</code></h3>
+<p>Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_r2_callgraph"><code>rea_r2_callgraph</code></h3>
 <p>Grafo de llamadas de funciones r2.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, fonksiyonlar, hedef, ok)</li><li>annotations: sí (openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -615,6 +624,9 @@
 <h3 id="rea_upx_unpack"><code>rea_upx_unpack</code></h3>
 <p>Descompresión UPX.</p>
 <ul><li>Campos de entrada:</li><li><code>out</code> (string, obligatorio)</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, cikti, dosya, log, ok)</li><li>annotations: sí (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_v8cache_inspect"><code>rea_v8cache_inspect</code></h3>
+<p>Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_vsix_inspect"><code>rea_vsix_inspect</code></h3>
 <p>Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
