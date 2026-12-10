@@ -255,6 +255,10 @@ Commit `783dac1`: `rea_pe_overlay` (overlay/cert/load-config), ELF layout notes/
 
 Commit `af0b318`: ROM (iNES/Genesis/GBA), auditd text log, DTB walk and UBI/DTBO/Image4 header inspectors with Rust mirror. Surface is now 217 tools / 214 outputSchemas / 217 annotations; schema-total budget raised from measured 113750B to 120KiB. Evidence: cargo 19/19, focused 186/186, `npm test` 148/148 PASS.
 
+#### WP-31-C - CLOSED (2026-12-11)
+
+Commit `3c5a53d`: Ghidra signature/type bridge writes with strict pre-validation, bounded batch decompile, Kuna capability probe and Hex-Rays registration/caps. Surface is now 222 tools / 219 outputSchemas / 222 annotations; schema-list budget raised from measured 213700B to 216KiB. Evidence: focused 190/190, `npm test` 150/150 PASS. Live provider execution remains operator-installed.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
