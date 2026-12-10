@@ -210,3 +210,68 @@ export function registerWithToolsetFilter(
     else delete (server as unknown as Record<string, unknown>).registerTool;
   }
 }
+
+// WP-29-B: publish edilmiş 19 tool family; REA_MCP_TOOL_FAMILIES bu kapalı
+// kümenin bir alt kümesidir. Bilinmeyen aile sessizce "all"a düşmez.
+export const TOOL_FAMILY_IDS = [
+  "direct", "enhanced", "native", "artifact", "managed", "firmware", "uefi",
+  "android", "pcap", "flutter", "frida", "apktool", "jeb", "adb", "browser",
+  "electron", "javascript-runtime", "application", "session",
+] as const;
+export type ToolFamilyId = (typeof TOOL_FAMILY_IDS)[number];
+
+export function parseToolFamilies(raw: string | undefined): ReadonlySet<ToolFamilyId> | null {
+  if (raw === undefined || raw.trim() === "") return null;
+  const parcalar = [...new Set(raw.split(",").map((p) => p.trim().toLowerCase()).filter(Boolean))];
+  const bilinmeyen = parcalar.filter((p) => !(TOOL_FAMILY_IDS as readonly string[]).includes(p));
+  if (bilinmeyen.length > 0 || parcalar.length === 0) {
+    throw new Error(
+      `REA_MCP_TOOL_FAMILIES kapalı kümeden olmalı: ${bilinmeyen.join(", ") || "boş değer"}. Geçerli aileler: ${TOOL_FAMILY_IDS.join(", ")}.`,
+    );
+  }
+  return new Set(parcalar as ToolFamilyId[]);
+}
+
+export function toolFamiliesFromEnv(env: NodeJS.ProcessEnv = process.env): ReadonlySet<ToolFamilyId> | null {
+  return parseToolFamilies(env.REA_MCP_TOOL_FAMILIES);
+}
+
+export type CatalogProfile = "full" | "hot-cold";
+
+export function parseCatalogProfile(env: NodeJS.ProcessEnv = process.env): CatalogProfile {
+  const raw = env.REA_MCP_TOOL_CATALOG_PROFILE ?? "full";
+  if (raw === "full" || raw === "hot-cold") return raw;
+  throw new Error(`REA_MCP_TOOL_CATALOG_PROFILE geçersiz: "${raw}". Geçerli değerler: full, hot-cold.`);
+}
+
+// Prefix tablosu: her aracı publish edilmiş bir aileye eşler; eşleşmeyenler
+// "direct" (varsayılan) ailesindedir. Sıra, daha özel prefix'lerin önce
+// gelmesi için önemlidir.
+const FAMILY_PREFIXES: readonly (readonly [ToolFamilyId, readonly string[]])[] = [
+  ["adb", ["rea_adb_"]],
+  ["apktool", ["rea_apktool_"]],
+  ["android", ["rea_jadx_", "rea_apk_splits", "rea_android_"]],
+  ["jeb", ["rea_jeb_"]],
+  ["frida", ["rea_frida_"]],
+  ["flutter", ["rea_flutter_"]],
+  ["browser", ["rea_browser_", "rea_storage_dump", "rea_console_yakala"]],
+  ["electron", ["rea_electron_"]],
+  ["javascript-runtime", ["rea_js_"]],
+  ["managed", ["rea_dotnet_", "rea_ilspy_", "rea_managed_", "rea_il2cpp_", "rea_aot_"]],
+  ["uefi", ["rea_uefi_"]],
+  ["pcap", ["rea_pcap", "pcap"]],
+  ["firmware", ["rea_firmware_", "rea_unpack_", "rea_upx_"]],
+  ["artifact", ["rea_pe_", "rea_wasm_", "rea_evm_", "rea_go_", "rea_pwn_", "rea_macho_", "rea_apple_", "rea_hap_", "rea_dos_", "rea_mips_", "rea_dwarf_", "rea_pdb_", "rea_typedef_"]],
+  ["native", ["rea_ghidra_", "rea_cutter_", "rea_r2_", "rea_ida_", "rea_hopper_", "rea_diff_", "rea_bindiff_", "rea_recon_", "rea_scan_repo"]],
+  ["enhanced", ["rea_investigate", "rea_sniff", "rea_best_motor", "rea_fallback", "rea_missing_reason", "rea_config_suggest"]],
+  ["application", ["rea_behavior_", "rea_process_", "rea_crash_", "rea_fs_", "rea_net_capture", "rea_evidence_", "rea_obligation_", "rea_readiness", "rea_coverage"]],
+  ["session", ["session_", "debug_", "events_pull", "health", "prerequisites", "explain"]],
+];
+
+/** Aracı yalnızca adına göre kapalı family kümesine eşler (tahmini yok). */
+export function toolFamilyOf(name: string): ToolFamilyId {
+  for (const [family, prefixes] of FAMILY_PREFIXES) {
+    if (prefixes.some((p) => name.startsWith(p))) return family;
+  }
+  return "direct";
+}

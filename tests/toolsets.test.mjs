@@ -9,6 +9,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { createReaPlusMcpServer } from "../dist/server.js";
 import { TOOLSETS, TOOLSET_NAMES, parseToolsets } from "../dist/server/toolsets.js";
 import { REA_SERVER_INFO_URI, REA_CAPABILITIES_SAFETY_URI, REA_PROMPT_NAMES } from "../dist/server/registerResourcesPrompts.js";
+import * as catalog from "../dist/server/catalogDiscovery.js";
+import * as families from "../dist/server/toolsets.js";
 
 // Deterministik profil sayilari: profil listesi degisirse bu tablo bilincli guncellenmelidir.
 const BEKLENEN_SAYI = { minimal: 8, static: 98, android: 27, dotnet: 20, web: 26, debug: 50 };
@@ -181,5 +183,62 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
     assert.equal((await listeleriAl("minimal")).araclar.length, 8);
     assert.equal((await listeleriAl(undefined)).araclar.length, 200);
     assert.equal((await listeleriAl("web")).araclar.length, 26);
+  });
+});
+
+describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
+  it("family ids and env parsing are a closed set and fail closed", () => {
+    assert.equal(families.TOOL_FAMILY_IDS.length, 19);
+    assert.equal(families.parseToolFamilies(undefined), null);
+    assert.deepEqual([...families.parseToolFamilies("adb, browser,adb")], ["adb", "browser"]);
+    assert.throws(() => families.parseToolFamilies("nope"), /REA_MCP_TOOL_FAMILIES/);
+    assert.equal(families.parseCatalogProfile(undefined), "full");
+    assert.equal(families.parseCatalogProfile({ REA_MCP_TOOL_CATALOG_PROFILE: "hot-cold" }), "hot-cold");
+    assert.throws(() => families.parseCatalogProfile({ REA_MCP_TOOL_CATALOG_PROFILE: "x" }), /REA_MCP_TOOL_CATALOG_PROFILE/);
+  });
+
+  it("inventory covers all 200 tools and each tool has a published family", () => {
+    const inventory = catalog.defaultToolInventory();
+    assert.equal(inventory.length, 200);
+    assert.equal(new Set(inventory.map((t) => t.name)).size, 200);
+    assert.ok(inventory.every((t) => families.TOOL_FAMILY_IDS.includes(t.family)));
+    assert.equal(families.toolFamilyOf("rea_adb_devices"), "adb");
+    assert.equal(families.toolFamilyOf("rea_js_bundle"), "javascript-runtime");
+    assert.equal(families.toolFamilyOf("debug_open"), "session");
+  });
+
+  it("query pages ranked matches with a bounded load", () => {
+    const inventory = catalog.defaultToolInventory();
+    const first = catalog.discoverTools(inventory, { query: "adb", limit: 2 });
+    assert.equal(first.profile, "full");
+    assert.equal(first.inventory_count, 200);
+    assert.ok(first.loaded_count <= 2);
+    assert.ok(first.total_matches > 2);
+    assert.equal(first.next_offset, 2);
+    assert.ok(first.tools[0].name.includes("adb"));
+    const second = catalog.discoverTools(inventory, { query: "adb", limit: 2, offset: 2 });
+    assert.ok(second.tools.every((t) => !first.tools.some((f) => f.name === t.name)));
+    assert.match(first.next_step, /discover_tools/);
+  });
+
+  it("exact names load full descriptions and reject malformed requests", () => {
+    const inventory = catalog.defaultToolInventory();
+    const r = catalog.discoverTools(inventory, { names: ["rea_adb_devices", "health"] });
+    assert.deepEqual(r.tools.map((t) => t.name), ["rea_adb_devices", "health"]);
+    assert.equal(r.total_matches, 2);
+    assert.equal(r.next_offset, null);
+    assert.throws(() => catalog.discoverTools(inventory, { names: ["yok-boyle"] }), /unknown tool/);
+    assert.throws(() => catalog.discoverTools(inventory, { names: ["health"], query: "adb" }), /Use names alone/);
+    assert.throws(() => catalog.discoverTools(inventory, { names: ["health"], offset: 1 }), /Use names alone/);
+    assert.throws(() => catalog.discoverTools(inventory, { names: Array.from({ length: 21 }, (_, i) => `t${i}`) }), /at most 20/);
+  });
+
+  it("hot-cold profile and family scope restrict discovery without changing the inventory", () => {
+    const inventory = catalog.defaultToolInventory();
+    const r = catalog.discoverTools(inventory, { query: "adb" }, "hot-cold", new Set(["adb"]));
+    assert.equal(r.profile, "hot-cold");
+    assert.equal(r.inventory_count, 6);
+    assert.ok(r.tools.every((t) => t.family === "adb"));
+    assert.equal(catalog.HOT_TOOL_NAMES.size > 0, true);
   });
 });
