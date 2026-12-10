@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 199
-- Werkzeuge mit annotations: 202
+- Werkzeuge mit outputSchema: 201
+- Werkzeuge mit annotations: 204
 
 ## Werkzeuge
 
@@ -1560,6 +1560,16 @@ Kettenvalidierung.
 - outputSchema: vorhanden (Felder: eksik, ok)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_oci_inspect`
+
+Inspect an OCI image layout offline: layout version, index manifests and blob digest verification. Does not pull.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_pcap_oku`
 
 PCAP-Stream-Reassemblierung + Keylog-TLS-Entschlüsselung.
@@ -1841,6 +1851,16 @@ UPX-Entpacken.
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: arac, cikti, dosya, log, ok)
 - annotations: vorhanden (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_vsix_inspect`
+
+Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_wasm_decode`
 

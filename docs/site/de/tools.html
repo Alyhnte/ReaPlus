@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dunkles Design</button>
 </header>
 <section class="ozet reveal" aria-label="Oberflächenzusammenfassung">
-<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 202 Werkzeuge · 199 outputSchema · 202 annotations · 2 Ressourcen · 7 Prompts</p>
-<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="202">202</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="199">199</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="202">202</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 204 Werkzeuge · 201 outputSchema · 204 annotations · 2 Ressourcen · 7 Prompts</p>
+<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="204">204</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="201">201</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="204">204</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Werkzeugreferenz</h1>
@@ -28,7 +28,7 @@
 echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zur Neuerzeugung:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="zusammenfassung">Zusammenfassung</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 199</li><li>Werkzeuge mit annotations: 202</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 201</li><li>Werkzeuge mit annotations: 204</li></ul>
 <h2 id="werkzeuge">Werkzeuge</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Gibt das binäre Ziel (samt zugehörigem radare2-Prozess) frei, das von einer Sitzung gehalten wird.</p>
@@ -510,6 +510,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_obligation_verify"><code>rea_obligation_verify</code></h3>
 <p>Kettenvalidierung.</p>
 <ul><li>Eingabefelder:</li><li><code>text</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: eksik, ok)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_oci_inspect"><code>rea_oci_inspect</code></h3>
+<p>Inspect an OCI image layout offline: layout version, index manifests and blob digest verification. Does not pull.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_pcap_oku"><code>rea_pcap_oku</code></h3>
 <p>PCAP-Stream-Reassemblierung + Keylog-TLS-Entschlüsselung.</p>
 <ul><li>Eingabefelder:</li><li><code>keylog</code> (string, optional)</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: details, ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -603,6 +606,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_upx_unpack"><code>rea_upx_unpack</code></h3>
 <p>UPX-Entpacken.</p>
 <ul><li>Eingabefelder:</li><li><code>out</code> (string, erforderlich)</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, cikti, dosya, log, ok)</li><li>annotations: vorhanden (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_vsix_inspect"><code>rea_vsix_inspect</code></h3>
+<p>Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_wasm_decode"><code>rea_wasm_decode</code></h3>
 <p>WASM-/WAT-Auflösung (wabt).</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: details, ok, summary, tool)</li><li>annotations: vorhanden (openWorldHint=true, readOnlyHint=false)</li></ul>

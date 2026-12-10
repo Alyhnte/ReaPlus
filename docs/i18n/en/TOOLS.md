@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 202
+- Total tools: 204
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 199
-- Tools with annotations: 202
+- Tools with outputSchema: 201
+- Tools with annotations: 204
 
 ## Tools
 
@@ -1562,6 +1562,15 @@ Chain verification.
 - outputSchema: present (fields: `eksik`, `ok`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_oci_inspect`
+
+Inspect an OCI image layout offline: layout version, index manifests and blob digest verification. Does not pull.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_pcap_oku`
 
 PCAP stream reassembly + TLS keylog decrypt.
@@ -1843,6 +1852,15 @@ UPX unpack.
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `cikti`, `dosya`, `log`, `ok`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_vsix_inspect`
+
+Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_wasm_decode`
 

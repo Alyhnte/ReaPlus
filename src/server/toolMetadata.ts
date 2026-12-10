@@ -1215,6 +1215,32 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       note: z.string().nullable(),
     }),
   }),
+  rea_vsix_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      identity: z.object({
+        id: z.string().nullable(), version: z.string().nullable(), publisher: z.string().nullable(),
+      }),
+      installation_targets: z.array(z.string()),
+      assets: z.array(z.object({ type: z.string().nullable(), path: z.string().nullable() })),
+      entrypoints: z.array(z.string()),
+      entries: z.array(z.string()),
+      native_members: z.array(z.string()),
+    }),
+  }),
+  rea_oci_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      layout_version: z.string().nullable(),
+      manifests: z.array(z.object({
+        media_type: z.string().nullable(), digest: z.string(), size: z.number().nullable(), verified: z.boolean(),
+      })),
+    }),
+  }),
   rea_pkg_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -1417,6 +1443,8 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_sqlite_snapshot",
   "rea_deb_inspect",
   "rea_pkg_inspect",
+  "rea_vsix_inspect",
+  "rea_oci_inspect",
   // REAVM / REAFZ / REALDB / REATD dosyasini okur, yazmaz, alt surec acmaz.
   "rea_angr_explore",
   "rea_afl_fuzz",

@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::io::{self, BufRead, Write};
 
-use rea_formats::{deb, pkg};
+use rea_formats::{deb, oci, pkg, vsix};
 
 fn json_string(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
@@ -85,6 +85,44 @@ fn pkg_details(p: &pkg::PkgInfo) -> String {
     o
 }
 
+fn vsix_details(v: &vsix::VsixInfo) -> String {
+    let mut s = String::new();
+    let _ = write!(
+        s,
+        "{{\"identity\":{{\"id\":{},\"version\":{},\"publisher\":{}}},\"entries\":[",
+        json_opt(&v.identity_id), json_opt(&v.identity_version), json_opt(&v.identity_publisher),
+    );
+    for (i, e) in v.entries.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        s.push_str(&json_string(e));
+    }
+    s.push_str("],\"native_members\":[");
+    for (i, e) in v.native_members.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        s.push_str(&json_string(e));
+    }
+    s.push_str("]}");
+    s
+}
+
+fn oci_details(o: &oci::OciInfo) -> String {
+    let mut s = String::new();
+    let _ = write!(s, "{{\"layout_version\":{},\"manifests\":[", json_opt(&o.layout_version));
+    for (i, m) in o.manifests.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        let _ = write!(
+            s,
+            "{{\"media_type\":{},\"digest\":{},\"size\":{},\"verified\":{}}}",
+            json_opt(&m.media_type),
+            json_string(&m.digest),
+            m.size.map(|v| v.to_string()).unwrap_or_else(|| "null".to_string()),
+            m.verified,
+        );
+    }
+    s.push_str("]}");
+    s
+}
+
 fn hata(op: &str, msg: &str) -> String {
     format!("{{\"op\":{},\"error\":{}}}", json_string(op), json_string(msg))
 }
@@ -113,6 +151,19 @@ fn handle(satir: &str) -> String {
             match pkg::parse_pkg(&b, toc.as_deref()) {
                 Ok(info) => format!("{{\"op\":\"xar\",\"details\":{}}}", pkg_details(&info)),
                 Err(e) => hata("xar", &e),
+            }
+        }
+        "VSIX" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("vsix", &e.to_string()) };
+            match vsix::parse_vsix(&b) {
+                Ok(v) => format!("{{\"op\":\"vsix\",\"details\":{}}}", vsix_details(&v)),
+                Err(e) => hata("vsix", &e),
+            }
+        }
+        "OCI" => {
+            match oci::parse_oci_dir(std::path::Path::new(arg)) {
+                Ok(o) => format!("{{\"op\":\"oci\",\"details\":{}}}", oci_details(&o)),
+                Err(e) => hata("oci", &e),
             }
         }
         _ => hata(&op, "bilinmeyen komut"),

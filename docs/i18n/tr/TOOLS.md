@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 202
+- Toplam araç: 204
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 199
-- annotations taşıyan araç: 202
+- outputSchema taşıyan araç: 201
+- annotations taşıyan araç: 204
 
 ## Araçlar
 
@@ -1562,6 +1562,16 @@ Zincir doğrulama.
 - outputSchema: var (alanlar: eksik, ok)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_oci_inspect`
+
+Inspect an OCI image layout offline: layout version, index manifests and blob digest verification. Does not pull.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_pcap_oku`
 
 PCAP akış birleştirme + keylog TLS çözme.
@@ -1843,6 +1853,16 @@ UPX açma.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: arac, cikti, dosya, log, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_vsix_inspect`
+
+Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_wasm_decode`
 

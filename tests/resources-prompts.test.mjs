@@ -26,7 +26,7 @@ function sahteSunucu() {
 }
 
 const INFO = { name: "rea-plus", version: "0.10.0" };
-delete process.env.REA_TOOLSETS; // gercek protokol bolumu tam 202 arac bekler
+delete process.env.REA_TOOLSETS; // gercek protokol bolumu tam 204 arac bekler
 
 describe("registerResourcesPrompts kayit sekilleri", () => {
   const s = sahteSunucu();
@@ -93,7 +93,7 @@ describe("resource callback icerikleri", () => {
     const { json } = await oku(REA_SERVER_INFO_URI);
     assert.equal(json.name, INFO.name);
     assert.equal(json.version, INFO.version);
-    assert.deepEqual(json.tools, { total: 202, conduit: 30, rea: 172 });
+    assert.deepEqual(json.tools, { total: 204, conduit: 30, rea: 174 });
     assert.deepEqual(json.resources, [REA_SERVER_INFO_URI, REA_CAPABILITIES_SAFETY_URI]);
     assert.deepEqual(json.prompts, [...REA_PROMPT_NAMES]);
   });
@@ -271,9 +271,9 @@ describe("gercek protokol (InMemoryTransport)", () => {
     await clientT.send({ jsonrpc: "2.0", method: "notifications/initialized", params: {} });
   });
 
-  it("tools/list 202 araci korur", async () => {
+  it("tools/list 204 araci korur", async () => {
     const r = await gonder("tools/list", {});
-    assert.equal(r.tools.length, 202);
+    assert.equal(r.tools.length, 204);
   });
 
   it("resources/list + resources/read gercek protokolden calisir", async () => {
