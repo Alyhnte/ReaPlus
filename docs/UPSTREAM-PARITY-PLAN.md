@@ -1,6 +1,6 @@
 # Upstream parity work plan
 
-Status: wave 25 CLOSED; WP-26-A CLOSED (`ac840d2`), WP-26-B CLOSED (`9fc29b3`), WP-26 ALL CLOSED (A `ac840d2`, B `9fc29b3`, C `abb68e4`, D `d5a8758`); WP-27-A CLOSED (`35096d0`); WP-27-B CLOSED (`fcbbdbc`); WP-27-C CLOSED (`d33e5fe`); WP-27 ALL CLOSED (A `35096d0`, B `fcbbdbc`, C `d33e5fe`, D `e54164c`); WP-28-A CLOSED (`fc835d7`); WP-28-B CLOSED (`bf23d3c`); WP-28-C CLOSED (`84f6964`); WP-28-D CLOSED (`4cc88bc`); WP-29 ALL CLOSED (A `e94f2a2`, B `7023ce0`, C `22360e8`, D `2a07b8b`); next job WP-30-A; waves 26-29 are closed and 30-34 remain in the sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
+Status: wave 25 CLOSED; WP-26-A CLOSED (`ac840d2`), WP-26-B CLOSED (`9fc29b3`), WP-26 ALL CLOSED (A `ac840d2`, B `9fc29b3`, C `abb68e4`, D `d5a8758`); WP-27-A CLOSED (`35096d0`); WP-27-B CLOSED (`fcbbdbc`); WP-27-C CLOSED (`d33e5fe`); WP-27 ALL CLOSED (A `35096d0`, B `fcbbdbc`, C `d33e5fe`, D `e54164c`); WP-28-A CLOSED (`fc835d7`); WP-28-B CLOSED (`bf23d3c`); WP-28-C CLOSED (`84f6964`); WP-28-D CLOSED (`4cc88bc`); WP-29 ALL CLOSED (A `e94f2a2`, B `7023ce0`, C `22360e8`, D `2a07b8b`); WP-30-A CLOSED (`efdc5f9`); next job WP-30-B; waves 26-29 are closed and 30-34 remain in the sequential queue. Baseline: ReaPlus `v0.18.0` versus upstream `rea-agents-7.0.0`. Inputs: [`BUG-PARITY-7.md`](BUG-PARITY-7.md), `REA-vs-REAPLUS-full-report.md`, and `parameter-inventory.csv` in the comparison workspace.
 
 ## Invariants
 
@@ -108,7 +108,7 @@ Exit for every lane: `reports/<WP>.md` with commit hash, red/green test output, 
 
 | WP | Job (parallel lane) | Owned files | Language | Real test gate |
 |---|---|---|---|---|
-| WP-30-A | Debian package and macOS pkg offline inventory | `rust/rea-formats/src/deb.rs, rust/rea-formats/src/pkg.rs, src/rea-domains/artifact/DebPkgTools.ts` | Rust + TypeScript | `cargo test -p rea-formats; node --test tests/artifact-deb.test.mjs` |
+| WP-30-A | Debian package and macOS pkg offline inventory. CLOSED (`efdc5f9`): Rust `rea-formats` crate + TS domain, bounded xar TOC inflate (16 MiB), 6/6 cargo, 7/7 focused, `npm test` 143/143. | `rust/rea-formats/src/deb.rs, rust/rea-formats/src/pkg.rs, src/rea-domains/artifact/DebPkgTools.ts` | Rust + TypeScript | `cargo test -p rea-formats; node --test tests/artifact-deb.test.mjs` |
 | WP-30-B | VSIX and OCI image layout inventory | `rust/rea-formats/src/vsix.rs, rust/rea-formats/src/oci.rs, src/rea-domains/artifact/VsixOciTools.ts` | Rust + TypeScript | `cargo test -p rea-formats; node --test tests/artifact-vsix-oci.test.mjs` |
 | WP-30-C | UEFI firmware and NVRAM inventory/extract | `rust/rea-formats/src/uefi.rs, src/rea-domains/firmware-browser/UefiTools.ts` | Rust + TypeScript | `cargo test -p rea-formats; node --test tests/uefi-offline.test.mjs` |
 | WP-30-D | Integration owner: header readers, registration, generated surface | `rust/rea-formats/src/headers.rs, src/rea-domains/artifact/HeaderTools.ts, src/server/registerReaTools.ts, src/server/toolMetadata.ts, docs/TOOLS.md` | Rust + TypeScript | `cargo test -p rea-formats; node --test tests/format-headers.test.mjs; node scripts/generate-tool-reference.mjs --check` |
