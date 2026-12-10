@@ -261,7 +261,7 @@ const FAMILY_PREFIXES: readonly (readonly [ToolFamilyId, readonly string[]])[] =
   ["uefi", ["rea_uefi_"]],
   ["pcap", ["rea_pcap", "pcap"]],
   ["firmware", ["rea_firmware_", "rea_unpack_", "rea_upx_"]],
-  ["artifact", ["rea_pe_", "rea_wasm_", "rea_evm_", "rea_go_", "rea_pwn_", "rea_macho_", "rea_apple_", "rea_hap_", "rea_dos_", "rea_mips_", "rea_dwarf_", "rea_pdb_", "rea_typedef_"]],
+  ["artifact", ["rea_pe_", "rea_wasm_", "rea_evm_", "rea_go_", "rea_pwn_", "rea_macho_", "rea_apple_", "rea_hap_", "rea_dos_", "rea_mips_", "rea_dwarf_", "rea_pdb_", "rea_typedef_", "rea_deb_", "rea_pkg_"]],
   ["native", ["rea_ghidra_", "rea_cutter_", "rea_r2_", "rea_ida_", "rea_hopper_", "rea_diff_", "rea_bindiff_", "rea_recon_", "rea_scan_repo"]],
   ["enhanced", ["rea_investigate", "rea_sniff", "rea_best_motor", "rea_fallback", "rea_missing_reason", "rea_config_suggest"]],
   ["application", ["rea_behavior_", "rea_process_", "rea_crash_", "rea_fs_", "rea_net_capture", "rea_evidence_", "rea_obligation_", "rea_readiness", "rea_coverage"]],

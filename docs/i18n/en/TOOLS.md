@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 200
+- Total tools: 202
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 197
-- Tools with annotations: 200
+- Tools with outputSchema: 199
+- Tools with annotations: 202
 
 ## Tools
 
@@ -735,6 +735,15 @@ Cutter/rizin xref listesi.
 - outputSchema: present (fields: `addr`, `arac`, `hedef`, `ok`, `xrefs`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
+### `rea_deb_inspect`
+
+Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_diff_match`
 
 Function matching (JSON arrays).
@@ -834,7 +843,7 @@ Read Electron fuse wire bytes after the fuse sentinel. Does not launch Electron.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `dosya`, `fuses`, `ok`, `surum`)
+- outputSchema: present (fields: `arac`, `dosya`, `eksikFuseler`, `fuses`, `kapsama`, `not`, `ok`, `surum`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_electron_window`
@@ -1389,7 +1398,7 @@ Source-map resolution.
 
 - Input fields:
   - `text` (string, required)
-- outputSchema: present (fields: `ok`, `summary`, `tool`)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_lldb_script`
@@ -1606,6 +1615,15 @@ PE section tablosu.
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `bolumler`, `dosya`, `ok`, `sayi`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pkg_inspect`
+
+Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_process_caps`

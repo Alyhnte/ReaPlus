@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 200
+- Toplam araç: 202
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 197
-- annotations taşıyan araç: 200
+- outputSchema taşıyan araç: 199
+- annotations taşıyan araç: 202
 
 ## Araçlar
 
@@ -735,6 +735,16 @@ Cutter/rizin xref listesi.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: addr, arac, hedef, ok, xrefs)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
+
+### `rea_deb_inspect`
+
+Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_diff_match`
 
@@ -1606,6 +1616,16 @@ PE section tablosu.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: arac, bolumler, dosya, ok, sayi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pkg_inspect`
+
+Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_process_caps`
 

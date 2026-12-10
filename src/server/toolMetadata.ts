@@ -1199,6 +1199,41 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     sayfaBoyutu: z.number(),
     tablolar: z.array(z.string()),
   }),
+  rea_deb_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      magic: z.string(),
+      members: z.array(z.object({
+        name: z.string(), size: z.number(), offset: z.number(), data_offset: z.number(),
+      })),
+      debian_binary: z.string().nullable(),
+      control: z.string().nullable(),
+      data: z.string().nullable(),
+      control_files: z.array(z.string()).nullable(),
+      note: z.string().nullable(),
+    }),
+  }),
+  rea_pkg_inspect: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    dosya: z.string(),
+    details: z.object({
+      magic: z.string(),
+      header_size: z.number(),
+      version: z.number(),
+      compressed_length: z.number(),
+      uncompressed_length: z.number(),
+      checksum_algorithm: z.number(),
+      toc_offset: z.number(),
+      toc_length: z.number(),
+      members: z.array(z.object({
+        name: z.string(), kind: z.string().nullable(), length: z.number().nullable(),
+      })),
+      toc_status: z.string(),
+    }),
+  }),
   // Dalga 19: surec-ici REAVM / REAFZ / REALDB / REATD. Basarisiz okuma bu sekli uretmez.
   rea_angr_explore: z.object({
     ok: z.literal(true),
@@ -1380,6 +1415,8 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_electron_fuses",
   "rea_apk_splits",
   "rea_sqlite_snapshot",
+  "rea_deb_inspect",
+  "rea_pkg_inspect",
   // REAVM / REAFZ / REALDB / REATD dosyasini okur, yazmaz, alt surec acmaz.
   "rea_angr_explore",
   "rea_afl_fuzz",

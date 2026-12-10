@@ -20,6 +20,7 @@ import { rea_apk_splits } from "../rea-domains/android/ApkSplits.js";
 import { rea_electron_fuses } from "../rea-domains/electron/ElectronFuses.js";
 import { rea_electron_window } from "../rea-domains/electron/ElectronWindow.js";
 import { rea_sqlite_snapshot } from "../rea-domains/sqlite/SqliteSnapshot.js";
+import { rea_deb_inspect, rea_pkg_inspect } from "../rea-domains/artifact/DebPkgTools.js";
 import { rea_angr_explore, rea_afl_fuzz, rea_lldb_script, rea_ttd_info } from "../rea-domains/research/ResearchProbes.js";
 import { rea_dotnet_metadata, rea_dotnet_cil, rea_il2cpp_metadata, rea_il2cpp_dump, rea_il2cpp_methods } from "../rea-domains/dotnet/ManagedInspector.js";
 import { rea_r2_callgraph, rea_r2_esil, rea_r2_debug } from "../rea-domains/r2plus/R2Plus.js";
@@ -596,6 +597,8 @@ const R: Array<[string, string, any, H]> = [
   ["rea_apk_splits", "Read split APK roles and zip entry counts from a directory. Does not run apktool.", P, (a) => rea_apk_splits(a.path)],
   ["rea_adb_pull", "Run adb pull into a local file (REA_ADB_BIN or adb on PATH).", z.object({ remote: z.string().min(1), out: z.string().min(1), seri: z.string().min(1).optional() }), (a) => rea_adb_pull(a.remote, a.out, a.seri)],
   ["rea_sqlite_snapshot", "Read the SQLite header and schema table names from a database file.", P, (a) => rea_sqlite_snapshot(a.path)],
+  ["rea_deb_inspect", "Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.", P, (a) => rea_deb_inspect(a.path)],
+  ["rea_pkg_inspect", "Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.", P, (a) => rea_pkg_inspect(a.path)],
   ["rea_angr_explore", "Symbolically execute a REAVM program. A symbolic JZ forks both sides. Returns finished path and constraint counts from that run. A file that is not REAVM is capability_unsupported. Does not launch angr and does not invent a path count.", P, (a) => rea_angr_explore(a.path)],
   ["rea_afl_fuzz", "Run a deterministic single-byte mutation campaign against a REAFZ target. Returns the executions performed and the crashes observed. A file that is not REAFZ is capability_unsupported. Does not spawn afl-fuzz.", P, (a) => rea_afl_fuzz(a.path)],
   ["rea_lldb_script", "Step a REALDB memory image one byte at a time and stop at the breakpoint in the script file. Returns the stop reason and pc from that run. A missing breakpoint or a non-REALDB image is capability_unsupported. Does not attach to a process.", z.object({ path: z.string().min(1), script: z.string().min(1) }), (a) => rea_lldb_script(a.path, a.script)],
