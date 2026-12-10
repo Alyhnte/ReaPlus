@@ -239,6 +239,10 @@ Commit `efdc5f9`: dependency-free `rust/rea-formats` crate (`deb.rs` ar/tar inve
 
 Commit `66d058e`: VSIX manifest identity/targets/assets/native members and OCI layout with SHA-256 blob verification, Rust `rea-formats` mirror included. Surface is now 204 tools / 201 outputSchemas / 204 annotations. Evidence: cargo 10/10, focused 190/190, `npm test` 144/144 PASS.
 
+#### WP-30-C - CLOSED (2026-12-11)
+
+Commit `1d7ec70`: UEFI FV volumes/FFS files, bounded extract to a new path only, and EDK2 VARS variable inventory with Rust mirror. Surface is now 207 tools / 204 outputSchemas / 207 annotations. Evidence: cargo 13/13, focused 182/182, `npm test` 145/145 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
