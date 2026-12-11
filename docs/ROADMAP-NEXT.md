@@ -299,6 +299,10 @@ WP-33-A `af48667` session snapshot, WP-33-B `f3dcf09` PCAP packets, WP-33-C `c88
 
 Commit `882b16c`: surface sync gate green (build clean, TOOLS --check PASS at 243 tools, Pages already in sync — regeneration drift was CRLF-only). Real drift was hand-maintained TOOL-COVERAGE rows (Ghidra/JEB/adb/jadx/apktool/JS/CDP corrected, Kuna/UPX/Flutter rows added). Evidence: docs tests 20/20, `npm test` 166/166 PASS.
 
+#### WP-34-B - CLOSED (2026-12-11)
+
+Commit `ef081e4`: all version carriers bumped 0.19.0 -> 0.20.0 in one commit (package/lock/server.json/consts, READMEs/ROADMAPs/CHANGELOGs in 5 languages, winget/scoop/homebrew manifests, regenerated SBOM/TOOLS/Pages). Publication wording stays truthful: 0.20.0 is carried by the tree, registries still serve 0.19.0 until the publish gate; manifest hashes remain honest `bilinmiyor` until WP-34-D measures them. Nothing was published. Evidence: version-sync+manifest 16/16, `npm test` 166/166 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
