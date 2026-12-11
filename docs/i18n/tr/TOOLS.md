@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 225
+- Toplam araç: 227
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 222
-- annotations taşıyan araç: 225
+- outputSchema taşıyan araç: 224
+- annotations taşıyan araç: 227
 
 ## Araçlar
 
@@ -612,6 +612,19 @@ Tıklama + sonrası durum.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
+### `rea_browser_compare`
+
+Compare two offline HAR captures by method+URL.
+
+- Input fields:
+  - `a` (string, required)
+  - `b` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_browser_har_import`
 
 HAR içe aktarma.
@@ -648,6 +661,15 @@ Tam sayfa ekran görüntüsü.
   - `url` (string, zorunlu)
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_browser_targets`
+
+List CDP targets from the configured endpoint (no browser launch).
+
+- Input fields: none
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_config_suggest`
 

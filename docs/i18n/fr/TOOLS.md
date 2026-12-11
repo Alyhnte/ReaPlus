@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 222
-- Outils avec annotations : 225
+- Outils avec outputSchema : 224
+- Outils avec annotations : 227
 
 ## Outils
 
@@ -610,6 +610,19 @@ Clic + état après clic.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
+### `rea_browser_compare`
+
+Compare two offline HAR captures by method+URL.
+
+- Input fields:
+  - `a` (string, required)
+  - `b` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_browser_har_import`
 
 Import HAR.
@@ -646,6 +659,15 @@ Capture d'écran pleine page.
   - `url` (string, requis)
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_browser_targets`
+
+List CDP targets from the configured endpoint (no browser launch).
+
+- Input fields: none
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_config_suggest`
 

@@ -57,3 +57,47 @@ describe("BR-1: HAR offline okuma", () => {
     assert.equal(r.code, "capability_unsupported");
   });
 });
+
+// WP-32-B: retained özet + WP-29-A detail/paging sözleşmesi (additive).
+function harDetayli() {
+  const dir = mkdtempSync(join(tmpdir(), "har-retained-"));
+  const yol = join(dir, "retained.har");
+  const e = (url, mime, headers) => ({
+    request: { method: "GET", url, headers: headers.map((name) => ({ name, value: "gizli-deger" })) },
+    response: { status: 200, content: { mimeType: mime } },
+  });
+  writeFileSync(yol, JSON.stringify({ log: { entries: [
+    e("https://x.test/a", "text/html", ["Authorization", "Cookie"]),
+    e("https://x.test/b", "application/json", ["X-Api-Key"]),
+  ] } }));
+  return yol;
+}
+
+describe("WP-32-B: HAR retained özeti ve detail paging", () => {
+  it("mime/tür sayımları ve kimlik bilgisi BAŞLIK ADLARI döner", () => {
+    const r = rea_browser_har_import(harDetayli());
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(r.details.retained.counts_by_mime, { "text/html": 1, "application/json": 1 });
+    assert.deepEqual(r.details.retained.counts_by_type, { text: 1, application: 1 });
+    assert.deepEqual(r.details.retained.credential_header_names, ["Authorization", "Cookie", "X-Api-Key"]);
+    assert.equal(r.details.retained.total_entries, 2);
+    const json = JSON.stringify(r);
+    assert.doesNotMatch(json, /gizli-deger/);
+  });
+
+  it("detail paging WP-29-A alanlarıyla uyumlu", () => {
+    const r = rea_browser_har_import(harDetayli(), { detail: "summary", offset: 0, limit: 1 });
+    assert.equal(r.ok, true);
+    assert.equal(r.details.page.items.length, 1);
+    assert.equal(r.details.page.total, 2);
+    assert.equal(r.details.page.offset, 0);
+    assert.equal(r.details.page.limit, 1);
+    assert.equal(r.details.page.next_offset, 1);
+  });
+
+  it("geçersiz offset/limit sessiz kırpma yerine kapı", () => {
+    const r = rea_browser_har_import(harDetayli(), { detail: "summary", offset: -1, limit: 1 });
+    assert.equal(r.ok, false);
+    assert.equal(r.code, "capability_unsupported");
+  });
+});

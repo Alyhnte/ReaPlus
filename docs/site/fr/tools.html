@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Thème sombre</button>
 </header>
 <section class="ozet reveal" aria-label="Résumé de surface">
-<p class="ozet-metin">Résumé de surface (exécution réelle, TOOLS.md) : 225 outils · 222 outputSchema · 225 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>outils</dt><dd><span class="sayi" data-sayi="225">225</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="225">225</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Résumé de surface (exécution réelle, TOOLS.md) : 227 outils · 224 outputSchema · 227 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>outils</dt><dd><span class="sayi" data-sayi="227">227</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="227">227</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Référence des outils</h1>
@@ -28,7 +28,7 @@
 surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le régénérer :
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="résumé">Résumé</h2>
-<ul><li>Serveur : <code>rea-plus</code> 0.19.0</li><li>Total outils : 200</li><li>Total resources : 2</li><li>Total prompts : 7</li><li>Outils avec outputSchema : 222</li><li>Outils avec annotations : 225</li></ul>
+<ul><li>Serveur : <code>rea-plus</code> 0.19.0</li><li>Total outils : 200</li><li>Total resources : 2</li><li>Total prompts : 7</li><li>Outils avec outputSchema : 224</li><li>Outils avec annotations : 227</li></ul>
 <h2 id="outils">Outils</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libère la cible binaire (et son processus radare2) détenue par une session.</p>
@@ -204,6 +204,9 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <h3 id="rea_browser_click"><code>rea_browser_click</code></h3>
 <p>Clic + état après clic.</p>
 <ul><li>Champs d'entrée :</li><li><code>selector</code> (string, requis)</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_browser_compare"><code>rea_browser_compare</code></h3>
+<p>Compare two offline HAR captures by method+URL.</p>
+<ul><li>Input fields:</li><li><code>a</code> (string, required)</li><li><code>b</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_browser_har_import"><code>rea_browser_har_import</code></h3>
 <p>Import HAR.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -216,6 +219,9 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <h3 id="rea_browser_shot"><code>rea_browser_shot</code></h3>
 <p>Capture d'écran pleine page.</p>
 <ul><li>Champs d'entrée :</li><li><code>out</code> (string, requis)</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_browser_targets"><code>rea_browser_targets</code></h3>
+<p>List CDP targets from the configured endpoint (no browser launch).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_config_suggest"><code>rea_config_suggest</code></h3>
 <p>Snippet de config MCP pour les outils trouvés.</p>
 <ul><li>Champs d'entrée :</li><li><code>bulunan</code> (string[], requis)</li><li>outputSchema : présent (champs : snippet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

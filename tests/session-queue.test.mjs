@@ -399,9 +399,9 @@ describe("stdio: (e) kuyruk devre disiyken mevcut davranis degismez", () => {
   before(async () => { istemci = await stdioIstemci(temizEnv({})).baslat(); });
   after(async () => { await istemci.kapat(); });
 
-  it("arac sayisi 225 kalir, status araci yoktur", async () => {
+  it("arac sayisi 227 kalir, status araci yoktur", async () => {
     const sayfa = await istemci.istek("tools/list", {}).soz;
-    assert.equal(sayfa.tools.length, 225);
+    assert.equal(sayfa.tools.length, 227);
     assert.ok(!sayfa.tools.some((t) => t.name === "session_queue_status"), "devre disiyken status araci olmamali");
   });
 
@@ -422,9 +422,9 @@ describe("stdio: SERIALIZE=1 tek basina kuyrugu acar (kapali davranis korunur)",
   });
   after(async () => { await istemci.kapat(); });
 
-  it("arac sayisi 226 olur, status araci vardir", async () => {
+  it("arac sayisi 228 olur, status araci vardir", async () => {
     const sayfa = await istemci.istek("tools/list", {}).soz;
-    assert.equal(sayfa.tools.length, 226);
+    assert.equal(sayfa.tools.length, 228);
     assert.ok(sayfa.tools.some((t) => t.name === "session_queue_status"), "status araci listede olmali");
   });
 
@@ -441,9 +441,9 @@ describe("stdio: kuyruk acikken (REA_SESSION_QUEUE=1)", () => {
   before(async () => { istemci = await stdioIstemci(temizEnv({ REA_SESSION_QUEUE: "1" })).baslat(); });
   after(async () => { await istemci.kapat(); });
 
-  it("arac sayisi 226 olur, status araci vardir", async () => {
+  it("arac sayisi 228 olur, status araci vardir", async () => {
     const sayfa = await istemci.istek("tools/list", {}).soz;
-    assert.equal(sayfa.tools.length, 226);
+    assert.equal(sayfa.tools.length, 228);
     assert.ok(sayfa.tools.some((t) => t.name === "session_queue_status"), "status araci listede olmali");
   });
 

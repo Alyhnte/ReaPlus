@@ -34,7 +34,7 @@ import { rea_upx_info, rea_upx_unpack, rea_ilspy_decompile, rea_unpack_try } fro
 import { rea_unpack_hunt } from "../rea-domains/unpack/UnpackHunt.js";
 import { rea_net_capture } from "../rea-domains/behavior/NetCapture.js";
 import { rea_behavior_timeline } from "../rea-domains/behavior/BehaviorTimeline.js";
-import { rea_browser_scenario, rea_browser_har_import, rea_browser_caps, rea_browser_nav, rea_browser_click, rea_browser_shot } from "../rea-domains/firmware-browser/BrowserBridge.js";
+import { rea_browser_scenario, rea_browser_har_import, rea_browser_caps, rea_browser_nav, rea_browser_click, rea_browser_shot, rea_browser_targets, rea_browser_compare } from "../rea-domains/firmware-browser/BrowserBridge.js";
 import { rea_process_run_async, rea_process_compare, rea_process_caps } from "../rea-domains/firmware-browser/ProcessCapture.js";
 import { pilotContextFromCtx, onAbort, toolStageProgress } from "./progress.js";
 import { rea_js_sourcemap, rea_js_bundle } from "../rea-domains/javascript/JsAnalyzer.js";
@@ -458,7 +458,9 @@ const R: Array<[string, string, any, H]> = [
   ["rea_browser_nav", "Open a page + title.", z.object({ url: z.string().min(1) }), (a) => rea_browser_nav(a.url)],
   ["rea_browser_click", "Click + post-click state.", z.object({ url: z.string().min(1), selector: z.string().min(1) }), (a) => rea_browser_click(a.url, a.selector)],
   ["rea_browser_shot", "Full-page screenshot.", z.object({ url: z.string().min(1), out: z.string().min(1) }), (a) => rea_browser_shot(a.url, a.out)],
-  ["rea_browser_har_import", "HAR import.", P, (a) => rea_browser_har_import(a.path)],
+  ["rea_browser_har_import", "HAR import (offline summary + retained paging).", z.object({ path: z.string().min(1), detail: z.enum(["summary", "complete"]).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_browser_har_import(a.path, { detail: a.detail, offset: a.offset, limit: a.limit })],
+  ["rea_browser_targets", "List CDP targets from the configured endpoint (no browser launch).", O, () => rea_browser_targets()],
+  ["rea_browser_compare", "Compare two offline HAR captures by method+URL.", z.object({ a: z.string().min(1), b: z.string().min(1), limit: z.number().int().min(1).max(1000).optional(), offset: z.number().int().min(0).optional() }), (a) => rea_browser_compare(a.a, a.b, { limit: a.limit, offset: a.offset })],
   ["rea_browser_scenario", "Scenario recording.", J, (a) => rea_browser_scenario(JSON.parse(a.text))],
   ["rea_browser_caps", "Browser capability probe.", O, () => rea_browser_caps()],
   ["rea_process_run", "Process-run recording.", z.object({ cmd: z.string().min(1) }), (a, ctx) => {

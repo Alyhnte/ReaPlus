@@ -53,6 +53,111 @@ function needBrowser(): ReaBrResult | null {
 // Kurulum ipucu: backend yoksa dürüst unsupported + ne kurulacağı söylenir.
 const BACKEND_YOK_IPUCU = "tarayıcı backend yok (Playwright kurulu değil ya da REA_CDP_URL tanımsız). Kurulum: npx playwright install chromium ya da REA_CDP_URL=wss://... adresini tanımla";
 
+// ---------------------------------------------------------------- WP-32-B seam
+export type BrowserHarImportOptions = { detail?: "summary" | "complete"; offset?: number; limit?: number };
+export type BrowserCompareOptions = { offset?: number; limit?: number };
+type HarEntry = {
+  request?: { method?: unknown; url?: unknown; headers?: unknown };
+  response?: { status?: unknown; content?: { mimeType?: unknown }; headers?: unknown };
+};
+type HarRow = { method: string; url: string; status: number | null; mime: string; credential_header_names: string[]; header_names: string[] };
+const CREDENTIAL_HEADER = /authorization|cookie|set-cookie|api[-_]?key|token|secret|proxy-authorization/i;
+const PAGE_DEFAULT = 25, PAGE_MAX = 1000, COMPARE_DEFAULT = 200, CDP_MAX = 200;
+
+function kap(reason: string): ReaBrResult {
+  return { ok: false, code: "capability_unsupported", reason };
+}
+function cdpDiscovery(ham: string): string | null {
+  try {
+    const u = new URL(ham.trim());
+    if (u.protocol === "ws:") u.protocol = "http:";
+    else if (u.protocol === "wss:") u.protocol = "https:";
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    return `${u.origin}/json/list`;
+  } catch { return null; }
+}
+function harEntries(yol: string): HarEntry[] | { hata: string } {
+  if (!yol) return { hata: "HAR yolu boş" };
+  if (!existsSync(yol)) return { hata: `HAR dosyası yok: ${yol}` };
+  try {
+    const har = JSON.parse(readFileSync(yol, "utf8")) as { log?: { entries?: unknown } };
+    if (!har || typeof har !== "object" || !har.log || !Array.isArray(har.log.entries))
+      return { hata: "HAR log.entries dizisi yok" };
+    return har.log.entries as HarEntry[];
+  } catch { return { hata: "HAR parse edilemedi" }; }
+}
+function headerAdlari(ham: unknown): string[] {
+  const out: string[] = [];
+  if (Array.isArray(ham)) {
+    for (const h of ham) {
+      const ad = h && typeof h === "object" && typeof (h as { name?: unknown }).name === "string"
+        ? (h as { name: string }).name.trim() : "";
+      if (ad && !out.includes(ad)) out.push(ad);
+    }
+  } else if (ham && typeof ham === "object") {
+    for (const ad of Object.keys(ham as Record<string, unknown>)) if (ad && !out.includes(ad)) out.push(ad);
+  }
+  return out;
+}
+function mimeOku(e: HarEntry): string {
+  const ham = e.response?.content?.mimeType;
+  if (typeof ham === "string" && ham) return ham.split(";")[0]!.trim();
+  const ct = headerAdlari(e.response?.headers).find((a) => a.toLowerCase() === "content-type");
+  return ct ? ct.split(";")[0]!.trim() : "unknown";
+}
+function harSatiri(e: HarEntry): HarRow {
+  const method = typeof e.request?.method === "string" ? e.request.method : "GET";
+  const url = typeof e.request?.url === "string" ? e.request.url : "";
+  const status = typeof e.response?.status === "number" ? e.response.status : null;
+  const header_names = [...headerAdlari(e.request?.headers), ...headerAdlari(e.response?.headers)]
+    .filter((ad, i, xs) => xs.indexOf(ad) === i);
+  return {
+    method, url, status, mime: mimeOku(e),
+    credential_header_names: header_names.filter((ad) => CREDENTIAL_HEADER.test(ad)),
+    header_names,
+  };
+}
+function sayfa<T>(satirlar: T[], offset: number, limit: number) {
+  return {
+    items: satirlar.slice(offset, offset + limit), offset, limit,
+    total: satirlar.length, next_offset: offset + limit < satirlar.length ? offset + limit : null,
+  };
+}
+function sayfaSec(sec: { offset?: number; limit?: number }, varsayilan: number): { offset: number; limit: number } | null {
+  const offset = sec.offset ?? 0, limit = sec.limit ?? varsayilan;
+  if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > PAGE_MAX) return null;
+  return { offset, limit };
+}
+
+// Gerçek CDP endpoint'inden /json/list okur; endpoint yoksa dürüst kapı.
+export async function rea_browser_targets(): Promise<ReaBrResult> {
+  const raw = process.env.REA_CDP_URL;
+  if (!raw || !raw.trim()) return kap("REA_CDP_URL tanımlı değil; CDP hedef listesi alınamaz");
+  const endpoint = cdpDiscovery(raw);
+  if (!endpoint) return kap(`geçersiz REA_CDP_URL: ${raw}`);
+  try {
+    const res = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return kap(`CDP /json/list HTTP ${res.status}`);
+    const govde: unknown = await res.json();
+    if (!Array.isArray(govde)) return kap("CDP /json/list dizi değil");
+    const targets = govde.slice(0, CDP_MAX).map((x) => {
+      const t = x && typeof x === "object" ? x as Record<string, unknown> : {};
+      return {
+        id: typeof t.id === "string" ? t.id : "",
+        type: typeof t.type === "string" ? t.type : "unknown",
+        title: typeof t.title === "string" ? t.title : "",
+        url: typeof t.url === "string" ? t.url : "",
+      };
+    }).filter((t) => t.id !== "");
+    return {
+      ok: true, tool: "rea_browser_targets", summary: `${targets.length} CDP hedefi`,
+      details: { endpoint, count: targets.length, targets, truncated: govde.length > CDP_MAX },
+    };
+  } catch (e) {
+    return kap(`CDP hedef listesi alınamadı: ${(e as Error).message}`);
+  }
+}
+
 // Adım önden-doğrulama: bilinmeyen/eksik adım backend'e dokunmadan reddedilir.
 function adimDogrula(sira: number, adım: BrowserScenarioStep): string | null {
   if (!adım || typeof adım.action !== "string") return `adım ${sira + 1}: action yok`;
@@ -180,20 +285,87 @@ export async function rea_browser_scenario(stepsOrInput: BrowserScenarioInput, s
   }
 }
 // HAR dosyasını gerçekten okur, request/response sayar.
-export function rea_browser_har_import(harPath: string): ReaBrResult {
+// WP-32-B: retained özet + WP-29-A detail/page alanları ADDITIVE; eski
+// summary/entries/requests/responses/offline sözleşmesi birebir korunur.
+export function rea_browser_har_import(harPath: string, secenek: BrowserHarImportOptions = {}): ReaBrResult {
   // BR-1: HAR yerel bir dosyadır; CDP/Playwright kapısı burada uygulanmaz.
-  // Gerçek tarayıcı yalnızca sayfa açan araçlarda gerekir.
-  if (!harPath) return { ok: false, code: "capability_unsupported", reason: "HAR yolu boş" };
-  if (!existsSync(harPath)) return { ok: false, code: "capability_unsupported", reason: `HAR dosyası yok: ${harPath}` };
-  try {
-    const har = JSON.parse(readFileSync(harPath, "utf8")) as { log?: { entries?: Array<{ request?: unknown; response?: { status?: number } }> } };
-    const entries = har.log?.entries ?? [];
-    const req = entries.filter((e) => e.request).length; // istek sayımı
-    const res = entries.filter((e) => e.response?.status && e.response.status > 0).length; // yanıt sayımı
-    return { ok: true, tool: "rea_browser_har_import", summary: `${entries.length} girdi (${req} req/${res} resp)`, details: { entries: entries.length, requests: req, responses: res, file: harPath, offline: true } };
-  } catch {
-    return { ok: false, code: "capability_unsupported", reason: "HAR parse edilemedi" };
+  const entries = harEntries(harPath);
+  if (typeof entries === "object" && "hata" in entries) return kap(entries.hata);
+  const detay = secenek.detail ?? "summary";
+  if (detay !== "summary" && detay !== "complete") return kap(`geçersiz detail: ${detay}`);
+  const sayfaSecenek = sayfaSec(secenek, PAGE_DEFAULT);
+  if (!sayfaSecenek) return kap("geçersiz offset/limit (0..1000)");
+  const req = entries.filter((e) => e.request).length;
+  const res = entries.filter((e) => typeof e.response?.status === "number" && e.response.status > 0).length;
+  const satirlar = entries.map(harSatiri);
+  const counts_by_mime: Record<string, number> = {};
+  const counts_by_type: Record<string, number> = {};
+  const kredi: string[] = [];
+  for (const s of satirlar) {
+    counts_by_mime[s.mime] = (counts_by_mime[s.mime] ?? 0) + 1;
+    const tur = s.mime.includes("/") ? (s.mime.split("/")[0] as string) : "other";
+    counts_by_type[tur] = (counts_by_type[tur] ?? 0) + 1;
+    for (const ad of s.credential_header_names) if (!kredi.includes(ad)) kredi.push(ad);
   }
+  kredi.sort();
+  const gorunen = satirlar.map((s) => detay === "complete"
+    ? s
+    : { method: s.method, url: s.url, status: s.status, mime: s.mime, credential_header_names: s.credential_header_names });
+  return {
+    ok: true, tool: "rea_browser_har_import",
+    summary: `${entries.length} girdi (${req} req/${res} resp)`,
+    details: {
+      entries: entries.length, requests: req, responses: res, file: harPath, offline: true,
+      retained: {
+        total_entries: entries.length, counts_by_mime, counts_by_type,
+        credential_header_names: kredi, headers_scanned: satirlar.reduce((n, s) => n + s.header_names.length, 0),
+      },
+      detail: detay,
+      page: sayfa(gorunen, sayfaSecenek.offset, sayfaSecenek.limit),
+    },
+  };
+}
+
+// İki HAR'ı çevrimdışı karşılaştırır: method+URL anahtarı, yalnız başlık ADLARI.
+export function rea_browser_compare(a: string, b: string, secenek: BrowserCompareOptions = {}): ReaBrResult {
+  const A = harEntries(a), B = harEntries(b);
+  if (typeof A === "object" && "hata" in A) return kap(A.hata);
+  if (typeof B === "object" && "hata" in B) return kap(B.hata);
+  const limitSec = sayfaSec(secenek, COMPARE_DEFAULT);
+  if (!limitSec) return kap("geçersiz offset/limit");
+  const anahtar = (s: HarRow) => `${s.method} ${s.url}`;
+  const harita = (rows: HarRow[]) => new Map(rows.map((s) => [anahtar(s), s]));
+  const ma = harita(A.map(harSatiri)), mb = harita(B.map(harSatiri));
+  const added = [...mb.keys()].filter((k) => !ma.has(k)).sort();
+  const removed = [...ma.keys()].filter((k) => !mb.has(k)).sort();
+  const changed: Record<string, unknown>[] = [];
+  for (const [k, sa] of ma) {
+    const sb = mb.get(k); if (!sb) continue;
+    const fields: string[] = [];
+    const detay: Record<string, unknown> = { key: k };
+    if (sa.status !== sb.status) { fields.push("status"); detay.status = { before: sa.status, after: sb.status }; }
+    if (sa.mime !== sb.mime) { fields.push("mime"); detay.mime = { before: sa.mime, after: sb.mime }; }
+    const eklenen = sb.header_names.filter((x) => !sa.header_names.includes(x));
+    const kaldirilan = sa.header_names.filter((x) => !sb.header_names.includes(x));
+    if (eklenen.length) { fields.push("added_header_names"); detay.added_header_names = eklenen; }
+    if (kaldirilan.length) { fields.push("removed_header_names"); detay.removed_header_names = kaldirilan; }
+    if (fields.length) { detay.fields = fields; changed.push(detay); }
+  }
+  changed.sort((x, y) => String(x.key).localeCompare(String(y.key)));
+  const kes = <T>(xs: T[]) => xs.slice(limitSec.offset, limitSec.offset + limitSec.limit);
+  const truncated = {
+    added: limitSec.offset + limitSec.limit < added.length,
+    removed: limitSec.offset + limitSec.limit < removed.length,
+    changed: limitSec.offset + limitSec.limit < changed.length,
+  };
+  return {
+    ok: true, tool: "rea_browser_compare",
+    summary: `+${added.length} -${removed.length} ~${changed.length}`,
+    details: {
+      added: kes(added), removed: kes(removed), changed: kes(changed),
+      truncated, limits: limitSec, files: { a, b },
+    },
+  };
 }
 // Sürücü durumunu gerçekten yoklar (CDP + Playwright sürümü).
 export function rea_browser_caps(): ReaBrResult {

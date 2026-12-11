@@ -10,8 +10,8 @@
 - Herramientas totales: 200
 - Recursos totales: 2
 - Prompts totales: 7
-- Herramientas con outputSchema: 222
-- Herramientas con annotations: 225
+- Herramientas con outputSchema: 224
+- Herramientas con annotations: 227
 
 ## Herramientas
 
@@ -610,6 +610,19 @@ Clic + estado posterior.
 - outputSchema: sí (campos: details, ok, summary, tool)
 - annotations: sí (openWorldHint=true, readOnlyHint=false)
 
+### `rea_browser_compare`
+
+Compare two offline HAR captures by method+URL.
+
+- Input fields:
+  - `a` (string, required)
+  - `b` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_browser_har_import`
 
 Importación HAR.
@@ -646,6 +659,15 @@ Captura de pantalla de página completa.
   - `url` (string, obligatorio)
 - outputSchema: sí (campos: details, ok, summary, tool)
 - annotations: sí (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_browser_targets`
+
+List CDP targets from the configured endpoint (no browser launch).
+
+- Input fields: none
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_config_suggest`
 

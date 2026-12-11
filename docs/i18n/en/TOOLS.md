@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 225
+- Total tools: 227
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 222
-- Tools with annotations: 225
+- Tools with outputSchema: 224
+- Tools with annotations: 227
 
 ## Tools
 
@@ -614,11 +614,26 @@ Click + post-click state.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_har_import`
+### `rea_browser_compare`
 
-HAR import.
+Compare two offline HAR captures by method+URL.
 
 - Input fields:
+  - `a` (string, required)
+  - `b` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_browser_har_import`
+
+HAR import (offline summary + retained paging).
+
+- Input fields:
+  - `detail` (enum, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
@@ -650,6 +665,14 @@ Full-page screenshot.
   - `url` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_browser_targets`
+
+List CDP targets from the configured endpoint (no browser launch).
+
+- Input fields: none
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_config_suggest`
 

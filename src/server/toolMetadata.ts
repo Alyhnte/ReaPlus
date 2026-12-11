@@ -1070,6 +1070,43 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       requests: z.number(),
       responses: z.number(),
       file: z.string(),
+      offline: z.boolean(),
+      retained: z.object({
+        total_entries: z.number(),
+        counts_by_mime: z.record(z.string(), z.number()),
+        counts_by_type: z.record(z.string(), z.number()),
+        credential_header_names: z.array(z.string()),
+        headers_scanned: z.number(),
+      }),
+      detail: z.enum(["summary", "complete"]),
+      page: z.object({
+        items: z.array(z.record(z.string(), z.unknown())),
+        offset: z.number(), limit: z.number(), total: z.number(), next_offset: z.number().nullable(),
+      }),
+    }),
+  }),
+  rea_browser_targets: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      endpoint: z.string(),
+      count: z.number(),
+      targets: z.array(z.object({ id: z.string(), type: z.string(), title: z.string(), url: z.string() })),
+      truncated: z.boolean(),
+    }),
+  }),
+  rea_browser_compare: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      added: z.array(z.string()),
+      removed: z.array(z.string()),
+      changed: z.array(z.record(z.string(), z.unknown())),
+      truncated: z.object({ added: z.boolean(), removed: z.boolean(), changed: z.boolean() }),
+      limits: z.object({ offset: z.number(), limit: z.number() }),
+      files: z.object({ a: z.string(), b: z.string() }),
     }),
   }),
   // Dalga 4: harici arac koprulerinin sabit basari sekilleri. Sekiller yalniz
@@ -1539,6 +1576,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
 // sabittir, tahmin degildir.
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   // WP-29-D: salt katalog okuması
+  "rea_browser_compare",
   "discover_tools",
   // Dalga 1
   "rea_evm_selector",
@@ -1736,6 +1774,7 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
 const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   // Ag + browser + uzak MCP ucu
   "rea_browser_nav",
+  "rea_browser_targets",
   "rea_browser_click",
   "rea_browser_shot",
   "rea_browser_scenario",

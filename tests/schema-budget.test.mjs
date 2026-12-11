@@ -25,7 +25,7 @@ import { olcSemabutce } from "../scripts/olcut-semabutce.mjs";
 
 // Bütçeler: üstteki ÖLÇÜM bloğuna bağlı; sayı değişirse yorum da güncellenir.
 const BUTCE = {
-  listeBayt: 216 * 1024, // 221184 (WP-31-C olcumu 213700B; WP-31-A olcumu 205293B)
+  listeBayt: 224 * 1024, // 229376 (WP-32-B olcumu 221847B; WP-31-C olcumu 213700B)
   semaToplamBayt: 120 * 1024, // 122880 (WP-31-B olcumu 113750B; eski 112640 asildi)
   ortalamaBayt: 600,
 };
@@ -43,8 +43,8 @@ describe("şema bütçeleri (saf, InMemory tools/list)", () => {
   });
 
   it("(a) tools/list yanıt baytı bütçe altında", () => {
-    assert.equal(olcum.aracSayisi, 225, "araç sayısı 213 olmalı (gerçek değer)");
-    assert.equal(olcum.semaSayisi, 222, "şemalı araç 210 olmalı (gerçek değer)");
+    assert.equal(olcum.aracSayisi, 227, "araç sayısı 213 olmalı (gerçek değer)");
+    assert.equal(olcum.semaSayisi, 224, "şemalı araç 210 olmalı (gerçek değer)");
     assert.ok(
       olcum.listeBayt < BUTCE.listeBayt,
       `tools/list ${olcum.listeBayt}B bütçe ${BUTCE.listeBayt}B üstünde`,
