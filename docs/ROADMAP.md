@@ -1,6 +1,6 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.19.0. Research tools execute REAVM, REAFZ, REALDB, and REATD. npm has `rea-plus@0.19.0`. Scoop and Homebrew use the measured tarball sha256. The winget installer hash is the measured tag archive. Numbers below are the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.20.0. Research tools execute REAVM, REAFZ, REALDB, and REATD. npm still serves `rea-plus@0.19.0` until the 0.20.0 publish gate. Scoop and Homebrew use the measured tarball sha256. The winget installer hash is the measured tag archive. Numbers below are the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).

@@ -91,7 +91,7 @@ Any stdio MCP client can launch it straight from the npm registry:
 }
 ```
 
-> **Publishing status:** `rea-plus@0.19.0` is live on the [npm registry](https://www.npmjs.com/package/rea-plus) and [`io.github.Alyhnte/rea-plus`](https://registry.modelcontextprotocol.io) is published on the MCP Registry. The supported installs are `npx -y rea-plus` (above) and GHCR (see [Docker](#-docker)).
+> **Publishing status:** `rea-plus@0.20.0` is carried by this tree; its npm and MCP Registry publication is pending the release gate (the registries still serve `0.19.0`). The supported installs are `npx -y rea-plus` (above) and GHCR (see [Docker](#-docker)).
 
 ### Clone & build
 
@@ -335,7 +335,7 @@ Three end-to-end analysis sessions written with **real tool commands and real ou
 
 Near the top of the list — the full, prioritized table lives in [`docs/ROADMAP.md`](docs/ROADMAP.md):
 
-- npm + MCP Registry are live (`rea-plus@0.19.0`, `io.github.Alyhnte/rea-plus`) — supported installs are `npx -y rea-plus` and GHCR
+- npm + MCP Registry still serve `0.19.0`; `rea-plus@0.20.0` is in this tree — supported installs are `npx -y rea-plus` and GHCR
 - Tipli yüzey kapalıdır: 197 araç `outputSchema` taşır (3 araç kalıcı şemasız) ve 200 araç annotations taşır; async whitelist 3 araçtır, progress yardımcıları aşamalı araçları kapsar
 - Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test
 - Signed releases + SBOM, and a documented VM sandbox profile for live work
@@ -355,7 +355,7 @@ They mutate a running target (breakpoints, stepping, memory writes). The gate ke
 No. Conduit defaults to port 3847; rea-plus serves 3848, and the 30 conduit tool names are frozen.
 
 **npm says the package is not found?**
-Update your cache — `rea-plus@0.19.0` is on the [npm registry](https://www.npmjs.com/package/rea-plus) and published on the MCP Registry. Use `npx -y rea-plus` everywhere above or the GHCR image.
+Update your cache — `rea-plus@0.20.0` is in this tree; its npm/MCP Registry publication is pending. Use `npx -y rea-plus` everywhere above or the GHCR image.
 
 ## 🤝 Contributing
 
