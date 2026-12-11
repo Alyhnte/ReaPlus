@@ -307,6 +307,10 @@ Commit `ef081e4`: all version carriers bumped 0.19.0 -> 0.20.0 in one commit (pa
 
 Verification gate PASS on every lane: typecheck clean, `npm test` 166/166, fuzz smoke seed 1/adet 50 = 300 mutations 0 crash/hang, schema budget measured 249088B list / 139595B schema-total under ceilings, HTTP e2e green (243 tokenli / 44 tokensiz), cargo offline rea-formats 22/22 + rea-bounds 8/8 + rea-supervise 8/8. One comment-only fix (stale 187 count in e2e header). Release-candidate verification PASS; publication remains WP-34-D/operator.
 
+#### Wave 34 - CLOSED (2026-12-11); PARITY QUEUE COMPLETE
+
+WP-34-A `882b16c` surface sync gate, WP-34-B `ef081e4` version carriers bumped to 0.20.0 in one commit (publication wording kept truthful; nothing published), WP-34-C `fcc1aca` full verification PASS (typecheck, 166/166, fuzz 0 crash/hang, schema budget, HTTP e2e, cargo 22+8+8 offline), WP-34-D `db9fc21` external evidence pack: G4 tarball sha256 measured locally (`fcfca313...acde`, in scoop/homebrew with re-verify notes), G1/G2/G3 recorded as PENDING-OPERATOR with exact steps in `docs/verification/`. Operator sequence remains: tag + Trusted-Publishing publish -> registry hash re-verify -> flip pending wording -> winget archive hash -> G1 VM -> G2 runner.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
