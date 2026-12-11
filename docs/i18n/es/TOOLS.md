@@ -10,8 +10,8 @@
 - Herramientas totales: 200
 - Recursos totales: 2
 - Prompts totales: 7
-- Herramientas con outputSchema: 232
-- Herramientas con annotations: 235
+- Herramientas con outputSchema: 233
+- Herramientas con annotations: 236
 
 ## Herramientas
 
@@ -1836,6 +1836,21 @@ Reensamblaje de flujos PCAP + descifrado TLS con keylog.
   - `path` (string, obligatorio)
 - outputSchema: sí (campos: details, ok, summary, tool)
 - annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pcap_packets`
+
+Bounded classic-pcap packet inventory (producer limits explicit).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `max_captured_bytes_per_packet` (integer, optional)
+  - `max_packets` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `total_scan_cap` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_pdb_indir`
 

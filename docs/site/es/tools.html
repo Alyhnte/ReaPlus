@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 235 herramientas · 232 outputSchema · 235 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="232">232</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 236 herramientas · 233 outputSchema · 236 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="233">233</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 232</li><li>Herramientas con annotations: 235</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 233</li><li>Herramientas con annotations: 236</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -585,6 +585,9 @@
 <h3 id="rea_pcap_oku"><code>rea_pcap_oku</code></h3>
 <p>Reensamblaje de flujos PCAP + descifrado TLS con keylog.</p>
 <ul><li>Campos de entrada:</li><li><code>keylog</code> (string, opcional)</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_pcap_packets"><code>rea_pcap_packets</code></h3>
+<p>Bounded classic-pcap packet inventory (producer limits explicit).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>max_captured_bytes_per_packet</code> (integer, optional)</li><li><code>max_packets</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>total_scan_cap</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_pdb_indir"><code>rea_pdb_indir</code></h3>
 <p>Descarga de PDB desde el servidor de símbolos Microsoft vía registro CodeView RSDS del dir de depuración PE + integridad + caché.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: arac, cache, dosya, guid, ok, pdb, url, yas, yol)</li><li>annotations: sí (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>

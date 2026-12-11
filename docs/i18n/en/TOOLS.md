@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 235
+- Total tools: 236
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 232
-- Tools with annotations: 235
+- Tools with outputSchema: 233
+- Tools with annotations: 236
 
 ## Tools
 
@@ -1822,6 +1822,20 @@ PCAP stream reassembly + TLS keylog decrypt.
 - Input fields:
   - `keylog` (string, optional)
   - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pcap_packets`
+
+Bounded classic-pcap packet inventory (producer limits explicit).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `max_captured_bytes_per_packet` (integer, optional)
+  - `max_packets` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `total_scan_cap` (integer, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 

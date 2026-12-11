@@ -5,12 +5,12 @@
 // - TLS: SSLKEYLOGFILE (CLIENT_RANDOM) eşleşmesi + işaretli sentetik yük (REA-XOR:)
 //   çözme. Gerçek TLS AES-GCM çözülmez → akış "şifreli" işaretlenir, sahte içerik YOK.
 // - tshark PATH'te varsa özet için kullanılır, yoksa dürüst kapı (throw yok).
-import { createReadStream } from "node:fs";
+import { closeSync, createReadStream, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 
 // Katalog/facade ile uyumlu araç adı (rea_ prefix zorunlu). Kayıt entegrasyonda.
-export const PCAP_TOOLS = ["rea_pcap_oku"] as const;
+export const PCAP_TOOLS = ["rea_pcap_oku", "rea_pcap_packets"] as const;
 
 // Tek paket: L2/L3/L4 başlıklarından çıkarılan yön + ham yük.
 export type PcapPaket = {
@@ -282,4 +282,139 @@ export async function pcapAkislar(
       ` [sınırlı: gerçek TLS AES-GCM çözülmez${tshark ? "; tshark var" : "; tshark yok"}]`,
     details: { akisSayisi: akislar.length, paketSayisi, akislar, sinirli: true, tshark },
   };
+}
+
+// ------------------------------------------------------- WP-33-B paket envanteri
+
+export type PcapPaketOzet = {
+  index: number; ts_sec: number; ts_frac: number; caplen: number; origlen: number;
+  offset: number; family: string | null; src_ip: string | null; dst_ip: string | null;
+  protocol: number | null; src_port: number | null; dst_port: number | null;
+  seq: number | null; bytes_limited: boolean;
+};
+export type PcapPaketSec = {
+  offset?: number; limit?: number;
+  max_packets?: number; max_captured_bytes_per_packet?: number; total_scan_cap?: number;
+};
+
+function frameOzet(frame: Buffer, linktype: number, index: number, offset: number): PcapPaketOzet {
+  const out: PcapPaketOzet = {
+    index, ts_sec: 0, ts_frac: 0, caplen: 0, origlen: 0, offset,
+    family: null, src_ip: null, dst_ip: null, protocol: null,
+    src_port: null, dst_port: null, seq: null, bytes_limited: false,
+  };
+  let off = linktype === 1 ? 14 : linktype === 101 ? 0 : -1;
+  if (off < 0) return out;
+  if (linktype === 1) {
+    if (frame.length < 14) { out.family = "Ethernet"; return out; }
+    let ethertype = frame.readUInt16BE(12);
+    if (ethertype === 0x8100 && frame.length >= 18) { ethertype = frame.readUInt16BE(16); off = 18; }
+    if (ethertype !== 0x0800) { out.family = "Ethernet"; return out; }
+  }
+  if (frame.length < off + 20) { out.family = "IPv4"; return out; }
+  const protocol = frame[off + 9] as number;
+  out.protocol = protocol;
+  out.src_ip = ipStr(frame, off + 12);
+  out.dst_ip = ipStr(frame, off + 16);
+  const t = off + (((frame[off] as number) & 0x0f) * 4);
+  if (protocol === 6 && t + 20 <= frame.length) {
+    out.family = "TCP";
+    out.src_port = frame.readUInt16BE(t);
+    out.dst_port = frame.readUInt16BE(t + 2);
+    out.seq = frame.readUInt32BE(t + 4);
+  } else if (protocol === 17 && t + 8 <= frame.length) {
+    out.family = "UDP";
+    out.src_port = frame.readUInt16BE(t);
+    out.dst_port = frame.readUInt16BE(t + 2);
+  } else {
+    out.family = "IPv4";
+  }
+  return out;
+}
+
+// Klasik pcap global başlığı + paket listesi. rea_pcap_oku değişmez; bu ayrı,
+// sayfalı ve üretici sınırları açık bir envanterdir. Sinyal kaydı formatı
+// depoda bulunmadığından uydurma bir okuyucu eklenmez.
+export function rea_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
+  const engel = (reason: string) => ({ ok: false as const, code: "capability_unsupported" as const, reason });
+  if (!pcapYol) return engel("pcap yolu boş");
+  try {
+    if (!existsSync(pcapYol)) return engel(`pcap dosyası yok: ${pcapYol}`);
+    if (!statSync(pcapYol).isFile()) return engel("pcap dosyası değil");
+    const offset = sec.offset ?? 0, limit = sec.limit ?? 100;
+    const maxPackets = sec.max_packets ?? 10_000;
+    const maxCap = sec.max_captured_bytes_per_packet ?? 65_535;
+    const scanCap = sec.total_scan_cap ?? 256 * 1024 * 1024;
+    for (const [ad, deger] of [["offset", offset], ["limit", limit], ["max_packets", maxPackets],
+      ["max_captured_bytes_per_packet", maxCap], ["total_scan_cap", scanCap]] as const) {
+      if (!Number.isSafeInteger(deger) || deger < (ad === "offset" ? 0 : 1)) return engel(`geçersiz ${ad}`);
+    }
+    let fd = -1;
+    let b: Buffer;
+    try {
+      fd = openSync(pcapYol, "r");
+      const n = Math.min(fstatSync(fd).size, scanCap);
+      b = Buffer.allocUnsafe(n);
+      let dolan = 0;
+      while (dolan < n) {
+        const k = readSync(fd, b, dolan, n - dolan, dolan);
+        if (k <= 0) break;
+        dolan += k;
+      }
+      if (dolan !== n) return engel("pcap okunurken değişti (kısmi okuma)");
+    } finally {
+      if (fd >= 0) { try { closeSync(fd); } catch { /* kapalı */ } }
+    }
+    if (b.length < 24) return engel("kesik pcap global başlığı");
+    const leMagic = b.readUInt32LE(0), beMagic = b.readUInt32BE(0);
+    let le: boolean, nano: boolean;
+    if (leMagic === 0xa1b2c3d4) { le = true; nano = false; }
+    else if (leMagic === 0xa1b23c4d) { le = true; nano = true; }
+    else if (beMagic === 0xa1b2c3d4) { le = false; nano = false; }
+    else if (beMagic === 0xa1b23c4d) { le = false; nano = true; }
+    else return engel("desteklenmeyen pcap büyüsü");
+    const r32 = (o: number) => le ? b.readUInt32LE(o) : b.readUInt32BE(o);
+    const r16 = (o: number) => le ? b.readUInt16LE(o) : b.readUInt16BE(o);
+    const header = {
+      magic: nano ? "a1b23c4d" : "a1b2c3d4", endian: le ? "little" : "big", nanoseconds: nano,
+      version_major: r16(4), version_minor: r16(6), snaplen: r32(16), linktype: r32(20),
+    };
+    const truncated = { packets: false, bytes: false, scan: false };
+    let limitStop = false, off = 24, totalBytes = 0;
+    const son = Math.min(b.length, scanCap);
+    const packets: PcapPaketOzet[] = [];
+    while (off + 16 <= son) {
+      if (packets.length >= maxPackets) { truncated.packets = true; limitStop = true; break; }
+      const tsSec = r32(off), tsFrac = r32(off + 4), caplen = r32(off + 8), origlen = r32(off + 12);
+      const veriBas = off + 16, veriSon = veriBas + caplen;
+      if (veriSon > son) { truncated.scan = true; limitStop = true; break; } // tarama tavanı kesiti
+      const bytesLimited = caplen > maxCap;
+      if (bytesLimited) truncated.bytes = true;
+      const ozet = frameOzet(b.subarray(veriBas, veriBas + Math.min(caplen, maxCap)), header.linktype, packets.length, off);
+      packets.push({ ...ozet, ts_sec: tsSec, ts_frac: tsFrac, caplen, origlen, bytes_limited: bytesLimited });
+      totalBytes += caplen;
+      off = veriSon;
+      if (totalBytes >= scanCap) { truncated.scan = true; limitStop = true; break; }
+    }
+    if (packets.length >= maxPackets && off < son) { truncated.packets = true; limitStop = true; }
+    if (off < son && !limitStop) return engel("kesik pcap paket başlığı");
+    return {
+      ok: true as const, tool: "rea_pcap_packets",
+      summary: `${pcapYol}: ${packets.length} paket${truncated.packets || truncated.scan ? " (kesik)" : ""}`,
+      details: {
+        header, packets, total_packets: packets.length, total_bytes: totalBytes, truncated,
+        limits: { max_packets: maxPackets, max_captured_bytes_per_packet: maxCap, total_scan_cap: scanCap },
+        page: {
+          items: packets.slice(offset, offset + limit), offset, limit, total: packets.length,
+          next_offset: offset + limit < packets.length ? offset + limit : null,
+        },
+        signal_coverage: {
+          supported: false,
+          reason: "depoda sigrok/session sinyal kaydı formatı yok; yalnızca klasik pcap okunur (uydurma format yok)",
+        },
+      },
+    };
+  } catch (e) {
+    return engel(`pcap envanteri okunamadı: ${(e as Error).message}`);
+  }
 }

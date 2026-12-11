@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 232
-- Outils avec annotations : 235
+- Outils avec outputSchema : 233
+- Outils avec annotations : 236
 
 ## Outils
 
@@ -1836,6 +1836,21 @@ Fusion de flux PCAP + déchiffrement TLS par keylog.
   - `path` (string, requis)
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pcap_packets`
+
+Bounded classic-pcap packet inventory (producer limits explicit).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `max_captured_bytes_per_packet` (integer, optional)
+  - `max_packets` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `total_scan_cap` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_pdb_indir`
 

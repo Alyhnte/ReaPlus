@@ -6,6 +6,7 @@ pub mod deb;
 pub mod fwimage;
 pub mod headers;
 pub mod oci;
+pub mod pcap;
 pub mod pkg;
 pub mod uefi;
 pub mod vsix;

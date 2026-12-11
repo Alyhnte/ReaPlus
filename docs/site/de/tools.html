@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dunkles Design</button>
 </header>
 <section class="ozet reveal" aria-label="Oberflächenzusammenfassung">
-<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 235 Werkzeuge · 232 outputSchema · 235 annotations · 2 Ressourcen · 7 Prompts</p>
-<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="232">232</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 236 Werkzeuge · 233 outputSchema · 236 annotations · 2 Ressourcen · 7 Prompts</p>
+<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="233">233</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Werkzeugreferenz</h1>
@@ -28,7 +28,7 @@
 echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zur Neuerzeugung:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="zusammenfassung">Zusammenfassung</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 232</li><li>Werkzeuge mit annotations: 235</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 233</li><li>Werkzeuge mit annotations: 236</li></ul>
 <h2 id="werkzeuge">Werkzeuge</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Gibt das binäre Ziel (samt zugehörigem radare2-Prozess) frei, das von einer Sitzung gehalten wird.</p>
@@ -585,6 +585,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_pcap_oku"><code>rea_pcap_oku</code></h3>
 <p>PCAP-Stream-Reassemblierung + Keylog-TLS-Entschlüsselung.</p>
 <ul><li>Eingabefelder:</li><li><code>keylog</code> (string, optional)</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: details, ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_pcap_packets"><code>rea_pcap_packets</code></h3>
+<p>Bounded classic-pcap packet inventory (producer limits explicit).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>max_captured_bytes_per_packet</code> (integer, optional)</li><li><code>max_packets</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>total_scan_cap</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_pdb_indir"><code>rea_pdb_indir</code></h3>
 <p>PDB-Download vom Microsoft-Symbolserver aus dem CodeView-RSDS-Datensatz des PE-Debug-Verzeichnisses + Integrität + Cache.</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, cache, dosya, guid, ok, pdb, url, yas, yol)</li><li>annotations: vorhanden (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>

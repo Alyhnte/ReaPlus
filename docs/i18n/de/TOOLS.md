@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 232
-- Werkzeuge mit annotations: 235
+- Werkzeuge mit outputSchema: 233
+- Werkzeuge mit annotations: 236
 
 ## Werkzeuge
 
@@ -1836,6 +1836,21 @@ PCAP-Stream-Reassemblierung + Keylog-TLS-Entschlüsselung.
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: details, ok, summary, tool)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pcap_packets`
+
+Bounded classic-pcap packet inventory (producer limits explicit).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `max_captured_bytes_per_packet` (integer, optional)
+  - `max_packets` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `total_scan_cap` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_pdb_indir`
 

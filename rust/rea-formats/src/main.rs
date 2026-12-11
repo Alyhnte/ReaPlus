@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::io::{self, BufRead, Write};
 
-use rea_formats::{deb, fwimage, headers, oci, pkg, uefi, vsix};
+use rea_formats::{deb, fwimage, headers, oci, pcap, pkg, uefi, vsix};
 
 fn json_string(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
@@ -181,6 +181,35 @@ fn pyc_details(p: &headers::PycInfo) -> String {
     )
 }
 
+fn opt_sayi<T: std::fmt::Display>(v: Option<T>) -> String {
+    v.map(|x| x.to_string()).unwrap_or_else(|| "null".to_string())
+}
+
+fn pcap_details(p: &pcap::PcapInfo) -> String {
+    let magic = if p.header.nanoseconds { "a1b23c4d" } else { "a1b2c3d4" };
+    let mut o = format!(
+        "{{\"header\":{{\"magic\":{},\"endian\":{},\"nanoseconds\":{},\"version_major\":{},\"version_minor\":{},\"snaplen\":{},\"linktype\":{}}},\"packets\":[",
+        json_string(magic), json_string(&p.header.endian), p.header.nanoseconds,
+        p.header.version_major, p.header.version_minor, p.header.snaplen, p.header.linktype,
+    );
+    for (i, q) in p.packets.iter().enumerate() {
+        if i > 0 { o.push(','); }
+        let _ = write!(
+            o,
+            "{{\"index\":{},\"ts_sec\":{},\"ts_frac\":{},\"caplen\":{},\"origlen\":{},\"offset\":{},\"family\":{},\"src_ip\":{},\"dst_ip\":{},\"protocol\":{},\"src_port\":{},\"dst_port\":{},\"seq\":{},\"bytes_limited\":{}}}",
+            q.index, q.ts_sec, q.ts_frac, q.caplen, q.origlen, q.offset,
+            json_opt(&q.family), json_opt(&q.src_ip), json_opt(&q.dst_ip),
+            opt_sayi(q.protocol), opt_sayi(q.src_port), opt_sayi(q.dst_port), opt_sayi(q.seq), q.bytes_limited,
+        );
+    }
+    let _ = write!(
+        o,
+        "],\"total_packets\":{},\"total_bytes\":{},\"truncated\":{{\"packets\":{},\"bytes\":{},\"scan\":{}}}}}",
+        p.total_packets, p.total_bytes, p.truncated.packets, p.truncated.bytes, p.truncated.scan,
+    );
+    o
+}
+
 fn hata(op: &str, msg: &str) -> String {
     format!("{{\"op\":{},\"error\":{}}}", json_string(op), json_string(msg))
 }
@@ -209,6 +238,13 @@ fn handle(satir: &str) -> String {
             match pkg::parse_pkg(&b, toc.as_deref()) {
                 Ok(info) => format!("{{\"op\":\"xar\",\"details\":{}}}", pkg_details(&info)),
                 Err(e) => hata("xar", &e),
+            }
+        }
+        "PCAP" => {
+            let b = match std::fs::read(arg) { Ok(v) => v, Err(e) => return hata("pcap", &e.to_string()) };
+            match pcap::parse_pcap(&b, pcap::PcapLimits::default()) {
+                Ok(info) => format!("{{\"op\":\"pcap\",\"details\":{}}}", pcap_details(&info)),
+                Err(e) => hata("pcap", &e),
             }
         }
         "VSIX" => {

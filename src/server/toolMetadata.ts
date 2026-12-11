@@ -1100,6 +1100,34 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       ),
     }),
   }),
+  rea_pcap_packets: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      header: z.object({
+        magic: z.string(), endian: z.enum(["little", "big"]), nanoseconds: z.boolean(),
+        version_major: z.number(), version_minor: z.number(), snaplen: z.number(), linktype: z.number(),
+      }),
+      packets: z.array(z.object({
+        index: z.number(), ts_sec: z.number(), ts_frac: z.number(), caplen: z.number(), origlen: z.number(), offset: z.number(),
+        family: z.string().nullable(), src_ip: z.string().nullable(), dst_ip: z.string().nullable(),
+        protocol: z.number().nullable(), src_port: z.number().nullable(), dst_port: z.number().nullable(),
+        seq: z.number().nullable(), bytes_limited: z.boolean(),
+      })),
+      total_packets: z.number(),
+      total_bytes: z.number(),
+      truncated: z.object({ packets: z.boolean(), bytes: z.boolean(), scan: z.boolean() }),
+      limits: z.object({
+        max_packets: z.number(), max_captured_bytes_per_packet: z.number(), total_scan_cap: z.number(),
+      }),
+      page: z.object({
+        items: z.array(z.record(z.string(), z.unknown())),
+        offset: z.number(), limit: z.number(), total: z.number(), next_offset: z.number().nullable(),
+      }),
+      signal_coverage: z.object({ supported: z.boolean(), reason: z.string().optional() }),
+    }),
+  }),
   rea_pcap_oku: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -1698,6 +1726,7 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   // WP-29-D: salt katalog okuması
   "rea_browser_compare",
   "rea_session_snapshot",
+  "rea_pcap_packets",
   "rea_electron_ipc",
   "rea_js_runtime_observe",
   "rea_js_source_bundle",

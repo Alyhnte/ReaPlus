@@ -82,7 +82,7 @@ import { rea_pdb_yolu, reaPdbIndirKayitHandler, REA_PDB_INDIR_ACIKLAMA } from ".
 import { rea_dwarf_ozet } from "../rea-domains/typedef/DwarfReader.js";
 import { rea_typedef_oner } from "../rea-domains/typedef/TypeSpread.js";
 import { rea_scan_repo, rea_scan_repo_paralel } from "../rea-domains/reposcan/RepoScan.js";
-import { pcapAkislar } from "../rea-domains/behavior/PcapBridge.js";
+import { pcapAkislar, rea_pcap_packets } from "../rea-domains/behavior/PcapBridge.js";
 import { rea_android_dinamik_recete, rea_android_recete_dogrula } from "../rea-domains/android/DynamicRecipe.js";
 import { applyWorkspaceRoot } from "./workspaceRoot.js";
 import { enforceInputBudget, resourceConstraintResult } from "../facade/compactSchema.js";
@@ -458,6 +458,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_unpack_hunt", "Guided flow for an unknown packer.", P, (a) => rea_unpack_hunt(a.path)],
   ["rea_net_capture", "Local network capture (HAR).", z.object({ url: z.string().min(1) }), (a) => rea_net_capture(a.url)],
   ["rea_pcap_oku", "PCAP stream reassembly + TLS keylog decrypt.", z.object({ path: z.string().min(1), keylog: z.string().optional() }), (a) => pcapAkislar(a.path, a.keylog ? { keylogYol: a.keylog } : undefined)],
+  ["rea_pcap_packets", "Bounded classic-pcap packet inventory (producer limits explicit).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional(), max_packets: z.number().int().positive().optional(), max_captured_bytes_per_packet: z.number().int().positive().optional(), total_scan_cap: z.number().int().positive().optional() }), (a) => rea_pcap_packets(a.path, { offset: a.offset, limit: a.limit, max_packets: a.max_packets, max_captured_bytes_per_packet: a.max_captured_bytes_per_packet, total_scan_cap: a.total_scan_cap })],
   ["rea_behavior_timeline", "Event timeline + summary.", z.object({ olaylar: z.string().min(1) }), (a) => {
     const p = jsonParse<any[]>("rea_behavior_timeline", a.olaylar); if ("err" in p) return p.err;
     return rea_behavior_timeline(p.v);

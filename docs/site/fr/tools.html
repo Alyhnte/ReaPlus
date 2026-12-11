@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Thème sombre</button>
 </header>
 <section class="ozet reveal" aria-label="Résumé de surface">
-<p class="ozet-metin">Résumé de surface (exécution réelle, TOOLS.md) : 235 outils · 232 outputSchema · 235 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>outils</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="232">232</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Résumé de surface (exécution réelle, TOOLS.md) : 236 outils · 233 outputSchema · 236 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>outils</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="233">233</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Référence des outils</h1>
@@ -28,7 +28,7 @@
 surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le régénérer :
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="résumé">Résumé</h2>
-<ul><li>Serveur : <code>rea-plus</code> 0.19.0</li><li>Total outils : 200</li><li>Total resources : 2</li><li>Total prompts : 7</li><li>Outils avec outputSchema : 232</li><li>Outils avec annotations : 235</li></ul>
+<ul><li>Serveur : <code>rea-plus</code> 0.19.0</li><li>Total outils : 200</li><li>Total resources : 2</li><li>Total prompts : 7</li><li>Outils avec outputSchema : 233</li><li>Outils avec annotations : 236</li></ul>
 <h2 id="outils">Outils</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libère la cible binaire (et son processus radare2) détenue par une session.</p>
@@ -585,6 +585,9 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <h3 id="rea_pcap_oku"><code>rea_pcap_oku</code></h3>
 <p>Fusion de flux PCAP + déchiffrement TLS par keylog.</p>
 <ul><li>Champs d'entrée :</li><li><code>keylog</code> (string, optionnel)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_pcap_packets"><code>rea_pcap_packets</code></h3>
+<p>Bounded classic-pcap packet inventory (producer limits explicit).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>max_captured_bytes_per_packet</code> (integer, optional)</li><li><code>max_packets</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>total_scan_cap</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_pdb_indir"><code>rea_pdb_indir</code></h3>
 <p>Téléchargement de PDB depuis le serveur de symboles Microsoft via le record CodeView RSDS du répertoire de debug PE + intégrité + cache.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, cache, dosya, guid, ok, pdb, url, yas, yol)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>

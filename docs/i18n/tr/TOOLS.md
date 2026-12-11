@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 235
+- Toplam araç: 236
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 232
-- annotations taşıyan araç: 235
+- outputSchema taşıyan araç: 233
+- annotations taşıyan araç: 236
 
 ## Araçlar
 
@@ -1838,6 +1838,21 @@ PCAP akış birleştirme + keylog TLS çözme.
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pcap_packets`
+
+Bounded classic-pcap packet inventory (producer limits explicit).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `max_captured_bytes_per_packet` (integer, optional)
+  - `max_packets` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `total_scan_cap` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_pdb_indir`
 
