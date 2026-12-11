@@ -16,6 +16,16 @@ const OKFONK_RE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?[^;
 const SINIF_RE = /class\s+([A-Za-z_$][\w$]*)|export\s+(?:default\s+)?class\s+([A-Za-z_$][\w$]*)/g;
 const DEFAULT_RE = /(?:export\s+default\b|module\.exports\s*=)/;
 
+// WP-32-C: aynı bağımlılık ayrıştırıcısı paket metni envanteri için dışa açılır.
+export function jsSpecler(kod: string): string[] {
+  const out: string[] = [];
+  for (const m of temizle(kod).matchAll(BAĞIMLILIK_RE)) {
+    const d = m[1] ?? m[2] ?? m[3];
+    if (d && !out.includes(d)) out.push(d);
+  }
+  return out;
+}
+
 // Eşleşen adları toplar, tekrarları tekler (grup1 ?? grup2).
 function adları(re: RegExp, kod: string): string[] {
   const out: string[] = [];

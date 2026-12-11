@@ -18,6 +18,7 @@ import { rea_adb_devices, rea_adb_packages, rea_adb_install, rea_adb_logcat, rea
 import { rea_adb_pull } from "../rea-domains/android/AdbPull.js";
 import { rea_apk_splits } from "../rea-domains/android/ApkSplits.js";
 import { rea_electron_fuses } from "../rea-domains/electron/ElectronFuses.js";
+import { rea_electron_ipc } from "../rea-domains/electron/ElectronIpc.js";
 import { rea_electron_window } from "../rea-domains/electron/ElectronWindow.js";
 import { rea_sqlite_snapshot } from "../rea-domains/sqlite/SqliteSnapshot.js";
 import { rea_deb_inspect, rea_pkg_inspect } from "../rea-domains/artifact/DebPkgTools.js";
@@ -37,7 +38,7 @@ import { rea_behavior_timeline } from "../rea-domains/behavior/BehaviorTimeline.
 import { rea_browser_scenario, rea_browser_har_import, rea_browser_caps, rea_browser_nav, rea_browser_click, rea_browser_shot, rea_browser_targets, rea_browser_compare } from "../rea-domains/firmware-browser/BrowserBridge.js";
 import { rea_process_run_async, rea_process_compare, rea_process_caps } from "../rea-domains/firmware-browser/ProcessCapture.js";
 import { pilotContextFromCtx, onAbort, toolStageProgress } from "./progress.js";
-import { rea_js_sourcemap, rea_js_bundle } from "../rea-domains/javascript/JsAnalyzer.js";
+import { rea_js_sourcemap, rea_js_bundle, rea_js_runtime_observe, rea_js_source_bundle } from "../rea-domains/javascript/JsAnalyzer.js";
 import { rea_diff_match, rea_diff_summary } from "../rea-domains/javascript/BinaryDiff.js";
 import { rea_recon_funcs, rea_recon_harness, rea_recon_tag } from "../rea-domains/javascript/ReconHarness.js";
 import { rea_crash_append, rea_crash_timeline, rea_crash_hint } from "../rea-domains/wasm-evm/CrashTimeline.js";
@@ -471,6 +472,8 @@ const R: Array<[string, string, any, H]> = [
   ["rea_process_caps", "Process capability probe.", O, () => rea_process_caps()],
   ["rea_js_sourcemap", "Source-map resolution.", J, (a) => rea_js_sourcemap(a.text)],
   ["rea_js_bundle", "Bundle summary.", J, (a) => rea_js_bundle(a.text)],
+  ["rea_js_runtime_observe", "Statically observe JS tool registrations and fetch/XHR endpoints (no execution).", z.object({ text: z.string().min(1), detail: z.enum(["summary", "complete"]).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_js_runtime_observe(a.text, { detail: a.detail, offset: a.offset, limit: a.limit })],
+  ["rea_js_source_bundle", "Compare source-map sources with bundle modules (added/removed/shared).", z.object({ map: z.string().min(1), bundle: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_js_source_bundle(a.map, a.bundle, { offset: a.offset, limit: a.limit })],
   ["rea_diff_match", "Function matching (JSON arrays).", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => {
     const pa = jsonParse<any[]>("rea_diff_match", a.a); if ("err" in pa) return pa.err;
     const pb = jsonParse<any[]>("rea_diff_match", a.b); if ("err" in pb) return pb.err;
@@ -616,6 +619,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_android_dinamik_recete", "Android dynamic-analysis recipe generation.", z.object({ path: z.string().min(1) }), (a) => rea_android_dinamik_recete({ apkYolu: a.path })],
   ["rea_android_recete_dogrula", "Dry-run validation of a recipe.", J, (a) => { const p = JSON.parse(a.text); return rea_android_recete_dogrula(p); }],
   ["rea_electron_fuses", "Read Electron fuse wire bytes after the fuse sentinel. Does not launch Electron.", P, (a) => rea_electron_fuses(a.path)],
+  ["rea_electron_ipc", "Extract static IPC channels from Electron source text (offline, no execution).", z.object({ text: z.string().min(1), dosya: z.string().optional() }), (a) => rea_electron_ipc(a.text, a.dosya)],
   ["rea_electron_window", "Classify BrowserWindow constructor option keys. Does not open a window.", J, (a) => rea_electron_window(a.text)],
   ["rea_apk_splits", "Read split APK roles and zip entry counts from a directory. Does not run apktool.", P, (a) => rea_apk_splits(a.path)],
   ["rea_adb_pull", "Run adb pull into a local file (REA_ADB_BIN or adb on PATH).", z.object({ remote: z.string().min(1), out: z.string().min(1), seri: z.string().min(1).optional() }), (a) => rea_adb_pull(a.remote, a.out, a.seri)],

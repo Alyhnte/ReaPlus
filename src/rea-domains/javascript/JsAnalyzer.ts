@@ -1,5 +1,7 @@
 // rea-domains/javascript: JS bundle + source-map iskeleti
 // Offline çalışır, harici source-map lib yoksa capability döner.
+// WP-32-C: mevcut bağımlılık ayrıştırıcısı (JsDepth) paket modül envanteri için kullanılır.
+import { jsSpecler } from "./JsDepth.js";
 export type ReaJsResult =
   | { ok: true; tool: string; summary: string; details?: unknown }
   | { ok: false; code: "capability_unsupported"; reason: string };
@@ -152,4 +154,106 @@ export function rea_js_bundle(bundle: string, mapText?: string): ReaJsResult {
   if (!bundle) return { ok: false, code: "capability_unsupported", reason: "boş bundle" };
   if (mapText) return rea_js_sourcemap(mapText);
   return { ok: true, tool: "rea_js_bundle", summary: `${bundle.length} char bundle (map yok)` };
+}
+
+// ---------------------------------------------------------------- WP-32-C ----
+export type JsObserveOptions = { detail?: "summary" | "complete"; offset?: number; limit?: number };
+export type JsBundleCompareOptions = { offset?: number; limit?: number };
+type Gozlem = { kind: "registerTool" | "fetch" | "xhr"; value: string; offset: number };
+const GOZLEM_MAKS = 500, OBS_DEFAULT = 25, DIFF_DEFAULT = 200, DIFF_MAKS = 1000;
+
+function jsYorumMask(kod: string): string {
+  let out = kod.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+  out = out.replace(/(^|[^:"'`])\/\/.*$/gm, (m, once: string) => once + " ".repeat(m.length - once.length));
+  return out;
+}
+function jsSayfa<T>(rows: T[], offset: number, limit: number) {
+  return {
+    items: rows.slice(offset, offset + limit), offset, limit,
+    total: rows.length, next_offset: offset + limit < rows.length ? offset + limit : null,
+  };
+}
+function jsSinir(sec: { offset?: number; limit?: number }, varsayilan: number): { offset: number; limit: number } | null {
+  const offset = sec.offset ?? 0, limit = sec.limit ?? varsayilan;
+  if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > DIFF_MAKS) return null;
+  return { offset, limit };
+}
+const KAYIT_RE = /\b(?:document\s*\.\s*modelContext\s*\.\s*registerTool|registerTool)\s*\(\s*(["'`])([^"'`]+)\1/g;
+const FETCH_RE = /\bfetch\s*\(\s*(["'`])([^"'`]+)\1/g;
+const FETCH_DINAMIK_RE = /\bfetch\s*\(\s*([A-Za-z_$][\w$]*)/g;
+const XHR_RE = /\.\s*open\s*\(\s*(["'`])(?:GET|POST|PUT|DELETE|PATCH)\1\s*,\s*(["'`])([^"'`]+)\2/g;
+
+// Supplied bundle text üzerinde SALT statik gözlem: kod çalıştırılmaz, ağa çıkılmaz.
+export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions = {}): ReaJsResult {
+  const env = needNode(); if (env) return env;
+  if (typeof kaynak !== "string" || !kaynak.trim()) return { ok: false, code: "capability_unsupported", reason: "bundle metni boş" };
+  if (kaynak.length > 4 * 1024 * 1024) return { ok: false, code: "capability_unsupported", reason: "bundle metni 4 MiB sınırını aşıyor" };
+  const detay = secenek.detail ?? "summary";
+  if (detay !== "summary" && detay !== "complete") return { ok: false, code: "capability_unsupported", reason: `geçersiz detail: ${detay}` };
+  const sayfaSec = jsSinir(secenek, OBS_DEFAULT);
+  if (!sayfaSec) return { ok: false, code: "capability_unsupported", reason: "geçersiz offset/limit" };
+  const kod = jsYorumMask(kaynak);
+  const gozlemler: Gozlem[] = [];
+  const unknown: { kind: string; ifade: string; offset: number; reason: string }[] = [];
+  for (const m of kod.matchAll(KAYIT_RE)) {
+    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "registerTool", value: m[2] as string, offset: m.index ?? 0 });
+  }
+  for (const m of kod.matchAll(FETCH_RE)) {
+    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "fetch", value: m[2] as string, offset: m.index ?? 0 });
+  }
+  for (const m of kod.matchAll(FETCH_DINAMIK_RE)) {
+    unknown.push({ kind: "fetch", ifade: (m[1] as string).slice(0, 120), offset: m.index ?? 0, reason: "dinamik uç ifadesi" });
+  }
+  for (const m of kod.matchAll(XHR_RE)) {
+    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "xhr", value: m[3] as string, offset: m.index ?? 0 });
+  }
+  const counts_by_kind: Record<string, number> = { tool: 0, fetch: 0, xhr: 0 };
+  for (const g of gozlemler) counts_by_kind[g.kind === "registerTool" ? "tool" : g.kind]++;
+  const gorunen = gozlemler.map((g) => detay === "complete" ? g : { kind: g.kind, value: g.value });
+  return {
+    ok: true, tool: "rea_js_runtime_observe",
+    summary: `${gozlemler.length} gözlem, ${unknown.length} bilinmeyen`,
+    details: {
+      detail: detay,
+      retained: {
+        tool_registrations: gozlemler.filter((g) => g.kind === "registerTool").map((g) => g.value),
+        endpoints: gozlemler.filter((g) => g.kind !== "registerTool").map((g) => g.value),
+        counts_by_kind,
+        truncated: gozlemler.length >= GOZLEM_MAKS,
+      },
+      unknown,
+      page: jsSayfa(gorunen, sayfaSec.offset, sayfaSec.limit),
+    },
+  };
+}
+
+// Source-map kaynakları ile bundle'ın JsDepth envanterindeki modülleri karşılaştırır.
+export function rea_js_source_bundle(mapText: string, bundleText: string, secenek: JsBundleCompareOptions = {}): ReaJsResult {
+  const env = needNode(); if (env) return env;
+  const sm = rea_js_sourcemap(mapText);
+  if (!sm.ok) return sm;
+  if (typeof bundleText !== "string" || !bundleText.trim()) return { ok: false, code: "capability_unsupported", reason: "bundle metni boş" };
+  const limitSec = jsSinir(secenek, DIFF_DEFAULT);
+  if (!limitSec) return { ok: false, code: "capability_unsupported", reason: "geçersiz offset/limit" };
+  const kaynaklar = [...new Set(((sm.details as HaritaOzet).sources ?? []).map(kaynakYolu))].sort();
+  const moduller = [...new Set(jsSpecler(bundleText).map(kaynakYolu))].sort();
+  const sk = new Set(kaynaklar), sm2 = new Set(moduller);
+  const shared = kaynaklar.filter((k) => sm2.has(k));
+  const removed = kaynaklar.filter((k) => !sm2.has(k));
+  const added = moduller.filter((k) => !sk.has(k));
+  const kes = <T>(xs: T[]) => xs.slice(limitSec.offset, limitSec.offset + limitSec.limit);
+  return {
+    ok: true, tool: "rea_js_source_bundle",
+    summary: `+${added.length} -${removed.length} ~${shared.length}`,
+    details: {
+      added: kes(added), removed: kes(removed), shared: kes(shared),
+      counts: { sources: kaynaklar.length, modules: moduller.length },
+      limits: limitSec,
+      truncated: {
+        added: limitSec.offset + limitSec.limit < added.length,
+        removed: limitSec.offset + limitSec.limit < removed.length,
+        shared: limitSec.offset + limitSec.limit < shared.length,
+      },
+    },
+  };
 }

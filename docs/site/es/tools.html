@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 227 herramientas · 224 outputSchema · 227 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="227">227</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="227">227</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 230 herramientas · 227 outputSchema · 230 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="230">230</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="227">227</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="230">230</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 224</li><li>Herramientas con annotations: 227</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 227</li><li>Herramientas con annotations: 230</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -303,6 +303,9 @@
 <h3 id="rea_electron_fuses"><code>rea_electron_fuses</code></h3>
 <p>Leer los bytes del wire de fuse de Electron tras el sentinel de fuse. No lanza Electron.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: <code>arac</code>, <code>dosya</code>, <code>fuses</code>, <code>ok</code>, <code>surum</code>)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_electron_ipc"><code>rea_electron_ipc</code></h3>
+<p>Extract static IPC channels from Electron source text (offline, no execution).</p>
+<ul><li>Input fields:</li><li><code>dosya</code> (string, optional)</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_electron_window"><code>rea_electron_window</code></h3>
 <p>Clasificar las claves de opciones del constructor BrowserWindow. No abre una ventana.</p>
 <ul><li>Campos de entrada:</li><li><code>text</code> (string, obligatorio)</li><li>outputSchema: sí (campos: <code>arac</code>, <code>bilinen</code>, <code>bilinmeyen</code>, <code>calisiyor</code>, <code>ok</code>)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -495,6 +498,12 @@
 <h3 id="rea_js_require"><code>rea_js_require</code></h3>
 <p>Grafo require/import.</p>
 <ul><li>Campos de entrada:</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_js_runtime_observe"><code>rea_js_runtime_observe</code></h3>
+<p>Statically observe JS tool registrations and fetch/XHR endpoints (no execution).</p>
+<ul><li>Input fields:</li><li><code>detail</code> (enum, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_js_source_bundle"><code>rea_js_source_bundle</code></h3>
+<p>Compare source-map sources with bundle modules (added/removed/shared).</p>
+<ul><li>Input fields:</li><li><code>bundle</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>map</code> (string, required)</li><li><code>offset</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_js_sourcemap"><code>rea_js_sourcemap</code></h3>
 <p>Resolución de source-map.</p>
 <ul><li>Campos de entrada:</li><li><code>text</code> (string, obligatorio)</li><li>outputSchema: sí (campos: ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

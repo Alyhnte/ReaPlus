@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 224
-- Outils avec annotations : 227
+- Outils avec outputSchema : 227
+- Outils avec annotations : 230
 
 ## Outils
 
@@ -921,6 +921,17 @@ Lire les octets du wire de fuse Electron après le sentinel de fuse. Ne lance pa
 - outputSchema : présent (champs : `arac`, `dosya`, `fuses`, `ok`, `surum`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_electron_ipc`
+
+Extract static IPC channels from Electron source text (offline, no execution).
+
+- Input fields:
+  - `dosya` (string, optional)
+  - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_electron_window`
 
 Classer les clés d'options du constructeur BrowserWindow. N'ouvre pas de fenêtre.
@@ -1529,6 +1540,32 @@ Graphe require/import.
   - `path` (string, requis)
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_js_runtime_observe`
+
+Statically observe JS tool registrations and fetch/XHR endpoints (no execution).
+
+- Input fields:
+  - `detail` (enum, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
+### `rea_js_source_bundle`
+
+Compare source-map sources with bundle modules (added/removed/shared).
+
+- Input fields:
+  - `bundle` (string, required)
+  - `limit` (integer, optional)
+  - `map` (string, required)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_js_sourcemap`
 

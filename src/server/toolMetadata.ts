@@ -1278,6 +1278,50 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ok: z.literal(true), arac: z.string(), karar: z.enum(["upx", "dotnet", "dump"]),
     adimlar: z.array(z.object({ sira: z.number(), eylem: z.string(), tool: z.string(), neden: z.string() })),
   }),
+  rea_electron_ipc: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      dosya: z.string().optional(),
+      channels: z.array(z.object({ kind: z.string(), channel: z.string(), offset: z.number(), static: z.boolean() })),
+      unknown: z.array(z.record(z.string(), z.unknown())),
+      counts: z.object({ main: z.number(), renderer: z.number(), bridge: z.number(), unknown: z.number() }),
+      truncated: z.boolean(),
+    }),
+  }),
+  rea_js_runtime_observe: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      detail: z.enum(["summary", "complete"]),
+      retained: z.object({
+        tool_registrations: z.array(z.string()),
+        endpoints: z.array(z.string()),
+        counts_by_kind: z.record(z.string(), z.number()),
+        truncated: z.boolean(),
+      }),
+      unknown: z.array(z.record(z.string(), z.unknown())),
+      page: z.object({
+        items: z.array(z.record(z.string(), z.unknown())),
+        offset: z.number(), limit: z.number(), total: z.number(), next_offset: z.number().nullable(),
+      }),
+    }),
+  }),
+  rea_js_source_bundle: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      added: z.array(z.string()),
+      removed: z.array(z.string()),
+      shared: z.array(z.string()),
+      counts: z.object({ sources: z.number(), modules: z.number() }),
+      limits: z.object({ offset: z.number(), limit: z.number() }),
+      truncated: z.object({ added: z.boolean(), removed: z.boolean(), shared: z.boolean() }),
+    }),
+  }),
   rea_electron_fuses: z.object({
     ok: z.literal(true),
     arac: z.string(),
@@ -1577,6 +1621,9 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   // WP-29-D: salt katalog okuması
   "rea_browser_compare",
+  "rea_electron_ipc",
+  "rea_js_runtime_observe",
+  "rea_js_source_bundle",
   "discover_tools",
   // Dalga 1
   "rea_evm_selector",

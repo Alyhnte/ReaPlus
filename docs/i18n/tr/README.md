@@ -26,7 +26,7 @@ Your agent asks questions; rea-plus inspects the binary and answers with evidenc
 - 🐞 **Real debugging, not screenshots** — x64dbg, cdb (WinDbg), and Frida engines behind one frozen 30-tool core: breakpoints, stepping, registers, memory, call stacks, time-travel checkpoints.
 - 🧰 **161 static tools** — Ghidra headless, rizin/radare2, .NET CIL (dnfile) and ILSpy, jadx/apktool/adb, WASM + EVM, firmware, browser/HAR, UPX, PE/ELF/Mach-O readers, and more.
 - 🤝 **Honest by design** — a missing backend answers `capability_unsupported` with an install hint. Nothing fakes a result, errors come back as proper MCP `isError`, and mutating live-debug calls require `confirm:true`.
-- 🧩 **v0.17.0: 227 araç, 224 outputSchema, 227 annotations, 2 resource, 7 prompt** — yeni sondalar `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`. Üretilmiş tam katalog [`docs/TOOLS.md`](docs/TOOLS.md) içindedir; `REA_TOOLSETS` küçük bağlamlı istemcilerin yalnız bir profil dilimi yüklemesini sağlar (bkz. [Yapılandırma](#-configuration)). HTTP token yoksa tam yüzey yerine 44 araçlık salt okunur bir allowlist kaydedilir.
+- 🧩 **v0.17.0: 230 araç, 227 outputSchema, 230 annotations, 2 resource, 7 prompt** — yeni sondalar `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`. Üretilmiş tam katalog [`docs/TOOLS.md`](docs/TOOLS.md) içindedir; `REA_TOOLSETS` küçük bağlamlı istemcilerin yalnız bir profil dilimi yüklemesini sağlar (bkz. [Yapılandırma](#-configuration)). HTTP token yoksa tam yüzey yerine 44 araçlık salt okunur bir allowlist kaydedilir.
 - 🔌 **Two transports** — stdio for local agents, streamable HTTP (`/mcp` + `/health`, bearer token, localhost Host/Origin validation) for shared setups.
 - 🧪 **Proven, not promised** — a 91-file default test lane, Ubuntu CI for the released line, and protocol tests that drive the real compiled server.
 
@@ -212,7 +212,7 @@ analysis, the CLI, and both transports work.
 
 ## 🧰 Features
 
-Üretilmiş tam referans — **v0.17.0: 227 araç, 224 outputSchema, 227 annotations, 2 resource (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 prompt (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`); yeni sondalar `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`** — [`docs/TOOLS.md`](docs/TOOLS.md) içindedir. Aşağıdaki tablo yalnız alan özetidir.
+Üretilmiş tam referans — **v0.17.0: 230 araç, 227 outputSchema, 230 annotations, 2 resource (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 prompt (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`); yeni sondalar `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`** — [`docs/TOOLS.md`](docs/TOOLS.md) içindedir. Aşağıdaki tablo yalnız alan özetidir.
 
 | Domain | What you get | Engine / backend |
 |---|---|---|
