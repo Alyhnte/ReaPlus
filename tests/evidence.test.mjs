@@ -27,6 +27,21 @@ describe("evidence bundle", () => {
     assert.equal(verifyEvidenceBundle(b), true);
   });
 
+  // WP-33-A: aynı içerik, farklı anahtar sırası → aynı paket kimliği.
+  it("digest anahtar sırasına bakılmaksızın kararlıdır", () => {
+    const bir = buildEvidenceBundle([{ ad: "b", inline: "2" }, { ad: "a", inline: "1" }], []);
+    const iki = buildEvidenceBundle([{ ad: "a", inline: "1" }, { ad: "b", inline: "2" }], []);
+    assert.equal(bir.digest, iki.digest);
+    assert.equal(bir.tools_sha256, iki.tools_sha256);
+    assert.equal(verifyEvidenceBundle(iki), true);
+    const retainedBir = [{ id: "ev_xxxx", sha256: "s", bytes: 1, mime: "text/plain" }];
+    const retainedIki = [{ mime: "text/plain", bytes: 1, sha256: "s", id: "ev_xxxx" }];
+    assert.equal(
+      buildEvidenceBundle([{ ad: "r", ref: "ev_xxxx" }], retainedBir).digest,
+      buildEvidenceBundle([{ ad: "r", ref: "ev_xxxx" }], retainedIki).digest,
+    );
+  });
+
   // tools_sha256 katalogdan türetilir ve her çağrıda aynıdır (stabil).
   it("tools_sha256 stabil ve 64 haneli", () => {
     const a = buildToolsSha256();

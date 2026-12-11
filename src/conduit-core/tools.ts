@@ -69,12 +69,18 @@ export async function closeSessionWithCleanup(sessionId: string): Promise<Sessio
   } catch (error) {
     failures.push({ owner: "debug_engines", cause: hataNedeni(error) });
   }
+  // Checkpoint temizliği de teardown sayılır: sahiplik bırakılmadan önce
+  // çalışır ve hatası yutulmaz; aksi halde kayıt silinip yarım temizlik kalır.
+  const temizle = __toolsTestHooks.clearCheckpoints ?? clearCheckpoints;
+  try {
+    temizle(sessionId);
+  } catch (error) {
+    failures.push({ owner: "checkpoints", cause: hataNedeni(error) });
+  }
   if (failures.length > 0) {
     return { closed: false, session_id: sessionId, cleanup_incomplete: true, secondary_failures: failures };
   }
   kayit.close(sessionId);
-  const temizle = __toolsTestHooks.clearCheckpoints ?? clearCheckpoints;
-  temizle(sessionId);
   return { closed: true, session_id: sessionId };
 }
 

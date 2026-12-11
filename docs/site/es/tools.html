@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 234 herramientas · 231 outputSchema · 234 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="234">234</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="231">231</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="234">234</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 235 herramientas · 232 outputSchema · 235 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="232">232</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 231</li><li>Herramientas con annotations: 234</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 232</li><li>Herramientas con annotations: 235</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -657,6 +657,9 @@
 <h3 id="rea_scan_repo_paralel"><code>rea_scan_repo_paralel</code></h3>
 <p>Escaneo paralelo de repo (pool de 4, cancelable).</p>
 <ul><li>Campos de entrada:</li><li><code>eszamanlilik</code> (integer, opcional)</li><li><code>path</code> (string, obligatorio)</li><li>outputSchema: sí (campos: details, iptalEdildi, ok, summary, tool)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_session_snapshot"><code>rea_session_snapshot</code></h3>
+<p>Bounded snapshot of a conduit session event buffer (in-process only).</p>
+<ul><li>Input fields:</li><li><code>after</code> (integer, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>session_id</code> (string, required)</li><li><code>tail</code> (boolean, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>createdAt</code>, <code>engine</code>, <code>event</code>, <code>ok</code>, <code>session_id</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_sniff"><code>rea_sniff</code></h3>
 <p>Tipo de archivo + sugerencia de motor (bytes mágicos).</p>
 <ul><li>Campos de entrada:</li><li><code>b64dosya</code> (string, obligatorio)</li><li>outputSchema: sí (campos: motor, tip)</li><li>annotations: sí (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

@@ -265,7 +265,7 @@ const FAMILY_PREFIXES: readonly (readonly [ToolFamilyId, readonly string[]])[] =
   ["native", ["rea_ghidra_", "rea_kuna_", "rea_cutter_", "rea_r2_", "rea_ida_", "rea_hopper_", "rea_diff_", "rea_bindiff_", "rea_recon_", "rea_scan_repo"]],
   ["enhanced", ["rea_investigate", "rea_sniff", "rea_best_motor", "rea_fallback", "rea_missing_reason", "rea_config_suggest"]],
   ["application", ["rea_behavior_", "rea_process_", "rea_crash_", "rea_fs_", "rea_net_capture", "rea_evidence_", "rea_obligation_", "rea_app_graph", "rea_readiness", "rea_coverage"]],
-  ["session", ["session_", "debug_", "events_pull", "health", "prerequisites", "explain"]],
+  ["session", ["session_", "rea_session_", "debug_", "events_pull", "health", "prerequisites", "explain"]],
 ];
 
 /** Aracı yalnızca adına göre kapalı family kümesine eşler (tahmini yok). */

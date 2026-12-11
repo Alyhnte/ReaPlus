@@ -40,6 +40,16 @@ export function buildToolsSha256(ids?: readonly string[]): string {
   return createHash("sha256").update(list.join("\n"), "utf8").digest("hex");
 }
 
+// WP-33-A: paket kimliği öğe sırasına bağlı olmasın; WP-29-A sayfalama da
+// öğeleri ad/ref sırasına göre sabitliyordu. Diziler sıralanıp canonical JSON
+// üretilir; böylece aynı içerik her derlemede aynı digest'i verir.
+function canonicalBundleBody(items: EvidenceItem[], retainedIds: string[], tools_sha256: string): string {
+  const siraliItems = [...items].sort((a, b) =>
+    a.ad < b.ad ? -1 : a.ad > b.ad ? 1 :
+    (a.ref ?? "") < (b.ref ?? "") ? -1 : (a.ref ?? "") > (b.ref ?? "") ? 1 : 0);
+  return canonicalJson({ items: siraliItems, retained: [...retainedIds].sort(), tools_sha256 });
+}
+
 // Paket özeti: öğe adları + referanslar + tools_sha256 tek digest'te birleşir.
 export function buildEvidenceBundle(items: EvidenceItem[], retained: RetainedEvidence[]): EvidenceBundle {
   // Önce referans bütünlüğü denetlenir, sonra özet hesaplanır.
@@ -47,7 +57,8 @@ export function buildEvidenceBundle(items: EvidenceItem[], retained: RetainedEvi
     if (it.ref && !isRetainedRef(it.ref)) throw new Error(`geçersiz evidence ref: ${it.ref}`);
   }
   const tools_sha256 = buildToolsSha256();
-  const body = JSON.stringify({ items, retained: retained.map((r) => r.id), tools_sha256 });
+  // WP-33-A: canonical JSON — aynı içerik farklı anahtar sırasıyla aynı kimliği verir.
+  const body = canonicalBundleBody(items, retained.map((r) => r.id), tools_sha256);
   const digest = createHash("sha256").update(body, "utf8").digest("hex");
   return { digest, tools_sha256, items, retained };
 }
@@ -96,7 +107,7 @@ export function verifyEvidenceBundleDetailed(value: unknown): EvidenceVerifyResu
     };
   }
   const typed = bundle as unknown as EvidenceBundle;
-  const body = JSON.stringify({ items: typed.items, retained: typed.retained.map((r) => r.id), tools_sha256: typed.tools_sha256 });
+  const body = canonicalBundleBody(typed.items, typed.retained.map((r) => r.id), typed.tools_sha256);
   const digest = createHash("sha256").update(body, "utf8").digest("hex");
   if (digest !== typed.digest) {
     return {

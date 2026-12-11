@@ -9,6 +9,25 @@ export interface BridgeEvent {
   data: unknown;
 }
 
+export interface EventSnapshotOptions {
+  after?: number;
+  limit?: number;
+  tail?: boolean;
+}
+
+export interface EventSnapshot {
+  after: number;
+  limit: number;
+  tail: boolean;
+  retainedFrom: number | null;
+  latestSeq: number | null;
+  events: BridgeEvent[];
+  total_after: number;
+  next_after: number | null;
+  truncated: boolean;
+  gap: boolean;
+}
+
 /**
  * Fixed-capacity ring of events for one application session.
  * Overflow drops the oldest event. Clients pull; nothing is pushed.
@@ -52,6 +71,29 @@ export class EventBuffer {
     return this.slots[start]?.seq ?? null;
   }
 
+  /** WP-33-A: sequence-bounded, paged snapshot (tail or oldest-first). */
+  snapshot(sec: EventSnapshotOptions = {}): EventSnapshot {
+    const after = sec.after ?? 0;
+    const limit = sec.limit ?? 100;
+    const tail = sec.tail ?? false;
+    if (!Number.isSafeInteger(after) || after < 0) throw new RangeError("invalid snapshot after");
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new RangeError("invalid snapshot limit");
+    const retained = this.pull(0, this.capacity);
+    const latestSeq = retained.length > 0 ? retained[retained.length - 1]!.seq : null;
+    const available = retained.filter((e) => e.seq > after);
+    const events = tail ? available.slice(-limit) : available.slice(0, limit);
+    const son = events.length > 0 ? events[events.length - 1]!.seq : null;
+    return {
+      after, limit, tail,
+      retainedFrom: this.retainedFrom(), latestSeq,
+      events,
+      total_after: available.length,
+      next_after: !tail && available.length > events.length ? son : null,
+      truncated: available.length > events.length,
+      gap: this.size > 0 && after < ((this.retainedFrom() ?? 1) - 1),
+    };
+  }
+
   /** Events with `seq > after`, oldest first, capped by `limit`. */
   pull(after = 0, limit = 100): BridgeEvent[] {
     const out: BridgeEvent[] = [];
@@ -74,6 +116,16 @@ export interface DebugSession {
   engine: EngineId;
   createdAt: string;
   events: EventBuffer;
+}
+
+/** Bounded, immutable-shape view over a live session (no persistence claims). */
+export function sessionSnapshot(session: DebugSession, sec: EventSnapshotOptions = {}) {
+  return {
+    session_id: session.id,
+    engine: session.engine,
+    createdAt: session.createdAt,
+    event: session.events.snapshot(sec),
+  };
 }
 
 export class SessionNotFoundError extends Error {

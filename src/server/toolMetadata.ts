@@ -214,6 +214,20 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
+  rea_session_snapshot: z.object({
+    ok: z.literal(true),
+    arac: z.string(),
+    session_id: z.string(),
+    engine: z.string(),
+    createdAt: z.string(),
+    event: z.object({
+      after: z.number(), limit: z.number(), tail: z.boolean(),
+      retainedFrom: z.number().nullable(), latestSeq: z.number().nullable(),
+      events: z.array(z.object({ seq: z.number(), at: z.string(), kind: z.string(), data: z.unknown() })),
+      total_after: z.number(), next_after: z.number().nullable(),
+      truncated: z.boolean(), gap: z.boolean(),
+    }),
+  }),
   rea_app_graph: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -1683,6 +1697,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   // WP-29-D: salt katalog okuması
   "rea_browser_compare",
+  "rea_session_snapshot",
   "rea_electron_ipc",
   "rea_js_runtime_observe",
   "rea_js_source_bundle",

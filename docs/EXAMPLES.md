@@ -4,8 +4,8 @@
 command and every number here comes from a real run** (no fabricated output);
 `tests/docs-examples.test.mjs` executes and verifies all of them.
 
-Surface (generated reference [`TOOLS.md`](TOOLS.md) summary): **234 tools**,
-**231 outputSchemas**, **234 annotations**, 2 resources, 7 prompts.
+Surface (generated reference [`TOOLS.md`](TOOLS.md) summary): **235 tools**,
+**232 outputSchemas**, **235 annotations**, 2 resources, 7 prompts.
 
 Prerequisite: `npm run build` (examples run against `dist/`). Corpus
 files are read-only (`tests/corpus/`); no example modifies them.

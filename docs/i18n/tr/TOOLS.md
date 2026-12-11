@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 234
+- Toplam araç: 235
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 231
-- annotations taşıyan araç: 234
+- outputSchema taşıyan araç: 232
+- annotations taşıyan araç: 235
 
 ## Araçlar
 
@@ -2059,6 +2059,19 @@ Paralel repo taraması (4'lü havuz, iptalli).
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: details, iptalEdildi, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_session_snapshot`
+
+Bounded snapshot of a conduit session event buffer (in-process only).
+
+- Input fields:
+  - `after` (integer, optional)
+  - `limit` (integer, optional)
+  - `session_id` (string, required)
+  - `tail` (boolean, optional)
+- outputSchema: present (fields: `arac`, `createdAt`, `engine`, `event`, `ok`, `session_id`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_sniff`
 

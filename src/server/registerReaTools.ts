@@ -40,6 +40,7 @@ import { rea_browser_scenario, rea_browser_har_import, rea_browser_caps, rea_bro
 import { rea_process_run_async, rea_process_compare, rea_process_caps } from "../rea-domains/firmware-browser/ProcessCapture.js";
 import { pilotContextFromCtx, onAbort, toolStageProgress } from "./progress.js";
 import { rea_js_sourcemap, rea_js_bundle, rea_js_runtime_observe, rea_js_source_bundle } from "../rea-domains/javascript/JsAnalyzer.js";
+import { registry, sessionSnapshot, SessionExpiredError, SessionNotFoundError } from "../conduit-core/registry.js";
 import { rea_diff_match, rea_diff_summary } from "../rea-domains/javascript/BinaryDiff.js";
 import { rea_recon_funcs, rea_recon_harness, rea_recon_tag } from "../rea-domains/javascript/ReconHarness.js";
 import { rea_crash_append, rea_crash_timeline, rea_crash_hint } from "../rea-domains/wasm-evm/CrashTimeline.js";
@@ -553,6 +554,16 @@ const R: Array<[string, string, any, H]> = [
   ["rea_obligation_summary", "Ledger state counts, coverage and open findings.", J, (a) => {
     const p = jsonParse<any>("rea_obligation_summary", a.text); if ("err" in p) return p.err;
     return summarizeObligationLedger(p.v);
+  }],
+  ["rea_session_snapshot", "Bounded snapshot of a conduit session event buffer (in-process only).", z.object({ session_id: z.string().min(1), after: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional(), tail: z.boolean().optional() }), (a) => {
+    try {
+      const session = registry.require(a.session_id);
+      return { ok: true, arac: "rea_session_snapshot", ...sessionSnapshot(session, { after: a.after, limit: a.limit, tail: a.tail }) };
+    } catch (e) {
+      if (e instanceof SessionExpiredError) return { ok: false, code: "session_expired", session_id: a.session_id, reason: e.message };
+      if (e instanceof SessionNotFoundError) return { ok: false, code: "session_not_found", session_id: a.session_id, reason: e.message };
+      return { ok: false, code: "invalid_argument", session_id: a.session_id, reason: e instanceof Error ? e.message : String(e) };
+    }
   }],
   ["rea_obligation_close", "Seal the ledger.", J, (a) => {
     const p = jsonParse<any>("rea_obligation_close", a.text); if ("err" in p) return p.err;

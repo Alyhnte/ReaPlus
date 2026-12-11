@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 231
-- Outils avec annotations : 234
+- Outils avec outputSchema : 232
+- Outils avec annotations : 235
 
 ## Outils
 
@@ -2057,6 +2057,19 @@ Analyse parallèle de dépôt (pool de 4, annulable).
   - `path` (string, requis)
 - outputSchema : présent (champs : details, iptalEdildi, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_session_snapshot`
+
+Bounded snapshot of a conduit session event buffer (in-process only).
+
+- Input fields:
+  - `after` (integer, optional)
+  - `limit` (integer, optional)
+  - `session_id` (string, required)
+  - `tail` (boolean, optional)
+- outputSchema: present (fields: `arac`, `createdAt`, `engine`, `event`, `ok`, `session_id`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_sniff`
 

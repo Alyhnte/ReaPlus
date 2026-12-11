@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 231
-- Werkzeuge mit annotations: 234
+- Werkzeuge mit outputSchema: 232
+- Werkzeuge mit annotations: 235
 
 ## Werkzeuge
 
@@ -2057,6 +2057,19 @@ Paralleler Repo-Scan (4er-Pool, abbrechbar).
   - `path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: details, iptalEdildi, ok, summary, tool)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_session_snapshot`
+
+Bounded snapshot of a conduit session event buffer (in-process only).
+
+- Input fields:
+  - `after` (integer, optional)
+  - `limit` (integer, optional)
+  - `session_id` (string, required)
+  - `tail` (boolean, optional)
+- outputSchema: present (fields: `arac`, `createdAt`, `engine`, `event`, `ok`, `session_id`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_sniff`
 

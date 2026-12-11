@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dark theme</button>
 </header>
 <section class="ozet reveal" aria-label="Surface summary">
-<p class="ozet-metin">Surface summary (real run, TOOLS.md): 234 tools · 231 outputSchema · 234 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="234">234</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="231">231</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="234">234</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Surface summary (real run, TOOLS.md): 235 tools · 232 outputSchema · 235 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="232">232</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Tool Reference</h1>
@@ -28,7 +28,7 @@
 surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="summary">Summary</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 234</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 231</li><li>Tools with annotations: 234</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 235</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 232</li><li>Tools with annotations: 235</li></ul>
 <h2 id="tools">Tools</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -657,6 +657,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_scan_repo_paralel"><code>rea_scan_repo_paralel</code></h3>
 <p>Parallel repo scan (pool of 4, cancellable).</p>
 <ul><li>Input fields:</li><li><code>eszamanlilik</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>iptalEdildi</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_session_snapshot"><code>rea_session_snapshot</code></h3>
+<p>Bounded snapshot of a conduit session event buffer (in-process only).</p>
+<ul><li>Input fields:</li><li><code>after</code> (integer, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>session_id</code> (string, required)</li><li><code>tail</code> (boolean, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>createdAt</code>, <code>engine</code>, <code>event</code>, <code>ok</code>, <code>session_id</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_sniff"><code>rea_sniff</code></h3>
 <p>File type + engine suggestion (magic-byte).</p>
 <ul><li>Input fields:</li><li><code>b64dosya</code> (string, required)</li><li>outputSchema: present (fields: <code>makine</code>, <code>motor</code>, <code>tip</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

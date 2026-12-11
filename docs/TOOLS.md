@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 234
+- Total tools: 235
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 231
-- Tools with annotations: 234
+- Tools with outputSchema: 232
+- Tools with annotations: 235
 
 ## Tools
 
@@ -2040,6 +2040,18 @@ Parallel repo scan (pool of 4, cancellable).
   - `eszamanlilik` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `iptalEdildi`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_session_snapshot`
+
+Bounded snapshot of a conduit session event buffer (in-process only).
+
+- Input fields:
+  - `after` (integer, optional)
+  - `limit` (integer, optional)
+  - `session_id` (string, required)
+  - `tail` (boolean, optional)
+- outputSchema: present (fields: `arac`, `createdAt`, `engine`, `event`, `ok`, `session_id`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_sniff`
