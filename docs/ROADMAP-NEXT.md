@@ -291,6 +291,10 @@ Commit `f3dcf09`: bounded classic-pcap packet inventory (`rea_pcap_packets`) wit
 
 Commit `c88befc`: Dart AOT f5 header reader, additive Flutter build identity on snapshot, and JEB unit inventory from bridge script output with bounded paging. Surface is now 238 tools / 235 outputSchemas / 238 annotations. Evidence: focused 16/16, `npm test` 162/162 PASS.
 
+#### Wave 33 - CLOSED (2026-12-11)
+
+WP-33-A `af48667` session snapshot, WP-33-B `f3dcf09` PCAP packets, WP-33-C `c88befc` Flutter/JEB, WP-33-D `3dbf6e5` release exposure / analysis settings / guided workflows / Kuna selection. Surface is now 243 tools / 240 outputSchemas / 243 annotations. Evidence: focused 17/17, `npm test` 166/166 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
