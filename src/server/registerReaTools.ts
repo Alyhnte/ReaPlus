@@ -66,7 +66,10 @@ import { rea_managed_compare, rea_managed_verify, rea_managed_import } from "../
 import { rea_readiness, rea_coverage } from "../facade/readiness.js";
 import { rea_hopper_istek, rea_hopper_tara } from "../rea-domains/hopper/HopperProvider.js";
 import { rea_ida_idb, rea_ida_flirt, rea_ida_hexrays_caps } from "../rea-domains/ida/IdaProvider.js";
-import { rea_kuna_caps } from "../rea-domains/providers/KunaProvider.js";
+import { rea_kuna_caps, rea_kuna_selection } from "../rea-domains/providers/KunaProvider.js";
+import { rea_release_exposure } from "../rea-domains/application/ReleaseExposure.js";
+import { rea_guided_workflows } from "../rea-domains/application/GuidedWorkflows.js";
+import { rea_analysis_settings, rea_analysis_settings_validate } from "../facade/analysisSettings.js";
 import { rea_jeb_sorgu, rea_jeb_units } from "../rea-domains/jeb/JebProvider.js";
 import { rea_crash_kayit_parse, rea_crash_ozet } from "../rea-domains/crash/RecordedCrash.js";
 import { rea_fs_snapshot, rea_fs_diff } from "../rea-domains/process/FsJournal.js";
@@ -411,6 +414,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_ghidra_define_type", "Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.", z.object({ path: z.string().min(1), spec: z.string().min(1) }), (a) => rea_ghidra_define_type(a.path, a.spec)],
   ["rea_ghidra_batch_decompile", "Batch-decompile up to 50 addresses in one call (bounded headless runs).", z.object({ path: z.string().min(1), addrs: z.string().min(1) }), (a) => rea_ghidra_batch_decompile(a.path, a.addrs)],
   ["rea_kuna_caps", "Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).", O, () => rea_kuna_caps()],
+  ["rea_kuna_selection", "Kuna engine selection for a target (decision only; no analysis run).", z.object({ path: z.string().min(1) }), (a) => rea_kuna_selection(a.path)],
   ["rea_ida_hexrays_caps", "Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).", O, () => rea_ida_hexrays_caps()],
   ["rea_cutter_funcs", "Cutter/rizin fonksiyon listesi.", P, (a) => rea_cutter_funcs(a.path)],
   ["rea_cutter_disasm", "Cutter/rizin disassembly.", ADDR, (a) => rea_cutter_disasm(a.path, a.addr)],
@@ -566,6 +570,10 @@ const R: Array<[string, string, any, H]> = [
       return { ok: false, code: "invalid_argument", session_id: a.session_id, reason: e instanceof Error ? e.message : String(e) };
     }
   }],
+  ["rea_release_exposure", "Scan a file/dir inventory for exposure facts (credential names, home paths, signing fields; values never returned).", z.object({ path: z.string().min(1).optional(), text: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional(), max_files: z.number().int().min(1).max(500).optional(), max_bytes_per_file: z.number().int().min(1024).max(4 * 1024 * 1024).optional() }), (a) => rea_release_exposure(a)],
+  ["rea_analysis_settings", "Effective analysis settings from the real env parsers (per-section errors, no silent defaults).", O, () => rea_analysis_settings()],
+  ["rea_analysis_settings_validate", "Validate proposed setting changes with the real parsers (never mutates process.env).", z.object({ changes: z.record(z.string(), z.string()) }), (a) => rea_analysis_settings_validate(a.changes)],
+  ["rea_guided_workflows", "List guided workflow descriptors over registered rea tools (no execution).", z.object({ id: z.string().min(1).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(100).optional() }), (a) => rea_guided_workflows({ id: a.id, offset: a.offset, limit: a.limit })],
   ["rea_obligation_close", "Seal the ledger.", J, (a) => {
     const p = jsonParse<any>("rea_obligation_close", a.text); if ("err" in p) return p.err;
     return closeObligationLedger(p.v);

@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 238
+- Total tools: 243
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 235
-- Tools with annotations: 238
+- Tools with outputSchema: 240
+- Tools with annotations: 243
 
 ## Tools
 
@@ -374,6 +374,23 @@ Run a deterministic single-byte mutation campaign against a REAFZ target. Return
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `crashes`, `execs_done`, `ok`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_analysis_settings`
+
+Effective analysis settings from the real env parsers (per-section errors, no silent defaults).
+
+- Input fields: none
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_analysis_settings_validate`
+
+Validate proposed setting changes with the real parsers (never mutates process.env).
+
+- Input fields:
+  - `changes` (object, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_android_dinamik_recete`
@@ -1353,6 +1370,17 @@ Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
 - outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_guided_workflows`
+
+List guided workflow descriptors over registered rea tools (no execution).
+
+- Input fields:
+  - `id` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_hap_liste`
 
 HAP dosya listesi.
@@ -1645,6 +1673,15 @@ Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
 
 - Input fields: none
 - outputSchema: present (fields: `arac`, `kurulu`, `neden`, `ok`, `surum`, `yol`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_kuna_selection`
+
+Kuna engine selection for a target (decision only; no analysis run).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `fallback_engine`, `hedef`, `hedef_turu`, `kurulu`, `neden`, `ok`, `secilen`, `yol`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_lldb_script`
@@ -2045,6 +2082,20 @@ Registry writes from API events.
 
 - Input fields:
   - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_release_exposure`
+
+Scan a file/dir inventory for exposure facts (credential names, home paths, signing fields; values never returned).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `max_bytes_per_file` (integer, optional)
+  - `max_files` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, optional)
+  - `text` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 

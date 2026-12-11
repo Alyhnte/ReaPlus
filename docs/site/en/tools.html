@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dark theme</button>
 </header>
 <section class="ozet reveal" aria-label="Surface summary">
-<p class="ozet-metin">Surface summary (real run, TOOLS.md): 238 tools · 235 outputSchema · 238 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="238">238</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="238">238</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Surface summary (real run, TOOLS.md): 243 tools · 240 outputSchema · 243 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="243">243</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="240">240</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="243">243</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Tool Reference</h1>
@@ -28,7 +28,7 @@
 surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="summary">Summary</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 238</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 235</li><li>Tools with annotations: 238</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 243</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 240</li><li>Tools with annotations: 243</li></ul>
 <h2 id="tools">Tools</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -126,6 +126,12 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_afl_fuzz"><code>rea_afl_fuzz</code></h3>
 <p>Run a deterministic single-byte mutation campaign against a REAFZ target. Returns the executions performed and the crashes observed. A file that is not REAFZ is capability_unsupported. Does not spawn afl-fuzz.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>crashes</code>, <code>execs_done</code>, <code>ok</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_analysis_settings"><code>rea_analysis_settings</code></h3>
+<p>Effective analysis settings from the real env parsers (per-section errors, no silent defaults).</p>
+<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_analysis_settings_validate"><code>rea_analysis_settings_validate</code></h3>
+<p>Validate proposed setting changes with the real parsers (never mutates process.env).</p>
+<ul><li>Input fields:</li><li><code>changes</code> (object, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_android_dinamik_recete"><code>rea_android_dinamik_recete</code></h3>
 <p>Android dynamic-analysis recipe generation.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>ok</code>, <code>recete</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -438,6 +444,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_gpu_header_inspect"><code>rea_gpu_header_inspect</code></h3>
 <p>Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_guided_workflows"><code>rea_guided_workflows</code></h3>
+<p>List guided workflow descriptors over registered rea tools (no execution).</p>
+<ul><li>Input fields:</li><li><code>id</code> (string, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_hap_liste"><code>rea_hap_liste</code></h3>
 <p>HAP dosya listesi.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>dosya</code>, <code>dosyalar</code>, <code>ok</code>, <code>sayi</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -528,6 +537,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_kuna_caps"><code>rea_kuna_caps</code></h3>
 <p>Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).</p>
 <ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>surum</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_kuna_selection"><code>rea_kuna_selection</code></h3>
+<p>Kuna engine selection for a target (decision only; no analysis run).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>fallback_engine</code>, <code>hedef</code>, <code>hedef_turu</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>secilen</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_lldb_script"><code>rea_lldb_script</code></h3>
 <p>Step a REALDB memory image one byte at a time and stop at the breakpoint in the script file. Returns the stop reason and pc from that run. A missing breakpoint or a non-REALDB image is capability_unsupported. Does not attach to a process.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li><code>script</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>ok</code>, <code>pc</code>, <code>stop_reason</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -657,6 +669,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_registry_izi"><code>rea_registry_izi</code></h3>
 <p>Registry writes from API events.</p>
 <ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_release_exposure"><code>rea_release_exposure</code></h3>
+<p>Scan a file/dir inventory for exposure facts (credential names, home paths, signing fields; values never returned).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>max_bytes_per_file</code> (integer, optional)</li><li><code>max_files</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, optional)</li><li><code>text</code> (string, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_rom_inspect"><code>rea_rom_inspect</code></h3>
 <p>Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

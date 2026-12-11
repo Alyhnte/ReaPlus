@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 238
+- Toplam araç: 243
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 235
-- annotations taşıyan araç: 238
+- outputSchema taşıyan araç: 240
+- annotations taşıyan araç: 243
 
 ## Araçlar
 
@@ -370,6 +370,25 @@ REA_AFL_BIN --version çalıştır ve afl-fuzz++ sürümü ile execs_done satır
 - Girdi alanları: yok
 - outputSchema: var (alanlar: `arac`, `execs_done`, `ok`, `version`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_analysis_settings`
+
+Effective analysis settings from the real env parsers (per-section errors, no silent defaults).
+
+- Input fields: none
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
+### `rea_analysis_settings_validate`
+
+Validate proposed setting changes with the real parsers (never mutates process.env).
+
+- Input fields:
+  - `changes` (object, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_android_dinamik_recete`
 
@@ -1361,6 +1380,18 @@ Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
+### `rea_guided_workflows`
+
+List guided workflow descriptors over registered rea tools (no execution).
+
+- Input fields:
+  - `id` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_hap_liste`
 
 HAP dosya listesi.
@@ -1659,6 +1690,16 @@ Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
 
 - Input fields: none
 - outputSchema: present (fields: `arac`, `kurulu`, `neden`, `ok`, `surum`, `yol`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
+### `rea_kuna_selection`
+
+Kuna engine selection for a target (decision only; no analysis run).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `fallback_engine`, `hedef`, `hedef_turu`, `kurulu`, `neden`, `ok`, `secilen`, `yol`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
@@ -2067,6 +2108,21 @@ API olaylarından registry yazma.
   - `text` (string, zorunlu)
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_release_exposure`
+
+Scan a file/dir inventory for exposure facts (credential names, home paths, signing fields; values never returned).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `max_bytes_per_file` (integer, optional)
+  - `max_files` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, optional)
+  - `text` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_rom_inspect`
 

@@ -1,0 +1,192 @@
+// WP-33-D: release exposure tarayici (offline, salt-okunur).
+// Kural: gizli deger ve kullanici adi ASLA donmez; yalniz kind + ad (credential
+// anahtar adi) + redakte edilmis excerpt. Tarama sinirli ve truncated aciktir.
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+export const RELEASE_EXPOSURE_TOOLS = ["rea_release_exposure"] as const;
+
+export interface ReleaseExposureSec {
+  offset?: number;
+  limit?: number;
+  max_files?: number;
+  max_bytes_per_file?: number;
+}
+
+export interface ReleaseExposureBulgu {
+  kind: string;
+  name: string | null;
+  file: string | null;
+  line: number;
+  offset: number;
+  redacted: string;
+}
+
+type Sonuc =
+  | {
+      ok: true;
+      tool: "rea_release_exposure";
+      summary: string;
+      details: {
+        findings: ReleaseExposureBulgu[];
+        counts: Record<string, number>;
+        truncated_scan: boolean;
+        scanned_files: number;
+        page: { items: ReleaseExposureBulgu[]; offset: number; limit: number; total: number; next_offset: number | null };
+      };
+    }
+  | { ok: false; code: "invalid_argument" | "capability_unsupported"; reason: string };
+
+const MAX_TEXT_BYTES = 2 * 1024 * 1024;
+
+function satirBul(metin: string, offset: number): number {
+  let line = 1;
+  for (let i = 0; i < offset && i < metin.length; i++) if (metin[i] === "\n") line++;
+  return line;
+}
+
+function kirp(s: string, n = 96): string {
+  const t = s.replace(/[\r\n\t]+/g, " ").trim();
+  return t.length > n ? `${t.slice(0, n)}…` : t;
+}
+
+function winRedakt(raw: string): string {
+  // C:\Users\<kullanici>\... -> kullanici adi redakte edilir.
+  const p = raw.replace(/([\\/]Users[\\/])[^\\/]+/i, "$1<redacted>");
+  return kirp(p);
+}
+
+function unixRedakt(raw: string): string {
+  const p = raw.replace(/\/(?:home|Users)\/[^/]+/i, (m) => `${m.split("/").slice(0, 2).join("/")}/<redacted>`);
+  return kirp(p);
+}
+
+function bulgulariTara(metin: string, file: string | null, out: ReleaseExposureBulgu[]): void {
+  const ekle = (kind: string, name: string | null, offset: number, redacted: string) =>
+    out.push({ kind, name, file, line: satirBul(metin, offset), offset, redacted });
+
+  for (const m of metin.matchAll(/\b[A-Za-z]:\\[^\s"'<>|]+/g)) {
+    ekle("absolute_windows_path", null, m.index ?? 0, winRedakt(m[0]));
+  }
+  for (const m of metin.matchAll(/\/(?:home|Users)\/[^/\s"':]+(?:\/[^\s"']*)?/g)) {
+    ekle("home_path", null, m.index ?? 0, unixRedakt(m[0]));
+  }
+  for (const m of metin.matchAll(/["']?(authorization|x-api-key|api[_-]?key|access[_-]?key|client[_-]?secret|password|passwd|secret|token)["']?\s*[:=]/gi)) {
+    ekle("credential_name", m[1] as string, m.index ?? 0, kirp(`<credential:${m[1]}>`));
+  }
+  for (const m of metin.matchAll(/-----BEGIN ([A-Z ]*?)PRIVATE KEY-----/g)) {
+    const name = `${(m[1] ?? "").trim()} PRIVATE KEY`.trim();
+    ekle("credential_name", name, m.index ?? 0, kirp(`<credential:${name}>`));
+  }
+  for (const m of metin.matchAll(/["']?(signedBy|signature|signing|authenticode|certificate|codeSign|provenance)["']?\s*[:=]/gi)) {
+    ekle("signing_field", m[1] as string, m.index ?? 0, kirp(`<signing:${m[1]}>`));
+  }
+}
+
+function dizinDosyalari(kok: string, azami: number): { dosyalar: string[]; truncated: boolean } {
+  const bulunan: string[] = [];
+  const gez = (dir: string): boolean => {
+    let girisler;
+    try {
+      girisler = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return false;
+    }
+    girisler.sort((a, b) => a.name.localeCompare(b.name));
+    for (const g of girisler) {
+      const tam = join(dir, g.name);
+      if (g.isDirectory()) {
+        if (gez(tam)) return true;
+      } else if (g.isFile()) {
+        if (bulunan.length >= azami) return true;
+        bulunan.push(tam);
+      }
+    }
+    return false;
+  };
+  const truncated = gez(kok);
+  return { dosyalar: bulunan, truncated };
+}
+
+export function rea_release_exposure(
+  girdi: { path?: string; text?: string } & ReleaseExposureSec,
+): Sonuc {
+  const offset = girdi.offset ?? 0;
+  const limit = girdi.limit ?? 100;
+  if (!Number.isInteger(offset) || offset < 0) throw new Error("geçersiz offset");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error("geçersiz limit");
+  const maxFiles = girdi.max_files ?? 100;
+  if (!Number.isSafeInteger(maxFiles) || maxFiles < 1 || maxFiles > 500) throw new Error("geçersiz max_files");
+  const maxBytes = girdi.max_bytes_per_file ?? 1024 * 1024;
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1024 || maxBytes > 4 * 1024 * 1024) {
+    throw new Error("geçersiz max_bytes_per_file");
+  }
+
+  const hasPath = typeof girdi.path === "string" && girdi.path.length > 0;
+  const hasText = typeof girdi.text === "string";
+  if (!hasPath && !hasText) {
+    return { ok: false, code: "invalid_argument", reason: "path veya text girdilerinden biri gerekli" };
+  }
+  if (hasPath && hasText) {
+    return { ok: false, code: "invalid_argument", reason: "path ve text ayni anda verilmemeli" };
+  }
+
+  const findings: ReleaseExposureBulgu[] = [];
+  let truncatedScan = false;
+  let scannedFiles = 0;
+
+  if (hasText) {
+    let metin = girdi.text as string;
+    if (Buffer.byteLength(metin, "utf8") > MAX_TEXT_BYTES) {
+      metin = Buffer.from(metin, "utf8").subarray(0, MAX_TEXT_BYTES).toString("utf8");
+      truncatedScan = true;
+    }
+    bulgulariTara(metin, null, findings);
+  } else {
+    const yol = girdi.path as string;
+    if (!existsSync(yol)) {
+      return { ok: false, code: "capability_unsupported", reason: `yol yok: ${yol}` };
+    }
+    let st;
+    try {
+      st = statSync(yol);
+    } catch (e) {
+      return { ok: false, code: "capability_unsupported", reason: `yol okunamadi: ${(e as Error).message}` };
+    }
+    const dosyalar = st.isDirectory() ? dizinDosyalari(yol, maxFiles) : { dosyalar: [yol], truncated: false };
+    if (dosyalar.truncated) truncatedScan = true;
+    for (const f of dosyalar.dosyalar) {
+      let buf: Buffer;
+      try {
+        buf = readFileSync(f);
+      } catch {
+        continue;
+      }
+      scannedFiles++;
+      if (buf.length > maxBytes) {
+        buf = buf.subarray(0, maxBytes);
+        truncatedScan = true;
+      }
+      const label = st.isDirectory() ? relative(yol, f) : f;
+      bulgulariTara(buf.toString("utf8"), label, findings);
+    }
+  }
+
+  findings.sort((a, b) => a.offset - b.offset || a.kind.localeCompare(b.kind));
+  const counts: Record<string, number> = {};
+  for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
+  const total = findings.length;
+  const dilim = findings.slice(offset, offset + limit);
+  return {
+    ok: true,
+    tool: "rea_release_exposure",
+    summary: `${total} bulgu (taranan dosya: ${scannedFiles})`,
+    details: {
+      findings: dilim,
+      counts,
+      truncated_scan: truncatedScan,
+      scanned_files: scannedFiles,
+      page: { items: dilim, offset, limit, total, next_offset: offset + limit < total ? offset + limit : null },
+    },
+  };
+}

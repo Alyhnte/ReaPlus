@@ -3,9 +3,9 @@
 // present binary => version banner read from `--version` stdout. No
 // analysis is faked through this probe.
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
-export const KUNA_TOOLS = ["rea_kuna_caps"] as const;
+export const KUNA_TOOLS = ["rea_kuna_caps", "rea_kuna_selection"] as const;
 
 /** REA_KUNA_BIN env first, then PATH `kuna` (only if it actually runs). */
 export function kunaYolu(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -41,4 +41,37 @@ export function rea_kuna_caps() {
       neden: `kuna --version çalışmadı: ${e instanceof Error ? e.message : String(e)}`,
     };
   }
+}
+
+// WP-33-D: motor secimi (karar mantigi; analiz kosusu YOK). Kuna yalniz PE
+// hedefinde secilir iddiasiyla sunulur; diger turlerde undecided doner.
+export function rea_kuna_selection(hedefYol: string, env: NodeJS.ProcessEnv = process.env) {
+  const yol = kunaYolu(env);
+  const kurulu = yol !== null;
+  let hedef_turu: "pe" | "elf" | "unknown" = "unknown";
+  if (hedefYol && existsSync(hedefYol)) {
+    try {
+      const bas = readFileSync(hedefYol).subarray(0, 4);
+      if (bas[0] === 0x4d && bas[1] === 0x5a) hedef_turu = "pe";
+      else if (bas[0] === 0x7f && bas[1] === 0x45 && bas[2] === 0x4c && bas[3] === 0x46) hedef_turu = "elf";
+    } catch { hedef_turu = "unknown"; }
+  }
+  let secilen: "kuna" | "fallback" | "undecided";
+  let neden: string;
+  if (!kurulu) {
+    secilen = "fallback";
+    neden = "Kuna kurulu degil (REA_KUNA_BIN/PATH); PE hedefinde yedek motor Ghidra araclaridir";
+  } else if (hedef_turu === "pe") {
+    secilen = "kuna";
+    neden = "Kuna kurulu ve hedef PE; secim kuna";
+  } else {
+    secilen = "undecided";
+    neden = `Kuna kurulu ama hedef turu ${hedef_turu}; bu secici yalniz PE icin karar verir, format destegi iddia edilmez`;
+  }
+  return {
+    ok: true as const, arac: "rea_kuna_selection" as const, kurulu, yol,
+    hedef: hedefYol, hedef_turu, secilen,
+    fallback_engine: secilen === "fallback" ? "ghidra" : null,
+    neden,
+  };
 }

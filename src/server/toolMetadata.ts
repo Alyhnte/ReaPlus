@@ -271,6 +271,75 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       addr: z.string(), ok: z.boolean(), kod: z.string().optional(), hata: z.string().optional(),
     })),
   }),
+  rea_release_exposure: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      findings: z.array(z.object({
+        kind: z.string(), name: z.string().nullable(), file: z.string().nullable(),
+        line: z.number(), offset: z.number(), redacted: z.string(),
+      })),
+      counts: z.record(z.string(), z.number()),
+      truncated_scan: z.boolean(),
+      scanned_files: z.number(),
+      page: z.object({
+        items: z.array(z.record(z.string(), z.unknown())),
+        offset: z.number(), limit: z.number(), total: z.number(), next_offset: z.number().nullable(),
+      }),
+    }),
+  }),
+  rea_analysis_settings: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      settings: z.object({
+        sessionTtlEnabled: z.boolean().nullable(), sessionTtlMs: z.number().nullable(),
+        httpRateLimitPerMin: z.number().nullable(), httpMaxConcurrent: z.number().nullable(),
+        outputSchemaProfile: z.string().nullable(),
+        sessionQueueEnabled: z.boolean(), sessionQueueMaxDepth: z.number().nullable(), sessionQueueTimeoutMs: z.number().nullable(),
+        toolsetProfiles: z.array(z.string()).nullable(), toolFamilies: z.array(z.string()).nullable(),
+        catalogProfile: z.string().nullable(), asyncJobsEnabled: z.boolean(),
+      }),
+      errors: z.array(z.object({ section: z.string(), error: z.string() })),
+    }),
+  }),
+  rea_analysis_settings_validate: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      valid: z.boolean(),
+      results: z.array(z.object({ key: z.string(), valid: z.boolean(), error: z.string().nullable() })),
+    }),
+  }),
+  rea_guided_workflows: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      workflows: z.array(z.object({
+        id: z.string(), title: z.string(), summary: z.string(),
+        steps: z.array(z.object({ tool: z.string(), purpose: z.string() })),
+      })),
+      page: z.object({
+        items: z.array(z.record(z.string(), z.unknown())),
+        offset: z.number(), limit: z.number(), total: z.number(), next_offset: z.number().nullable(),
+      }),
+    }),
+  }),
+  rea_kuna_selection: z.object({
+    ok: z.literal(true),
+    arac: z.string(),
+    kurulu: z.boolean(),
+    yol: z.string().nullable(),
+    hedef: z.string(),
+    hedef_turu: z.enum(["pe", "elf", "unknown"]),
+    secilen: z.enum(["kuna", "fallback", "undecided"]),
+    fallback_engine: z.string().nullable(),
+    neden: z.string(),
+  }),
   rea_kuna_caps: z.object({
     ok: z.literal(true),
     arac: z.string(),
@@ -1757,6 +1826,9 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   // WP-29-D: salt katalog okuması
   "rea_browser_compare",
   "rea_session_snapshot",
+  "rea_analysis_settings",
+  "rea_analysis_settings_validate",
+  "rea_guided_workflows",
   "rea_pcap_packets",
   "rea_electron_ipc",
   "rea_js_runtime_observe",
@@ -1905,6 +1977,8 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_v8cache_inspect",
   "rea_ghidra_batch_decompile",
   "rea_kuna_caps",
+  "rea_release_exposure",
+  "rea_kuna_selection",
   "rea_ida_hexrays_caps",
   "rea_app_graph",
   "rea_obligation_summary",
