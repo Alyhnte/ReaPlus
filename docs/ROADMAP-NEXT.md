@@ -271,6 +271,10 @@ Commit `54500f3`: ADB scope/paging parity (`rea_adb_packages` scope, bounded lim
 
 Commit `94552aa`: CDP `/json/list` target discovery from the configured endpoint only, HAR retained summary with WP-29-A detail paging (credential header names only, never values), and offline HAR compare by method+URL. Surface is now 227 tools / 224 outputSchemas / 227 annotations; schema-list budget raised from measured 221847B to 224KiB. Evidence: focused 14/14, `npm test` 154/154 PASS.
 
+#### WP-32-C - CLOSED (2026-12-11)
+
+Commit `a4cd9cc`: static Electron IPC extraction, JS runtime observation (retained + paging) and source-to-bundle module comparison, reusing existing parsers. Surface is now 230 tools / 227 outputSchemas / 230 annotations; schema-total budget raised from measured 124341B to 128KiB. Evidence: focused 19/19, `npm test` 156/156 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
