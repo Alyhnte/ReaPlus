@@ -303,6 +303,10 @@ Commit `882b16c`: surface sync gate green (build clean, TOOLS --check PASS at 24
 
 Commit `ef081e4`: all version carriers bumped 0.19.0 -> 0.20.0 in one commit (package/lock/server.json/consts, READMEs/ROADMAPs/CHANGELOGs in 5 languages, winget/scoop/homebrew manifests, regenerated SBOM/TOOLS/Pages). Publication wording stays truthful: 0.20.0 is carried by the tree, registries still serve 0.19.0 until the publish gate; manifest hashes remain honest `bilinmiyor` until WP-34-D measures them. Nothing was published. Evidence: version-sync+manifest 16/16, `npm test` 166/166 PASS.
 
+#### WP-34-C - CLOSED (2026-12-11)
+
+Verification gate PASS on every lane: typecheck clean, `npm test` 166/166, fuzz smoke seed 1/adet 50 = 300 mutations 0 crash/hang, schema budget measured 249088B list / 139595B schema-total under ceilings, HTTP e2e green (243 tokenli / 44 tokensiz), cargo offline rea-formats 22/22 + rea-bounds 8/8 + rea-supervise 8/8. One comment-only fix (stale 187 count in e2e header). Release-candidate verification PASS; publication remains WP-34-D/operator.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
