@@ -1,12 +1,12 @@
 // e2e.http.mjs: rea-plus HTTP uçtan uca (gerçek http, stub yok).
 // Koş: node tests/e2e.http.mjs (önce `npm run build` gerekir).
 // Akış (iki ayrı yerel sunucu; ikisi de dinamik port + kısa timeout, CI'da flake yok):
-//   1) TOKENLİ: spawn -> /health 200 -> tools/list 187 araç -> tools/call health
+//   1) TOKENLİ: spawn -> /health 200 -> tools/list 243 araç -> tools/call health
 //      -> tokensız /health + /mcp 401 (yazma dahil her rota reddedilir)
 //   2) TOKENSİZ: spawn -> tools/list 44 salt-okunur araç -> tools/call debug_open reddi
 // Her sunucu sonunda öldürülür, portun serbest kaldığı (bağlantı reddi + yeniden
 // dinlenebilir) doğrulanır; asılı süreç/timer bırakılmaz.
-// Sayı dayanağı: 187 = dist tam yüzey (http-policy.test.mjs + toolsets.test.mjs);
+// Sayı dayanağı: 243 = dist tam yüzey (http-policy.test.mjs + toolsets.test.mjs);
 // 44 = HTTP_READ_ONLY_TOOLS.length (http-policy.test.mjs).
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -168,7 +168,7 @@ async function portSerbest(port) {
   });
 }
 
-// Faz 1: token'lı tam yüzey (187 araç + health zinciri + tokensız ret).
+// Faz 1: token'lı tam yüzey (243 araç + health zinciri + tokensız ret).
 async function tokenliFaz() {
   const port = await bosPortBul();
   const token = jetonUret();
@@ -184,7 +184,7 @@ async function tokenliFaz() {
       signal: AbortSignal.timeout(ISTEK_MS),
     });
     assert.equal(ciplak.status, 401, "tokensız /health 401 dönmeli");
-    // (b) tools/list 187 araç
+    // (b) tools/list 243 araç
     const adlar = await tumAraclar(port, auth);
     assert.equal(adlar.length, 243, `araç sayısı 243 olmalı, gelen=${adlar.length}`);
     assert(adlar.includes("health"), "araçlarda health yok");
