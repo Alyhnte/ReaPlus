@@ -275,6 +275,10 @@ Commit `94552aa`: CDP `/json/list` target discovery from the configured endpoint
 
 Commit `a4cd9cc`: static Electron IPC extraction, JS runtime observation (retained + paging) and source-to-bundle module comparison, reusing existing parsers. Surface is now 230 tools / 227 outputSchemas / 230 annotations; schema-total budget raised from measured 124341B to 128KiB. Evidence: focused 19/19, `npm test` 156/156 PASS.
 
+#### Wave 32 - CLOSED (2026-12-11)
+
+WP-32-A `54500f3` ADB scope/paging + ls, WP-32-B `94552aa` CDP targets/HAR retained/compare, WP-32-C `a4cd9cc` Electron IPC/JS runtime/source-bundle, WP-32-D `34b5783` Android views/JNI/apktool locales. Surface is now 234 tools / 231 outputSchemas / 234 annotations. Evidence: focused lanes green, `npm test` 158/158 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
