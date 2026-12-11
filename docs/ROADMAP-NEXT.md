@@ -287,6 +287,10 @@ Commit `af48667`: bounded `rea_session_snapshot` (paged/tail event-buffer snapsh
 
 Commit `f3dcf09`: bounded classic-pcap packet inventory (`rea_pcap_packets`) with explicit producer limits and Ethernet/VLAN/IPv4/TCP/UDP fields, Rust mirror included; signal recordings honestly report unsupported coverage (no such seam exists in-repo). Surface is now 236 tools / 233 outputSchemas / 236 annotations; schema budgets raised from measured 238455B/132338B. Evidence: cargo 22/22, focused 15/15, `npm test` 160/160 PASS.
 
+#### WP-33-C - CLOSED (2026-12-11)
+
+Commit `c88befc`: Dart AOT f5 header reader, additive Flutter build identity on snapshot, and JEB unit inventory from bridge script output with bounded paging. Surface is now 238 tools / 235 outputSchemas / 238 annotations. Evidence: focused 16/16, `npm test` 162/162 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
