@@ -10,8 +10,8 @@
 - Total outils : 200
 - Total resources : 2
 - Total prompts : 7
-- Outils avec outputSchema : 221
-- Outils avec annotations : 224
+- Outils avec outputSchema : 222
+- Outils avec annotations : 225
 
 ## Outils
 
@@ -316,6 +316,19 @@ Dump logcat de l'appareil.
   - `seri` (string, optionnel)
 - outputSchema : présent (champs : arac, ok, satirlar, toplam_satir)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
+
+### `rea_adb_ls`
+
+List a remote directory via adb shell ls (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `seri` (string, optional)
+- outputSchema: present (fields: `arac`, `girdiler`, `limit`, `offset`, `ok`, `toplam`, `yol`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_adb_packages`
 

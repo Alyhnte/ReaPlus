@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 224 herramientas · 221 outputSchema · 224 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="221">221</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 225 herramientas · 222 outputSchema · 225 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="225">225</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="225">225</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Referencia de herramientas</h1>
@@ -28,7 +28,7 @@
 (<code>dist/server.js</code>). Para regenerar:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="resumen">Resumen</h2>
-<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 221</li><li>Herramientas con annotations: 224</li></ul>
+<ul><li>Servidor: <code>rea-plus</code> 0.19.0</li><li>Herramientas totales: 200</li><li>Recursos totales: 2</li><li>Prompts totales: 7</li><li>Herramientas con outputSchema: 222</li><li>Herramientas con annotations: 225</li></ul>
 <h2 id="herramientas">Herramientas</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Libera el objetivo binario (y su proceso radare2) retenido por una sesión.</p>
@@ -111,6 +111,9 @@
 <h3 id="rea_adb_logcat"><code>rea_adb_logcat</code></h3>
 <p>Volcado logcat del dispositivo.</p>
 <ul><li>Campos de entrada:</li><li><code>seri</code> (string, opcional)</li><li>outputSchema: sí (campos: arac, ok, satirlar, toplam_satir)</li><li>annotations: sí (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_adb_ls"><code>rea_adb_ls</code></h3>
+<p>List a remote directory via adb shell ls (bounded paging).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>girdiler</code>, <code>limit</code>, <code>offset</code>, <code>ok</code>, <code>toplam</code>, <code>yol</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_adb_packages"><code>rea_adb_packages</code></h3>
 <p>Lista de paquetes instalados.</p>
 <ul><li>Campos de entrada:</li><li><code>filtre</code> (string, opcional)</li><li><code>seri</code> (string, opcional)</li><li>outputSchema: sí (campos: arac, ok, paketler)</li><li>annotations: sí (openWorldHint=true, readOnlyHint=false)</li></ul>

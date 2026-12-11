@@ -238,9 +238,9 @@ describe("conduit yuzeyi (gercek protokol, InMemoryTransport)", () => {
     await bag?.kapat();
   });
 
-  it("tools/list toplam 224 araci korur; conduit 30'un tamami vardir", () => {
-    assert.equal(araclar.length, 224, `beklenen 224, gelen ${araclar.length}`);
-    assert.equal(new Set(araclar.map((a) => a.name)).size, 224);
+  it("tools/list toplam 225 araci korur; conduit 30'un tamami vardir", () => {
+    assert.equal(araclar.length, 225, `beklenen 225, gelen ${araclar.length}`);
+    assert.equal(new Set(araclar.map((a) => a.name)).size, 225);
     assert.deepEqual(conduitAraclar.map((a) => a.name).sort(), BEKLENEN_30);
   });
 

@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 221
-- Werkzeuge mit annotations: 224
+- Werkzeuge mit outputSchema: 222
+- Werkzeuge mit annotations: 225
 
 ## Werkzeuge
 
@@ -316,6 +316,19 @@ Geräte-logcat-Dump.
   - `seri` (string, optional)
 - outputSchema: vorhanden (Felder: arac, ok, satirlar, toplam_satir)
 - annotations: vorhanden (openWorldHint=true, readOnlyHint=false)
+
+### `rea_adb_ls`
+
+List a remote directory via adb shell ls (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `seri` (string, optional)
+- outputSchema: present (fields: `arac`, `girdiler`, `limit`, `offset`, `ok`, `toplam`, `yol`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_adb_packages`
 

@@ -14,7 +14,7 @@ import { rea_cutter_funcs, rea_cutter_disasm, rea_cutter_xrefs, rea_cutter_strin
 import { rea_ghidra_analyze, rea_ghidra_funcs, rea_ghidra_decompile, rea_ghidra_xrefs, rea_ghidra_strings, rea_ghidra_disasm, rea_ghidra_vt, rea_ghidra_trace, rea_ghidra_apply_signature, rea_ghidra_define_type, rea_ghidra_batch_decompile } from "../rea-domains/ghidra/GhidraBridge.js";
 import { rea_jadx_manifest, rea_jadx_classes, rea_jadx_decompile, rea_jadx_full, rea_jadx_methods, rea_jadx_xrefs, rea_jadx_read } from "../rea-domains/android/JadxBridge.js";
 import { rea_apktool_decode, rea_apktool_info, rea_apktool_build, rea_apktool_framework, rea_apktool_caps } from "../rea-domains/android/ApktoolBridge.js";
-import { rea_adb_devices, rea_adb_packages, rea_adb_install, rea_adb_logcat, rea_adb_screencap } from "../rea-domains/android/AdbBridge.js";
+import { rea_adb_devices, rea_adb_packages, rea_adb_install, rea_adb_logcat, rea_adb_screencap, rea_adb_ls } from "../rea-domains/android/AdbBridge.js";
 import { rea_adb_pull } from "../rea-domains/android/AdbPull.js";
 import { rea_apk_splits } from "../rea-domains/android/ApkSplits.js";
 import { rea_electron_fuses } from "../rea-domains/electron/ElectronFuses.js";
@@ -427,10 +427,11 @@ const R: Array<[string, string, any, H]> = [
   ["rea_apktool_build", "Decode dizinden APK rebuild.", z.object({ dir: z.string().min(1), out: z.string().min(1) }), (a) => rea_apktool_build(a.dir, a.out)],
   ["rea_apktool_framework", "Framework APK kurulumu.", P, (a) => rea_apktool_framework(a.path)],
   ["rea_apktool_caps", "apktool capability probe.", O, () => rea_apktool_caps()],
-  ["rea_adb_devices", "List of connected devices.", O, () => rea_adb_devices()],
-  ["rea_adb_packages", "List of installed packages.", z.object({ seri: z.string().optional(), filtre: z.string().optional() }), (a) => rea_adb_packages(a.seri, a.filtre)],
+  ["rea_adb_devices", "List of connected devices (bounded paging).", z.object({ limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => rea_adb_devices(a.limit, a.offset)],
+  ["rea_adb_packages", "List of installed packages (scope + bounded paging).", z.object({ seri: z.string().optional(), filtre: z.string().optional(), scope: z.enum(["all", "third-party", "system"]).optional(), limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => rea_adb_packages(a.seri, a.filtre, { scope: a.scope, limit: a.limit, offset: a.offset })],
   ["rea_adb_install", "APK cihaza kurulum.", z.object({ apk_path: z.string().min(1), seri: z.string().optional() }), (a) => rea_adb_install(a.apk_path, a.seri)],
-  ["rea_adb_logcat", "Device logcat dump.", z.object({ seri: z.string().optional() }), (a) => rea_adb_logcat(a.seri)],
+  ["rea_adb_logcat", "Device logcat dump (bounded window).", z.object({ seri: z.string().optional(), satir: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => rea_adb_logcat(a.seri, a.satir ?? 200, a.offset ?? 0)],
+  ["rea_adb_ls", "List a remote directory via adb shell ls (bounded paging).", z.object({ path: z.string().min(1), seri: z.string().optional(), limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => rea_adb_ls(a.path, { seri: a.seri, limit: a.limit, offset: a.offset })],
   ["rea_adb_screencap", "Device screenshot.", z.object({ seri: z.string().optional(), out: z.string().min(1) }), (a) => rea_adb_screencap(a.seri, a.out)],
   ["rea_dotnet_metadata", "Assembly metadata okuma.", P, (a) => rea_dotnet_metadata(a.path)],
   ["rea_dotnet_cil", "CIL method dump (dnfile).", z.object({ path: z.string().min(1), filtre: z.string().optional() }), (a) => rea_dotnet_cil(a.path, a.filtre)],

@@ -61,26 +61,54 @@ export function parseAdbDevices(cikti: string): string[] {
 }
 
 // Cihaz bağlı mı? (server başlatmadan liste okur).
-export function rea_adb_devices() {
+export type AdbSayfalama = { limit?: number; offset?: number };
+export type AdbKapsam = "all" | "third-party" | "system";
+
+function sayfalamaDogruMu(limit: unknown, offset: unknown, varsayilanLimit: number): string | null {
+  if (limit !== undefined && (!Number.isInteger(limit) || (limit as number) < 1 || (limit as number) > 5000)) return "limit 1..5000 olmalı";
+  if (offset !== undefined && (!Number.isInteger(offset) || (offset as number) < 0)) return "offset >= 0 olmalı";
+  void varsayilanLimit;
+  return null;
+}
+function sayfala<T>(liste: T[], limit: number | undefined, offset: number | undefined, varsayilan: number): { dilim: T[]; limit: number; offset: number } {
+  const lim = Math.min(5000, Math.max(1, Math.trunc(limit ?? varsayilan) || varsayilan));
+  const off = Math.max(0, Math.trunc(offset ?? 0) || 0);
+  return { dilim: liste.slice(off, off + lim), limit: lim, offset: off };
+}
+
+export function rea_adb_devices(limit?: number, offset?: number) {
+  const bozuk = sayfalamaDogruMu(limit, offset, 500);
+  if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
   if (!adbTamam()) return { ok: false as const, code: "capability_unsupported", neden: "adb PATH'te yok (platform-tools kurulu değil)" };
   const out = adb(["devices", "-l"], { stdio: ["ignore", "pipe", "ignore"] }).toString();
   const cihazlar = parseAdbDevices(out);
   const detay = parseAdbDevicesDetailed(out).filter((c) => c.durum === "device");
+  const s = sayfala(cihazlar, limit, offset, 500);
   return {
-    ok: true as const, arac: "rea_adb_devices", cihazlar,
+    ok: true as const, arac: "rea_adb_devices", cihazlar: s.dilim,
+    toplam: cihazlar.length, limit: s.limit, offset: s.offset,
     cihazTurleri: Object.fromEntries(detay.map((c) => [c.seri, c.tur])),
   };
 }
 
 // Yüklü paketleri listele (çalıştırmadan, sadece pm list).
-export function rea_adb_packages(seri?: string, filtre?: string) {
+export function rea_adb_packages(seri?: string, filtre?: string, opts?: { scope?: AdbKapsam | string; limit?: number; offset?: number }) {
+  const scope = opts?.scope ?? "all";
+  if (scope !== "all" && scope !== "third-party" && scope !== "system") {
+    return { ok: false as const, code: "capability_unsupported", neden: `geçersiz scope: ${String(scope)} (all|third-party|system)` };
+  }
+  const bozuk = sayfalamaDogruMu(opts?.limit, opts?.offset, 500);
+  if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
   if (!adbTamam()) return { ok: false as const, code: "capability_unsupported", neden: "adb PATH'te yok (platform-tools kurulu değil)" };
   const args = seri ? ["-s", seri, "shell", "pm", "list", "packages"] : ["shell", "pm", "list", "packages"];
+  if (scope === "third-party") args.push("-3");
+  else if (scope === "system") args.push("-s");
   if (filtre) args.push(filtre);
   try {
     const out = adb(args, { stdio: ["ignore", "pipe", "ignore"] }).toString();
-    const paketler = out.split("\n").map((s) => s.replace("package:", "").trim()).filter(Boolean).slice(0, 500);
-    return { ok: true as const, arac: "rea_adb_packages", paketler };
+    const tumu = out.split("\n").map((s) => s.replace("package:", "").trim()).filter(Boolean);
+    const s = sayfala(tumu, opts?.limit, opts?.offset, 500);
+    return { ok: true as const, arac: "rea_adb_packages", paketler: s.dilim, toplam: tumu.length, limit: s.limit, offset: s.offset, scope };
   } catch {
     // Cihaz yetkisiz/offline ise çalıştırma, hata dön.
     return { ok: false as const, code: "capability_unsupported", neden: "Cihaz erişilemez (yetkisiz/offline olabilir)" };
@@ -131,14 +159,17 @@ export function rea_adb_install(apkYolu: string, seri?: string) {
 }
 
 // Logcat dökümü: `adb logcat -d -v brief` (baştan `satir` satır, head).
-export function rea_adb_logcat(seri?: string, satir = 200) {
+export function rea_adb_logcat(seri?: string, satir = 200, offset = 0) {
+  const bozuk = sayfalamaDogruMu(satir, offset, 200);
+  if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
   const engel = cihazKapi(seri);
   if (engel) return engel;
   const args = seri ? ["-s", seri, "logcat", "-d", "-v", "brief"] : ["logcat", "-d", "-v", "brief"];
   const out = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 }).toString();
   const tum = out.split("\n");
-  const satirlar = tum.slice(0, Math.max(1, satir));
-  return { ok: true as const, arac: "rea_adb_logcat", satirlar, toplam_satir: tum.length };
+  const off = Math.max(0, Math.trunc(offset) || 0);
+  const satirlar = tum.slice(off, off + Math.max(1, satir));
+  return { ok: true as const, arac: "rea_adb_logcat", satirlar, toplam_satir: tum.length, offset: off };
 }
 
 // Ekran görüntüsü: `adb exec-out screencap -p` çıktısı PNG olarak dosyaya yazılır.
@@ -150,4 +181,26 @@ export function rea_adb_screencap(seri?: string, cikti = "") {
   const buf = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 32 * 1024 * 1024 });
   writeFileSync(cikti, buf);
   return { ok: true as const, arac: "rea_adb_screencap", yol: cikti, bayt: buf.length };
+}
+
+// Dizin listeleme: `adb shell ls -1 <yol>` satirlari (adlar); metakarakter reddedilir.
+export function rea_adb_ls(uzakYol: string, opts?: { seri?: string; limit?: number; offset?: number }) {
+  if (!uzakYol || !uzakYol.startsWith("/") || /[\s;|&$`"'\\]/.test(uzakYol) || uzakYol.split("/").includes("..")) {
+    return { ok: false as const, code: "capability_unsupported", neden: "geçersiz uzak yol (mutlak yol, metakarakter yok)" };
+  }
+  const bozuk = sayfalamaDogruMu(opts?.limit, opts?.offset, 500);
+  if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
+  const engel = cihazKapi(opts?.seri);
+  if (engel) return engel;
+  const args = opts?.seri
+    ? ["-s", opts.seri, "shell", "ls", "-1", uzakYol]
+    : ["shell", "ls", "-1", uzakYol];
+  try {
+    const out = adb(args, { stdio: ["ignore", "pipe", "ignore"] }).toString();
+    const tumu = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const s = sayfala(tumu, opts?.limit, opts?.offset, 500);
+    return { ok: true as const, arac: "rea_adb_ls", yol: uzakYol, girdiler: s.dilim, toplam: tumu.length, limit: s.limit, offset: s.offset };
+  } catch {
+    return { ok: false as const, code: "capability_unsupported", neden: "adb ls başarısız (yol yok ya da cihaz erişilemez)" };
+  }
 }

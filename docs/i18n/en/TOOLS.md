@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 224
+- Total tools: 225
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 221
-- Tools with annotations: 224
+- Tools with outputSchema: 222
+- Tools with annotations: 225
 
 ## Tools
 
@@ -292,10 +292,12 @@ Check the programs Conduit uses (radare2, x64dbg, cdb, Python, Frida, Graphviz, 
 
 ### `rea_adb_devices`
 
-List of connected devices.
+List of connected devices (bounded paging).
 
-- Input fields: none
-- outputSchema: present (fields: `arac`, `cihazlar`, `ok`)
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `arac`, `cihazTurleri`, `cihazlar`, `limit`, `offset`, `ok`, `toplam`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_adb_install`
@@ -310,21 +312,38 @@ APK cihaza kurulum.
 
 ### `rea_adb_logcat`
 
-Device logcat dump.
+Device logcat dump (bounded window).
 
 - Input fields:
+  - `offset` (integer, optional)
+  - `satir` (integer, optional)
   - `seri` (string, optional)
-- outputSchema: present (fields: `arac`, `ok`, `satirlar`, `toplam_satir`)
+- outputSchema: present (fields: `arac`, `offset`, `ok`, `satirlar`, `toplam_satir`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_adb_ls`
+
+List a remote directory via adb shell ls (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `seri` (string, optional)
+- outputSchema: present (fields: `arac`, `girdiler`, `limit`, `offset`, `ok`, `toplam`, `yol`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_adb_packages`
 
-List of installed packages.
+List of installed packages (scope + bounded paging).
 
 - Input fields:
   - `filtre` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `scope` (enum, optional)
   - `seri` (string, optional)
-- outputSchema: present (fields: `arac`, `ok`, `paketler`)
+- outputSchema: present (fields: `arac`, `limit`, `offset`, `ok`, `paketler`, `scope`, `toplam`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_adb_pull`

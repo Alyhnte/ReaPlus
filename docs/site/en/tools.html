@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dark theme</button>
 </header>
 <section class="ozet reveal" aria-label="Surface summary">
-<p class="ozet-metin">Surface summary (real run, TOOLS.md): 224 tools · 221 outputSchema · 224 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="221">221</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="224">224</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Surface summary (real run, TOOLS.md): 225 tools · 222 outputSchema · 225 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="225">225</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="222">222</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="225">225</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Tool Reference</h1>
@@ -28,7 +28,7 @@
 surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="summary">Summary</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 224</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 221</li><li>Tools with annotations: 224</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 225</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 222</li><li>Tools with annotations: 225</li></ul>
 <h2 id="tools">Tools</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -103,17 +103,20 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <p>Check the programs Conduit uses (radare2, x64dbg, cdb, Python, Frida, Graphviz, ScyllaHide). Missing ones include a download URL and where to put the files. The bridge does not download them. Call this when a tool is missing or before choosing an engine.</p>
 <ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>araclar</code>, <code>ozet</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=true, readOnlyHint=true)</li></ul>
 <h3 id="rea_adb_devices"><code>rea_adb_devices</code></h3>
-<p>List of connected devices.</p>
-<ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>cihazlar</code>, <code>ok</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
+<p>List of connected devices (bounded paging).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>cihazTurleri</code>, <code>cihazlar</code>, <code>limit</code>, <code>offset</code>, <code>ok</code>, <code>toplam</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_adb_install"><code>rea_adb_install</code></h3>
 <p>APK cihaza kurulum.</p>
 <ul><li>Input fields:</li><li><code>apk_path</code> (string, required)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>apk</code>, <code>arac</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_adb_logcat"><code>rea_adb_logcat</code></h3>
-<p>Device logcat dump.</p>
-<ul><li>Input fields:</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>ok</code>, <code>satirlar</code>, <code>toplam_satir</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
+<p>Device logcat dump (bounded window).</p>
+<ul><li>Input fields:</li><li><code>offset</code> (integer, optional)</li><li><code>satir</code> (integer, optional)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>offset</code>, <code>ok</code>, <code>satirlar</code>, <code>toplam_satir</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_adb_ls"><code>rea_adb_ls</code></h3>
+<p>List a remote directory via adb shell ls (bounded paging).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>girdiler</code>, <code>limit</code>, <code>offset</code>, <code>ok</code>, <code>toplam</code>, <code>yol</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_adb_packages"><code>rea_adb_packages</code></h3>
-<p>List of installed packages.</p>
-<ul><li>Input fields:</li><li><code>filtre</code> (string, optional)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>ok</code>, <code>paketler</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
+<p>List of installed packages (scope + bounded paging).</p>
+<ul><li>Input fields:</li><li><code>filtre</code> (string, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>scope</code> (enum, optional)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>limit</code>, <code>offset</code>, <code>ok</code>, <code>paketler</code>, <code>scope</code>, <code>toplam</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_adb_pull"><code>rea_adb_pull</code></h3>
 <p>Run adb pull into a local file (REA_ADB_BIN or adb on PATH).</p>
 <ul><li>Input fields:</li><li><code>out</code> (string, required)</li><li><code>remote</code> (string, required)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>bayt</code>, <code>cikis</code>, <code>ok</code>, <code>uzak</code>, <code>yerel</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>

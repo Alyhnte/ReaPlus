@@ -10,8 +10,8 @@
 - Herramientas totales: 200
 - Recursos totales: 2
 - Prompts totales: 7
-- Herramientas con outputSchema: 221
-- Herramientas con annotations: 224
+- Herramientas con outputSchema: 222
+- Herramientas con annotations: 225
 
 ## Herramientas
 
@@ -316,6 +316,19 @@ Volcado logcat del dispositivo.
   - `seri` (string, opcional)
 - outputSchema: sí (campos: arac, ok, satirlar, toplam_satir)
 - annotations: sí (openWorldHint=true, readOnlyHint=false)
+
+### `rea_adb_ls`
+
+List a remote directory via adb shell ls (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `seri` (string, optional)
+- outputSchema: present (fields: `arac`, `girdiler`, `limit`, `offset`, `ok`, `toplam`, `yol`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_adb_packages`
 

@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 224
+- Toplam araç: 225
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 221
-- annotations taşıyan araç: 224
+- outputSchema taşıyan araç: 222
+- annotations taşıyan araç: 225
 
 ## Araçlar
 
@@ -318,6 +318,19 @@ Cihaz logcat dökümü.
   - `seri` (string, opsiyonel)
 - outputSchema: var (alanlar: arac, ok, satirlar, toplam_satir)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
+
+### `rea_adb_ls`
+
+List a remote directory via adb shell ls (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `seri` (string, optional)
+- outputSchema: present (fields: `arac`, `girdiler`, `limit`, `offset`, `ok`, `toplam`, `yol`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 
 ### `rea_adb_packages`
 
