@@ -279,6 +279,10 @@ Commit `a4cd9cc`: static Electron IPC extraction, JS runtime observation (retain
 
 WP-32-A `54500f3` ADB scope/paging + ls, WP-32-B `94552aa` CDP targets/HAR retained/compare, WP-32-C `a4cd9cc` Electron IPC/JS runtime/source-bundle, WP-32-D `34b5783` Android views/JNI/apktool locales. Surface is now 234 tools / 231 outputSchemas / 234 annotations. Evidence: focused lanes green, `npm test` 158/158 PASS.
 
+#### WP-33-A - CLOSED (2026-12-11)
+
+Commit `af48667`: bounded `rea_session_snapshot` (paged/tail event-buffer snapshot with retainedFrom/latestSeq/gap), canonical order-independent evidence digest, and checkpoint cleanup ordered before session release with failures surfaced as secondary failures. Surface is now 235 tools / 232 outputSchemas / 235 annotations. Evidence: focused 67/67, `npm test` 159/159 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
