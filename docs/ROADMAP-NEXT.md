@@ -295,6 +295,10 @@ Commit `c88befc`: Dart AOT f5 header reader, additive Flutter build identity on 
 
 WP-33-A `af48667` session snapshot, WP-33-B `f3dcf09` PCAP packets, WP-33-C `c88befc` Flutter/JEB, WP-33-D `3dbf6e5` release exposure / analysis settings / guided workflows / Kuna selection. Surface is now 243 tools / 240 outputSchemas / 243 annotations. Evidence: focused 17/17, `npm test` 166/166 PASS.
 
+#### WP-34-A - CLOSED (2026-12-11)
+
+Commit `882b16c`: surface sync gate green (build clean, TOOLS --check PASS at 243 tools, Pages already in sync — regeneration drift was CRLF-only). Real drift was hand-maintained TOOL-COVERAGE rows (Ghidra/JEB/adb/jadx/apktool/JS/CDP corrected, Kuna/UPX/Flutter rows added). Evidence: docs tests 20/20, `npm test` 166/166 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
