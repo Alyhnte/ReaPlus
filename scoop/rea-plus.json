@@ -4,8 +4,8 @@
   "homepage": "https://github.com/Alyhnte/ReaPlus",
   "license": "MIT",
   "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-0.20.0.tgz",
-  "hash": "bilinmiyor",
-  "_hashNotu": "sha256 will be measured after the v0.20.0 npm publish; no invented hash.",
+  "hash": "fcfca313f0437cd330f19218ced0afd8f439ff89abacf487da2fcc07f426acde",
+  "_hashNotu": "sha256 fcfca313f0437cd330f19218ced0afd8f439ff89abacf487da2fcc07f426acde measured from the local npm pack of this tree (rea-plus-0.20.0.tgz, pre-publish); RE-VERIFY against the registry tarball after npm publish - the registry tarball is authoritative.",
   "bin": [
     "dist/cli/index.js"
   ],
