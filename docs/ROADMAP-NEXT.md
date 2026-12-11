@@ -267,6 +267,10 @@ WP-31-A `783dac1` native readers (PE overlay, ELF notes/deps/unwind, Mach-O func
 
 Commit `54500f3`: ADB scope/paging parity (`rea_adb_packages` scope, bounded limit/offset on devices/logcat) plus `rea_adb_ls` remote listing with strict path validation. Surface is now 225 tools / 222 outputSchemas / 225 annotations. Evidence: focused 28/28, `npm test` 152/152 PASS.
 
+#### WP-32-B - CLOSED (2026-12-11)
+
+Commit `94552aa`: CDP `/json/list` target discovery from the configured endpoint only, HAR retained summary with WP-29-A detail paging (credential header names only, never values), and offline HAR compare by method+URL. Surface is now 227 tools / 224 outputSchemas / 227 annotations; schema-list budget raised from measured 221847B to 224KiB. Evidence: focused 14/14, `npm test` 154/154 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
