@@ -283,6 +283,10 @@ WP-32-A `54500f3` ADB scope/paging + ls, WP-32-B `94552aa` CDP targets/HAR retai
 
 Commit `af48667`: bounded `rea_session_snapshot` (paged/tail event-buffer snapshot with retainedFrom/latestSeq/gap), canonical order-independent evidence digest, and checkpoint cleanup ordered before session release with failures surfaced as secondary failures. Surface is now 235 tools / 232 outputSchemas / 235 annotations. Evidence: focused 67/67, `npm test` 159/159 PASS.
 
+#### WP-33-B - CLOSED (2026-12-11)
+
+Commit `f3dcf09`: bounded classic-pcap packet inventory (`rea_pcap_packets`) with explicit producer limits and Ethernet/VLAN/IPv4/TCP/UDP fields, Rust mirror included; signal recordings honestly report unsupported coverage (no such seam exists in-repo). Surface is now 236 tools / 233 outputSchemas / 236 annotations; schema budgets raised from measured 238455B/132338B. Evidence: cargo 22/22, focused 15/15, `npm test` 160/160 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
