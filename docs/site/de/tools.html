@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dunkles Design</button>
 </header>
 <section class="ozet reveal" aria-label="Oberflächenzusammenfassung">
-<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 236 Werkzeuge · 233 outputSchema · 236 annotations · 2 Ressourcen · 7 Prompts</p>
-<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="233">233</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Oberflächenzusammenfassung (echter Lauf, TOOLS.md): 238 Werkzeuge · 235 outputSchema · 238 annotations · 2 Ressourcen · 7 Prompts</p>
+<dl class="istatistik"><div><dt>Werkzeuge</dt><dd><span class="sayi" data-sayi="238">238</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="238">238</span></dd></div><div><dt>Ressourcen</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>Prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Werkzeugreferenz</h1>
@@ -28,7 +28,7 @@
 echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zur Neuerzeugung:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="zusammenfassung">Zusammenfassung</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 233</li><li>Werkzeuge mit annotations: 236</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Werkzeuge gesamt: 200</li><li>Ressourcen gesamt: 2</li><li>Prompts gesamt: 7</li><li>Werkzeuge mit outputSchema: 235</li><li>Werkzeuge mit annotations: 238</li></ul>
 <h2 id="werkzeuge">Werkzeuge</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Gibt das binäre Ziel (samt zugehörigem radare2-Prozess) frei, das von einer Sitzung gehalten wird.</p>
@@ -345,6 +345,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_firmware_handoff"><code>rea_firmware_handoff</code></h3>
 <p>Firmware-Handoff-Notiz.</p>
 <ul><li>Eingabefelder:</li><li><code>neden</code> (string, erforderlich)</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: handoff, ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_flutter_aot_header"><code>rea_flutter_aot_header</code></h3>
+<p>Dart AOT f5 snapshot header (magic/version/simulator, bounded).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_flutter_blutter"><code>rea_flutter_blutter</code></h3>
 <p>Dart-Analyse mit Blutter (ehrlicher Fehler, falls nicht vorhanden).</p>
 <ul><li>Eingabefelder:</li><li><code>path</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: izler, ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -501,6 +504,9 @@ echte MCP-Oberfläche des kompilierten Servers (<code>dist/server.js</code>). Zu
 <h3 id="rea_jeb_sorgu"><code>rea_jeb_sorgu</code></h3>
 <p>JEB-MCP-Abfrage.</p>
 <ul><li>Eingabefelder:</li><li><code>govde</code> (string, optional)</li><li><code>url</code> (string, erforderlich)</li><li><code>yontem</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: arac, durum, govde, ok, url, yontem)</li><li>annotations: vorhanden (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_jeb_units"><code>rea_jeb_units</code></h3>
+<p>List JEB units from a bridge script output file (bounded paging).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_js_bundle"><code>rea_js_bundle</code></h3>
 <p>Bundle-Zusammenfassung.</p>
 <ul><li>Eingabefelder:</li><li><code>text</code> (string, erforderlich)</li><li>outputSchema: vorhanden (Felder: ok, summary, tool)</li><li>annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

@@ -9,11 +9,11 @@
 ## Özet
 
 - Sunucu: `rea-plus` 0.19.0
-- Toplam araç: 236
+- Toplam araç: 238
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 233
-- annotations taşıyan araç: 236
+- outputSchema taşıyan araç: 235
+- annotations taşıyan araç: 238
 
 ## Araçlar
 
@@ -1061,6 +1061,16 @@ Firmware handoff notu.
 - outputSchema: var (alanlar: handoff, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_flutter_aot_header`
+
+Dart AOT f5 snapshot header (magic/version/simulator, bounded).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_flutter_blutter`
 
 Blutter ile Dart analizi (yoksa dürüst hata).
@@ -1568,6 +1578,18 @@ JEB MCP sorgusu.
   - `yontem` (string, zorunlu)
 - outputSchema: var (alanlar: arac, durum, govde, ok, url, yontem)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
+
+### `rea_jeb_units`
+
+List JEB units from a bridge script output file (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_js_bundle`
 

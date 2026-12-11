@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Dark theme</button>
 </header>
 <section class="ozet reveal" aria-label="Surface summary">
-<p class="ozet-metin">Surface summary (real run, TOOLS.md): 236 tools · 233 outputSchema · 236 annotations · 2 resources · 7 prompts</p>
-<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="233">233</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="236">236</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Surface summary (real run, TOOLS.md): 238 tools · 235 outputSchema · 238 annotations · 2 resources · 7 prompts</p>
+<dl class="istatistik"><div><dt>tools</dt><dd><span class="sayi" data-sayi="238">238</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="235">235</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="238">238</span></dd></div><div><dt>resources</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Tool Reference</h1>
@@ -28,7 +28,7 @@
 surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs</code></blockquote>
 <h2 id="summary">Summary</h2>
-<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 236</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 233</li><li>Tools with annotations: 236</li></ul>
+<ul><li>Server: <code>rea-plus</code> 0.19.0</li><li>Total tools: 238</li><li>Total resources: 2</li><li>Total prompts: 7</li><li>Tools with outputSchema: 235</li><li>Tools with annotations: 238</li></ul>
 <h2 id="tools">Tools</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -345,6 +345,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_firmware_handoff"><code>rea_firmware_handoff</code></h3>
 <p>Firmware handoff notu.</p>
 <ul><li>Input fields:</li><li><code>neden</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>handoff</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_flutter_aot_header"><code>rea_flutter_aot_header</code></h3>
+<p>Dart AOT f5 snapshot header (magic/version/simulator, bounded).</p>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_flutter_blutter"><code>rea_flutter_blutter</code></h3>
 <p>Dart analysis via Blutter (honest error if missing).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>izler</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -356,7 +359,7 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>buildId</code>, <code>dartMi</code>, <code>motor</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>, <code>tur</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_flutter_snapshot"><code>rea_flutter_snapshot</code></h3>
 <p>Flutter AOT snapshot info (Dart magic + version).</p>
-<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>dartMi</code>, <code>dartSurumu</code>, <code>izolasyon</code>, <code>magic</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>, <code>tur</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>dartMi</code>, <code>dartSurumu</code>, <code>details</code>, <code>izolasyon</code>, <code>magic</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>, <code>tur</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_frida_api"><code>rea_frida_api</code></h3>
 <p>API tracer (isim+args+retval).</p>
 <ul><li>Input fields:</li><li><code>desen</code> (string, optional)</li><li><code>pid</code> (integer, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>cagrilar</code>, <code>ok</code>, <code>pid</code>, <code>sayi</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -501,6 +504,9 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <h3 id="rea_jeb_sorgu"><code>rea_jeb_sorgu</code></h3>
 <p>JEB MCP sorgusu.</p>
 <ul><li>Input fields:</li><li><code>govde</code> (string, optional)</li><li><code>url</code> (string, required)</li><li><code>yontem</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>durum</code>, <code>govde</code>, <code>ok</code>, <code>url</code>, <code>yontem</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_jeb_units"><code>rea_jeb_units</code></h3>
+<p>List JEB units from a bridge script output file (bounded paging).</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_js_bundle"><code>rea_js_bundle</code></h3>
 <p>Bundle summary.</p>
 <ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

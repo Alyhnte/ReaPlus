@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 233
-- Werkzeuge mit annotations: 236
+- Werkzeuge mit outputSchema: 235
+- Werkzeuge mit annotations: 238
 
 ## Werkzeuge
 
@@ -1059,6 +1059,16 @@ Firmware-Handoff-Notiz.
 - outputSchema: vorhanden (Felder: handoff, ok, summary, tool)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_flutter_aot_header`
+
+Dart AOT f5 snapshot header (magic/version/simulator, bounded).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_flutter_blutter`
 
 Dart-Analyse mit Blutter (ehrlicher Fehler, falls nicht vorhanden).
@@ -1566,6 +1576,18 @@ JEB-MCP-Abfrage.
   - `yontem` (string, erforderlich)
 - outputSchema: vorhanden (Felder: arac, durum, govde, ok, url, yontem)
 - annotations: vorhanden (openWorldHint=true, readOnlyHint=false)
+
+### `rea_jeb_units`
+
+List JEB units from a bridge script output file (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_js_bundle`
 

@@ -694,6 +694,30 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     toplam_satir: z.number(),
     satirlar: z.array(z.string()),
   }),
+  rea_flutter_aot_header: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      magic: z.string(), magic_kind: z.string(),
+      version: z.number().nullable(), simulator: z.boolean().nullable(),
+      unknown_fields: z.array(z.string()),
+    }),
+  }),
+  rea_jeb_units: z.object({
+    ok: z.literal(true),
+    tool: z.string(),
+    summary: z.string(),
+    details: z.object({
+      units: z.array(z.object({ name: z.string(), type: z.string() })),
+      unknown: z.array(z.record(z.string(), z.unknown())),
+      truncated: z.boolean(),
+      page: z.object({
+        items: z.array(z.record(z.string(), z.unknown())),
+        offset: z.number(), limit: z.number(), total: z.number(), next_offset: z.number().nullable(),
+      }),
+    }),
+  }),
   rea_flutter_scan: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -718,6 +742,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     magic: z.array(z.string()),
     izolasyon: z.object({ vm: z.boolean(), isolate: z.boolean(), talimat: z.boolean() }),
     dartSurumu: z.string().nullable(),
+    details: z.object({
+      build_identity: z.object({
+        artifacts: z.array(z.string()),
+        aot_header: z.object({ version: z.number().nullable(), simulator: z.boolean().nullable() }).nullable(),
+        unknown_fields: z.array(z.string()),
+      }),
+    }),
   }),
   rea_flutter_blutter: z.object({
     ok: z.literal(true),
@@ -1814,6 +1845,8 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_android_jni",
   "rea_apktool_resources",
   "rea_flutter_scan",
+  "rea_flutter_aot_header",
+  "rea_jeb_units",
   "rea_flutter_payload",
   "rea_flutter_snapshot",
   "rea_flutter_blutter",

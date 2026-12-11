@@ -10,8 +10,16 @@ export type ReaFlutterResult =
 export type ReaFlutterPayload =
   | { ok: true; tool: string; summary: string; izler: string[] }
   | { ok: false; code: "capability_unsupported"; reason: string };
+export type ReaFlutterBuildIdentity = {
+  artifacts: string[];
+  aot_header: { version: number | null; simulator: boolean | null } | null;
+  unknown_fields: string[];
+};
 export type ReaFlutterSnapshot =
-  | { ok: true; tool: string; summary: string; dartMi: boolean; tur: string; magic: string[]; izolasyon: { vm: boolean; isolate: boolean; talimat: boolean }; dartSurumu: string | null }
+  | { ok: true; tool: string; summary: string; dartMi: boolean; tur: string; magic: string[]; izolasyon: { vm: boolean; isolate: boolean; talimat: boolean }; dartSurumu: string | null; details: { build_identity: ReaFlutterBuildIdentity } }
+  | { ok: false; code: "capability_unsupported"; reason: string };
+export type ReaFlutterAotHeader =
+  | { ok: true; tool: string; summary: string; details: { magic: string; magic_kind: string; version: number | null; simulator: boolean | null; unknown_fields: string[] } }
   | { ok: false; code: "capability_unsupported"; reason: string };
 // Ortam kapısı: dosya yoksa ya da okunamazsa analiz yapılamaz.
 function hamOku(yol: string): Buffer | null {
@@ -107,7 +115,8 @@ export function rea_flutter_snapshot(yol: string): ReaFlutterSnapshot {
   const tur = vm && isolate ? "vm+isolate" : vm ? "vm" : "isolate";
   const dartSurumu = txt.match(/Dart (?:VM )?version[: ]+([0-9][\w.+-]*)/)?.[1] ?? null;
   const izolasyon = { vm, isolate, talimat: txt.includes("Instructions") };
-  return { ok: true, tool: "rea_flutter_snapshot", summary: `dart snapshot tur=${tur} magic=${magic.length}`, dartMi: true, tur, magic, izolasyon, dartSurumu };
+  const buildIdentity = flutterBuildIdentity(buf, txt);
+  return { ok: true, tool: "rea_flutter_snapshot", summary: `dart snapshot tur=${tur} magic=${magic.length}`, dartMi: true, tur, magic, izolasyon, dartSurumu, details: { build_identity: buildIdentity } };
 }
 // blutter: araç yoksa dürüst kapı + kurulum ipucu; varsa timeout'lu gerçek çağrı.
 export function rea_flutter_blutter(yol: string): ReaFlutterPayload {
@@ -127,3 +136,52 @@ export function rea_flutter_blutter(yol: string): ReaFlutterPayload {
     return { ok: false, code: "capability_unsupported", reason: `blutter çalışmadı: ${(e as Error)?.message ?? e}` };
   }
 }
+
+// --- WP-33-C: Dart AOT f5 basligi + build kimligi ---
+function aotF5Mi(buf: Buffer): boolean {
+  return buf.length >= 8 && buf.subarray(0, 8).every((x) => x === 0xf5);
+}
+function aotAlanlari(buf: Buffer): { version: number | null; simulator: boolean | null; unknown_fields: string[] } {
+  const unknown_fields: string[] = [];
+  let version: number | null = null;
+  let simulator: boolean | null = null;
+  if (buf.length >= 12) version = buf.readUInt32LE(8);
+  else unknown_fields.push("version");
+  if (buf.length >= 13) {
+    if (buf[12] === 0) simulator = false;
+    else if (buf[12] === 1) simulator = true;
+    else unknown_fields.push("simulator");
+  } else unknown_fields.push("simulator");
+  return { version, simulator, unknown_fields };
+}
+export function flutterBuildIdentity(buf: Buffer, txt: string): ReaFlutterBuildIdentity {
+  const artifacts = ["libapp.so", "app.dill", "flutter_assets"].filter((a) => txt.includes(a));
+  const unknown_fields: string[] = [];
+  let aot_header: ReaFlutterBuildIdentity["aot_header"] = null;
+  if (aotF5Mi(buf)) {
+    const a = aotAlanlari(buf);
+    aot_header = { version: a.version, simulator: a.simulator };
+    unknown_fields.push(...a.unknown_fields);
+  } else {
+    unknown_fields.push("aot_header");
+  }
+  return { artifacts, aot_header, unknown_fields };
+}
+export function rea_flutter_aot_header(yol: string): ReaFlutterAotHeader {
+  const buf = hamOku(yol);
+  if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
+  if (!aotF5Mi(buf)) return { ok: false, code: "capability_unsupported", reason: "Dart AOT f5 sihri yok" };
+  const a = aotAlanlari(buf);
+  return {
+    ok: true, tool: "rea_flutter_aot_header",
+    summary: `dart aot f5 version=${a.version} simulator=${a.simulator}`,
+    details: {
+      magic: buf.subarray(0, 8).toString("hex"),
+      magic_kind: "dart_aot_f5",
+      version: a.version,
+      simulator: a.simulator,
+      unknown_fields: a.unknown_fields,
+    },
+  };
+}
+

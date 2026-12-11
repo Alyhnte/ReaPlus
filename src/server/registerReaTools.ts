@@ -53,7 +53,7 @@ import { projectApplicationGraph } from "../facade/appGraph.js";
 import { defaultToolInventory, discoverTools, MAX_DISCOVERY_TOOLS } from "./catalogDiscovery.js";
 import { parseCatalogProfile, toolFamiliesFromEnv } from "./toolsets.js";
 import { build_reconstruction_obligation_ledger, advanceObligation, verifyObligationChain, closeObligationLedger, summarizeObligationLedger } from "../facade/obligationLedger.js";
-import { rea_flutter_scan, rea_flutter_payload, rea_flutter_snapshot, rea_flutter_blutter } from "../rea-domains/flutter/Flutter.js";
+import { rea_flutter_scan, rea_flutter_payload, rea_flutter_snapshot, rea_flutter_blutter, rea_flutter_aot_header } from "../rea-domains/flutter/Flutter.js";
 import { rea_apple_macho, rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
 import { rea_macho_info, rea_macho_loads, rea_macho_otool, rea_macho_objc, rea_macho_classdump, rea_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
 import { rea_bindiff_fonksiyonlar, rea_bindiff_karsilastir } from "../rea-domains/diff/BinaryDiff.js";
@@ -67,7 +67,7 @@ import { rea_readiness, rea_coverage } from "../facade/readiness.js";
 import { rea_hopper_istek, rea_hopper_tara } from "../rea-domains/hopper/HopperProvider.js";
 import { rea_ida_idb, rea_ida_flirt, rea_ida_hexrays_caps } from "../rea-domains/ida/IdaProvider.js";
 import { rea_kuna_caps } from "../rea-domains/providers/KunaProvider.js";
-import { rea_jeb_sorgu } from "../rea-domains/jeb/JebProvider.js";
+import { rea_jeb_sorgu, rea_jeb_units } from "../rea-domains/jeb/JebProvider.js";
 import { rea_crash_kayit_parse, rea_crash_ozet } from "../rea-domains/crash/RecordedCrash.js";
 import { rea_fs_snapshot, rea_fs_diff } from "../rea-domains/process/FsJournal.js";
 import { rea_storage_dump, rea_console_yakala } from "../rea-domains/browser/BrowserDepth.js";
@@ -574,6 +574,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_flutter_payload", "Flutter payload izleri.", P, (a) => rea_flutter_payload(a.path)],
   ["rea_flutter_snapshot", "Flutter AOT snapshot info (Dart magic + version).", P, (a) => rea_flutter_snapshot(a.path)],
   ["rea_flutter_blutter", "Dart analysis via Blutter (honest error if missing).", P, (a) => rea_flutter_blutter(a.path)],
+  ["rea_flutter_aot_header", "Dart AOT f5 snapshot header (magic/version/simulator, bounded).", P, (a) => rea_flutter_aot_header(a.path)],
   ["rea_apple_macho", "Mach-O sihir + dyld listesi.", P, (a) => rea_apple_macho(a.path)],
   ["rea_apple_plist", "Info.plist anahtar okuma.", P, (a) => rea_apple_plist(a.path)],
   ["rea_apple_bundle", "Bundle anatomisi.", P, (a) => rea_apple_bundle(a.path)],
@@ -604,6 +605,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_ida_idb", "IDB batch generation (idat).", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => rea_ida_idb(a.path, a.out)],
   ["rea_ida_flirt", "String-based compiler/library guess (not a real FLIRT signature; if IDA is installed, validate with rea_ida_idb output applied as a signature in IDA).", P, (a) => rea_ida_flirt(a.path)],
   ["rea_jeb_sorgu", "JEB MCP sorgusu.", z.object({ url: z.string().min(1), yontem: z.string().min(1), govde: z.string().optional() }), (a) => rea_jeb_sorgu(a.url, a.yontem, a.govde ?? "")],
+  ["rea_jeb_units", "List JEB units from a bridge script output file (bounded paging).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_jeb_units(a.path, { offset: a.offset, limit: a.limit })],
   ["rea_crash_kayit_parse", "Crash notu parse.", J, (a) => rea_crash_kayit_parse(a.text)],
   ["rea_crash_ozet", "Crash summary.", J, (a) => rea_crash_ozet(a.text)],
   ["rea_fs_snapshot", "Dizin snapshot.", P, (a) => rea_fs_snapshot(a.path)],

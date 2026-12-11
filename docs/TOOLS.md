@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.19.0
-- Total tools: 236
+- Total tools: 238
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 233
-- Tools with annotations: 236
+- Tools with outputSchema: 235
+- Tools with annotations: 238
 
 ## Tools
 
@@ -1059,6 +1059,15 @@ Firmware handoff notu.
 - outputSchema: present (fields: `handoff`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_flutter_aot_header`
+
+Dart AOT f5 snapshot header (magic/version/simulator, bounded).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_flutter_blutter`
 
 Dart analysis via Blutter (honest error if missing).
@@ -1092,7 +1101,7 @@ Flutter AOT snapshot info (Dart magic + version).
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `dartMi`, `dartSurumu`, `izolasyon`, `magic`, `ok`, `summary`, `tool`, `tur`)
+- outputSchema: present (fields: `dartMi`, `dartSurumu`, `details`, `izolasyon`, `magic`, `ok`, `summary`, `tool`, `tur`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_frida_api`
@@ -1558,6 +1567,17 @@ JEB MCP sorgusu.
   - `yontem` (string, required)
 - outputSchema: present (fields: `arac`, `durum`, `govde`, `ok`, `url`, `yontem`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_jeb_units`
+
+List JEB units from a bridge script output file (bounded paging).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_js_bundle`
 

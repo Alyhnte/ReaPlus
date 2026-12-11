@@ -1,12 +1,12 @@
 // JEB statik provider iskeleti (WP4a): MCP istemcisini ÇAĞIRAN başlatır.
 // Provider içinde spawn/fetch yok; sadece URL doğrulanır, yönlendirme döner.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { request as httpIstek } from "node:http";
 import { request as httpsIstek } from "node:https";
 import type { Capabilities } from "../../conduit-core/engines/types.js";
 
 // Facade prefix kuralı: rea_ öneki zorunlu.
-export const JEB_TOOLS = ["rea_jeb_ac", "rea_jeb_siniflar", "rea_jeb_sorgu"] as const;
+export const JEB_TOOLS = ["rea_jeb_ac", "rea_jeb_siniflar", "rea_jeb_sorgu", "rea_jeb_units"] as const;
 
 export interface StatikSaglayici {
   readonly id: string;
@@ -114,3 +114,57 @@ export function rea_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""):
     istek.end();
   });
 }
+
+// --- WP-33-C: JEB birim envanteri (script ciktisi metni/JSON) ---
+export type JebUnit = { name: string; type: string };
+export type JebUnitBilgi = { ifade: string; reason: string };
+
+export function parseJebUnits(metin: string, sec: { offset?: number; limit?: number } = {}) {
+  const offset = sec.offset ?? 0;
+  const limit = sec.limit ?? 100;
+  if (!Number.isInteger(offset) || offset < 0) throw new Error("geçersiz offset");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error("geçersiz limit");
+  const units: JebUnit[] = [];
+  const unknown: JebUnitBilgi[] = [];
+  let jsonOk = false;
+  try {
+    const j = JSON.parse(metin) as { units?: unknown };
+    if (Array.isArray(j.units)) {
+      jsonOk = true;
+      for (const u of j.units as Array<Record<string, unknown>>) {
+        if (u && typeof u.name === "string" && typeof u.type === "string") units.push({ name: u.name, type: u.type });
+        else unknown.push({ ifade: JSON.stringify(u).slice(0, 120), reason: "unit name/type yok" });
+      }
+    }
+  } catch { /* metin biçimine düş */ }
+  if (!jsonOk) {
+    for (const line of metin.split(/\r?\n/)) {
+      const m = line.match(/^unit:\s*(\S+)\s*\(([^)]+)\)/);
+      if (m) units.push({ name: m[1] as string, type: m[2] as string });
+      else if (line.trim()) unknown.push({ ifade: line.trim().slice(0, 160), reason: "çözümlenemeyen satır" });
+    }
+  }
+  const total = units.length;
+  const dilim = units.slice(offset, offset + limit);
+  return {
+    units: dilim,
+    unknown,
+    truncated: offset + limit < total,
+    page: { items: dilim, offset, limit, total, next_offset: offset + limit < total ? offset + limit : null },
+  };
+}
+
+export function rea_jeb_units(ciktiYolu: string, sec: { offset?: number; limit?: number } = {}) {
+  const neden = (n: string) => ({ ok: false as const, code: "capability_unsupported" as const, neden: n });
+  if (!ciktiYolu || !existsSync(ciktiYolu)) return neden(`çıktı dosyası yok: ${ciktiYolu}`);
+  let metin = "";
+  try { metin = readFileSync(ciktiYolu, "utf8"); } catch (e) { return neden(`çıktı okunamadı: ${(e as Error).message}`); }
+  if (!metin.trim()) return neden("çıktı boş");
+  const parsed = parseJebUnits(metin, sec);
+  return {
+    ok: true as const, tool: "rea_jeb_units" as const,
+    summary: `${parsed.page.total} birim`,
+    details: parsed,
+  };
+}
+
