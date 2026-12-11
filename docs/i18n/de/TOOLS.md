@@ -10,8 +10,8 @@
 - Werkzeuge gesamt: 200
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 227
-- Werkzeuge mit annotations: 230
+- Werkzeuge mit outputSchema: 231
+- Werkzeuge mit annotations: 234
 
 ## Werkzeuge
 
@@ -378,6 +378,19 @@ Erzeugung einer dynamischen Android-Analyse-Rezeptur.
 - outputSchema: vorhanden (Felder: arac, ok, recete)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_android_jni`
+
+Extract static JNI bindings from native source text (offline).
+
+- Input fields:
+  - `dosya` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_android_recete_dogrula`
 
 Trocken-Validierung einer Rezeptur.
@@ -487,6 +500,19 @@ apktool-+aapt2-Versionen.
 - Eingabefelder: keine
 - outputSchema: vorhanden (Felder: arac, ok, surum)
 - annotations: vorhanden (openWorldHint=true, readOnlyHint=false)
+
+### `rea_apktool_resources`
+
+List apktool res/values locale tables with bounded paging.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `locale` (string, optional)
+  - `offset` (integer, optional)
+  - `projeDir` (string, required)
+- outputSchema: present (fields: `arac`, `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_app_graph`
 
@@ -1435,6 +1461,19 @@ Automatischer Untersuchungsplan (Sniff+Score+Fallback).
 - outputSchema: vorhanden (Felder: arac, motor, ok, plan, skor, tip, yedekler)
 - annotations: vorhanden (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_jadx_class_view`
+
+Bounded class view over existing jadx output (fields/methods pages).
+
+- Input fields:
+  - `ciktiDir` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `sinif` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `sinif`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+
 ### `rea_jadx_classes`
 
 APK-Klassenliste.
@@ -1473,6 +1512,20 @@ APK-Manifest-Zusammenfassung.
   - `apk_path` (string, erforderlich)
 - outputSchema: vorhanden (Felder: aktiviteler, apk, arac, izinler, ok, paket)
 - annotations: vorhanden (openWorldHint=true, readOnlyHint=false)
+
+### `rea_jadx_method_view`
+
+Bounded method body view over existing jadx output.
+
+- Input fields:
+  - `ciktiDir` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `sinif` (string, required)
+  - `yontem` (string, required)
+- outputSchema: present (fields: `details`, `dosya`, `ok`, `sinif`, `tool`, `yontem`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 
 ### `rea_jadx_methods`
 

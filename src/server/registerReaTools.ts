@@ -12,8 +12,9 @@ import { rea_evm_selector, rea_wasm_exports, rea_wasm_decode } from "../rea-doma
 import { rea_wasm_validate, rea_evm_disasm } from "../rea-domains/wasm-evm/EvmTools.js";
 import { rea_cutter_funcs, rea_cutter_disasm, rea_cutter_xrefs, rea_cutter_strings, rea_cutter_decompile, rea_cutter_caps } from "../rea-domains/cutter/CutterBridge.js";
 import { rea_ghidra_analyze, rea_ghidra_funcs, rea_ghidra_decompile, rea_ghidra_xrefs, rea_ghidra_strings, rea_ghidra_disasm, rea_ghidra_vt, rea_ghidra_trace, rea_ghidra_apply_signature, rea_ghidra_define_type, rea_ghidra_batch_decompile } from "../rea-domains/ghidra/GhidraBridge.js";
-import { rea_jadx_manifest, rea_jadx_classes, rea_jadx_decompile, rea_jadx_full, rea_jadx_methods, rea_jadx_xrefs, rea_jadx_read } from "../rea-domains/android/JadxBridge.js";
-import { rea_apktool_decode, rea_apktool_info, rea_apktool_build, rea_apktool_framework, rea_apktool_caps } from "../rea-domains/android/ApktoolBridge.js";
+import { rea_android_jni } from "../rea-domains/android/JadxBridge.js";
+import { rea_jadx_manifest, rea_jadx_classes, rea_jadx_decompile, rea_jadx_full, rea_jadx_methods, rea_jadx_xrefs, rea_jadx_read, rea_jadx_class_view, rea_jadx_method_view } from "../rea-domains/android/JadxBridge.js";
+import { rea_apktool_decode, rea_apktool_info, rea_apktool_build, rea_apktool_framework, rea_apktool_caps, rea_apktool_resources } from "../rea-domains/android/ApktoolBridge.js";
 import { rea_adb_devices, rea_adb_packages, rea_adb_install, rea_adb_logcat, rea_adb_screencap, rea_adb_ls } from "../rea-domains/android/AdbBridge.js";
 import { rea_adb_pull } from "../rea-domains/android/AdbPull.js";
 import { rea_apk_splits } from "../rea-domains/android/ApkSplits.js";
@@ -423,11 +424,15 @@ const R: Array<[string, string, any, H]> = [
   ["rea_jadx_methods", "Method list from decompile output.", z.object({ dir: z.string().min(1) }), (a) => rea_jadx_methods(a.dir)],
   ["rea_jadx_xrefs", "Term search across decompile output.", z.object({ dir: z.string().min(1), terim: z.string().min(1) }), (a) => rea_jadx_xrefs(a.dir, a.terim)],
   ["rea_jadx_read", "Read a decompiled class (400 lines).", z.object({ dir: z.string().min(1), sinif: z.string().min(1) }), (a) => rea_jadx_read(a.dir, a.sinif)],
+  ["rea_jadx_class_view", "Bounded class view over existing jadx output (fields/methods pages).", z.object({ ciktiDir: z.string().min(1), sinif: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_jadx_class_view(a.ciktiDir, a.sinif, { offset: a.offset, limit: a.limit })],
+  ["rea_jadx_method_view", "Bounded method body view over existing jadx output.", z.object({ ciktiDir: z.string().min(1), sinif: z.string().min(1), yontem: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_jadx_method_view(a.ciktiDir, a.sinif, a.yontem, { offset: a.offset, limit: a.limit })],
+  ["rea_android_jni", "Extract static JNI bindings from native source text (offline).", z.object({ text: z.string().min(1), dosya: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_android_jni(a.text, { dosya: a.dosya, offset: a.offset, limit: a.limit })],
   ["rea_apktool_decode", "APK decode (resource).", z.object({ apk_path: z.string().min(1), out: z.string().min(1) }), (a) => rea_apktool_decode(a.apk_path, a.out)],
   ["rea_apktool_info", "apktool+aapt2 versions.", O, () => rea_apktool_info()],
   ["rea_apktool_build", "Decode dizinden APK rebuild.", z.object({ dir: z.string().min(1), out: z.string().min(1) }), (a) => rea_apktool_build(a.dir, a.out)],
   ["rea_apktool_framework", "Framework APK kurulumu.", P, (a) => rea_apktool_framework(a.path)],
   ["rea_apktool_caps", "apktool capability probe.", O, () => rea_apktool_caps()],
+  ["rea_apktool_resources", "List apktool res/values locale tables with bounded paging.", z.object({ projeDir: z.string().min(1), locale: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_apktool_resources(a.projeDir, { locale: a.locale, offset: a.offset, limit: a.limit })],
   ["rea_adb_devices", "List of connected devices (bounded paging).", z.object({ limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => rea_adb_devices(a.limit, a.offset)],
   ["rea_adb_packages", "List of installed packages (scope + bounded paging).", z.object({ seri: z.string().optional(), filtre: z.string().optional(), scope: z.enum(["all", "third-party", "system"]).optional(), limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => rea_adb_packages(a.seri, a.filtre, { scope: a.scope, limit: a.limit, offset: a.offset })],
   ["rea_adb_install", "APK cihaza kurulum.", z.object({ apk_path: z.string().min(1), seri: z.string().optional() }), (a) => rea_adb_install(a.apk_path, a.seri)],

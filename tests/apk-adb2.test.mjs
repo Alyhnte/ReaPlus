@@ -31,9 +31,9 @@ function cihazYok() {
 }
 
 // TOOLS kataloğu 5 isme genişledi (mevcut 2 + build/framework/caps).
-test("APKTOOL_TOOLS 5 araç adı içerir", () => {
-  assert.equal(APKTOOL_TOOLS.length, 5);
-  for (const ad of ["rea_apktool_decode", "rea_apktool_info", "rea_apktool_build", "rea_apktool_framework", "rea_apktool_caps"]) {
+test("APKTOOL_TOOLS 6 araç adı içerir", () => {
+  assert.equal(APKTOOL_TOOLS.length, 6);
+  for (const ad of ["rea_apktool_decode", "rea_apktool_info", "rea_apktool_build", "rea_apktool_framework", "rea_apktool_caps", "rea_apktool_resources"]) {
     assert.ok(APKTOOL_TOOLS.includes(ad), `eksik: ${ad}`);
   }
 });

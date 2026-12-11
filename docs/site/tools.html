@@ -18,8 +18,8 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Koyu tema</button>
 </header>
 <section class="ozet reveal" aria-label="Yüzey özeti">
-<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 230 araç · 227 outputSchema · 230 annotations · 2 resource · 7 prompt</p>
-<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="230">230</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="227">227</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="230">230</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Yüzey özeti (gerçek koşu, TOOLS.md): 234 araç · 231 outputSchema · 234 annotations · 2 resource · 7 prompt</p>
+<dl class="istatistik"><div><dt>araç</dt><dd><span class="sayi" data-sayi="234">234</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="231">231</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="234">234</span></dd></div><div><dt>resource</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompt</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Araç Referansı</h1>
@@ -30,7 +30,7 @@ Yüzey değişince bu kopya elle güncellenir; üretici İngilizce <code>docs/TO
 yazar. Sayılar gerçek koşudan gelir:
 <code>npm run build &amp;&amp; node scripts/generate-tool-reference.mjs --check</code></blockquote>
 <h2 id="özet">Özet</h2>
-<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 230</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 227</li><li>annotations taşıyan araç: 230</li></ul>
+<ul><li>Sunucu: <code>rea-plus</code> 0.19.0</li><li>Toplam araç: 234</li><li>Toplam resource: 2</li><li>Toplam prompt: 7</li><li>outputSchema taşıyan araç: 231</li><li>annotations taşıyan araç: 234</li></ul>
 <h2 id="araçlar">Araçlar</h2>
 <h3 id="close_target"><code>close_target</code></h3>
 <p>Release the binary target (and its radare2 process) held by a session.</p>
@@ -131,6 +131,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_android_dinamik_recete"><code>rea_android_dinamik_recete</code></h3>
 <p>Android dinamik analiz reçetesi üretimi.</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, ok, recete)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_android_jni"><code>rea_android_jni</code></h3>
+<p>Extract static JNI bindings from native source text (offline).</p>
+<ul><li>Input fields:</li><li><code>dosya</code> (string, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_android_recete_dogrula"><code>rea_android_recete_dogrula</code></h3>
 <p>Reçete kuru-doğrulaması.</p>
 <ul><li>Girdi alanları:</li><li><code>text</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: adim_sayisi, arac, ok)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -167,6 +170,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_apktool_info"><code>rea_apktool_info</code></h3>
 <p>apktool+aapt2 sürümleri.</p>
 <ul><li>Girdi alanları: yok</li><li>outputSchema: var (alanlar: arac, ok, surum)</li><li>annotations: var (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_apktool_resources"><code>rea_apktool_resources</code></h3>
+<p>List apktool res/values locale tables with bounded paging.</p>
+<ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>locale</code> (string, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>projeDir</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_app_graph"><code>rea_app_graph</code></h3>
 <p>Project an application graph from supplied nodes/edges JSON (bounded).</p>
 <ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
@@ -467,6 +473,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_investigate"><code>rea_investigate</code></h3>
 <p>Otomatik soruşturma planı (sniff+skor+yedek).</p>
 <ul><li>Girdi alanları:</li><li><code>path</code> (string, zorunlu)</li><li><code>soru</code> (string, opsiyonel)</li><li>outputSchema: var (alanlar: arac, motor, ok, plan, skor, tip, yedekler)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
+<h3 id="rea_jadx_class_view"><code>rea_jadx_class_view</code></h3>
+<p>Bounded class view over existing jadx output (fields/methods pages).</p>
+<ul><li>Input fields:</li><li><code>ciktiDir</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>sinif</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>sinif</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_jadx_classes"><code>rea_jadx_classes</code></h3>
 <p>APK sınıf listesi.</p>
 <ul><li>Girdi alanları:</li><li><code>apk_path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, ok, siniflar, toplam_sinif)</li><li>annotations: var (openWorldHint=true, readOnlyHint=false)</li></ul>
@@ -479,6 +488,9 @@ yazar. Sayılar gerçek koşudan gelir:
 <h3 id="rea_jadx_manifest"><code>rea_jadx_manifest</code></h3>
 <p>APK manifest özeti.</p>
 <ul><li>Girdi alanları:</li><li><code>apk_path</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: aktiviteler, apk, arac, izinler, ok, paket)</li><li>annotations: var (openWorldHint=true, readOnlyHint=false)</li></ul>
+<h3 id="rea_jadx_method_view"><code>rea_jadx_method_view</code></h3>
+<p>Bounded method body view over existing jadx output.</p>
+<ul><li>Input fields:</li><li><code>ciktiDir</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>sinif</code> (string, required)</li><li><code>yontem</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>sinif</code>, <code>tool</code>, <code>yontem</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_jadx_methods"><code>rea_jadx_methods</code></h3>
 <p>Decompile çıktıda method listesi.</p>
 <ul><li>Girdi alanları:</li><li><code>dir</code> (string, zorunlu)</li><li>outputSchema: var (alanlar: arac, methodlar, ok)</li><li>annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>

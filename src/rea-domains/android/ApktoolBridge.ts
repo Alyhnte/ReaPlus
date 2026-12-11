@@ -1,6 +1,7 @@
 // Apktool köprüsü: decode + build + framework (gerçek exec, apktool launcher gerekir).
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 // Facade prefix kuralı: rea_ öneki zorunlu.
 export const APKTOOL_TOOLS = [
@@ -9,6 +10,7 @@ export const APKTOOL_TOOLS = [
   "rea_apktool_build",
   "rea_apktool_framework",
   "rea_apktool_caps",
+  "rea_apktool_resources",
 ] as const;
 
 // aapt2 konumu: REA_AAPT2_BIN env'i önce, PATH sonra (makineye özel sabit yol yok)
@@ -171,4 +173,52 @@ export function rea_apktool_caps() {
   const aapt2 = aapt2Surum();
   const gozlem = apktoolSurumGozlem(apktool);
   return { ok: true as const, arac: "rea_apktool_caps", apktool, aapt2, aapt2Tamam: aapt2 !== null, ...(gozlem ? { surumGozlem: gozlem } : {}) };
+}
+
+// WP-32-D: decode edilmiş projenin res/values[-*] yerel kaynak tabloları.
+// Saf FS/metin okumasıdır; apktool çağrılmaz, ikili XML çözülmez.
+const KAYNAK_AD = /\<([A-Za-z_][\w-]*)\s+name\s*=\s*["']([^"']+)["']/g;
+type LocaleSec = { locale?: string; offset?: number; limit?: number };
+
+export function rea_apktool_resources(projeDir: string, sec: LocaleSec = {}) {
+  const engel = (neden: string) => ({ ok: false as const, code: "capability_unsupported", neden });
+  if (!projeDir || !existsSync(projeDir)) return engel("Proje dizini yok");
+  const res = join(projeDir, "res");
+  if (!existsSync(res)) return engel("Decode projesinde res dizini yok");
+  const offset = sec.offset ?? 0, limit = sec.limit ?? 25;
+  if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 1000)
+    return engel("geçersiz offset/limit");
+  let klasorler;
+  try { klasorler = readdirSync(res, { withFileTypes: true }); } catch { return engel("res dizini okunamadı"); }
+  const locales = klasorler
+    .filter((d) => d.isDirectory() && (d.name === "values" || /^values-.+/.test(d.name)))
+    .map((d) => ({ locale: d.name === "values" ? "default" : d.name.slice("values-".length), dir: join(res, d.name) }))
+    .filter((l) => sec.locale === undefined || l.locale === sec.locale)
+    // Varsayılan tablo önce, sonra yerel kod alfabetik (deterministik sıra).
+    .sort((a, b) => a.locale === "default" ? -1 : b.locale === "default" ? 1 : a.locale.localeCompare(b.locale));
+  if (!locales.length) return engel(sec.locale ? `Yerel kaynak tablosu yok: ${sec.locale}` : "Yerel kaynak tablosu yok");
+  const tablolar = locales.map((l) => {
+    const kayitlar: { dosya: string; ad: string; tur: string }[] = [];
+    let dosyalar: string[] = [];
+    try { dosyalar = readdirSync(l.dir).filter((d) => d.toLowerCase().endsWith(".xml")).sort(); } catch { dosyalar = []; }
+    for (const dosya of dosyalar) {
+      let metin = "";
+      try { metin = readFileSync(join(l.dir, dosya), "utf8"); } catch { continue; }
+      for (const m of metin.matchAll(KAYNAK_AD)) kayitlar.push({ dosya, ad: m[2] as string, tur: m[1] as string });
+    }
+    return { ...l, dosyalar, kayitlar };
+  });
+  return {
+    ok: true as const, arac: "rea_apktool_resources", tool: "rea_apktool_resources",
+    summary: `${tablolar.length} yerel tablo${sec.locale ? ` (${sec.locale})` : ""}`,
+    details: {
+      proje: projeDir, seciliLocale: sec.locale ?? null,
+      locales: tablolar.slice(offset, offset + limit),
+      page: {
+        items: tablolar.slice(offset, offset + limit), offset, limit, total: tablolar.length,
+        next_offset: offset + limit < tablolar.length ? offset + limit : null,
+      },
+      truncated: { locales: offset + limit < tablolar.length },
+    },
+  };
 }

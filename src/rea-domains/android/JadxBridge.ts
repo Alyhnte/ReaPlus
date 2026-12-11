@@ -5,7 +5,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
 // Katalog/facade ile uyumlu araç adları (rea_ prefix zorunlu).
-export const JADX_TOOLS = ["rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile", "rea_jadx_full", "rea_jadx_methods", "rea_jadx_xrefs", "rea_jadx_read"] as const;
+// Not: yeni WP-32-D araçları (rea_jadx_class_view / rea_jadx_method_view /
+// rea_android_jni) bu katalog dizisine ENTEGRASYON dalgasında eklenir; mevcut
+// 7 adlık sözleşme korunur (jadx-full.test.mjs).
+export const JADX_TOOLS = ["rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile", "rea_jadx_full", "rea_jadx_methods", "rea_jadx_xrefs", "rea_jadx_read", "rea_jadx_class_view", "rea_jadx_method_view", "rea_android_jni"] as const;
 
 type Hata = { ok: false; code: "capability_unsupported"; neden: string };
 const hata = (neden: string): Hata => ({ ok: false as const, code: "capability_unsupported", neden });
@@ -373,4 +376,153 @@ export function rea_jadx_read(ciktiDir: string, sinif: string) {
   if (!hedef) return hata(`Sınıf bulunamadı: ${sinif}`);
   const satirlar = readFileSync(hedef, "utf8").split("\n");
   return { ok: true as const, arac: "rea_jadx_read", dosya: hedef, toplam_satir: satirlar.length, satirlar: satirlar.slice(0, 400) };
+}
+
+// ------------------------------------------------------- WP-32-D görünümler --
+
+type GorunumSec = { offset?: number; limit?: number };
+const VARS_SAYFA = 25, SAYFA_MAKS = 1000;
+
+function gorunumSayfa<T>(rows: T[], sec: GorunumSec) {
+  const offset = sec.offset ?? 0, limit = sec.limit ?? VARS_SAYFA;
+  if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > SAYFA_MAKS) return null;
+  return {
+    items: rows.slice(offset, offset + limit), offset, limit, total: rows.length,
+    next_offset: offset + limit < rows.length ? offset + limit : null,
+  };
+}
+
+function sinifDosyasi(ciktiDir: string, sinif: string): string | null {
+  if (!existsSync(ciktiDir)) return null;
+  const sources = join(ciktiDir, "sources");
+  const kok = existsSync(sources) ? sources : ciktiDir;
+  return javaDosyalari(kok).find((d) =>
+    d.endsWith(`${sinif}.java`) || fqcnFromRelativeJavaPath(relative(kok, d)) === sinif) ?? null;
+}
+
+const ALAN_DESENI = /^\s*(?:@\w+(?:\([^)]*\))?\s*)*(?:public|private|protected|static|final|transient|volatile|synchronized|native|abstract|strictfp|default)\s+(?:[\w$<>\[\],.?]+\s+)+[\w$]+\s*(?:=.*)?;\s*$/;
+
+type MetodGorunum = {
+  ad: string; imza: string; satir: number; baslangicSatir: number | null;
+  bitisSatir: number | null; govde: { no: number; metin: string }[]; not?: string;
+};
+
+function metodlariCoz(satirlar: string[]): MetodGorunum[] {
+  const out: MetodGorunum[] = [];
+  for (let i = 0; i < satirlar.length; i++) {
+    const satir = satirlar[i] ?? "";
+    if (!METHOD_DESENI.test(satir)) continue;
+    const ad = /\b([A-Za-z_$][\w$]*)\s*\(/.exec(satir)?.[1];
+    if (!ad) continue;
+    const imza = satir.trim().replace(/\s*\{\s*$/, "");
+    let ac: { satir: number; kolon: number } | null = null;
+    let kap: { satir: number; kolon: number } | null = null;
+    let derinlik = 0;
+    for (let j = i; j < satirlar.length && !kap; j++) {
+      const sat = satirlar[j] ?? "";
+      for (let k = 0; k < sat.length; k++) {
+        const c = sat[k];
+        if (c === "{") { if (!ac) ac = { satir: j, kolon: k }; derinlik++; }
+        else if (c === "}") {
+          derinlik--;
+          if (derinlik === 0 && ac) { kap = { satir: j, kolon: k }; break; }
+        }
+      }
+    }
+    if (!ac || !kap || kap.satir <= ac.satir) {
+      out.push({ ad, imza, satir: i + 1, baslangicSatir: null, bitisSatir: null, govde: [], not: "gövde yok (soyut/yerel metod)" });
+      continue;
+    }
+    const govde = satirlar.slice(ac.satir + 1, kap.satir)
+      .map((s, ix) => ({ no: ac!.satir + 2 + ix, metin: s.trim() }))
+      .filter((x) => x.metin !== "");
+    out.push({ ad, imza, satir: i + 1, baslangicSatir: ac.satir + 1, bitisSatir: kap.satir + 1, govde });
+    i = kap.satir;
+  }
+  return out;
+}
+
+export function rea_jadx_class_view(ciktiDir: string, sinif: string, sec: GorunumSec = {}) {
+  if (!sinif) return hata("Sınıf adı boş");
+  const dosya = sinifDosyasi(ciktiDir, sinif);
+  if (!dosya) return hata(`Çıktı dizininde sınıf yok: ${sinif}`);
+  const sayfalar = { alanlar: gorunumSayfa([], sec), metodlar: gorunumSayfa([], sec) };
+  if (!sayfalar.alanlar || !sayfalar.metodlar) return hata("geçersiz offset/limit");
+  const satirlar = readFileSync(dosya, "utf8").split("\n");
+  const alanlar = satirlar.flatMap((s, ix) => ALAN_DESENI.test(s) ? [{ no: ix + 1, metin: s.trim() }] : []);
+  const metodlar = metodlariCoz(satirlar).map((m) => ({ ad: m.ad, imza: m.imza, satir: m.satir, govdeSatirlari: m.govde.length }));
+  return {
+    ok: true as const, tool: "rea_jadx_class_view", dosya, sinif,
+    details: {
+      dosya, sinif, alanlar, metodlar,
+      // İngilizce takma adlar MCP tüketicileri için; Türkçe alanlar korunur.
+      fields: alanlar, methods: metodlar,
+      fields_page: gorunumSayfa(alanlar, sec), methods_page: gorunumSayfa(metodlar, sec),
+    },
+  };
+}
+
+export function rea_jadx_method_view(ciktiDir: string, sinif: string, yontem: string, sec: GorunumSec = {}) {
+  if (!sinif || !yontem) return hata("Sınıf ve metod adı gerekli");
+  const dosya = sinifDosyasi(ciktiDir, sinif);
+  if (!dosya) return hata(`Çıktı dizininde sınıf yok: ${sinif}`);
+  const m = metodlariCoz(readFileSync(dosya, "utf8").split("\n")).find((x) => x.ad === yontem);
+  if (!m) return hata(`Metod bulunamadı: ${sinif}.${yontem}`);
+  const page = gorunumSayfa(m.govde, sec);
+  if (!page) return hata("geçersiz offset/limit");
+  return {
+    ok: true as const, tool: "rea_jadx_method_view", dosya, sinif, yontem,
+    details: { dosya, sinif, ad: m.ad, imza: m.imza, satir: m.satir, govdeVarMi: m.govde.length > 0, ...(m.not ? { not: m.not } : {}), body: m.govde, page },
+  };
+}
+
+// --------------------------------------------------------------- JNI metin --
+
+const JNI_TABLO = /\bJNINativeMethod\s+([A-Za-z_$][\w$]*)\s*\[\s*\]\s*=\s*\{([\s\S]*?)\};/g;
+const JNI_GIRIS = /\{\s*"([^"]+)"\s*,\s*"([^"]+)"(?:\s*,\s*[^}]*)?\}/g;
+const JNI_CAGRI = /\bRegisterNatives\s*\(\s*[^,]+,\s*[^,]+,\s*([A-Za-z_$][\w$]*)\s*,/g;
+const JNI_SIMGE = /\b(Java_[A-Za-z0-9_$]+)\s*\(/g;
+const LOAD_STATIC = /System\.loadLibrary\s*\(\s*(["'])([^"']+)\1\s*\)/g;
+const LOAD_DINAMIK = /System\.loadLibrary\s*\(\s*([A-Za-z_$][\w$]*)\s*\)/g;
+
+export function rea_android_jni(kaynak: string, sec: GorunumSec & { dosya?: string } = {}) {
+  if (typeof kaynak !== "string" || !kaynak.trim()) return hata("JNI kaynak metni boş");
+  if (kaynak.length > 4 * 1024 * 1024) return hata("JNI kaynak metni 4 MiB sınırını aşıyor");
+  if (!gorunumSayfa([], sec)) return hata("geçersiz offset/limit");
+  const natives: { table: string; name: string; signature: string; offset: number; call_offset?: number }[] = [];
+  const unknown: { ifade: string; offset: number; reason: string }[] = [];
+  for (const t of kaynak.matchAll(JNI_TABLO)) {
+    const tablo = t[1] as string;
+    const govde = t[2] as string;
+    const tabloBas = t.index ?? 0;
+    for (const g of govde.matchAll(JNI_GIRIS)) {
+      const ham = g[0];
+      const offset = tabloBas + (t[0] as string).indexOf(ham);
+      if (natives.length < SAYFA_MAKS) natives.push({ table: tablo, name: g[1] as string, signature: g[2] as string, offset });
+    }
+  }
+  for (const c of kaynak.matchAll(JNI_CAGRI)) {
+    const tablo = c[1] as string;
+    const offset = c.index ?? 0;
+    const bagli = natives.filter((n) => n.table === tablo);
+    if (!bagli.length) unknown.push({ ifade: tablo, offset, reason: "RegisterNatives tablosu çözülemedi" });
+    else for (const n of bagli) if (n.call_offset === undefined) n.call_offset = offset;
+  }
+  const exports = [...kaynak.matchAll(JNI_SIMGE)].map((m) => ({ symbol: m[1] as string, offset: m.index ?? 0 }));
+  const libraries = [...kaynak.matchAll(LOAD_STATIC)].map((m) => ({ name: m[2] as string, offset: m.index ?? 0 }));
+  for (const m of kaynak.matchAll(LOAD_DINAMIK)) {
+    unknown.push({ ifade: (m[1] as string).slice(0, 120), offset: m.index ?? 0, reason: "dinamik kütüphane adı" });
+  }
+  const kes = <T>(xs: T[]) => xs.slice(sec.offset ?? 0, (sec.offset ?? 0) + (sec.limit ?? VARS_SAYFA));
+  const sinir = (n: number) => (sec.offset ?? 0) + (sec.limit ?? VARS_SAYFA) < n;
+  return {
+    ok: true as const, tool: "rea_android_jni",
+    summary: `${natives.length} native, ${exports.length} JNI simgesi, ${libraries.length} kütüphane`,
+    details: {
+      ...(sec.dosya ? { dosya: sec.dosya } : {}),
+      natives: kes(natives), exports: kes(exports), libraries: kes(libraries), unknown: kes(unknown),
+      counts: { natives: natives.length, exports: exports.length, libraries: libraries.length, unknown: unknown.length },
+      truncated: { natives: sinir(natives.length), exports: sinir(exports.length), libraries: sinir(libraries.length), unknown: sinir(unknown.length) },
+    },
+  };
 }

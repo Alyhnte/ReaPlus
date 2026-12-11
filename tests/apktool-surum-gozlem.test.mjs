@@ -6,10 +6,14 @@
 // Koş: npm run build sonrası `node --test tests/apktool-surum-gozlem.test.mjs`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   apktoolSurumGozlem,
   rea_apktool_info,
   rea_apktool_caps,
+  rea_apktool_resources,
 } from "../dist/rea-domains/android/ApktoolBridge.js";
 import { reaToolMetadata } from "../dist/server/toolMetadata.js";
 
@@ -112,4 +116,54 @@ test("köprü: surumGozlem saf fonksiyonla birebir; kurulum yoksa kapı korunur"
   } else {
     assert.deepEqual(caps.surumGozlem ?? undefined, apktoolSurumGozlem(caps.apktool));
   }
+});
+
+// WP-32-D: decode edilmiş proje dizininden yerel (locale) kaynak tabloları.
+function decodeProjesi() {
+  const dir = mkdtempSync(join(tmpdir(), "rea-apktool-res-"));
+  const xml = (ad) => `<resources><string name="${ad}">${ad}</string><color name="renk_${ad}">#fff</color></resources>`;
+  for (const [klasor, ad] of [["values", "varsayilan"], ["values-tr", "turkce"], ["values-de", "almanca"]]) {
+    const p = join(dir, "res", klasor);
+    mkdirSync(p, { recursive: true });
+    writeFileSync(join(p, "strings.xml"), xml(ad));
+  }
+  return dir;
+}
+
+test("rea_apktool_resources: locale tabloları sayfalı listelenir", () => {
+  const proje = decodeProjesi();
+  try {
+    const r = rea_apktool_resources(proje);
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.tool, "rea_apktool_resources");
+    assert.deepEqual(r.details.locales.map((l) => l.locale), ["default", "de", "tr"]);
+    assert.ok(r.details.locales.every((l) => l.kayitlar.length === 2));
+    assert.equal(r.details.page.total, 3);
+    assert.equal(r.details.page.next_offset, null);
+  } finally {
+    rmSync(proje, { recursive: true, force: true });
+  }
+});
+
+test("rea_apktool_resources: locale seçimi ve limit/truncated", () => {
+  const proje = decodeProjesi();
+  try {
+    const secili = rea_apktool_resources(proje, { locale: "tr" });
+    assert.equal(secili.ok, true);
+    assert.deepEqual(secili.details.locales.map((l) => l.locale), ["tr"]);
+    const r = rea_apktool_resources(proje, { offset: 0, limit: 1 });
+    assert.equal(r.details.locales.length, 1);
+    assert.equal(r.details.page.next_offset, 1);
+    assert.equal(r.details.truncated.locales, true);
+    assert.equal(rea_apktool_resources(proje, { offset: -1 }).ok, false);
+  } finally {
+    rmSync(proje, { recursive: true, force: true });
+  }
+});
+
+test("rea_apktool_resources: proje/res yoksa capability_unsupported", () => {
+  assert.equal(rea_apktool_resources(join(tmpdir(), "rea-apktool-res-yok-12345")).ok, false);
+  const bos = mkdtempSync(join(tmpdir(), "rea-apktool-res-bos-"));
+  assert.equal(rea_apktool_resources(bos).ok, false);
+  rmSync(bos, { recursive: true, force: true });
 });

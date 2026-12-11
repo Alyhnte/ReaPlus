@@ -49,9 +49,9 @@ function sahteCikti() {
 }
 
 // TOOLS kataloğu 7 isme genişledi.
-test("JADX_TOOLS 7 araç adı içerir", () => {
-  assert.equal(JADX_TOOLS.length, 7);
-  for (const ad of ["rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile", "rea_jadx_full", "rea_jadx_methods", "rea_jadx_xrefs", "rea_jadx_read"]) {
+test("JADX_TOOLS 10 araç adı içerir", () => {
+  assert.equal(JADX_TOOLS.length, 10);
+  for (const ad of ["rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile", "rea_jadx_full", "rea_jadx_methods", "rea_jadx_xrefs", "rea_jadx_read", "rea_jadx_class_view", "rea_jadx_method_view", "rea_android_jni"]) {
     assert.ok(JADX_TOOLS.includes(ad), `eksik: ${ad}`);
   }
 });
