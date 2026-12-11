@@ -263,6 +263,10 @@ Commit `3c5a53d`: Ghidra signature/type bridge writes with strict pre-validation
 
 WP-31-A `783dac1` native readers (PE overlay, ELF notes/deps/unwind, Mach-O function starts), WP-31-B `af0b318` ROM/audit/DTB/firmware images, WP-31-C `3c5a53d` Ghidra writes + Kuna/Hex-Rays probes, WP-31-D `fa2c777` application graph + ledger summary. Surface is now 224 tools / 221 outputSchemas / 224 annotations. Evidence: focused lanes green, `npm test` 151/151 PASS.
 
+#### WP-32-A - CLOSED (2026-12-11)
+
+Commit `54500f3`: ADB scope/paging parity (`rea_adb_packages` scope, bounded limit/offset on devices/logcat) plus `rea_adb_ls` remote listing with strict path validation. Surface is now 225 tools / 222 outputSchemas / 225 annotations. Evidence: focused 28/28, `npm test` 152/152 PASS.
+
 ### Closed by decision or explicit owner
 
 - **D-01 single-file SEA** - CLOSED by decision: three documented blockers (129 MB Frida binding, dynamic Playwright, signing). The portable Node bundle is the ship path; exit evidence is `tests/sea-paket.test.mjs` 6/6 and the measured `MANIFEST.json`.
