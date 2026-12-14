@@ -114,6 +114,18 @@ interface JadxKosSonuc {
   neden?: string;
   stdout: string;
   stderr: string;
+  // jadx kısmi hata özeti ("finished with errors, count: N"): exit=1 ama çıktı üretildi.
+  hataliSinif?: number;
+}
+
+// jadx günlükleri stdout'a yazar (stderr genelde boş); hata kuyruğu ikisinden beslenir.
+function kosKuyrugu(kos: JadxKosSonuc): string {
+  return (kos.stderr.trim() || kos.stdout.trim()).slice(-500) || "yok";
+}
+
+function hataliSinifSayisi(stdout: string, stderr: string): number | undefined {
+  const m = /finished with errors, count:\s*(\d+)/i.exec(`${stdout}\n${stderr}`);
+  return m ? Number(m[1]) : undefined;
 }
 
 // Ortak koşucu: asla throw etmez. spawnSync error/status/timeout ok:false
@@ -150,6 +162,13 @@ function jadxKos(args: string[], sureMs = 300_000): JadxKosSonuc {
     return { ok: false, neden: `jadx çalıştırma hatası: ${r.error.message}${kuyruk ? ` — ${kuyruk}` : ""}`, stdout, stderr };
   }
   if ((r.status ?? 1) !== 0) {
+    // Kısmi başarı: jadx bazı sınıfları decompile edemeyip exit=1 verir ama kalan
+    // çıktıyı yazar ("finished with errors, count: N", canlı: Fitify.apk 3552 hata /
+    // 28694 .java). Bunu koşu başarısızlığı saymak üretilen çıktıyı çöpe atar;
+    // çağıranlar çıktıyı (manifest/sınıf/dosya) ayrıca doğruladığı için burası
+    // yalnızca "koşu tamamlandı, N sınıf hatalı" bilgisini taşımalı.
+    const hataliSinif = hataliSinifSayisi(stdout, stderr);
+    if (hataliSinif !== undefined) return { ok: true, hataliSinif, stdout, stderr };
     return { ok: false, neden: `jadx başarısız (kod=${r.status ?? "?"})${kuyruk ? `: ${kuyruk}` : ""}`, stdout, stderr };
   }
   return { ok: true, stdout, stderr };
@@ -251,10 +270,10 @@ export function rea_jadx_manifest(apkYolu: string) {
     const kos = jadxKos(["-d", gecici, "--no-src", apkYolu]);
     if (!kos.ok) return hata(kos.neden ?? "jadx çalışmadı");
     const manifestYolu = dosyaBul(gecici, "AndroidManifest.xml");
-    if (!manifestYolu) return hata(`jadx çıktısında AndroidManifest.xml bulunamadı (stderr: ${kos.stderr.trim().slice(-500) || "yok"})`);
+    if (!manifestYolu) return hata(`jadx çıktısında AndroidManifest.xml bulunamadı (günlük: ${kosKuyrugu(kos)})`);
     const parsed = parseAndroidManifestXml(readFileSync(manifestYolu, "utf8"));
     if (!parsed.paket) return hata("AndroidManifest.xml içinde package özniteliği bulunamadı");
-    return { ok: true as const, arac: "rea_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler };
+    return { ok: true as const, arac: "rea_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
   } catch (e) {
     return hata(`Manifest okunamadı: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
@@ -276,8 +295,8 @@ export function rea_jadx_classes(apkYolu: string, limit = 200) {
     const kos = jadxKos(["-d", gecici, "--no-res", apkYolu]);
     if (!kos.ok) return hata(kos.neden ?? "jadx çalışmadı");
     const siniflar = collectClassFqcns(gecici);
-    if (siniflar.length === 0) return hata(`jadx çıktısında hiç .java üretilmedi (stderr: ${kos.stderr.trim().slice(-500) || "yok"})`);
-    return { ok: true as const, arac: "rea_jadx_classes", toplam_sinif: siniflar.length, siniflar: siniflar.slice(0, limit) };
+    if (siniflar.length === 0) return hata(`jadx çıktısında hiç .java üretilmedi (günlük: ${kosKuyrugu(kos)})`);
+    return { ok: true as const, arac: "rea_jadx_classes", toplam_sinif: siniflar.length, siniflar: siniflar.slice(0, limit), ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
   } finally {
     geciciTemizle(gecici);
   }
@@ -315,8 +334,8 @@ export function rea_jadx_decompile(apkYolu: string, sinif: string, ciktiDir: str
     boyut = 0;
     mtime = -1;
   }
-  if (boyut <= 0 || (oncekiMtime >= 0 && mtime <= oncekiMtime)) return hata(`jadx ${sinif} için yeni çıktı üretmedi (dosya yok/boş/eski: ${hedefDosya}; stderr: ${kos.stderr.trim().slice(-500) || "yok"})`);
-  return { ok: true as const, arac: "rea_jadx_decompile", sinif, ciktiDir, dosya: hedefDosya, bayt: boyut };
+  if (boyut <= 0 || (oncekiMtime >= 0 && mtime <= oncekiMtime)) return hata(`jadx ${sinif} için yeni çıktı üretmedi (dosya yok/boş/eski: ${hedefDosya}; günlük: ${kosKuyrugu(kos)})`);
+  return { ok: true as const, arac: "rea_jadx_decompile", sinif, ciktiDir, dosya: hedefDosya, bayt: boyut, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
 }
 
 // Method imza deseni: erişim belirteçli bildirim satırları.
@@ -330,8 +349,8 @@ export function rea_jadx_full(apkYolu: string, ciktiDir: string) {
   const kos = jadxKos(["-d", ciktiDir, apkYolu], 600_000);
   if (!kos.ok) return hata(kos.neden ?? "jadx çalışmadı");
   const yeni = javaDosyalari(ciktiDir).filter((d) => !onceki.has(d));
-  if (yeni.length === 0) return hata(`jadx yeni .java üretmedi (önceden mevcut ${onceki.size} dosya sayılmadı; stderr: ${kos.stderr.trim().slice(-500) || "yok"})`);
-  return { ok: true as const, arac: "rea_jadx_full", ciktiDir, java_dosya_sayisi: yeni.length };
+  if (yeni.length === 0) return hata(`jadx yeni .java üretmedi (önceden mevcut ${onceki.size} dosya sayılmadı; günlük: ${kosKuyrugu(kos)})`);
+  return { ok: true as const, arac: "rea_jadx_full", ciktiDir, java_dosya_sayisi: yeni.length, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
 }
 
 // Çıktı dizinindeki method imzaları (jadx gerektirmez, salt dosya tarama).

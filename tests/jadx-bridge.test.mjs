@@ -145,6 +145,76 @@ test("araç yok dalı: full, önceden dolu çıktı dizinindeki eski .java'yı b
   });
 });
 
+// Sahte jadx (.bat): -d çıktısı üretir, "finished with errors, count: 7" basar, exit 1 döner.
+// Gerçek jadx büyük APK'de kısmi hatada böyle davranır (Fitify.apk canlı kanıtı: count 3552,
+// exit=1, 28694 .java üretildi); köprü üretilen çıktıyı başarı saymalı, hatalı sınıf sayısını taşımalı.
+function sahteJadxEnv(icerik, fn) {
+  const dir = mkdtempSync(join(tmpdir(), "jadx-sahte-bin-"));
+  const bat = join(dir, "jadx.bat");
+  writeFileSync(bat, icerik);
+  const once = { JAR: process.env.REA_JADX_JAR, BIN: process.env.REA_JADX_BIN };
+  delete process.env.REA_JADX_JAR;
+  process.env.REA_JADX_BIN = bat;
+  try {
+    return fn();
+  } finally {
+    if (once.JAR === undefined) delete process.env.REA_JADX_JAR; else process.env.REA_JADX_JAR = once.JAR;
+    if (once.BIN === undefined) delete process.env.REA_JADX_BIN; else process.env.REA_JADX_BIN = once.BIN;
+  }
+}
+
+const SAHTE_JADX_KISMI_HATA = [
+  "@echo off",
+  'if not "%~1"=="-d" goto tek',
+  'mkdir "%~2\\sources\\com\\ornek" 2>nul',
+  'echo public class MainActivity {} > "%~2\\sources\\com\\ornek\\MainActivity.java"',
+  'mkdir "%~2\\resources" 2>nul',
+  'echo ^<manifest package="com.ornek.uygulama"^>^</manifest^> > "%~2\\resources\\AndroidManifest.xml"',
+  "echo ERROR - finished with errors, count: 7",
+  "exit /b 1",
+  ":tek",
+  "echo ERROR - finished with errors, count: 7",
+  "exit /b 1",
+  "",
+].join("\r\n");
+
+test("kısmi hata: exit=1 + finished-with-errors varken classes üretilen çıktıyla ok:true ve hatalı sayısını taşır", () => {
+  sahteJadxEnv(SAHTE_JADX_KISMI_HATA, () => {
+    const r = rea_jadx_classes(sahteApk());
+    assert.equal(r.ok, true);
+    assert.equal(r.toplam_sinif, 1);
+    assert.equal(r.hatali_sinif, 7);
+  });
+});
+
+test("kısmi hata: full da ok:true döner (yeni .java sayılır, hata sayısı taşınır)", () => {
+  sahteJadxEnv(SAHTE_JADX_KISMI_HATA, () => {
+    const cik = join(mkdtempSync(join(tmpdir(), "jadx-full-cik-")), "yeni");
+    const r = rea_jadx_full(sahteApk(), cik);
+    assert.equal(r.ok, true);
+    assert.equal(r.java_dosya_sayisi, 1);
+    assert.equal(r.hatali_sinif, 7);
+  });
+});
+
+test("kısmi hata: manifest de ok:true döner (manifest üretildiyse kaynak hatası engellemez)", () => {
+  sahteJadxEnv(SAHTE_JADX_KISMI_HATA, () => {
+    const r = rea_jadx_manifest(sahteApk());
+    assert.equal(r.ok, true);
+    assert.equal(r.paket, "com.ornek.uygulama");
+    assert.equal(r.hatali_sinif, 7);
+  });
+});
+
+test("kısmi hata ama çıktı yok: classes dürüstçe ok:false kalır (sıfır sınıf başarı değildir)", () => {
+  const bos = "@echo off\r\necho ERROR - finished with errors, count: 7\r\nexit /b 1\r\n";
+  sahteJadxEnv(bos, () => {
+    const r = rea_jadx_classes(sahteApk());
+    assert.equal(r.ok, false);
+    assert.equal(r.code, "capability_unsupported");
+  });
+});
+
 test("APK yokluğu: dört araç da açık ok:false döner, throw etmez", () => {
   const olmayan = join(tmpdir(), "kesin-olmayan-9f3k2.apk");
   for (const r of [
