@@ -7,6 +7,14 @@
 // Senkron rea_process_run, mevcut senkron cagiranlar/testler icin aynen korunur.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
+import { addAbortListener } from "node:events";
+
+const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
+function guvenliSureMs(ms: number | undefined, varsayilan: number): number {
+  if (ms === undefined) return varsayilan;
+  if (!Number.isFinite(ms)) return varsayilan;
+  return Math.min(MAX_NODE_TIMER_DELAY_MS, Math.max(0, Math.trunc(ms)));
+}
 
 export type ProcCleanupOwner = "taskkill" | "group" | "direct";
 export type ProcTemizlikHatası = { owner: ProcCleanupOwner; cause: string };
@@ -107,9 +115,11 @@ function taskkillAğacı(pid: number, child: ChildProcess): Promise<ProcTemizlik
     const failures: ProcTemizlikHatası[] = [];
     let bitti = false;
     let taskkillBaşarılı = false;
+    let zamanlayici: NodeJS.Timeout | undefined;
     const bitir = (): void => {
       if (bitti) return;
       bitti = true;
+      if (zamanlayici !== undefined) clearTimeout(zamanlayici);
       // taskkill /T /F zaten ağacı bitirdiyse doğrudan ikinci kill gerekmez;
       // aksi halde son çare olarak çocuğu vururuz.
       if (!taskkillBaşarılı && child.exitCode === null && child.signalCode === null) {
@@ -117,7 +127,7 @@ function taskkillAğacı(pid: number, child: ChildProcess): Promise<ProcTemizlik
         try { doğrudan = child.kill("SIGKILL"); } catch { doğrudan = false; }
         if (!doğrudan) failures.push({ owner: "direct", cause: "doğrudan çocuk kill başarısız" });
       }
-      resolve({ owner: "taskkill", completed: failures.length === 0, failures });
+      resolve({ owner: "taskkill", completed: failures.length === 0, failures: [...failures] });
     };
     let tk: ChildProcess;
     try {
@@ -132,10 +142,12 @@ function taskkillAğacı(pid: number, child: ChildProcess): Promise<ProcTemizlik
     let stderr = "";
     tk.stderr?.on("data", (parça: Buffer) => { stderr = `${stderr}${parça.toString("utf8")}`.slice(-512); });
     tk.once("error", (hata: Error) => {
+      if (bitti) return;
       failures.push({ owner: "taskkill", cause: hata.message });
       bitir();
     });
     tk.once("close", (code: number | null) => {
+      if (bitti) return;
       if (code === 0) {
         taskkillBaşarılı = true;
       } else {
@@ -143,11 +155,13 @@ function taskkillAğacı(pid: number, child: ChildProcess): Promise<ProcTemizlik
       }
       bitir();
     });
-    setTimeout(() => {
+    zamanlayici = setTimeout(() => {
+      if (bitti) return;
       try { tk.kill("SIGKILL"); } catch { /* zaten ölü */ }
       failures.push({ owner: "taskkill", cause: "taskkill timeout" });
       bitir();
-    }, TASKKILL_TIMEOUT_MS).unref();
+    }, TASKKILL_TIMEOUT_MS);
+    zamanlayici.unref();
   });
 }
 
@@ -187,7 +201,7 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
   if (!komut) return Promise.resolve({ ok: false, code: "capability_unsupported", reason: "komut boş" });
   const args = opts.args ?? [];
   const kanal: "pty" | "pipe" = "pipe";
-  const zamanAşımı = opts.zaman_aşımı_ms ?? VARSAYILAN_ZAMAN_AŞIMI_MS;
+  const zamanAşımı = guvenliSureMs(opts.zaman_aşımı_ms, VARSAYILAN_ZAMAN_AŞIMI_MS);
   const signal = opts.signal;
   const baş = Date.now();
 
@@ -281,7 +295,11 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       iptalEdildi = true;
       temizlikBaşlat();
     };
-    signal?.addEventListener("abort", iptalDinleyici, { once: true });
+    let abortDispose: Disposable | undefined;
+    if (signal) {
+      try { abortDispose = addAbortListener(signal, iptalDinleyici); }
+      catch { signal.addEventListener("abort", iptalDinleyici, { once: true }); }
+    }
 
     const topla = (hangi: "stdout" | "stderr") => (parça: Buffer): void => {
       const parçalar = hangi === "stdout" ? stdoutParçaları : stderrParçaları;
@@ -292,11 +310,11 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       }
       const kalan = MAX_BUFFER_BYTES - toplam;
       if (parça.length <= kalan) {
-        parçalar.push(parça);
+        if (hangi === "stdout") parçalar.push(Buffer.from(parça));
         toplam += parça.length;
       } else {
         // spawnSync ENOBUFS davranisi: ilk 1 MiB korunur, süreç öldürülür, kod=null.
-        parçalar.push(parça.subarray(0, kalan));
+        if (hangi === "stdout") parçalar.push(Buffer.from(parça.subarray(0, kalan)));
         toplam += kalan;
         tamponAşıldı = true;
         temizlikBaşlat();
@@ -311,7 +329,8 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       bitti = true;
       clearTimeout(zamanlayıcı);
       clearInterval(kalp);
-      signal?.removeEventListener("abort", iptalDinleyici);
+      if (abortDispose) { try { abortDispose[Symbol.dispose](); } catch { /* yoksay */ } }
+      else signal?.removeEventListener("abort", iptalDinleyici);
       const stdout = Buffer.concat(stdoutParçaları, stdoutBayt).toString("utf8");
       void stderrParçaları; // stderr tamponu sinir icin tutulur; kayda yalniz stdout hash'i girer.
       const ek = temizlikSonuç !== null && temizlikSonuç.failures.length > 0

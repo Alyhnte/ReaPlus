@@ -150,25 +150,38 @@ function xmlCo(s: string): string {
   return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim();
 }
+// İç içe <file> etiketlerini destekleyen XAR TOC okuyucu: çocuk <file> blokları
+// (örn. dizin içindeki Payload) düşürülmez, üst düğüm kendi doğrudan metaverisini okur.
 function tocCoz(xml: Buffer): PkgUye[] {
   const metin = xml.toString("utf8");
   const out: PkgUye[] = [];
-  let arama = 0;
-  for (;;) {
-    const bas = metin.indexOf("<file", arama); if (bas < 0) break;
-    const ac = metin.indexOf(">", bas); if (ac < 0) throw new Error("bozuk xar TOC dosya etiketi");
-    const kp = metin.indexOf("</file>", ac + 1); if (kp < 0) throw new Error("kesik xar TOC dosya etiketi");
-    const blok = metin.slice(ac + 1, kp);
-    const ad = xmlEtiket(blok, "name");
-    if (ad) {
-      const kind = xmlEtiket(blok, "type");
-      const lenRaw = xmlEtiket(blok, "length");
-      const len = lenRaw === null ? null : Number(xmlCo(lenRaw));
-      out.push({ name: xmlCo(ad), kind: kind === null ? null : xmlCo(kind), length: len !== null && Number.isSafeInteger(len) ? len : null });
+  const tokenRe = /<file(?:\s[^>]*)?>|<\/file>/g;
+  const yigin: { acSon: number; ilkCocukBas: number | null; idx: number }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = tokenRe.exec(metin)) !== null) {
+    if (m[0] === "</file>") {
+      const ust = yigin.pop();
+      if (!ust) continue;
+      const kendiSon = ust.ilkCocukBas ?? m.index;
+      const blok = metin.slice(ust.acSon, kendiSon);
+      const ad = xmlEtiket(blok, "name");
+      if (ad) {
+        const kind = xmlEtiket(blok, "type");
+        const lenRaw = xmlEtiket(blok, "length");
+        const len = lenRaw === null ? null : Number(xmlCo(lenRaw));
+        out[ust.idx] = { name: xmlCo(ad), kind: kind === null ? null : xmlCo(kind), length: len !== null && Number.isSafeInteger(len) ? len : null };
+      }
+    } else {
+      if (yigin.length > 0 && yigin[yigin.length - 1]!.ilkCocukBas === null) {
+        yigin[yigin.length - 1]!.ilkCocukBas = m.index;
+      }
+      const idx = out.length;
+      out.push({ name: "", kind: null, length: null });
+      yigin.push({ acSon: m.index + m[0].length, ilkCocukBas: null, idx });
     }
-    arama = kp + "</file>".length;
   }
-  return out;
+  if (yigin.length > 0) throw new Error("kesik xar TOC dosya etiketi");
+  return out.filter((u) => u.name.length > 0);
 }
 
 function pkgCoz(b: Buffer): PkgDetails {

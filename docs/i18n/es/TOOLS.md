@@ -6,12 +6,12 @@
 
 ## Resumen
 
-- Servidor: `rea-plus` 0.20.0
-- Herramientas totales: 200
+- Servidor: `rea-plus` 0.21.0
+- Herramientas totales: 255
 - Recursos totales: 2
 - Prompts totales: 7
-- Herramientas con outputSchema: 240
-- Herramientas con annotations: 243
+- Herramientas con outputSchema: 252
+- Herramientas con annotations: 255
 
 ## Herramientas
 

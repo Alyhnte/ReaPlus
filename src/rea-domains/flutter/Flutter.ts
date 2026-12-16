@@ -137,9 +137,14 @@ export function rea_flutter_blutter(yol: string): ReaFlutterPayload {
   }
 }
 
-// --- WP-33-C: Dart AOT f5 basligi + build kimligi ---
+// --- WP-33-C: Dart AOT f5 basligi + gercek Dart snapshot sihri (f5 f5 dc dc) + build kimligi ---
+const DART_SNAPSHOT_MAGIC = Buffer.from([0xf5, 0xf5, 0xdc, 0xdc]);
+
 function aotF5Mi(buf: Buffer): boolean {
   return buf.length >= 8 && buf.subarray(0, 8).every((x) => x === 0xf5);
+}
+function dartSnapshotSihirKonumu(buf: Buffer): number {
+  return buf.indexOf(DART_SNAPSHOT_MAGIC);
 }
 function aotAlanlari(buf: Buffer): { version: number | null; simulator: boolean | null; unknown_fields: string[] } {
   const unknown_fields: string[] = [];
@@ -154,6 +159,25 @@ function aotAlanlari(buf: Buffer): { version: number | null; simulator: boolean 
   } else unknown_fields.push("simulator");
   return { version, simulator, unknown_fields };
 }
+function dartSnapshotAlanlari(buf: Buffer, off: number): { version: number | null; simulator: boolean | null; unknown_fields: string[] } {
+  // Gerçek Dart AOT snapshot başlığı: [0..4]=f5 f5 dc dc, [4..12]=u64LE size, [12..20]=u64LE kind, [20..52]=32-byte version hash.
+  const unknown_fields: string[] = [];
+  let version: number | null = null;
+  let simulator: boolean | null = null;
+  if (off + 20 <= buf.length) {
+    const kindLo = buf.readUInt32LE(off + 12);
+    // Dart Snapshot::Kind (0..3) sayısal tür alanı; sürüm hash'i metin olduğundan sayısal version yoksa bilinmeyen sayılır.
+    if (kindLo <= 16) version = kindLo;
+    else unknown_fields.push("version");
+  } else {
+    unknown_fields.push("version");
+  }
+  const rest = buf.subarray(off, Math.min(buf.length, off + 256)).toString("latin1");
+  if (rest.includes("use_simulator")) simulator = true;
+  else if (rest.includes("no-use_simulator") || rest.includes("product")) simulator = false;
+  else unknown_fields.push("simulator");
+  return { version, simulator, unknown_fields };
+}
 export function flutterBuildIdentity(buf: Buffer, txt: string): ReaFlutterBuildIdentity {
   const artifacts = ["libapp.so", "app.dill", "flutter_assets"].filter((a) => txt.includes(a));
   const unknown_fields: string[] = [];
@@ -163,25 +187,49 @@ export function flutterBuildIdentity(buf: Buffer, txt: string): ReaFlutterBuildI
     aot_header = { version: a.version, simulator: a.simulator };
     unknown_fields.push(...a.unknown_fields);
   } else {
-    unknown_fields.push("aot_header");
+    const pos = dartSnapshotSihirKonumu(buf);
+    if (pos >= 0) {
+      const a = dartSnapshotAlanlari(buf, pos);
+      aot_header = { version: a.version, simulator: a.simulator };
+      unknown_fields.push(...a.unknown_fields);
+    } else {
+      unknown_fields.push("aot_header");
+    }
   }
   return { artifacts, aot_header, unknown_fields };
 }
 export function rea_flutter_aot_header(yol: string): ReaFlutterAotHeader {
   const buf = hamOku(yol);
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
-  if (!aotF5Mi(buf)) return { ok: false, code: "capability_unsupported", reason: "Dart AOT f5 sihri yok" };
-  const a = aotAlanlari(buf);
-  return {
-    ok: true, tool: "rea_flutter_aot_header",
-    summary: `dart aot f5 version=${a.version} simulator=${a.simulator}`,
-    details: {
-      magic: buf.subarray(0, 8).toString("hex"),
-      magic_kind: "dart_aot_f5",
-      version: a.version,
-      simulator: a.simulator,
-      unknown_fields: a.unknown_fields,
-    },
-  };
+  if (aotF5Mi(buf)) {
+    const a = aotAlanlari(buf);
+    return {
+      ok: true, tool: "rea_flutter_aot_header",
+      summary: `dart aot f5 version=${a.version} simulator=${a.simulator}`,
+      details: {
+        magic: buf.subarray(0, 8).toString("hex"),
+        magic_kind: "dart_aot_f5",
+        version: a.version,
+        simulator: a.simulator,
+        unknown_fields: a.unknown_fields,
+      },
+    };
+  }
+  const pos = dartSnapshotSihirKonumu(buf);
+  if (pos >= 0) {
+    const a = dartSnapshotAlanlari(buf, pos);
+    return {
+      ok: true, tool: "rea_flutter_aot_header",
+      summary: `dart snapshot f5f5dcdc@${pos} kind=${a.version} simulator=${a.simulator}`,
+      details: {
+        magic: "f5f5dcdc",
+        magic_kind: "dart_snapshot_f5f5dcdc",
+        version: a.version,
+        simulator: a.simulator,
+        unknown_fields: a.unknown_fields,
+      },
+    };
+  }
+  return { ok: false, code: "capability_unsupported", reason: "Dart AOT sihri yok (f5f5dcdc / f5*8)" };
 }
 

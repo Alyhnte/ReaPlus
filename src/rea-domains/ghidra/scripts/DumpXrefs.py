@@ -13,6 +13,8 @@ cikti = args[1] if len(args) > 1 else None
 
 # Adrese gelen tüm referansları listele (from/to hex metin + tip).
 addr = toAddr(addrStr)
+if addr is None:
+    raise Exception("Gecersiz adres: " + addrStr)
 sonuc = []
 for ref in getReferencesTo(addr):
     sonuc.append({
@@ -24,6 +26,7 @@ for ref in getReferencesTo(addr):
 # JSON'u dosyaya (veya stdout'a) yaz.
 metin = json.dumps(sonuc)
 if cikti:
-    open(cikti, "w").write(metin)
+    with open(cikti, "w", encoding="utf-8") as fh:
+        fh.write(metin)
 else:
     print(metin)

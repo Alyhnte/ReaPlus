@@ -15,7 +15,7 @@ import { registerDebugTools } from "./debug_tools.js";
 import { registerDynamicTools } from "./dynamic_tools.js";
 import { registerGuideTools } from "./guide_tools.js";
 import { clearCheckpoints } from "./snapshots.js";
-import { SessionNotFoundError, registry, type DebugSession } from "./registry.js";
+import { SessionExpiredError, SessionNotFoundError, registry, type DebugSession } from "./registry.js";
 import { applyWorkspaceRoot, WorkspaceRootError } from "../server/workspaceRoot.js";
 
 const SERVER_NAME = "conduit";
@@ -46,6 +46,20 @@ export const __toolsTestHooks: {
   debugEnginesClose?: (sessionId: string) => Promise<SessionCleanupFailure[]>;
   clearCheckpoints?: (sessionId: string) => void;
 } = {};
+
+// MCP-03: TTL süresi dolan oturumlar arka planda r2/cdb/x64dbg/Frida/checkpoint sızdırmasın.
+registry.setOnExpire((session) => {
+  const kapatR2 = __toolsTestHooks.radare2Close ?? ((id: string) => radare2Engine.close(id));
+  const kapatDebug = __toolsTestHooks.debugEnginesClose ?? closeRegisteredDebugEngines;
+  const temizle = __toolsTestHooks.clearCheckpoints ?? clearCheckpoints;
+  void kapatR2(session.id).catch(() => undefined);
+  void kapatDebug(session.id).catch(() => undefined);
+  try {
+    temizle(session.id);
+  } catch {
+    // Expiry temizliği en iyi çaba olarak yürür.
+  }
+});
 
 function hataNedeni(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -254,6 +268,9 @@ export function registerTools(server: McpServer): void {
           events: session.events.pull(after ?? 0, limit ?? 100),
         });
       } catch (error) {
+        if (error instanceof SessionExpiredError) {
+          return jsonResult({ error: "session_expired", session_id }, true);
+        }
         if (error instanceof SessionNotFoundError) {
           return jsonResult({ error: "session_not_found", session_id }, true);
         }

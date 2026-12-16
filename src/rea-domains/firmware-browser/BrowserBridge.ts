@@ -99,15 +99,44 @@ function headerAdlari(ham: unknown): string[] {
   }
   return out;
 }
+function headerDegeri(ham: unknown, arananAd: string): string | null {
+  const hedef = arananAd.toLowerCase();
+  if (Array.isArray(ham)) {
+    for (const h of ham) {
+      if (h && typeof h === "object") {
+        const obj = h as { name?: unknown; value?: unknown };
+        if (typeof obj.name === "string" && obj.name.trim().toLowerCase() === hedef && typeof obj.value === "string") {
+          return obj.value.trim();
+        }
+      }
+    }
+  } else if (ham && typeof ham === "object") {
+    for (const [k, v] of Object.entries(ham as Record<string, unknown>)) {
+      if (k.trim().toLowerCase() === hedef && typeof v === "string") return v.trim();
+    }
+  }
+  return null;
+}
+function urlKimlikGizle(ham: string): string {
+  try {
+    const u = new URL(ham);
+    if (u.username || u.password) {
+      u.username = "";
+      u.password = "";
+      return u.toString();
+    }
+  } catch { /* ham koru */ }
+  return ham;
+}
 function mimeOku(e: HarEntry): string {
   const ham = e.response?.content?.mimeType;
   if (typeof ham === "string" && ham) return ham.split(";")[0]!.trim();
-  const ct = headerAdlari(e.response?.headers).find((a) => a.toLowerCase() === "content-type");
+  const ct = headerDegeri(e.response?.headers, "content-type");
   return ct ? ct.split(";")[0]!.trim() : "unknown";
 }
 function harSatiri(e: HarEntry): HarRow {
   const method = typeof e.request?.method === "string" ? e.request.method : "GET";
-  const url = typeof e.request?.url === "string" ? e.request.url : "";
+  const url = typeof e.request?.url === "string" ? urlKimlikGizle(e.request.url) : "";
   const status = typeof e.response?.status === "number" ? e.response.status : null;
   const header_names = [...headerAdlari(e.request?.headers), ...headerAdlari(e.response?.headers)]
     .filter((ad, i, xs) => xs.indexOf(ad) === i);

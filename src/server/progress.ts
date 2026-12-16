@@ -4,6 +4,7 @@
 // hatasinin handler'i cokertmesine izin vermez.
 // SDK v2 baglami (ServerContext): sinyal ctx.mcpReq.signal, token
 // ctx.mcpReq._meta.progressToken, gonderim ctx.mcpReq.notify(notification).
+import { addAbortListener } from "node:events";
 import type { Notification, ProgressToken, ServerContext } from "@modelcontextprotocol/server";
 
 export const PROGRESS_MIN_INTERVAL_MS = 50;
@@ -287,12 +288,18 @@ export function onAbort(
       // Temizlik hatasi iptal akisini bozmaz.
     }
   };
-  signal.addEventListener("abort", handler, { once: true });
+  let disposable: Disposable | undefined;
+  try {
+    disposable = addAbortListener(signal, handler);
+  } catch {
+    signal.addEventListener("abort", handler, { once: true });
+  }
   return () => {
     if (done) return;
     done = true;
     try {
-      signal.removeEventListener("abort", handler);
+      if (disposable) disposable[Symbol.dispose]();
+      else signal.removeEventListener("abort", handler);
     } catch {
       // Dinleyici sokumu en iyi caba kanalidir.
     }

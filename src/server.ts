@@ -29,7 +29,7 @@ import { registerWithSessionQueue } from "./server/sessionQueue.js";
 import { parseToolsets, registerWithToolsetFilter } from "./server/toolsets.js";
 
 export const REA_PLUS_NAME = "rea-plus";
-export const REA_PLUS_VERSION = "0.20.0";
+export const REA_PLUS_VERSION = "0.21.0";
 
 // SDK 2 rejects an unknown tools/call name before any registered handler runs.
 // Wrap its already-installed request handler so the agent gets an actionable
@@ -190,8 +190,23 @@ export function startHttp(o: Opts): void {
       return;
     }
     // SDK localhost validation is meaningful only for a loopback bind; on an
-    // explicit non-loopback bind the allow-list above is the authority.
-    if (LOOPBACK_BIND_HOSTS.has(o.host.toLowerCase()) && (!vh(req, res) || !vo(req, res))) return;
+    // explicit non-loopback bind validate both Host and Origin (if present) against MCP_ALLOWED_HOSTS.
+    if (LOOPBACK_BIND_HOSTS.has(o.host.toLowerCase())) {
+      if (!vh(req, res) || !vo(req, res)) return;
+    } else if (typeof req.headers.origin === "string" && req.headers.origin.trim() !== "") {
+      let originOk = false;
+      try {
+        const u = new URL(req.headers.origin);
+        originOk = (u.protocol === "http:" || u.protocol === "https:") && isHostAllowed(u.host, parseAllowedHosts(process.env));
+      } catch {
+        originOk = false;
+      }
+      if (!originOk) {
+        res.writeHead(403, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "origin_not_allowed", detail: "MCP_ALLOWED_HOSTS" }));
+        return;
+      }
+    }
     // IP basina dakikalik hiz limiti: asimda handler'a hic ulasilmaz.
     const ip = req.socket.remoteAddress ?? "unknown";
     const karar = rateLimiter.check(ip);
@@ -206,7 +221,7 @@ export function startHttp(o: Opts): void {
     // Aktif istek tavani: release idempotenttir, finish/close ikisi de guvenle baglanir.
     const release = concurrencyGate.acquire();
     if (release === null) {
-      res.writeHead(429, { "content-type": "application/json" });
+      res.writeHead(429, { "content-type": "application/json", "retry-after": "1" });
       res.end(JSON.stringify({ error: "too_many_requests", detail: "concurrency_limit" }));
       return;
     }
@@ -215,7 +230,15 @@ export function startHttp(o: Opts): void {
     void nh(req, res);
   });
   srv.listen(o.port, o.host, () => console.error(`${REA_PLUS_NAME} streamable-http ${PROTOCOL_VERSION} http://${o.host}:${o.port}/mcp`));
-  const stop = () => void h.close().finally(() => srv.close(() => process.exit(0)));
+  const stop = () => {
+    try {
+      void Promise.resolve(h.close())
+        .catch(() => undefined)
+        .finally(() => srv.close(() => process.exit(0)));
+    } catch {
+      srv.close(() => process.exit(0));
+    }
+  };
   process.once("SIGINT", stop); process.once("SIGTERM", stop);
 }
 

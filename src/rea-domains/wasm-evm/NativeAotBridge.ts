@@ -57,11 +57,16 @@ function u32(buf: Uint8Array, o: number): number {
   return ((buf[o] ?? 0) | ((buf[o + 1] ?? 0) << 8) | ((buf[o + 2] ?? 0) << 16) | ((buf[o + 3] ?? 0) << 24)) >>> 0;
 }
 
-type Bolum = { va: number; size: number; raw: number };
+type Bolum = { va: number; size: number; raw: number; rawSize: number };
 
+// P-02: RVA yalnızca ham bölüm baytlarına (rawSize) çevrilir; sanal kuyruk dosya dışı/sonraki bölüme taşmaz.
 function rvaOfset(bolumler: readonly Bolum[], rva: number): number | null {
   for (const s of bolumler) {
-    if (rva >= s.va && rva < s.va + s.size) return s.raw + (rva - s.va);
+    if (rva >= s.va && rva < s.va + s.size) {
+      const delta = rva - s.va;
+      if (delta >= s.rawSize) return null;
+      return s.raw + delta;
+    }
   }
   return null;
 }
@@ -93,7 +98,7 @@ export function okuClr(buf: Uint8Array): { major: number; minor: number; flags: 
     if (o + 40 > buf.length) return null;
     const sanal = u32(buf, o + 8);
     const ham = u32(buf, o + 16);
-    bolumler.push({ va: u32(buf, o + 12), size: Math.max(sanal, ham), raw: u32(buf, o + 20) });
+    bolumler.push({ va: u32(buf, o + 12), size: Math.max(sanal, ham), raw: u32(buf, o + 20), rawSize: ham });
   }
   const off = rvaOfset(bolumler, rva);
   if (off === null || off + 24 > buf.length) return null;

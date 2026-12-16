@@ -1,19 +1,19 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.20.0. Research tools execute REAVM, REAFZ, REALDB, and REATD. npm still serves `rea-plus@0.19.0` until the 0.20.0 publish gate. Scoop and Homebrew use the measured tarball sha256. The winget installer hash is the measured tag archive. Numbers below are the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.21.0. 255 MCP tools (30 frozen conduit + 225 `rea_*`), 252 `outputSchema`s, 255 annotations, 2 resources, 7 prompts. P0/P1 upstream security & bug parity closed plus 12 new deep binary intelligence, forensics, ML safety, APK signature, hybrid YARA, and read-only SQLite tools. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 
 ## Current surface
 
-- 200 tools: 30 frozen conduit names plus 170 `rea_*` tools. 197 `outputSchema`, 200 annotations, 2 resources, 7 prompts.
+- 255 tools: 30 frozen conduit names plus 225 `rea_*` tools. 252 `outputSchema`, 255 annotations, 2 resources, 7 prompts.
 - Three tools stay schema-less: `rea_best_motor`, `rea_fallback`, `rea_process_compare`.
-- `all` is 200. Named profiles are unchanged: `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50. A new tool is visible only in `all`.
-- With the session queue enabled, the status tool makes the list 201.
-- Schema budget last measured on this surface: 187135 list bytes, 98317 schema bytes, 491.6 bytes per tool. Ceilings stay 204800 / 112640 / 600.
-- `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, and `rea_ttd_info` execute REAVM, REAFZ, REALDB, and REATD in process. The v0.17.0 tag still shipped the stdout parsers.
-- de, fr, es, and tr Pages sources for 0.13.1 through 0.17.0 were translated on `4b6c359`.
+- `all` is 255. Named profiles remain stable: `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50. New tools land in `all` only (fail-closed) and are discoverable across 19 published families via `discover_tools`.
+- With the session queue enabled, the status tool makes the list 256; with opt-in async jobs enabled, 260.
+- Schema budget last measured on this surface: 259,687 list bytes, 144,157 schema bytes, 565.3 bytes per tool (under 262,144 / 147,456 / 600 ceilings).
+- `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, and `rea_ttd_info` execute REAVM, REAFZ, REALDB, and REATD in process.
+- 169 Node test files + 43 Rust crate tests (`rea-formats`, `rea-bounds`, `rea-supervise`) pass cleanly.
 
 ## Shipped after the 191-tool plateau
 
@@ -25,6 +25,10 @@
 | v0.15.0 | Live Win32 process, integrity, and directory snapshot in `addon.ts` (not an MCP tool). JS walk includes `.mts`/`.cts` and reads `exports` before `main`. AOT and MIPS profiles declare `details.iskelet: true`. |
 | v0.16.0 | `rea_electron_fuses`, `rea_electron_window`, `rea_apk_splits`, `rea_adb_pull`, `rea_sqlite_snapshot`. `all` only. 196 tools, 193 schemas. |
 | v0.17.0 | `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`. Each parses stdout and returns `capability_unsupported` when the program or the contract is missing. 200 tools, 197 schemas. |
+| v0.18.0 | Wave 25 protocol hardening: unknown-tool suggestions, 1024-element transport budget, `REA_MCP_OUTPUT_SCHEMA_PROFILE`, `MCP_ALLOWED_HOSTS`, typed evidence errors, process-wide async job manager, TTL expiry. |
+| v0.19.0 | Waves 26–28: `rea-bounds` + `rea-supervise` Rust crates, PE/ELF/FAT/JS/Electron parser parity, Frida/r2/session teardown ownership, typed process outcome tags. |
+| v0.20.0 | Waves 29–34: `discover_tools`, 19 tool families, retained Evidence detail/paging, DEB/PKG/VSIX/OCI/UEFI/ROM/audit/DTB/firmware/GPU/BEAM/pyc/V8/PCAP/Flutter/JEB/Kuna/ReleaseExposure tools. 243 tools, 240 schemas. |
+| v0.21.0 | Full P0/P1 security & upstream 7.1+ bug parity + 12 new deep binary intel, forensics, ML/Pickle safety, APK v1–v3.1, `.whl` SHA-256, EVTX, hybrid YARA-X/YARA-Lite, read-only `node:sqlite`, 50× Ghidra batch decompile, super-triage `rea_investigate`, 14-client `setup`. 255 tools, 252 schemas. |
 | `82946e6` on `main` | Linux-portable probe fakes, example counts, and the queue-on tool count (201). Not a new tag. |
 
 The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence is that era, not the current catalog.

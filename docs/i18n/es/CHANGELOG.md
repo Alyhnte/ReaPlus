@@ -3,6 +3,17 @@
 Todos los cambios notables se guardan en este archivo. Formato: Keep a Changelog + SemVer.
 All notable changes are documented here (resumen en español + English detail).
 
+## [0.21.0] - 2026-12-16
+
+### Added
+
+- 12 nuevas herramientas (**255 herramientas / 252 outputSchemas / 255 anotaciones**): `rea_binary_hardening`, `rea_byte_entropy`, `rea_file_strings`, `rea_toolchain_identify` (16+ toolchains + Rust `cargo-auditable` + UniFFI), `rea_pe_deep`, `rea_elf_deep`, `rea_apk_signature` (v1–v3.1), `rea_model_inspect` (GGUF/Safetensors/Pickle estático), `rea_wheel_inspect` (RECORD SHA-256 + PyInstaller), `rea_evtx_inspect`, `rea_yara_scan` (YARA-X / YARA-Lite) y `rea_sqlite_query`.
+- Descompilación por lotes Ghidra 50× más rápida (`DumpBatchDecompile.py`), esquema `node:sqlite`, `EvidenceStore`, super-triaje `rea_investigate` y 14 clientes `setup`.
+
+### Fixed
+
+- Correcciones completas de seguridad P0/P1 y paridad upstream (inyección `cmd.exe`/ADB, SSRF JEB, `REA_WORKSPACE_ROOT`, MCP-03/04/07, temporizadores/abort/limpieza, Electron/IL2CPP/ELF64-BE/Mach-O/XAR/DEB/OCI/SQLite/PCAP/Flutter/JS).
+
 ## [0.20.0] - 2026-12-11
 
 ### Added

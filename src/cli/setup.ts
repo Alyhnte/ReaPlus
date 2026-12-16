@@ -9,8 +9,23 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 
-// Desteklenen istemci kimlikleri (sabit sıra: listelerde bu dizilir).
-export const ISTEMCI_IDLER = ["cursor", "claude", "vscode", "codex", "windsurf"] as const;
+// Desteklenen istemci kimlikleri (sabit sıra: ilk 5 klasik + 9 modern AI/IDE istemcisi).
+export const ISTEMCI_IDLER = [
+  "cursor",
+  "claude",
+  "vscode",
+  "codex",
+  "windsurf",
+  "claude-code",
+  "cline",
+  "roo",
+  "zed",
+  "continue",
+  "opencode",
+  "gemini",
+  "antigravity",
+  "amazonq",
+] as const;
 export type IstemciId = (typeof ISTEMCI_IDLER)[number];
 
 // JSON istemcilerde üst anahtar (vscode mcp.json şeması "servers" kullanır).
@@ -89,6 +104,78 @@ export const ISTEMCILER: IstemciTanim[] = [
       join(home, ".windsurf", "mcp_config.json"),
     ],
   },
+  {
+    id: "claude-code",
+    ad: "Claude Code",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".claude.json"),
+    izler: (home) => [join(home, ".claude.json"), join(home, ".claude")],
+  },
+  {
+    id: "cline",
+    ad: "Cline",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".cline", "data", "settings", "cline_mcp_settings.json"),
+    izler: (home) => [join(home, ".cline", "data", "settings", "cline_mcp_settings.json"), join(home, ".cline")],
+  },
+  {
+    id: "roo",
+    ad: "Roo Code",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".roo", "mcp.json"),
+    izler: (home) => [join(home, ".roo", "mcp.json"), join(home, ".roo")],
+  },
+  {
+    id: "zed",
+    ad: "Zed",
+    tur: "json",
+    ustAnahtar: "context_servers",
+    yol: (home) => join(home, ".config", "zed", "settings.json"),
+    izler: (home) => [join(home, ".config", "zed", "settings.json"), join(home, ".config", "zed")],
+  },
+  {
+    id: "continue",
+    ad: "Continue",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".continue", "mcpServers", "rea-plus.json"),
+    izler: (home) => [join(home, ".continue", "config.json"), join(home, ".continue")],
+  },
+  {
+    id: "opencode",
+    ad: "OpenCode",
+    tur: "json",
+    ustAnahtar: "mcp",
+    yol: (home) => join(home, ".config", "opencode", "opencode.json"),
+    izler: (home) => [join(home, ".config", "opencode", "opencode.json"), join(home, ".config", "opencode")],
+  },
+  {
+    id: "gemini",
+    ad: "Gemini CLI",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".gemini", "settings.json"),
+    izler: (home) => [join(home, ".gemini", "settings.json"), join(home, ".gemini")],
+  },
+  {
+    id: "antigravity",
+    ad: "Antigravity",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".gemini", "antigravity", "mcp_config.json"),
+    izler: (home) => [join(home, ".gemini", "antigravity", "mcp_config.json"), join(home, ".gemini", "antigravity")],
+  },
+  {
+    id: "amazonq",
+    ad: "Amazon Q Developer",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".aws", "amazonq", "mcp.json"),
+    izler: (home) => [join(home, ".aws", "amazonq", "mcp.json"), join(home, ".aws", "amazonq")],
+  },
 ];
 
 // Kimliği tanıma çevir, bilinmeyende undefined döner (çağıran raporlar).
@@ -132,10 +219,13 @@ function kayitIzindeAra(terimler: string[]): boolean {
 // Kayıt defteri arama terimleri (dosya izi yoksa ikinci şans).
 function kayitTerimleri(id: IstemciId): string[] {
   if (id === "cursor") return ["Cursor"];
-  if (id === "claude") return ["Claude"];
+  if (id === "claude" || id === "claude-code") return ["Claude"];
   if (id === "vscode") return ["Visual Studio Code"];
   if (id === "codex") return ["Codex"];
-  return ["Windsurf"];
+  if (id === "windsurf") return ["Windsurf"];
+  if (id === "zed") return ["Zed"];
+  if (id === "antigravity") return ["Antigravity"];
+  return [];
 }
 
 // Kurulu istemcileri algıla: dosya/dizin izi YA DA kayıt defteri izi.

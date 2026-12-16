@@ -27,10 +27,23 @@ export function adbIkili(): string | null {
   return null;
 }
 
+const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
+
 function calistir(bin: string, args: string[]) {
+  if (/\.(?:c|m)?js$/i.test(bin)) {
+    return spawnSync(process.execPath, [bin, ...args], { encoding: "utf8", windowsHide: true, timeout: 20000 });
+  }
   if (process.platform === "win32" && /\.(cmd|bat)$/i.test(bin)) {
-    const satir = [bin, ...args].map((s) => (/[\s"&|<>^]/.test(s) ? `"${s.replace(/"/g, "\"\"")}"` : s)).join(" ");
-    return spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", satir], {
+    for (const parca of [bin, ...args]) {
+      if (CMD_GUVENSIZ.test(parca)) {
+        return {
+          pid: 0, output: [], stdout: "",
+          stderr: `Windows cmd.exe için güvensiz karakter reddedildi: ${parca.slice(0, 80)}`,
+          status: 1, signal: null,
+        };
+      }
+    }
+    return spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", bin, ...args], {
       encoding: "utf8",
       windowsHide: true,
       timeout: 20000,
@@ -41,6 +54,9 @@ function calistir(bin: string, args: string[]) {
 
 export function rea_adb_pull(uzak: string, yerel: string, seri?: string) {
   if (!uzak || !yerel) return engel("adb pull yolu boş");
+  if (seri !== undefined && (!seri || seri.startsWith("-") || CMD_GUVENSIZ.test(seri))) {
+    return engel(`geçersiz cihaz serisi: ${seri.slice(0, 80)}`);
+  }
   const bin = adbIkili();
   if (!bin) return engel("adb yok (REA_ADB_BIN veya PATH)");
   const args = seri ? ["-s", seri, "pull", uzak, yerel] : ["pull", uzak, yerel];

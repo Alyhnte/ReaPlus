@@ -17,11 +17,30 @@ pub struct OciInfo {
     pub manifests: Vec<OciManifest>,
 }
 
+const MAX_OCI_BLOB_BYTES: u64 = 64 * 1024 * 1024;
+
+fn find_key_colon(text: &str, field: &str) -> Option<usize> {
+    let key = format!("\"{}\"", field);
+    let mut from = 0usize;
+    while let Some(rel) = text[from..].find(&key) {
+        let after_key = from + rel + key.len();
+        let rest = &text[after_key..];
+        let trimmed = rest.trim_start();
+        if let Some(after_colon) = trimmed.strip_prefix(':') {
+            let consumed = rest.len() - after_colon.len();
+            return Some(after_key + consumed);
+        }
+        from = after_key;
+    }
+    None
+}
+
 fn json_string_field(text: &str, field: &str) -> Option<String> {
-    let needle = format!("\"{}\":\"", field);
-    let i = text.find(&needle)? + needle.len();
-    let son = text[i..].find('"')? + i;
-    Some(text[i..son].to_string())
+    let after_colon = find_key_colon(text, field)?;
+    let rest = text[after_colon..].trim_start();
+    let inner = rest.strip_prefix('"')?;
+    let end = inner.find('"')?;
+    Some(inner[..end].to_string())
 }
 
 fn field_after(text: &str, from: usize, field: &str) -> Option<String> {
@@ -77,10 +96,9 @@ pub fn sha256_hex(data: &[u8]) -> String {
     h.iter().map(|v| format!("{:08x}", v)).collect()
 }
 
-fn number_after(text: &str, from: usize, field: &str) -> Option<usize> {
-    let needle = format!("\"{}\":", field);
-    let i = text[from..].find(&needle)? + from + needle.len();
-    let rest = text[i..].trim_start();
+fn number_in(text: &str, field: &str) -> Option<usize> {
+    let after_colon = find_key_colon(text, field)?;
+    let rest = text[after_colon..].trim_start();
     let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
     num.parse().ok()
 }
@@ -101,16 +119,22 @@ pub fn parse_oci_dir(dir: &Path) -> Result<OciInfo, String> {
     while let Some(rel) = index_text[cursor..].find("\"digest\"") {
         let at = cursor + rel;
         let digest = field_after(&index_text, at, "digest").unwrap_or_default();
-        // ayni nesnede geriye yonluk mediaType/size: onceki { ile bu } arasina bak
+        // ayni nesne sinirlari ({ .. }) icinde mediaType ve size ara (sonraki nesneden calma yok)
         let start = index_text[..at].rfind('{').map(|v| v + 1).unwrap_or(0);
-        let media_type = json_string_field(&index_text[start..at], "mediaType");
-        let size = number_after(&index_text, start, "size");
+        let end = index_text[at..].find('}').map(|v| at + v).unwrap_or(index_text.len());
+        let obj = &index_text[start..end];
+        let media_type = json_string_field(obj, "mediaType");
+        let size = number_in(obj, "size");
         let mut verified = false;
         if let Some(hex) = digest.strip_prefix("sha256:") {
             if hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
                 let blob = dir.join("blobs").join("sha256").join(hex);
-                if let Ok(bytes) = std::fs::read(&blob) {
-                    verified = sha256_hex(&bytes) == hex && size.map_or(true, |s| s == bytes.len());
+                if let Ok(meta) = std::fs::metadata(&blob) {
+                    if meta.is_file() && meta.len() <= MAX_OCI_BLOB_BYTES {
+                        if let Ok(bytes) = std::fs::read(&blob) {
+                            verified = sha256_hex(&bytes) == hex && size.map_or(true, |s| s == bytes.len());
+                        }
+                    }
                 }
             }
         }
@@ -132,5 +156,32 @@ mod tests {
     #[test]
     fn sha256_abc() {
         assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
+
+    #[test]
+    fn pretty_printed_oci_layout_ve_index_cozulur() {
+        let dir = std::env::temp_dir().join(format!("rea-oci-pretty-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let blob_dir = dir.join("blobs").join("sha256");
+        std::fs::create_dir_all(&blob_dir).unwrap();
+        let data = b"hello-oci";
+        let hex = sha256_hex(data);
+        std::fs::write(blob_dir.join(&hex), data).unwrap();
+        std::fs::write(dir.join("oci-layout"), "{\n  \"imageLayoutVersion\": \"1.0.0\"\n}\n").unwrap();
+        std::fs::write(
+            dir.join("index.json"),
+            format!(
+                "{{\n  \"manifests\": [\n    {{\n      \"digest\": \"sha256:{}\",\n      \"mediaType\": \"application/vnd.oci.image.manifest.v1+json\",\n      \"size\": {}\n    }},\n    {{\n      \"digest\": \"sha256:{}\"\n    }}\n  ]\n}}\n",
+                hex, data.len(), "0".repeat(64)
+            ),
+        ).unwrap();
+        let info = parse_oci_dir(&dir).expect("pretty OCI çözülmeli");
+        assert_eq!(info.layout_version.as_deref(), Some("1.0.0"));
+        assert_eq!(info.manifests.len(), 2);
+        assert_eq!(info.manifests[0].media_type.as_deref(), Some("application/vnd.oci.image.manifest.v1+json"));
+        assert_eq!(info.manifests[0].size, Some(data.len()));
+        assert!(info.manifests[0].verified);
+        assert_eq!(info.manifests[1].size, None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

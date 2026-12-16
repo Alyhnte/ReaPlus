@@ -53,6 +53,8 @@ export const DEFAULT_ANALYSIS_TIMEOUT_MS = 180_000;
 export const MAX_DUMP_LENGTH = 65_536;
 export const MAX_DISASM_COUNT = 1000;
 
+const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
+
 function envTimeout(name: string, fallback: number): number {
   const raw = process.env[name];
   if (raw === undefined || raw === "") {
@@ -62,7 +64,7 @@ function envTimeout(name: string, fallback: number): number {
   if (!Number.isInteger(parsed) || parsed <= 0) {
     return fallback;
   }
-  return parsed;
+  return Math.min(parsed, MAX_NODE_TIMER_DELAY_MS);
 }
 
 export function cmdTimeoutMs(): number {
@@ -215,6 +217,9 @@ class R2Pipe {
         }
       }
     });
+    child.stdin.on("error", () => {
+      // EPIPE/broken pipe during teardown or exit must not crash the process.
+    });
     child.stderr.on("data", (chunk: Buffer) => {
       this.stderrTail = `${this.stderrTail}${chunk.toString("utf8")}`.slice(-2048);
     });
@@ -361,6 +366,11 @@ class R2Pipe {
 
   async close(): Promise<void> {
     if (this.dead) {
+      if (this.exitCode === "running") {
+        this.killTree();
+        try { this.child.kill(); } catch { /* Already gone. */ }
+        await this.exitPromise;
+      }
       return;
     }
     this.dead = true;

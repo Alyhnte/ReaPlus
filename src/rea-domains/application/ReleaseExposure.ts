@@ -1,7 +1,7 @@
 // WP-33-D: release exposure tarayici (offline, salt-okunur).
 // Kural: gizli deger ve kullanici adi ASLA donmez; yalniz kind + ad (credential
 // anahtar adi) + redakte edilmis excerpt. Tarama sinirli ve truncated aciktir.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 export const RELEASE_EXPOSURE_TOOLS = ["rea_release_exposure"] as const;
@@ -32,6 +32,7 @@ type Sonuc =
         counts: Record<string, number>;
         truncated_scan: boolean;
         scanned_files: number;
+        no_exposure_observed_in_assessed_checks: boolean | null;
         page: { items: ReleaseExposureBulgu[]; offset: number; limit: number; total: number; next_offset: number | null };
       };
     }
@@ -157,16 +158,28 @@ export function rea_release_exposure(
     if (dosyalar.truncated) truncatedScan = true;
     for (const f of dosyalar.dosyalar) {
       let buf: Buffer;
+      let truncatedFile = false;
+      let fd = -1;
       try {
-        buf = readFileSync(f);
+        fd = openSync(f, "r");
+        const tmp = Buffer.allocUnsafe(maxBytes + 1);
+        let dolan = 0;
+        while (dolan < tmp.length) {
+          const n = readSync(fd, tmp, dolan, tmp.length - dolan, dolan);
+          if (n <= 0) break;
+          dolan += n;
+        }
+        truncatedFile = dolan > maxBytes;
+        buf = tmp.subarray(0, Math.min(dolan, maxBytes));
       } catch {
         continue;
+      } finally {
+        if (fd >= 0) {
+          try { closeSync(fd); } catch { /* kapalı */ }
+        }
       }
       scannedFiles++;
-      if (buf.length > maxBytes) {
-        buf = buf.subarray(0, maxBytes);
-        truncatedScan = true;
-      }
+      if (truncatedFile) truncatedScan = true;
       const label = st.isDirectory() ? relative(yol, f) : f;
       bulgulariTara(buf.toString("utf8"), label, findings);
     }
@@ -177,6 +190,9 @@ export function rea_release_exposure(
   for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
   const total = findings.length;
   const dilim = findings.slice(offset, offset + limit);
+  const assessedChecks = hasText ? 1 : scannedFiles;
+  // #15133: sıfır kontrol değerlendirildiyse null (sahte "temiz" iddiası yok).
+  const noExposureObserved = assessedChecks === 0 ? null : total === 0;
   return {
     ok: true,
     tool: "rea_release_exposure",
@@ -186,6 +202,7 @@ export function rea_release_exposure(
       counts,
       truncated_scan: truncatedScan,
       scanned_files: scannedFiles,
+      no_exposure_observed_in_assessed_checks: noExposureObserved,
       page: { items: dilim, offset, limit, total, next_offset: offset + limit < total ? offset + limit : null },
     },
   };

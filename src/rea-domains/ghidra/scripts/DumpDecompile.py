@@ -16,6 +16,8 @@ decomp = DecompInterface()
 decomp.openProgram(currentProgram)
 try:
     addr = toAddr(addrStr)
+    if addr is None:
+        raise Exception("Gecersiz adres: " + addrStr)
     func = getFunctionContaining(addr)
     if func is None:
         raise Exception("Adreste fonksiyon yok: " + addrStr)
@@ -25,6 +27,7 @@ try:
         raise Exception("Decompile basarisiz: " + addrStr)
     kod = res.getDecompiledFunction().getC()
     # Pseudo-C metnini dosyaya yaz (köprü metin olarak okur).
-    open(cikti, "w").write(kod)
+    with open(cikti, "w", encoding="utf-8") as fh:
+        fh.write(kod)
 finally:
     decomp.dispose()

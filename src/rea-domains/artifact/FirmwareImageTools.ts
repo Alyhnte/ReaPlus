@@ -161,7 +161,7 @@ function dtbCoz(b: Buffer): DtDetails {
       nodes.push(name);
       stack.push(name);
       if (nodes.length > MAX_NODES) { truncated = true; break; }
-      p += Math.ceil((name.length + 1) / 4) * 4;
+      p += Math.ceil((nul - p + 1) / 4) * 4;
     } else if (token === 2) {
       stack.pop();
     } else if (token === 3) {

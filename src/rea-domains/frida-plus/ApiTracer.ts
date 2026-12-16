@@ -5,19 +5,44 @@ import frida from "frida";
 export const FRIDA_API_TOOLS = ["rea_frida_api"] as const;
 // Ajan RPC üst sınırı (FridaPlus ile aynı desen).
 const AJAN_SURE = 10_000;
+const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
 // Boş/geçersiz pid kapısı (test: boş pid unsupported).
 function pidKotu(pid: unknown): boolean { return !Number.isInteger(pid as number) || (pid as number) <= 0; }
-function destekYok(neden: string) { return { ok: false as const, code: "capability_unsupported" as const, neden }; }
-// Sözü süreyle yarıştır (takılan ajan asılı kalmasın).
+function destekYok(neden: string, cleanup_error?: string) {
+  return { ok: false as const, code: "capability_unsupported" as const, neden, ...(cleanup_error ? { cleanup_error } : {}) };
+}
+class ApiTracerZamanAsimi extends Error {
+  constructor() { super("frida zaman aşımı"); this.name = "ApiTracerZamanAsimi"; }
+}
+// Sözü süreyle yarıştır (takılan ajan asılı kalmasın); 32-bit Node timer sınırı uygulanır.
 function yarista<T>(soz: Promise<T>, ms: number): Promise<T> {
+  const guvenliMs = Number.isFinite(ms) ? Math.min(MAX_NODE_TIMER_DELAY_MS, Math.max(1, Math.trunc(ms))) : AJAN_SURE;
   let t: NodeJS.Timeout | undefined;
-  const zaman = new Promise<never>((_, red) => { t = setTimeout(() => red(new Error("frida zaman aşımı")), ms); });
+  const zaman = new Promise<never>((_, red) => { t = setTimeout(() => red(new ApiTracerZamanAsimi()), guvenliMs); });
   return Promise.race([soz, zaman]).finally(() => clearTimeout(t)) as Promise<T>;
 }
-// Bağlan: spawn sonrası geçici hataya karşı 1 kez yeniden dene.
+// Bağlan: geçici hatada 1 kez yeniden dene; timeout sonrası geç gelen oturumlar sızmaz (RP-FRIDAPLUS-01).
 async function baglan(dev: import("frida").Device, pid: number): Promise<import("frida").Session> {
-  try { return await yarista(dev.attach(pid), AJAN_SURE); }
-  catch { await new Promise((r) => setTimeout(r, 500)); return await yarista(dev.attach(pid), AJAN_SURE); }
+  let ilk: Promise<import("frida").Session> | null = null;
+  try {
+    ilk = dev.attach(pid);
+    const oturum = await yarista(ilk, AJAN_SURE);
+    ilk = null;
+    return oturum;
+  } catch {
+    if (ilk !== null) {
+      void ilk.then((gec) => { void gec.detach().catch(() => {}); }, () => {});
+      ilk = null;
+    }
+    await new Promise((r) => setTimeout(r, 500));
+    const ikinci = dev.attach(pid);
+    try {
+      return await yarista(ikinci, AJAN_SURE);
+    } catch (e) {
+      void ikinci.then((gec) => { void gec.detach().catch(() => {}); }, () => {});
+      throw e;
+    }
+  }
 }
 // Enjekte edilen ajan yalnız kanca kurar; API'yi kendisi çağırmaz (test bu metni okur).
 export function buildApiTracerSource(): string {
@@ -50,17 +75,35 @@ export function buildApiTracerSource(): string {
 export async function rea_frida_api(pid: number, modulDeseni = "*", limit = 200, sure_ms = 5000) {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
   let oturum: import("frida").Session | null = null;
+  let betik: import("frida").Script | null = null;
+  let sonuc:
+    | { ok: true; arac: "rea_frida_api"; pid: number; cagrilar: { api: string; tid: number; args: string[]; retval: string }[]; sayi: number; cleanup_error?: string }
+    | { ok: false; code: "capability_unsupported" | "engine_timeout"; neden: string; cleanup_error?: string }
+    | null = null;
+  const temizlikHatalari: string[] = [];
   try {
     const dev = await yarista(frida.getLocalDevice(), AJAN_SURE);
     oturum = await baglan(dev, pid);
     const lim = Math.min(Math.max(Math.floor(limit) || 200, 1), 500);
     const sure = Math.min(Math.max(sure_ms, 300), 8000);
     const kay = buildApiTracerSource();
-    const betik = await oturum.createScript(kay);
-    await betik.load();
+    betik = await yarista(oturum.createScript(kay), AJAN_SURE);
+    await yarista(betik.load(), AJAN_SURE);
     const r = await yarista(betik.exports.izle(modulDeseni, lim, sure) as Promise<{ cagrilar: { api: string; tid: number; args: string[]; retval: string }[]; sayi: number }>, AJAN_SURE + 4000);
-    await betik.unload().catch(() => {});
-    return { ok: true as const, arac: "rea_frida_api", pid, cagrilar: r.cagrilar, sayi: r.sayi };
-  } catch (e) { return destekYok(`api başarısız: ${e instanceof Error ? e.message : String(e)}`); }
-  finally { if (oturum) await oturum.detach().catch(() => {}); }
+    sonuc = { ok: true as const, arac: "rea_frida_api", pid, cagrilar: r.cagrilar, sayi: r.sayi };
+  } catch (e) {
+    sonuc = e instanceof ApiTracerZamanAsimi
+      ? { ok: false as const, code: "engine_timeout" as const, neden: "rea_frida_api frida zaman aşımı" }
+      : destekYok(`api başarısız: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    if (betik !== null) {
+      try { await betik.unload(); } catch (e) { temizlikHatalari.push(`script.unload: ${e instanceof Error ? e.message : String(e)}`); }
+    }
+    if (oturum !== null) {
+      try { await oturum.detach(); } catch (e) { temizlikHatalari.push(`session.detach: ${e instanceof Error ? e.message : String(e)}`); }
+    }
+  }
+  const cleanup_error = temizlikHatalari.length > 0 ? temizlikHatalari.join("; ") : undefined;
+  if (!sonuc) return destekYok("api sonuç üretilemedi", cleanup_error);
+  return cleanup_error ? { ...sonuc, cleanup_error } : sonuc;
 }

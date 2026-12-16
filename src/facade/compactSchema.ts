@@ -81,20 +81,40 @@ export interface InputBudgetEnvelope {
   violations: InputBudgetViolation[];
 }
 
-function countElements(value: unknown, field: string, violations: InputBudgetViolation[]): number {
+const MAX_PARSE_DEPTH = 32;
+const MAX_INLINE_JSON_PARSE_CHARS = 2 * 1024 * 1024;
+
+function countElements(value: unknown, field: string, violations: InputBudgetViolation[], depth = 0): number {
+  if (depth > MAX_PARSE_DEPTH) {
+    violations.push({ field: field || "$", elements: MAX_INPUT_ELEMENTS + 1, limit: MAX_INPUT_ELEMENTS });
+    return MAX_INPUT_ELEMENTS + 1;
+  }
   if (Array.isArray(value)) {
     if (value.length > 0) violations.push({ field, elements: value.length, limit: MAX_INPUT_ELEMENTS });
-    return value.length + value.reduce((n, item) => n + countElements(item, field, violations), 0);
+    let total = value.length;
+    for (const item of value) {
+      total += countElements(item, field, violations, depth + 1);
+      if (total > MAX_INPUT_ELEMENTS) return total;
+    }
+    return total;
   }
   if (value && typeof value === "object") {
-    return Object.entries(value as Record<string, unknown>).reduce(
-      (n, [k, v]) => n + countElements(v, field === "" ? k : `${field}.${k}`, violations),
-      0,
-    );
+    let total = 0;
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      total += countElements(v, field === "" ? k : `${field}.${k}`, violations, depth + 1);
+      if (total > MAX_INPUT_ELEMENTS) return total;
+    }
+    return total;
   }
   if (typeof value === "string") {
+    const trimmed = value.trimStart();
+    if (!trimmed.startsWith("[") && !trimmed.startsWith("{")) return 0;
+    if (value.length > MAX_INLINE_JSON_PARSE_CHARS) {
+      violations.push({ field: field || "$", elements: MAX_INPUT_ELEMENTS + 1, limit: MAX_INPUT_ELEMENTS });
+      return MAX_INPUT_ELEMENTS + 1;
+    }
     try {
-      return countElements(JSON.parse(value), field, violations);
+      return countElements(JSON.parse(value), field, violations, depth + 1);
     } catch {
       return 0; // düz metin dizi değildir; yanlış pozitif yok
     }
@@ -129,17 +149,19 @@ export function enforceInputBudget(
   args: unknown,
   profile?: "full" | "compact",
 ): InputBudgetEnvelope | null {
-  const secili = profile ?? "full";
+  const envProfil = typeof process !== "undefined" ? process.env.REA_MCP_INPUT_SCHEMA_PROFILE : undefined;
+  const secili = profile ?? (envProfil === "compact" ? "compact" : "full");
   if (secili !== "full" && secili !== "compact") {
     throw new Error(`desteklenmeyen girdi profili: ${secili}`);
+  }
+  if (secili === "compact" && args && typeof args === "object" && measureInputBytes(args as Record<string, unknown>) > COMPACT_INPUT_BUDGET_BYTES) {
+    return budgetEnvelope(tool, "too_many_bytes", [], true);
   }
   const violations: InputBudgetViolation[] = [];
   const elements = countElements(args, "", violations);
   if (elements > MAX_INPUT_ELEMENTS) {
-    return budgetEnvelope(tool, "too_many_elements", violations.filter((v) => v.elements > 0), secili === "compact");
-  }
-  if (secili === "compact" && args && typeof args === "object" && measureInputBytes(args as Record<string, unknown>) > COMPACT_INPUT_BUDGET_BYTES) {
-    return budgetEnvelope(tool, "too_many_bytes", [], true);
+    const asanlar = violations.filter((v) => v.elements > MAX_INPUT_ELEMENTS);
+    return budgetEnvelope(tool, "too_many_elements", asanlar.length > 0 ? asanlar : violations.filter((v) => v.elements > 0), secili === "compact");
   }
   return null;
 }

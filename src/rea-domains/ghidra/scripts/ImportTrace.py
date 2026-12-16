@@ -18,7 +18,8 @@ snapYol = args[0]
 cikti = args[1]
 
 # Snapshot sozlugunu oku (adres->hex).
-ham = open(snapYol, "r").read()
+with open(snapYol, "r", encoding="utf-8") as fh:
+    ham = fh.read()
 snapshot = json.loads(ham)
 if not isinstance(snapshot, dict) or len(snapshot) == 0:
     raise Exception("Snapshot adres->hex sozlugu olmali: " + snapYol)
@@ -86,7 +87,8 @@ try:
     bayraklar.add(TraceMemoryFlag.READ)
     bayraklar.add(TraceMemoryFlag.WRITE)
     bayraklar.add(TraceMemoryFlag.EXECUTE)
-    mm.addRegion(BOLGE_YOLU, Lifespan.ALL, AddressRangeImpl(eslesme[0][1], eslesme[-1][1]), bayraklar)
+    son_bitis = max((e[1].add(len(e[2]) - 1) for e in eslesme), key=lambda a: a.getOffset())
+    mm.addRegion(BOLGE_YOLU, Lifespan.ALL, AddressRangeImpl(eslesme[0][1], son_bitis), bayraklar)
     # Baytlari yaz, geri okuyup dogrula (Java byte isaretli: 128+ kaydirilir).
     yazilan = 0
     dogrulama = {}
@@ -99,14 +101,16 @@ try:
         geri = bytes(int(b) & 0xFF for b in okuma[:m])
         dogrulama[aStr] = (geri == veri)
     tamam = all(dogrulama.values())
-    open(cikti, "w").write(json.dumps({
-        "trace": "rea_snapshot",
-        "bolge": BOLGE_YOLU,
-        "yazilan": yazilan,
-        "adresSayisi": len(eslesme),
-        "dogrulama": dogrulama,
-        "tamam": tamam,
-    }))
+    with open(cikti, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({
+            "trace": "rea_snapshot",
+            "bolge": BOLGE_YOLU,
+            "yazilan": yazilan,
+            "adresSayisi": len(eslesme),
+            "dogrulama": dogrulama,
+            "tamam": tamam,
+        }))
+        fh.flush()
     print("ImportTrace: yazilan=%d adres=%d tamam=%s -> %s" % (yazilan, len(eslesme), tamam, cikti))
     basarili = True
 finally:

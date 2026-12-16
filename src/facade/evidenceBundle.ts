@@ -97,6 +97,22 @@ export function verifyEvidenceBundleDetailed(value: unknown): EvidenceVerifyResu
   if (!Array.isArray(bundle.retained)) issues.push({ field: "retained", reason: "array-required" });
   if (typeof bundle.digest !== "string") issues.push({ field: "digest", reason: "string-required" });
   if (typeof bundle.tools_sha256 !== "string") issues.push({ field: "tools_sha256", reason: "string-required" });
+  if (Array.isArray(bundle.items)) {
+    for (let i = 0; i < bundle.items.length; i++) {
+      const it = bundle.items[i] as Record<string, unknown> | null;
+      if (!it || typeof it !== "object" || Array.isArray(it) || typeof it.ad !== "string") {
+        issues.push({ field: `items[${i}]`, reason: "item-object-with-ad-required" });
+      }
+    }
+  }
+  if (Array.isArray(bundle.retained)) {
+    for (let i = 0; i < bundle.retained.length; i++) {
+      const r = bundle.retained[i] as Record<string, unknown> | null;
+      if (!r || typeof r !== "object" || Array.isArray(r) || typeof r.id !== "string") {
+        issues.push({ field: `retained[${i}]`, reason: "retained-object-with-id-required" });
+      }
+    }
+  }
   if (issues.length > 0) {
     return {
       ok: false,
@@ -266,3 +282,131 @@ export function pageEvidenceDetail(view: EvidenceDetailView, request: EvidencePa
     has_more: next !== null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Bounded in-memory EvidenceStore with UTF-16 surrogate-pair safe byte paging (#19375)
+// ---------------------------------------------------------------------------
+
+export interface StoredEvidenceRecord {
+  id: string;
+  sha256: string;
+  bytes: number;
+  mime: string;
+  content: string;
+}
+
+export interface EvidenceTextPage {
+  id: string;
+  mime: string;
+  total_bytes: number;
+  byte_offset: number;
+  byte_length: number;
+  next_byte_offset: number | null;
+  has_more: boolean;
+  text: string;
+}
+
+const MAX_STORE_ENTRIES = 128;
+const MAX_STORE_BYTES = 32 * 1024 * 1024;
+
+/** UTF-8 byte-budget slice that never splits a multi-byte char or UTF-16 surrogate pair (#19375). */
+export function sliceUtf8Safe(text: string, byteOffset: number, maxBytes: number): { text: string; byteLength: number; nextByteOffset: number | null } {
+  const buf = Buffer.from(text, "utf8");
+  const start = Math.max(0, Math.min(byteOffset, buf.length));
+  if (start >= buf.length || maxBytes <= 0) {
+    return { text: "", byteLength: 0, nextByteOffset: null };
+  }
+  // Advance start past UTF-8 continuation bytes (10xxxxxx) if caller landed mid-codepoint.
+  let safeStart = start;
+  while (safeStart < buf.length && (buf[safeStart]! & 0xc0) === 0x80) safeStart++;
+
+  let end = Math.min(buf.length, safeStart + maxBytes);
+  // Walk back from end if it lands inside a multi-byte UTF-8 sequence.
+  if (end < buf.length) {
+    while (end > safeStart && (buf[end]! & 0xc0) === 0x80) end--;
+    // Guarantee forward progress if maxBytes < 4 on a 4-byte emoji codepoint.
+    if (end === safeStart) {
+      let lead = buf[safeStart]!;
+      let seqLen = 1;
+      if ((lead & 0xf8) === 0xf0) seqLen = 4;
+      else if ((lead & 0xf0) === 0xe0) seqLen = 3;
+      else if ((lead & 0xe0) === 0xc0) seqLen = 2;
+      end = Math.min(buf.length, safeStart + seqLen);
+    }
+  }
+  const slice = buf.subarray(safeStart, end);
+  return {
+    text: slice.toString("utf8"),
+    byteLength: slice.length,
+    nextByteOffset: end < buf.length ? end : null,
+  };
+}
+
+export class EvidenceStore {
+  private readonly entries = new Map<string, StoredEvidenceRecord>();
+  private totalBytes = 0;
+
+  retain(content: string, mime = "text/plain"): StoredEvidenceRecord {
+    const hash = sha256(content);
+    const id = `ev_${hash}`;
+    const existing = this.entries.get(id);
+    if (existing) {
+      // Refresh LRU position
+      this.entries.delete(id);
+      this.entries.set(id, existing);
+      return existing;
+    }
+    const bytes = Buffer.byteLength(content, "utf8");
+    const rec: StoredEvidenceRecord = { id, sha256: hash, bytes, mime, content };
+    while (this.entries.size >= MAX_STORE_ENTRIES || (this.totalBytes + bytes > MAX_STORE_BYTES && this.entries.size > 0)) {
+      const oldestKey = this.entries.keys().next().value;
+      if (oldestKey === undefined) break;
+      const old = this.entries.get(oldestKey);
+      this.entries.delete(oldestKey);
+      if (old) this.totalBytes -= old.bytes;
+    }
+    this.entries.set(id, rec);
+    this.totalBytes += bytes;
+    return rec;
+  }
+
+  get(id: string): StoredEvidenceRecord | undefined {
+    return this.entries.get(id);
+  }
+
+  readPage(id: string, byteOffset = 0, maxBytes = 16 * 1024): EvidenceTextPage | null {
+    const rec = this.entries.get(id);
+    if (!rec) return null;
+    const clampedMax = Math.min(Math.max(1, Math.trunc(maxBytes) || 16384), 256 * 1024);
+    const safeOffset = Math.max(0, Math.trunc(byteOffset) || 0);
+    const s = sliceUtf8Safe(rec.content, safeOffset, clampedMax);
+    return {
+      id: rec.id,
+      mime: rec.mime,
+      total_bytes: rec.bytes,
+      byte_offset: safeOffset,
+      byte_length: s.byteLength,
+      next_byte_offset: s.nextByteOffset,
+      has_more: s.nextByteOffset !== null,
+      text: s.text,
+    };
+  }
+
+  list(): Array<Omit<StoredEvidenceRecord, "content">> {
+    return [...this.entries.values()].map(({ id, sha256: h, bytes, mime }) => ({ id, sha256: h, bytes, mime }));
+  }
+
+  clear(): void {
+    this.entries.clear();
+    this.totalBytes = 0;
+  }
+}
+
+export const DEFAULT_EVIDENCE_STORE = new EvidenceStore();
+export function retainEvidence(content: string, mime = "text/plain"): StoredEvidenceRecord {
+  return DEFAULT_EVIDENCE_STORE.retain(content, mime);
+}
+export function readEvidencePage(id: string, byteOffset = 0, maxBytes = 16 * 1024): EvidenceTextPage | null {
+  return DEFAULT_EVIDENCE_STORE.readPage(id, byteOffset, maxBytes);
+}
+

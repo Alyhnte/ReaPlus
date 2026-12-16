@@ -73,12 +73,19 @@ function uefiCoz(b: Buffer): UefiDetails {
   let from = 0;
   while (from + 56 <= b.length && volumes.length < 64) {
     const at = b.indexOf(Buffer.from("_FVH", "ascii"), from);
-    if (at < 0 || at < 40) break;
+    if (at < 0) break;
+    if (at < 40 || at + 10 > b.length) {
+      from = at + 4;
+      continue;
+    }
     const headerLength = b.readUInt16LE(at + 8);
     const fvLen64 = b.readBigUInt64LE(at - 8);
     const fvLength = fvLen64 > 0n && fvLen64 <= BigInt(b.length) ? Number(fvLen64) : b.length - (at - 40);
     const volStart = at - 40;
-    if (headerLength < 56 || volStart + headerLength > b.length) break;
+    if (headerLength < 56 || volStart + headerLength > b.length) {
+      from = at + 4;
+      continue;
+    }
     volumes.push({ signature: "_FVH", offset: volStart, header_length: headerLength, fv_length: fvLength });
     files.push(...parseFvFiles(b, volStart + headerLength, Math.min(volStart + fvLength, b.length)));
     from = at + 4;

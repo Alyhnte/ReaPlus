@@ -157,8 +157,21 @@ export class SessionExpiredError extends Error {
 export class SessionRegistry {
   private readonly sessions = new Map<string, DebugSession>();
   private ttlMs = 0;
+  private onExpire?: (session: DebugSession) => void;
 
   constructor(private readonly eventCapacity = 256) {}
+
+  /** Register an expiry cleanup callback so evicted sessions tear down live engines (MCP-03). */
+  setOnExpire(handler: ((session: DebugSession) => void) | undefined): void {
+    this.onExpire = handler;
+  }
+
+  private evictExpired(session: DebugSession): void {
+    this.sessions.delete(session.id);
+    if (this.onExpire) {
+      try { this.onExpire(session); } catch { /* cleanup failure never crashes registry lookup */ }
+    }
+  }
 
   /** 0 keeps the legacy no-expiry behavior; positive values enforce TTL on get/require. */
   configureTtl(ttlMs: number): void {
@@ -189,7 +202,7 @@ export class SessionRegistry {
   get(sessionId: string): DebugSession | undefined {
     const session = this.sessions.get(sessionId);
     if (session !== undefined && this.expired(session)) {
-      this.sessions.delete(sessionId);
+      this.evictExpired(session);
       return undefined;
     }
     return session;
@@ -201,7 +214,7 @@ export class SessionRegistry {
       throw new SessionNotFoundError(sessionId);
     }
     if (this.expired(session)) {
-      this.sessions.delete(sessionId);
+      this.evictExpired(session);
       throw new SessionExpiredError(sessionId);
     }
     return session;
@@ -214,7 +227,7 @@ export class SessionRegistry {
   list(): DebugSession[] {
     return [...this.sessions.values()].filter((session) => {
       if (this.expired(session)) {
-        this.sessions.delete(session.id);
+        this.evictExpired(session);
         return false;
       }
       return true;

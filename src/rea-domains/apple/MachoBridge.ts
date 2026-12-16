@@ -20,10 +20,12 @@ function hamOku(yol: string): Buffer | null {
 // İlk 4 baytı ham hex verir (Apple.ts ile aynı düzen: CF FA ED FE -> "cffaedfe").
 function sihirHex(buf: Buffer): string { return buf.subarray(0, 4).toString("hex"); }
 
-// Cpu adı: ARM64/x86_64 ayrımı burada yapılır.
-function archAdi(cputype: number): string {
+// Cpu adı: ARM64/arm64e/arm64_32/x86_64 ayrımı burada yapılır (P-06).
+function archAdi(cputype: number, cpusubtype?: number): string {
   if (cputype === 0x01000007) return "x86_64";
-  if (cputype === 0x0100000c) return "arm64";
+  if (cputype === 0x0100000c) {
+    return cpusubtype !== undefined && (cpusubtype & 0x00ffffff) === 2 ? "arm64e" : "arm64";
+  }
   if (cputype === 0x0200000c) return "arm64_32";
   if (cputype === 7) return "x86";
   if (cputype === 12) return "arm";
@@ -199,7 +201,7 @@ function fatOku(buf: Buffer, dv: DataView, sihir: string): { nfat: number; mimar
       offset = dv.getUint32(o + 8, le);
       size = dv.getUint32(o + 12, le);
     }
-    const m: FatMimari = { cputype, cpusubtype, arch: archAdi(cputype), offset, size };
+    const m: FatMimari = { cputype, cpusubtype, arch: archAdi(cputype, cpusubtype), offset, size };
     mimariler.push(m);
     // Slice tabloyu geçip dosya içinde bitmeli. Bozuk olan listelenir ama
     // gecerli kümeye girmez; rea_macho_objc onu atlananDilimler olarak bildirir.
@@ -233,9 +235,9 @@ export function rea_macho_info(yol: string) {
     if (!h) return engel("Mach-O başlığı kesik/bozuk (ncmds gerçekçi değil ya da dosya kısa)");
     return {
       ok: true as const, tool: "rea_macho_info",
-      summary: `arch=${archAdi(h.cputype)} filetype=${h.filetype} ncmds=${h.ncmds}${sinirli ? " sinirli" : ""}`,
+      summary: `arch=${archAdi(h.cputype, h.cpusubtype)} filetype=${h.filetype} ncmds=${h.ncmds}${sinirli ? " sinirli" : ""}`,
       details: {
-        sihir, cputype: h.cputype, cpusubtype: h.cpusubtype, arch: archAdi(h.cputype),
+        sihir, cputype: h.cputype, cpusubtype: h.cpusubtype, arch: archAdi(h.cputype, h.cpusubtype),
         is64: h.is64, filetype: h.filetype, filetype_ad: filetypeAdi(h.filetype),
         ncmds: h.ncmds, sizeofcmds: h.sizeofcmds, fat: false, sinirli, otool,
       },
@@ -259,6 +261,7 @@ export function rea_macho_loads(yol: string, limit = 100) {
   const buf = hamOku(yol);
   if (!buf) return engel(`dosya yok/okunamadı: ${yol}`);
   if (buf.length < 4) return engel("dosya çok kısa");
+  if (isJavaClassMagic(buf)) return engel("Java class dosyası: Mach-O/FAT değil");
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const sihir = sihirHex(buf);
   const { sinirli } = otoolDurumu();
@@ -277,12 +280,13 @@ export function rea_macho_loads(yol: string, limit = 100) {
     return {
       ok: true as const, tool: "rea_macho_loads",
       summary: `komut=${kes.length}${sinirli ? " sinirli" : ""}`,
-      details: { sihir, fat: false, arch: archAdi(h.cputype), sayi: kes.length, komutlar: kes, sinirli },
+      details: { sihir, fat: false, arch: archAdi(h.cputype, h.cpusubtype), sayi: kes.length, komutlar: kes, sinirli },
     };
   }
   if (sihir === "cafebabe" || sihir === "bebafeca" || sihir === "cafebabf" || sihir === "bfbafeca") {
     const f = fatOku(buf, dv, sihir);
     if (!f) return engel("fat başlığı kesik/bozuk");
+    if (f.gecerli.length === 0) return engel("fat dilimleri dosya dışında/kesik");
     const hepsi: MachoKomut[] = [];
     for (const m of f.mimariler) {
       if (m.offset + 4 > buf.length || m.offset + m.size > buf.length || m.size < 4) continue;

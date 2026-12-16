@@ -128,6 +128,8 @@ function hataliSinifSayisi(stdout: string, stderr: string): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
+const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
+
 // Ortak koşucu: asla throw etmez. spawnSync error/status/timeout ok:false
 // nedenine çevrilir; neden, stderr kuyruğunu (son 500 karakter) taşır.
 function jadxKos(args: string[], sureMs = 300_000): JadxKosSonuc {
@@ -140,9 +142,17 @@ function jadxKos(args: string[], sureMs = 300_000): JadxKosSonuc {
       stderr: "",
     };
   }
+  const tumArg = [...cmd.onEkArgs, ...args];
+  if (cmd.komut === "cmd.exe") {
+    for (const arg of tumArg.slice(2)) {
+      if (CMD_GUVENSIZ.test(arg)) {
+        return { ok: false, neden: `Windows cmd.exe için güvensiz karakter reddedildi: ${arg.slice(0, 80)}`, stdout: "", stderr: "" };
+      }
+    }
+  }
   let r: SpawnSyncReturns<string>;
   try {
-    r = spawnSync(cmd.komut, [...cmd.onEkArgs, ...args], {
+    r = spawnSync(cmd.komut, tumArg, {
       encoding: "utf8",
       timeout: sureMs,
       maxBuffer: 16 * 1024 * 1024,
@@ -306,6 +316,9 @@ export function rea_jadx_classes(apkYolu: string, limit = 200) {
 // dosya yoksa ya da boşsa başarı sayılmaz.
 export function rea_jadx_decompile(apkYolu: string, sinif: string, ciktiDir: string) {
   if (!sinif) return hata("Sınıf adı boş");
+  if (sinif.includes("/") || sinif.includes("\\") || sinif.includes("..") || CMD_GUVENSIZ.test(sinif)) {
+    return hata(`geçersiz sınıf adı (yol kaçışı veya yasak karakter): ${sinif.slice(0, 80)}`);
+  }
   if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
   const kisaAd = sinif.split(/[.$]/).filter(Boolean).pop() ?? sinif;
   const hedefDosya = join(ciktiDir, `${kisaAd}.java`);

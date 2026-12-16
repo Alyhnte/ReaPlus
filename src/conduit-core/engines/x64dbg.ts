@@ -68,6 +68,8 @@ export const DEFAULT_STEP_TIMEOUT_MS = 60_000;
 export const BRIDGE_PROTOCOL_VERSION = "2";
 export const BRIDGE_HOST = "127.0.0.1";
 
+const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
+
 function envTimeout(name: string, fallback: number): number {
   const raw = process.env[name];
   if (raw === undefined || raw === "") {
@@ -77,7 +79,7 @@ function envTimeout(name: string, fallback: number): number {
   if (!Number.isInteger(parsed) || parsed <= 0) {
     return fallback;
   }
-  return parsed;
+  return Math.min(parsed, MAX_NODE_TIMER_DELAY_MS);
 }
 
 export function x64dbgCmdTimeoutMs(): number {
@@ -1356,7 +1358,6 @@ export class X64dbgEngine implements DebugEngine {
     if (entry === undefined) {
       return;
     }
-    this.sessions.delete(sessionId);
     // Best-effort in-debugger teardown first: attached targets are DETACHED
     // (left running), launched targets are STOPPED (killed with the session).
     if (entry.client.isConnected && !entry.exited) {
@@ -1372,6 +1373,7 @@ export class X64dbgEngine implements DebugEngine {
     }
     await entry.client.disconnect().catch(() => undefined);
     killDebugger(entry);
+    this.sessions.delete(sessionId);
   }
 
   /**

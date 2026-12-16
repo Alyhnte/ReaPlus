@@ -108,11 +108,14 @@ function kaynakYolu(yol: string): string {
 // İlişki şekli: normalize edilmiş kaynak kümeleri, alfabetik (deterministik) üçlü.
 type Iliskiler = { paylasilanKaynaklar: string[]; yalnizA: string[]; yalnizB: string[] };
 
-// İki source-map metninden ilişki çıkarır; bozuk map'te null döner (çağıran kapıya çevirir).
+// İki source-map metninden ilişki çıkarır (basic + indexed map); bozuk map'te null döner.
 function kaynakİlişkileri(mapA: string, mapB: string): Iliskiler | null {
   try {
-    const sa = new Set(((JSON.parse(mapA) as { sources?: string[] }).sources ?? []).map(kaynakYolu));
-    const sb = new Set(((JSON.parse(mapB) as { sources?: string[] }).sources ?? []).map(kaynakYolu));
+    const oa = haritaOzet(JSON.parse(mapA));
+    const ob = haritaOzet(JSON.parse(mapB));
+    if ("hata" in oa || "hata" in ob) return null;
+    const sa = new Set(oa.sources.map(kaynakYolu));
+    const sb = new Set(ob.sources.map(kaynakYolu));
     return {
       paylasilanKaynaklar: [...sa].filter((s) => sb.has(s)).sort(),
       yalnizA: [...sa].filter((s) => !sb.has(s)).sort(),
@@ -183,6 +186,35 @@ const FETCH_RE = /\bfetch\s*\(\s*(["'`])([^"'`]+)\1/g;
 const FETCH_DINAMIK_RE = /\bfetch\s*\(\s*([A-Za-z_$][\w$]*)/g;
 const XHR_RE = /\.\s*open\s*\(\s*(["'`])(?:GET|POST|PUT|DELETE|PATCH)\1\s*,\s*(["'`])([^"'`]+)\2/g;
 
+// URL kimlik bilgisi sansürleme (upstream #19327): scheme-relative //user:pass@host dahil.
+export function redakteUrl(ham: string): string {
+  const s = ham.trim();
+  if (s.startsWith("//")) {
+    try {
+      const u = new URL("https:" + s);
+      if (u.username || u.password) {
+        u.username = "";
+        u.password = "";
+        return u.toString().slice("https:".length);
+      }
+      return ham;
+    } catch {
+      return ham.replace(/^(\/\/)[^/@\s]+@/, "$1");
+    }
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s)) {
+    try {
+      const u = new URL(s);
+      if (u.username || u.password) {
+        u.username = "";
+        u.password = "";
+        return u.toString();
+      }
+    } catch { /* ham koru */ }
+  }
+  return ham;
+}
+
 // Supplied bundle text üzerinde SALT statik gözlem: kod çalıştırılmaz, ağa çıkılmaz.
 export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions = {}): ReaJsResult {
   const env = needNode(); if (env) return env;
@@ -199,13 +231,13 @@ export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions
     if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "registerTool", value: m[2] as string, offset: m.index ?? 0 });
   }
   for (const m of kod.matchAll(FETCH_RE)) {
-    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "fetch", value: m[2] as string, offset: m.index ?? 0 });
+    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "fetch", value: redakteUrl(m[2] as string), offset: m.index ?? 0 });
   }
   for (const m of kod.matchAll(FETCH_DINAMIK_RE)) {
     unknown.push({ kind: "fetch", ifade: (m[1] as string).slice(0, 120), offset: m.index ?? 0, reason: "dinamik uç ifadesi" });
   }
   for (const m of kod.matchAll(XHR_RE)) {
-    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "xhr", value: m[3] as string, offset: m.index ?? 0 });
+    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "xhr", value: redakteUrl(m[3] as string), offset: m.index ?? 0 });
   }
   const counts_by_kind: Record<string, number> = { tool: 0, fetch: 0, xhr: 0 };
   for (const g of gozlemler) counts_by_kind[g.kind === "registerTool" ? "tool" : g.kind]++;

@@ -40,24 +40,34 @@ export function rea_apple_macho(yol: string): ReaAppleResult {
   }
   if (buf.length < 32) return { ok: false, code: "capability_unsupported", reason: "dosya çok kısa" };
   const s = sihir(buf);
-  // FAT tablosu bildirilen nfat kadar yer kaplıyor mu? Kesik tablo başarı sayılmaz.
+  // FAT tablosu ve dilim sınırları kontrol edilir: kesik tablo veya dosya dışı dilim başarı sayılmaz.
   const fatSihirleri = new Set(["cafebabe", "bebafeca", "cafebabf", "bfbafeca"]);
   if (fatSihirleri.has(s)) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const le = s === "bebafeca" || s === "bfbafeca";
+    const fat64 = s === "cafebabf" || s === "bfbafeca";
     const nfat = dv.getUint32(4, le);
-    const adim = s === "cafebabf" || s === "bfbafeca" ? 32 : 20;
-    if (nfat === 0 || nfat > 32 || 8 + nfat * adim > buf.length) {
+    const adim = fat64 ? 32 : 20;
+    const tabanSonu = 8 + nfat * adim;
+    if (nfat === 0 || nfat > 32 || tabanSonu > buf.length) {
       return { ok: false, code: "capability_unsupported", reason: `FAT tablosu kesik/bozuk: nfat=${nfat}` };
     }
+    for (let i = 0; i < nfat; i++) {
+      const p = 8 + i * adim;
+      const off = fat64 ? dv.getBigUint64(p + 8, le) : BigInt(dv.getUint32(p + 8, le));
+      const size = fat64 ? dv.getBigUint64(p + 16, le) : BigInt(dv.getUint32(p + 12, le));
+      if (size === 0n || off < BigInt(tabanSonu) || off + size > BigInt(buf.length)) {
+        return { ok: false, code: "capability_unsupported", reason: `FAT dilimi dosya dışında/kesik: dilim=${i}` };
+      }
+    }
   }
-  // 64-bit LE cffaedfe, 64-bit BE feedfacf, 32-bit cefafeed/fe edface, fat cafebabe.
-  const bilinen = new Set(["cffaedfe", "feedfacf", "cefaedfe", "feedface", "cafebabe", "bebafeca"]);
+  // 64-bit LE cffaedfe, 64-bit BE feedfacf, 32-bit cefaedfe/feedface, FAT32/FAT64.
+  const bilinen = new Set(["cffaedfe", "feedfacf", "cefaedfe", "feedface", "cafebabe", "bebafeca", "cafebabf", "bfbafeca"]);
   // Sihir tutmazsa Mach-O değildir.
   if (!bilinen.has(s)) return { ok: false, code: "capability_unsupported", reason: `Mach-O/fat sihri yok: ${s}` };
   const txt = buf.toString("latin1");
   const dyld = dyldBul(txt);
-  const fatMi = s === "cafebabe" || s === "bebafeca";
+  const fatMi = fatSihirleri.has(s);
   return { ok: true, tool: "rea_apple_macho", summary: `sihir=${s}${fatMi ? " fat" : ""} dyld=${dyld.length}`, details: { sihir: s, fatMi, dyld } };
 }
 // Basit plist key parse: <key>X</key><string>Y</string> eşleşmesi.

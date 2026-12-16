@@ -2,6 +2,39 @@
 
 All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
+## [0.21.0] - 2026-12-16
+
+### Added
+
+- **Deep Binary Intelligence (`src/rea-domains/binary-intel/BinaryIntel.ts`, 6 tools):**
+  - `rea_binary_hardening`: Cross-format PE/ELF/Mach-O mitigation auditing with 0–100 security score, `A–F` grade, RWX/RPATH hijack checks, Intel CET (`IBT`/`SHSTK`), and ARM `BTI`/`PAC`.
+  - `rea_byte_entropy`: Sliding-window Shannon entropy, chi-square randomness, per-section entropy, packed/encrypted intervals, and UPX/unpacker routing advice.
+  - `rea_file_strings`: Bounded ASCII + dual-aligned UTF-16LE string extractor with automatic IOC categorization and credential/username redaction.
+  - `rea_toolchain_identify`: 16+ toolchain/runtime fingerprinter including Rust (`cargo-auditable` zlib `.dep-v0` crate graph + UniFFI exports), Go, Nim, Zig, GHC/Haskell, OCaml, D, Fortran, Swift, MSVC/GCC/Clang, Delphi/FPC, .NET/NativeAOT, Flutter, Electron, PyInstaller, and UPX.
+  - `rea_pe_deep`: PE Authenticode/PKCS#7 X.509 signer extraction, Load Config (`SecurityCookie`, `CFG` guard flags, `SEHandlerCount`), and Resource/VersionInfo/Manifest parsing.
+  - `rea_elf_deep`: ELF Notes (`NT_GNU_BUILD_ID`, `NT_GNU_ABI_TAG`, `NT_GNU_PROPERTY_TYPE_0`, Go build-id), `.gnu_debuglink`/`.gnu_debugaltlink`, `.comment`, and `.eh_frame`.
+- **Forensics, ML Safety, APK Signatures, Python & Hybrid YARA (`src/rea-domains/forensics/ForensicsIntel.ts`, 5 tools):**
+  - `rea_apk_signature`: APK Signature Schemes v1 (JAR), v2, v3, and v3.1 block parser with signer X.509 SHA-256/CN/O extraction and Janus anomaly detection.
+  - `rea_model_inspect`: GGUF, Safetensors, PyTorch ZIP, and safe non-executing static Pickle opcode RCE auditor.
+  - `rea_wheel_inspect`: Python `.whl` (`METADATA`, `WHEEL`, cryptographic `RECORD` SHA-256 tamper verification, native extension listing) and PyInstaller CArchive TOC parser.
+  - `rea_evtx_inspect`: Windows Event Log (`.evtx`) binary chunk/record parser with FILETIME timestamps, UTF-16LE strings, and security-critical Event ID highlights.
+  - `rea_yara_scan`: Hybrid native YARA-X (`yr`)/YARA scanner with a built-in zero-dependency pure-TS YARA-Lite engine (text, `nocase`, `wide`, `ascii`, hex wildcards, boolean conditions).
+- **Read-Only SQLite Querying (`rea_sqlite_query`) & Deep Schema (`rea_sqlite_snapshot`):** Uses built-in `node:sqlite` (`readOnly: true`) for full column schemas, indexes, views, triggers, row counts, and strictly read-only bounded SQL queries with automatic B-tree fallback.
+- **50× Faster Ghidra Batch Decompile (`DumpBatchDecompile.py`):** Single-import, single-analysis batch decompilation for up to 50 addresses.
+- **Bounded `EvidenceStore` (`sliceUtf8Safe`):** Real in-memory LRU payload store with UTF-8/emoji surrogate-safe byte paging (`#19375`).
+- **Super-Triage `rea_investigate`:** Automatically enriches triage plans with offline entropy, hardening score/grade, primary toolchain, and prioritized next-step tools.
+- **CLI `setup` Wizard Expanded (5 → 14 Clients):** Added `claude-code`, `cline`, `roo`, `zed`, `continue`, `opencode`, `gemini`, `antigravity`, and `amazonq`.
+
+### Fixed
+
+- **P0 Security & Core Parity:** Merged `fix/jadx-partial-errors` (`b92a6f5`); blocked Windows `cmd.exe` metacharacter injection in Ghidra/Apktool/JADX/AdbPull, remote shell injection in `rea_adb_packages`, JADX class path traversal, JEB SSRF bypasses (`127.attacker.com`, IPv6 `[::1]`/link-local/metadata, 64 KiB cap), and `REA_WORKSPACE_ROOT` parameter gaps (`ciktiDir`, `projeDir`, `keylog`, `a`/`b`). Fixed Electron real fuse wire (`declared_length`, `0x72`, `WasmTrapHandlers`), IL2CPP real byte-size header parsing, 64-bit BE ELF `DT_NEEDED` + `PN_XNUM`, Rust `oci.rs` pretty-JSON + `deb.rs` space-padded `ar` + `pkg.rs` nested `<file>` + `pcap.rs` `IHL < 5` + `fwimage.rs` DTB byte cursor, Mach-O `cffaedfe`/FAT64/`arm64e`, Ghidra Python scripts (`DefineType.py`, `ApplySignature.py`, `ImportTrace.py`), `JsDepth` dynamic `import()` + `@scope/pkg` + wildcard conditional exports, and `BrowserBridge` `mimeOku` + URL redaction.
+- **P1 Lifecycle & Parser Parity:** Wired `MCP-03` TTL expiry engine teardown + `events_pull` `session_expired`, `MCP-04` `compact` profile + deep-JSON stack-overflow guard, `MCP-07` port/IPv6/Origin validation + 429 `Retry-After`, `addAbortListener` (`#19606`), 32-bit timer clamps (`#19483`/`#19599`), `rea_behavior_run` abort tree-kill, `ApiTracer`/`FridaPlus`/`ProcessCapture`/`radare2`/`cdb`/`x64dbg` cleanup ownership, `NativeAotBridge` P-02, SQLite `#19811`/`usable < 480`, PCAP short Ethernet frame, Flutter `f5f5dcdc` magic, ReleaseExposure `#15133` + bounded reads, UEFI stray `_FVH`, Cutter/R2 `[x]` log skip, Hopper `.app` bundle, and PDB SymSrv uppercase hex age.
+
+### Updated
+
+- Tool surface is now **255 tools / 252 outputSchemas / 255 annotations / 2 resources / 7 prompts** (`259,687 B` total, `565.3 B/tool` average).
+- Verification: `npm run typecheck` clean; `npm run build` clean; `npm test` **169/169 PASS, 0 FAIL**; `cargo test` **43/43 PASS, 0 FAIL, 0 warnings**; `docs/TOOLS.md`, `docs/EXAMPLES.md`, 5-language `docs/i18n/`, and `docs/site/` synchronized.
+
 ## [0.20.0] - 2026-12-11
 
 ### Added

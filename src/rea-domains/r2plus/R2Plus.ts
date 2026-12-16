@@ -29,10 +29,23 @@ function giris(hedef: string): { bin: string } | Engel {
   if (!existsSync(hedef)) return { ok: false, code: "capability_unsupported", neden: `hedef yok: ${hedef}` };
   return { bin };
 }
-// İlk JSON değeri parse et (aaa günlüğü/uyarı stderr'de kalır).
+// İlk geçerli JSON değerini parse et ("[x] ..." günlük öneklerini atlar).
 function jsonAl<T>(ham: string): T {
+  const trimmed = ham.trim();
+  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+    try { return JSON.parse(trimmed) as T; } catch { /* günlük önekli çıktıya düş */ }
+  }
+  const satirlar = ham.split(/\r?\n/);
+  for (let i = 0; i < satirlar.length; i++) {
+    const s = (satirlar[i] ?? "").trimStart();
+    if (!s.startsWith("[") && !s.startsWith("{")) continue;
+    if (/^\[[x*!+\-\s]\]/i.test(s)) continue;
+    const aday = satirlar.slice(i).join("\n").trim();
+    try { return JSON.parse(aday) as T; } catch { /* sonraki satır */ }
+  }
   const d = ham.indexOf("["); const o = ham.indexOf("{");
   const bas = d === -1 ? o : o === -1 ? d : Math.min(d, o);
+  if (bas < 0) throw new Error("JSON çıktısı bulunamadı");
   return JSON.parse(ham.slice(bas)) as T;
 }
 // Yardımcı: r2 -q -c 'aaa; <komutlar>; exit' stdout'unu JSON parse eder.
@@ -60,6 +73,9 @@ export function rea_r2_callgraph(hedef: string) {
 export function rea_r2_esil(hedef: string, addr: string, adim = 20) {
   const g = giris(hedef); if ("neden" in g) return g;
   if (!addr || !ADRES_RE.test(addr)) return { ok: false as const, code: "capability_unsupported" as const, neden: `geçersiz adres: ${addr}` };
+  if (!Number.isInteger(adim) || adim < 1 || adim > 10_000) {
+    return { ok: false as const, code: "capability_unsupported" as const, neden: `geçersiz adım sayısı (1..10000): ${String(adim)}` };
+  }
   try {
     const regs = r2Json<Record<string, number>>(hedef, `s ${addr}; aei; aeip; aes ${adim}; aerj`);
     return { ok: true as const, arac: "rea_r2_esil", hedef, addr, adim, regs };

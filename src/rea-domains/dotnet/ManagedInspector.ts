@@ -154,18 +154,43 @@ export function rea_il2cpp_metadata(datYolu: string) {
   if (buf.readUInt32LE(0) !== IL2CPP_SIHIR) return il2cppKapi("global-metadata.dat sihri yok (FAB11BAF bulunamadı)");
   const surum = buf.readUInt32LE(4);
   const metodOfset = buf.readUInt32LE(48);
-  const metodSayisi = buf.readUInt32LE(52);
+  const metodHam = buf.readUInt32LE(52);
   const sinifOfset = buf.readUInt32LE(160);
-  const sinifSayisi = buf.readUInt32LE(164);
-  const goruntuSayisi = buf.readUInt32LE(172);
-  const assemblySayisi = buf.readUInt32LE(180);
+  const sinifHam = buf.readUInt32LE(164);
+  const goruntuOfset = buf.readUInt32LE(168);
+  const goruntuHam = buf.readUInt32LE(172);
+  const assemblyOfset = buf.readUInt32LE(176);
+  const assemblyHam = buf.readUInt32LE(180);
   // Tutarlılık: ofsetler dosya içinde, sayılar makul aralıkta olmalı.
-  const sayilar = [metodSayisi, sinifSayisi, goruntuSayisi, assemblySayisi];
-  if (!sayilar.every((n) => n <= 50_000_000)) return il2cppKapi("sayılar tutarsız (aşırı büyük sayaç)");
+  const hamSayilar = [metodHam, sinifHam, goruntuHam, assemblyHam];
+  if (!hamSayilar.every((n) => n <= 500_000_000)) return il2cppKapi("sayılar tutarsız (aşırı büyük sayaç)");
   if (metodOfset >= boy || sinifOfset >= boy) return il2cppKapi("ofsetler tutarsız (dosya dışında)");
+  // Gerçek Unity global-metadata.dat başlığında @52/@164/@172/@180 bayt boyutlarıdır (methodsSize vb.).
+  // Gerçek bayt-boyutu düzenini (32B hizalı ve dosya içinde) tespit edip gerçek eleman sayısını çıkar;
+  // eski sentetik eleman-sayısı fixture'larıyla da uyumlu kal.
+  const baytBoyutuMu =
+    metodHam >= IL2CPP_METHOD_GIRDI &&
+    metodHam % IL2CPP_METHOD_GIRDI === 0 &&
+    metodOfset + metodHam <= boy &&
+    (metodOfset + metodHam * IL2CPP_METHOD_GIRDI > boy || (sinifOfset > metodOfset && metodOfset + metodHam <= sinifOfset));
+  const metodSayisi = baytBoyutuMu ? Math.floor(metodHam / IL2CPP_METHOD_GIRDI) : metodHam;
+  const sinifGirdi = surum >= 29 ? 88 : 92;
+  const sinifSayisi =
+    baytBoyutuMu && sinifHam >= sinifGirdi && sinifHam % sinifGirdi === 0 && sinifOfset + sinifHam <= boy
+      ? Math.floor(sinifHam / sinifGirdi)
+      : sinifHam;
+  const goruntuSayisi =
+    baytBoyutuMu && goruntuHam >= 40 && goruntuHam % 40 === 0 && goruntuOfset + goruntuHam <= boy
+      ? Math.floor(goruntuHam / 40)
+      : goruntuHam;
+  const assemblySayisi =
+    baytBoyutuMu && assemblyHam >= 64 && assemblyHam % 64 === 0 && assemblyOfset + assemblyHam <= boy
+      ? Math.floor(assemblyHam / 64)
+      : assemblyHam;
   return {
     ok: true as const, arac: "rea_il2cpp_metadata", dosya: datYolu, surum,
     sinifSayisi, metodSayisi, goruntuSayisi, assemblySayisi,
+    ...(baytBoyutuMu ? { metodBaytBoyutu: metodHam } : {}),
     ozet: `v${surum} sinif=${sinifSayisi} metod=${metodSayisi}`,
     not: "salt-okunur başlık sayımı, yürütme yok",
   };

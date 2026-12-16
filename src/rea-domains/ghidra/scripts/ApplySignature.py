@@ -10,6 +10,8 @@ if len(args) < 3:
 addr_str, signature, cikti = args[0], args[1], args[2]
 
 addr = toAddr(addr_str)
+if addr is None:
+    raise Exception("Gecersiz adres: " + addr_str)
 func = getFunctionContaining(addr) or getFunctionAt(addr)
 if func is None:
     raise Exception("Adreste fonksiyon yok: " + addr_str)
@@ -29,10 +31,13 @@ try:
 except Exception:
     pass
 try:
-    # Ghidra surumune bagli: FunctionSignature nesnesi beklenebilir; dize
-    # kabul edilmezse sessizce atla ve durumu durustce raporla.
-    if hasattr(func, "setPrototype"):
-        func.setPrototype(signature)
+    # Gercek Ghidra API: FunctionSignatureParser + ApplyFunctionSignatureCmd.
+    from ghidra.app.util.parser import FunctionSignatureParser
+    from ghidra.app.cmd.function import ApplyFunctionSignatureCmd
+    parser = FunctionSignatureParser(currentProgram.getDataTypeManager(), None)
+    sig_def = parser.parse(func.getSignature(), signature)
+    cmd = ApplyFunctionSignatureCmd(func.getEntryPoint(), sig_def, SourceType.USER_DEFINED)
+    if cmd.applyTo(currentProgram, monitor):
         applied["prototype"] = True
 except Exception:
     pass
@@ -44,4 +49,5 @@ sonuc = {
     "signature": signature,
     "applied": applied,
 }
-open(cikti, "w").write(json.dumps(sonuc))
+with open(cikti, "w", encoding="utf-8") as fh:
+    fh.write(json.dumps(sonuc))

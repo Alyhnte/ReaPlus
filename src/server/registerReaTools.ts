@@ -21,7 +21,9 @@ import { rea_apk_splits } from "../rea-domains/android/ApkSplits.js";
 import { rea_electron_fuses } from "../rea-domains/electron/ElectronFuses.js";
 import { rea_electron_ipc } from "../rea-domains/electron/ElectronIpc.js";
 import { rea_electron_window } from "../rea-domains/electron/ElectronWindow.js";
-import { rea_sqlite_snapshot } from "../rea-domains/sqlite/SqliteSnapshot.js";
+import { rea_sqlite_snapshot, rea_sqlite_query } from "../rea-domains/sqlite/SqliteSnapshot.js";
+import { rea_binary_hardening, rea_byte_entropy, rea_file_strings, rea_toolchain_identify, rea_pe_deep, rea_elf_deep } from "../rea-domains/binary-intel/BinaryIntel.js";
+import { rea_apk_signature, rea_model_inspect, rea_wheel_inspect, rea_evtx_inspect, rea_yara_scan } from "../rea-domains/forensics/ForensicsIntel.js";
 import { rea_deb_inspect, rea_pkg_inspect } from "../rea-domains/artifact/DebPkgTools.js";
 import { rea_vsix_inspect, rea_oci_inspect } from "../rea-domains/artifact/VsixOciTools.js";
 import { rea_uefi_inspect, rea_uefi_extract, rea_uefi_nvram_inspect } from "../rea-domains/artifact/UefiTools.js";
@@ -371,6 +373,7 @@ export async function reaBehaviorJob(girdi: unknown, signal: AbortSignal | undef
       ...(timeout_ms !== undefined ? { timeout_ms } : {}),
       ...(api ? { apiOlaylari: api } : {}),
       ...(net ? { netOlaylari: net } : {}),
+      ...(signal ? { signal } : {}),
     });
     const yarisan = signal ? await raceWithCancellation<unknown>(kosu, iptalSozu) : { cancelled: false, hasValue: true, value: await kosu as unknown };
     if (!yarisan.hasValue) return iptalGovde(arac, "iptal edildi");
@@ -473,7 +476,10 @@ const R: Array<[string, string, any, H]> = [
   ["rea_browser_har_import", "HAR import (offline summary + retained paging).", z.object({ path: z.string().min(1), detail: z.enum(["summary", "complete"]).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_browser_har_import(a.path, { detail: a.detail, offset: a.offset, limit: a.limit })],
   ["rea_browser_targets", "List CDP targets from the configured endpoint (no browser launch).", O, () => rea_browser_targets()],
   ["rea_browser_compare", "Compare two offline HAR captures by method+URL.", z.object({ a: z.string().min(1), b: z.string().min(1), limit: z.number().int().min(1).max(1000).optional(), offset: z.number().int().min(0).optional() }), (a) => rea_browser_compare(a.a, a.b, { limit: a.limit, offset: a.offset })],
-  ["rea_browser_scenario", "Scenario recording.", J, (a) => rea_browser_scenario(JSON.parse(a.text))],
+  ["rea_browser_scenario", "Scenario recording.", J, (a) => {
+    const p = jsonParse<any>("rea_browser_scenario", a.text); if ("err" in p) return p.err;
+    return rea_browser_scenario(p.v);
+  }],
   ["rea_browser_caps", "Browser capability probe.", O, () => rea_browser_caps()],
   ["rea_process_run", "Process-run recording.", z.object({ cmd: z.string().min(1) }), (a, ctx) => {
     const pilot = pilotContextFromCtx(ctx);
@@ -528,7 +534,10 @@ const R: Array<[string, string, any, H]> = [
   ["rea_il2cpp_methods", "IL2CPP method signatures (honest flag when truncated).", P, (a) => rea_il2cpp_methods(a.path)],
   ["rea_go_buildinfo", "Go build-id + module dependencies.", P, (a) => rea_go_buildinfo(a.path)],
   ["rea_bindiff_fonksiyonlar", "Binary fonksiyon listesi (ad/adres + hash).", P, (a) => rea_bindiff_fonksiyonlar(a.path)],
-  ["rea_bindiff_karsilastir", "Function-level diff between two versions.", J, (a) => { const p = JSON.parse(a.text); return rea_bindiff_karsilastir(p.eski, p.yeni); }],
+  ["rea_bindiff_karsilastir", "Function-level diff between two versions.", J, (a) => {
+    const p = jsonParse<{ eski: any; yeni: any }>("rea_bindiff_karsilastir", a.text); if ("err" in p) return p.err;
+    return rea_bindiff_karsilastir(p.v.eski, p.v.yeni);
+  }],
   ["rea_pwn_elf_layout", "ELF layout + mitigation.", P, (a) => rea_pwn_elf_layout(a.path)],
   ["rea_pwn_gadgets", "Gadget ipucu.", J, (a) => rea_pwn_gadgets(a.text)],
   ["rea_firmware_extract", "Firmware extraction.", P, (a) => rea_firmware_extract(a.path)],
@@ -642,15 +651,33 @@ const R: Array<[string, string, any, H]> = [
   ["rea_dwarf_ozet", "ELF DWARF summary.", P, (a) => rea_dwarf_ozet(a.path)],
   ["rea_typedef_oner", "Argument-name suggestion + spread.", J, (a) => rea_typedef_oner(a.text)],
   ["rea_scan_repo", "Repo scan (type + plan).", P, (a, ctx) => reaScanRepoStaged(a, ctx)],
-  ["rea_scan_repo_paralel", "Parallel repo scan (pool of 4, cancellable).", z.object({ path: z.string().min(1), eszamanlilik: z.number().int().min(1).max(4).optional() }), (a) => rea_scan_repo_paralel(a.path, a.eszamanlilik ? { eszamanlilik: a.eszamanlilik } : undefined)],
+  ["rea_scan_repo_paralel", "Parallel repo scan (pool of 4, cancellable).", z.object({ path: z.string().min(1), eszamanlilik: z.number().int().min(1).max(4).optional() }), (a, ctx) => {
+    const pilot = pilotContextFromCtx(ctx);
+    return rea_scan_repo_paralel(a.path, { ...(a.eszamanlilik ? { eszamanlilik: a.eszamanlilik } : {}), sinyal: pilot.signal });
+  }],
   ["rea_android_dinamik_recete", "Android dynamic-analysis recipe generation.", z.object({ path: z.string().min(1) }), (a) => rea_android_dinamik_recete({ apkYolu: a.path })],
-  ["rea_android_recete_dogrula", "Dry-run validation of a recipe.", J, (a) => { const p = JSON.parse(a.text); return rea_android_recete_dogrula(p); }],
+  ["rea_android_recete_dogrula", "Dry-run validation of a recipe.", J, (a) => {
+    const p = jsonParse<any>("rea_android_recete_dogrula", a.text); if ("err" in p) return p.err;
+    return rea_android_recete_dogrula(p.v);
+  }],
   ["rea_electron_fuses", "Read Electron fuse wire bytes after the fuse sentinel. Does not launch Electron.", P, (a) => rea_electron_fuses(a.path)],
   ["rea_electron_ipc", "Extract static IPC channels from Electron source text (offline, no execution).", z.object({ text: z.string().min(1), dosya: z.string().optional() }), (a) => rea_electron_ipc(a.text, a.dosya)],
   ["rea_electron_window", "Classify BrowserWindow constructor option keys. Does not open a window.", J, (a) => rea_electron_window(a.text)],
   ["rea_apk_splits", "Read split APK roles and zip entry counts from a directory. Does not run apktool.", P, (a) => rea_apk_splits(a.path)],
   ["rea_adb_pull", "Run adb pull into a local file (REA_ADB_BIN or adb on PATH).", z.object({ remote: z.string().min(1), out: z.string().min(1), seri: z.string().min(1).optional() }), (a) => rea_adb_pull(a.remote, a.out, a.seri)],
-  ["rea_sqlite_snapshot", "Read the SQLite header and schema table names from a database file.", P, (a) => rea_sqlite_snapshot(a.path)],
+  ["rea_sqlite_snapshot", "Read the SQLite header, tables, full schema (columns/indexes/views/triggers via node:sqlite), and row counts read-only.", P, (a) => rea_sqlite_snapshot(a.path)],
+  ["rea_sqlite_query", "Run a strictly read-only SQLite query (SELECT/WITH/PRAGMA/EXPLAIN) with row and byte budgets.", z.object({ path: z.string().min(1), sql: z.string().min(1), limit: z.number().int().min(1).max(500).optional() }), (a) => rea_sqlite_query(a.path, a.sql, a.limit)],
+  ["rea_binary_hardening", "Cross-format (PE/ELF/Mach-O) security mitigations, 0-100 hardening score, grade, and exploitability risks.", P, (a) => rea_binary_hardening(a.path)],
+  ["rea_byte_entropy", "Sliding-window Shannon entropy, chi-square randomness, per-section entropy, and packed/encrypted region detection.", z.object({ path: z.string().min(1), window_size: z.number().int().min(256).max(65536).optional(), threshold: z.number().min(4).max(8).optional() }), (a) => rea_byte_entropy(a.path, a.window_size, a.threshold)],
+  ["rea_file_strings", "Bounded ASCII/UTF-16LE string extractor with automatic IOC categorization (URLs redacted, IPs, paths, APIs) and paging.", z.object({ path: z.string().min(1), min_length: z.number().int().min(3).max(64).optional(), limit: z.number().int().min(1).max(2000).optional(), offset: z.number().int().min(0).optional(), pattern: z.string().max(128).optional(), include_utf16: z.boolean().optional() }), (a) => rea_file_strings(a.path, { minLength: a.min_length, limit: a.limit, offset: a.offset, pattern: a.pattern, includeUtf16: a.include_utf16 })],
+  ["rea_toolchain_identify", "Identify 16+ native/managed toolchains (Rust+cargo-auditable+UniFFI, Go, Nim, Zig, GHC, OCaml, D, Fortran, MSVC/GCC/Clang, Swift, .NET, Flutter, Electron, PyInstaller, UPX).", P, (a) => rea_toolchain_identify(a.path)],
+  ["rea_pe_deep", "Deep PE inspection: Authenticode/PKCS#7 signer names, Load Config (CFG/SafeSEH/Cookie), and Resource/VersionInfo/Manifest.", P, (a) => rea_pe_deep(a.path)],
+  ["rea_elf_deep", "Deep ELF inspection: ELF Notes (build-id, ABI, Intel CET/ARM BTI+PAC properties), debuglink/altlink, and compiler comments.", P, (a) => rea_elf_deep(a.path)],
+  ["rea_apk_signature", "Inspect APK Signature Schemes v1 (JAR), v2, v3, and v3.1, extract signer X.509 certificates, and detect Janus/signing anomalies.", P, (a) => rea_apk_signature(a.path)],
+  ["rea_model_inspect", "Inspect ML models (GGUF, Safetensors, PyTorch ZIP) and run a safe non-executing static Pickle opcode audit for RCE gadgets.", P, (a) => rea_model_inspect(a.path)],
+  ["rea_wheel_inspect", "Inspect Python wheels (.whl METADATA/WHEEL + cryptographic RECORD SHA-256 verification) and PyInstaller CArchive binaries.", P, (a) => rea_wheel_inspect(a.path)],
+  ["rea_evtx_inspect", "Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE strings, and security-critical Event IDs.", z.object({ path: z.string().min(1), limit: z.number().int().min(1).max(1000).optional() }), (a) => rea_evtx_inspect(a.path, a.limit)],
+  ["rea_yara_scan", "Scan a file with native YARA-X (yr)/YARA or the built-in zero-dependency pure-TS YARA-Lite engine (text, nocase, wide, hex wildcards).", z.object({ path: z.string().min(1), rules: z.string().min(1) }), (a) => rea_yara_scan(a.path, a.rules)],
   ["rea_deb_inspect", "Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.", P, (a) => rea_deb_inspect(a.path)],
   ["rea_pkg_inspect", "Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.", P, (a) => rea_pkg_inspect(a.path)],
   ["rea_vsix_inspect", "Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.", P, (a) => rea_vsix_inspect(a.path)],

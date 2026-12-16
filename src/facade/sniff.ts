@@ -81,7 +81,18 @@ export function sniffBytes(buf: Uint8Array): SniffSonuc {
     return m ? { tip: "pe", motor: "x64dbg", makine: m } : { tip: "pe", motor: "x64dbg" };
   }
   if (isJavaClassMagic(buf)) return { ...VARSAYILAN }; // JVM class: Mach-O/FAT değil
-  if (imza === "feedfacf" || imza === "cefaedfe" || imza === "cafebabe") return { tip: "macho", motor: "hopper" };
+  if (
+    imza === "cffaedfe" ||
+    imza === "feedfacf" ||
+    imza === "cefaedfe" ||
+    imza === "feedface" ||
+    imza === "cafebabe" ||
+    imza === "bebafeca" ||
+    imza === "cafebabf" ||
+    imza === "bfbafeca"
+  ) {
+    return { tip: "macho", motor: "hopper" };
+  }
   return { ...VARSAYILAN }; // tanınmayan imza
 }
 

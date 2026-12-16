@@ -6,12 +6,12 @@
 
 ## Summary
 
-- Server: `rea-plus` 0.20.0
-- Total tools: 243
+- Server: `rea-plus` 0.21.0
+- Total tools: 255
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 240
-- Tools with annotations: 243
+- Tools with outputSchema: 252
+- Tools with annotations: 255
 
 ## Tools
 
@@ -470,6 +470,15 @@ Swift dispatch izleri.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_apk_signature`
+
+Inspect APK Signature Schemes v1 (JAR), v2, v3, and v3.1, extract signer X.509 certificates, and detect Janus/signing anomalies.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_apk_splits`
 
 Read split APK roles and zip entry counts from a directory. Does not run apktool.
@@ -619,6 +628,15 @@ Best engine for a target type (scored).
 - outputSchema: absent
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_binary_hardening`
+
+Cross-format (PE/ELF/Mach-O) security mitigations, 0-100 hardening score, grade, and exploitability risks.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_bindiff_fonksiyonlar`
 
 Binary fonksiyon listesi (ad/adres + hash).
@@ -714,6 +732,17 @@ List CDP targets from the configured endpoint (no browser launch).
 - Input fields: none
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_byte_entropy`
+
+Sliding-window Shannon entropy, chi-square randomness, per-section entropy, and packed/encrypted region detection.
+
+- Input fields:
+  - `path` (string, required)
+  - `threshold` (number, optional)
+  - `window_size` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_config_suggest`
 
@@ -962,7 +991,7 @@ Read Electron fuse wire bytes after the fuse sentinel. Does not launch Electron.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `dosya`, `eksikFuseler`, `fuses`, `kapsama`, `not`, `ok`, `surum`)
+- outputSchema: present (fields: `arac`, `declaredLength`, `dosya`, `eksikFuseler`, `fuses`, `kapsama`, `not`, `ok`, `surum`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_electron_ipc`
@@ -982,6 +1011,15 @@ Classify BrowserWindow constructor option keys. Does not open a window.
 - Input fields:
   - `text` (string, required)
 - outputSchema: present (fields: `arac`, `bilinen`, `bilinmeyen`, `calisiyor`, `ok`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_elf_deep`
+
+Deep ELF inspection: ELF Notes (build-id, ABI, Intel CET/ARM BTI+PAC properties), debuglink/altlink, and compiler comments.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_evidence_bundle`
@@ -1039,6 +1077,16 @@ EVM opcode statistics.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_evtx_inspect`
+
+Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE strings, and security-critical Event IDs.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_fallback`
 
 Birincil yoksa yedek zincir.
@@ -1047,6 +1095,20 @@ Birincil yoksa yedek zincir.
   - `birincil` (string, required)
   - `mevcut` (string[], required)
 - outputSchema: absent
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_file_strings`
+
+Bounded ASCII/UTF-16LE string extractor with automatic IOC categorization (URLs redacted, IPs, paths, APIs) and paging.
+
+- Input fields:
+  - `include_utf16` (boolean, optional)
+  - `limit` (integer, optional)
+  - `min_length` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `pattern` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_firmware_caps`
@@ -1489,7 +1551,7 @@ Automatic investigation plan (sniff + score + fallbacks).
 - Input fields:
   - `path` (string, required)
   - `soru` (string, optional)
-- outputSchema: present (fields: `arac`, `motor`, `ok`, `plan`, `skor`, `tip`, `yedekler`)
+- outputSchema: present (fields: `arac`, `intelligence`, `motor`, `ok`, `plan`, `skor`, `tip`, `yedekler`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_jadx_class_view`
@@ -1510,7 +1572,7 @@ APK class list.
 
 - Input fields:
   - `apk_path` (string, required)
-- outputSchema: present (fields: `arac`, `ok`, `siniflar`, `toplam_sinif`)
+- outputSchema: present (fields: `arac`, `hatali_sinif`, `ok`, `siniflar`, `toplam_sinif`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_jadx_decompile`
@@ -1521,7 +1583,7 @@ Decompile a single APK class.
   - `apk_path` (string, required)
   - `out` (string, required)
   - `sinif` (string, required)
-- outputSchema: present (fields: `arac`, `bayt`, `ciktiDir`, `dosya`, `ok`, `sinif`)
+- outputSchema: present (fields: `arac`, `bayt`, `ciktiDir`, `dosya`, `hatali_sinif`, `ok`, `sinif`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `rea_jadx_full`
@@ -1531,7 +1593,7 @@ APK tam decompile.
 - Input fields:
   - `apk_path` (string, required)
   - `out` (string, required)
-- outputSchema: present (fields: `arac`, `ciktiDir`, `java_dosya_sayisi`, `ok`)
+- outputSchema: present (fields: `arac`, `ciktiDir`, `hatali_sinif`, `java_dosya_sayisi`, `ok`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `rea_jadx_manifest`
@@ -1540,7 +1602,7 @@ APK manifest summary.
 
 - Input fields:
   - `apk_path` (string, required)
-- outputSchema: present (fields: `aktiviteler`, `apk`, `arac`, `izinler`, `ok`, `paket`)
+- outputSchema: present (fields: `aktiviteler`, `apk`, `arac`, `hatali_sinif`, `izinler`, `ok`, `paket`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_jadx_method_view`
@@ -1805,6 +1867,15 @@ Missing tool + install command.
 - outputSchema: present (fields: `alternatif`, `eksik`, `kur`, `neden`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_model_inspect`
+
+Inspect ML models (GGUF, Safetensors, PyTorch ZIP) and run a safe non-executing static Pickle opcode audit for RCE gadgets.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_net_capture`
 
 Local network capture (HAR).
@@ -1912,6 +1983,15 @@ PE debug dizininden PDB yolu.
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `dosya`, `guid`, `ok`, `pdb`, `yas`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_pe_deep`
+
+Deep PE inspection: Authenticode/PKCS#7 signer names, Load Config (CFG/SafeSEH/Cookie), and Resource/VersionInfo/Manifest.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_pe_imports`
@@ -2148,13 +2228,24 @@ File type + engine suggestion (magic-byte).
 - outputSchema: present (fields: `makine`, `motor`, `tip`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_sqlite_query`
+
+Run a strictly read-only SQLite query (SELECT/WITH/PRAGMA/EXPLAIN) with row and byte budgets.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `path` (string, required)
+  - `sql` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_sqlite_snapshot`
 
-Read the SQLite header and schema table names from a database file.
+Read the SQLite header, tables, full schema (columns/indexes/views/triggers via node:sqlite), and row counts read-only.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `dosya`, `ok`, `sayfaBoyutu`, `tablolar`)
+- outputSchema: present (fields: `arac`, `details`, `dosya`, `ok`, `sayfaBoyutu`, `tablolar`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_storage_dump`
@@ -2165,6 +2256,15 @@ Cookies + localStorage.
   - `url` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_toolchain_identify`
+
+Identify 16+ native/managed toolchains (Rust+cargo-auditable+UniFFI, Go, Nim, Zig, GHC, OCaml, D, Fortran, MSVC/GCC/Clang, Swift, .NET, Flutter, Electron, PyInstaller, UPX).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_ttd_info`
 
@@ -2312,6 +2412,25 @@ WASM validation (wasm-validate).
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `detay`, `ok`, `ozet`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_wheel_inspect`
+
+Inspect Python wheels (.whl METADATA/WHEEL + cryptographic RECORD SHA-256 verification) and PyInstaller CArchive binaries.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_yara_scan`
+
+Scan a file with native YARA-X (yr)/YARA or the built-in zero-dependency pure-TS YARA-Lite engine (text, nocase, wide, hex wildcards).
+
+- Input fields:
+  - `path` (string, required)
+  - `rules` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `session_close`
 

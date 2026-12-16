@@ -28,6 +28,7 @@ export const DIRECTORY_PATH_TOOLS: ReadonlySet<string> = new Set([
   "rea_fs_snapshot",
   "rea_js_require",
   "rea_scan_repo",
+  "rea_scan_repo_paralel",
 ]);
 
 // Bu araclar bilincli olarak kok sinirinin disinda birakilir.
@@ -42,14 +43,21 @@ export const WORKSPACE_SKIP_TOOLS: ReadonlySet<string> = new Set([
 function paramKind(tool: string, key: string): WorkspacePathKind | null {
   switch (key) {
     case "path":
+      if (tool === "rea_adb_ls") return null; // uzak Android cihaz yolu, host yolu değil
       return DIRECTORY_PATH_TOOLS.has(tool) ? "dir" : "read";
     case "script":
       return tool === "rea_lldb_script" ? "read" : null;
     case "apk_path":
     case "eski":
     case "yeni":
+    case "keylog":
       return "read";
+    case "a":
+    case "b":
+      return tool === "rea_browser_compare" ? "read" : null;
     case "dir":
+    case "ciktiDir":
+    case "projeDir":
       return "dir";
     case "out":
       return "write";

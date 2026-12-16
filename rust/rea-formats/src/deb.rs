@@ -78,21 +78,22 @@ pub fn parse_deb(bytes: &[u8]) -> Result<DebInfo, String> {
         if &h[58..60] != b"`\n" { return Err("bozuk ar üye sonlandırıcısı".to_string()); }
         let boyut = ondalik(&h[48..58])?;
         let ham_ad = cstr(&h[0..16]);
+        let temiz_ham = ham_ad.trim_end();
         let veri_bas = off + 60;
         let veri_son = veri_bas.checked_add(boyut).ok_or_else(|| "ar boyut taşması".to_string())?;
         if veri_son > bytes.len() { return Err("kesik ar üye verisi".to_string()); }
         let veri = &bytes[veri_bas..veri_son];
-        let mut ad = ham_ad.trim_end().trim_end_matches('/').to_string();
+        let mut ad = temiz_ham.trim_end_matches('/').to_string();
         let mut veri_ofset = veri_bas;
         let mut veri_boyut = boyut;
-        if ham_ad == "//" {
+        if temiz_ham == "//" {
             uzun_adlar = veri.to_vec();
-        } else if let Some(ix) = ham_ad.strip_prefix('/').and_then(|s| s.parse::<usize>().ok()) {
+        } else if let Some(ix) = temiz_ham.strip_prefix('/').and_then(|s| s.parse::<usize>().ok()) {
             if ix >= uzun_adlar.len() { return Err("ar uzun ad ofseti dışında".to_string()); }
             let kuyruk = &uzun_adlar[ix..];
             let son = kuyruk.iter().position(|&x| x == b'\n' || x == b'/' || x == 0).unwrap_or(kuyruk.len());
             ad = String::from_utf8_lossy(&kuyruk[..son]).trim_end_matches('/').to_string();
-        } else if let Some(n) = ham_ad.strip_prefix("#1/").and_then(|s| s.parse::<usize>().ok()) {
+        } else if let Some(n) = temiz_ham.strip_prefix("#1/").and_then(|s| s.parse::<usize>().ok()) {
             if n > veri.len() { return Err("kesik BSD uzun adı".to_string()); }
             ad = String::from_utf8_lossy(&veri[..n]).trim_end_matches('\0').to_string();
             veri_ofset = veri_bas + n;
@@ -204,5 +205,16 @@ mod tests {
         assert!(parse_deb(&b[..20]).is_err());
         assert!(parse_deb(b"bu bir deb degil").is_err());
         assert!(parse_deb(&[]).is_err());
+    }
+
+    #[test]
+    fn bosluk_dolgulu_gnu_ve_bsd_ar_uzun_adlari_cozulur() {
+        let mut b = AR_MAGIC.to_vec();
+        b.extend(ar_uye("//", b"very-long-control.tar/\n"));
+        b.extend(ar_uye("/0", b""));
+        b.extend(ar_uye("#1/16", b"debian-binary\0\0\02.0\n"));
+        let r = parse_deb(&b).expect("space-padded ar uzun adları çözülmeli");
+        assert!(r.members.iter().any(|m| m.name == "very-long-control.tar"));
+        assert_eq!(r.debian_binary.as_deref(), Some("2.0\n"));
     }
 }

@@ -48,12 +48,38 @@ export function parseAllowedHosts(env: NodeJS.ProcessEnv = process.env): string[
     .filter((h) => h !== "");
 }
 
-/** Host header check; port suffixes are removed, DNS-label form is enforced. */
+function parseHostHeader(hostHeader: string): { host: string; valid: boolean } {
+  const trimmed = hostHeader.trim().toLowerCase();
+  if (!trimmed) return { host: "", valid: false };
+  if (trimmed.startsWith("[")) {
+    const close = trimmed.indexOf("]");
+    if (close < 0) return { host: "", valid: false };
+    const host = trimmed.slice(0, close + 1);
+    const rest = trimmed.slice(close + 1);
+    if (rest === "") return { host, valid: true };
+    if (!rest.startsWith(":")) return { host: "", valid: false };
+    const port = Number(rest.slice(1));
+    return { host, valid: /^\d+$/.test(rest.slice(1)) && Number.isInteger(port) && port >= 1 && port <= 65535 };
+  }
+  const parts = trimmed.split(":");
+  if (parts.length > 2) return { host: "", valid: false };
+  const host = parts[0] ?? "";
+  if (parts.length === 2) {
+    const portStr = parts[1] ?? "";
+    const port = Number(portStr);
+    if (!/^\d+$/.test(portStr) || !Number.isInteger(port) || port < 1 || port > 65535) {
+      return { host: "", valid: false };
+    }
+  }
+  return { host, valid: DNS_LABEL.test(host) };
+}
+
+/** Host header check; port suffixes are validated (1..65535), DNS-label/IPv6 form is enforced. */
 export function isHostAllowed(hostHeader: string | undefined, allowed: readonly string[]): boolean {
   if (typeof hostHeader !== "string") return false;
-  const name = hostHeader.split(":")[0]?.trim().toLowerCase() ?? "";
-  if (!DNS_LABEL.test(name)) return false;
-  return allowed.includes(name);
+  const parsed = parseHostHeader(hostHeader);
+  if (!parsed.valid) return false;
+  return allowed.includes(parsed.host);
 }
 
 export function parseServeOptions(argv: string[], env: NodeJS.ProcessEnv = process.env): ServeOptions {
@@ -121,9 +147,11 @@ export function startHttp(options: ServeOptions): void {
     .split(",")
     .map((h) => h.trim().toLowerCase())
     .filter((h) => h !== "");
+  const allowedHosts = parseAllowedHosts(process.env);
+  const isLoopbackBind = LOOPBACK_HOSTS.has(options.host.toLowerCase());
   const hostAllowed = (req: { headers: { host?: string } }): boolean => {
-    const host = ((req.headers.host ?? "").split(":")[0] ?? "").trim().toLowerCase();
-    return host !== "" && extraHosts.includes(host);
+    if (!isLoopbackBind) return isHostAllowed(req.headers.host, allowedHosts);
+    return extraHosts.length > 0 && isHostAllowed(req.headers.host, extraHosts);
   };
 
   const wantToken = options.token;
@@ -147,7 +175,12 @@ export function startHttp(options: ServeOptions): void {
       writeJson(res, 404, { error: "not_found" });
       return;
     }
-    if (!hostAllowed(req) && (!validateHost(req, res) || !validateOrigin(req, res))) {
+    if (!isLoopbackBind) {
+      if (!hostAllowed(req)) {
+        writeJson(res, 403, { error: "host_not_allowed", detail: "MCP_ALLOWED_HOSTS" });
+        return;
+      }
+    } else if (!hostAllowed(req) && (!validateHost(req, res) || !validateOrigin(req, res))) {
       return;
     }
     void nodeHandler(req, res);
@@ -163,9 +196,15 @@ export function startHttp(options: ServeOptions): void {
   });
 
   const shutdown = (): void => {
-    void handler.close().finally(() => {
+    try {
+      void Promise.resolve(handler.close())
+        .catch(() => undefined)
+        .finally(() => {
+          http.close(() => process.exit(0));
+        });
+    } catch {
       http.close(() => process.exit(0));
-    });
+    }
   };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);

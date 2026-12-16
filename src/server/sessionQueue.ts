@@ -12,12 +12,14 @@
 //   etkinlesir (asyncJobs pilotuyla ayni desen); ikisi de yoksa kayit ve
 //   davranis birebir korunur (status araci yok).
 // - Tum hata zarflari durusttur: isError:true + structuredContent, sahte ok:true YOK.
+import { addAbortListener } from "node:events";
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
 export const SESSION_QUEUE_STATUS_TOOL = "session_queue_status";
 export const DEFAULT_SESSION_QUEUE_MAX = 32;
 export const DEFAULT_SESSION_QUEUE_TIMEOUT_MS = 30_000;
+const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
 
 export function sessionQueueEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env?.REA_SESSION_QUEUE === "1" || sessionSerializeEnabled(env);
@@ -122,6 +124,7 @@ interface Entry {
   timer?: ReturnType<typeof setTimeout> | undefined;
   signal?: AbortSignal | undefined;
   onAbort?: (() => void) | undefined;
+  abortDispose?: (() => void) | undefined;
   started: boolean;
 }
 
@@ -142,7 +145,8 @@ export class SessionQueue {
 
   constructor(options: { maxDepth?: number; timeoutMs?: number } = {}) {
     this.maxDepth = Math.max(1, Math.trunc(options.maxDepth ?? DEFAULT_SESSION_QUEUE_MAX) || 1);
-    this.timeoutMs = Math.max(1, Math.trunc(options.timeoutMs ?? DEFAULT_SESSION_QUEUE_TIMEOUT_MS) || 1);
+    const rawTimeout = Math.trunc(options.timeoutMs ?? DEFAULT_SESSION_QUEUE_TIMEOUT_MS) || 1;
+    this.timeoutMs = Math.min(MAX_NODE_TIMER_DELAY_MS, Math.max(1, rawTimeout));
   }
 
   get limits(): { maxDepth: number; timeoutMs: number } {
@@ -154,7 +158,7 @@ export class SessionQueue {
       this.maxDepth = Math.max(1, Math.trunc(limits.maxDepth) || 1);
     }
     if (limits.timeoutMs !== undefined) {
-      this.timeoutMs = Math.max(1, Math.trunc(limits.timeoutMs) || 1);
+      this.timeoutMs = Math.min(MAX_NODE_TIMER_DELAY_MS, Math.max(1, Math.trunc(limits.timeoutMs) || 1));
     }
   }
 
@@ -214,7 +218,12 @@ export class SessionQueue {
         );
       };
       entry.onAbort = onAbort;
-      signal.addEventListener("abort", onAbort, { once: true });
+      try {
+        const d = addAbortListener(signal, onAbort);
+        entry.abortDispose = () => d[Symbol.dispose]();
+      } catch {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
     }
     state.queue.push(entry);
     this.pump(sessionId);
@@ -266,7 +275,10 @@ export class SessionQueue {
   }
 
   private temizleAbort(entry: Entry): void {
-    if (entry.signal && entry.onAbort) {
+    if (entry.abortDispose) {
+      try { entry.abortDispose(); } catch { /* yoksay */ }
+      entry.abortDispose = undefined;
+    } else if (entry.signal && entry.onAbort) {
       try { entry.signal.removeEventListener("abort", entry.onAbort); } catch { /* yoksay */ }
     }
     entry.onAbort = undefined;

@@ -91,7 +91,11 @@ fn frame_summary(frame: &[u8], linktype: u32) -> (Option<String>, Option<String>
     let protocol = frame[off + 9];
     let src = ip_str(frame, off + 12);
     let dst = ip_str(frame, off + 16);
-    let t = off + (((frame[off] & 0x0f) as usize) * 4);
+    let ihl = ((frame[off] & 0x0f) as usize) * 4;
+    if ihl < 20 || off + ihl > frame.len() {
+        return (Some("IPv4".to_string()), Some(src), Some(dst), Some(protocol), None, None, None);
+    }
+    let t = off + ihl;
     if protocol == 6 && t + 20 <= frame.len() {
         return (
             Some("TCP".to_string()), Some(src), Some(dst), Some(protocol),
@@ -266,5 +270,15 @@ mod tests {
         assert!(parse_pcap(&b, PcapLimits::default()).is_err());
         b[0] = 0xff;
         assert!(parse_pcap(&b, PcapLimits::default()).is_err());
+    }
+
+    #[test]
+    fn ihl_bes_alti_tcp_cozmez_ipv4_doner() {
+        let mut f = eth_ip_tcp();
+        f[14] = 0x40; // IHL = 0 (< 5) -> 0 bytes, must not read IP header as TCP ports
+        let b = pcap(MAGIC_US_LE, true, &[f]);
+        let r = parse_pcap(&b, PcapLimits::default()).expect("pcap okunmalı");
+        assert_eq!(r.packets[0].family.as_deref(), Some("IPv4"));
+        assert_eq!(r.packets[0].src_port, None);
     }
 }

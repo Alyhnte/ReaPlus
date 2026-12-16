@@ -71,23 +71,47 @@ fn xml_coz(s: String) -> String {
 
 pub fn parse_toc(xml: &[u8]) -> Result<Vec<PkgMember>, String> {
     let ham = String::from_utf8_lossy(xml);
-    let mut out = Vec::new();
-    let mut arama = 0usize;
-    while let Some(rel) = ham[arama..].find("<file") {
-        let bas = arama + rel;
-        let ac = ham[bas..].find('>').ok_or_else(|| "bozuk xar TOC dosya etiketi".to_string())? + bas + 1;
-        let kp = ham[ac..].find("</file>").ok_or_else(|| "kesik xar TOC dosya etiketi".to_string())? + ac;
-        let blok: &str = &ham[ac..kp];
-        let ad = etiket(blok.as_bytes(), "name").map(xml_coz).unwrap_or_default();
-        if !ad.is_empty() {
-            let kind = etiket(blok.as_bytes(), "type").map(xml_coz);
-            let length = etiket(blok.as_bytes(), "length")
-                .and_then(|v| xml_coz(v).parse::<u64>().ok());
-            out.push(PkgMember { name: ad, kind, length });
+    let mut out: Vec<Option<PkgMember>> = Vec::new();
+    let mut yigin: Vec<(usize, Option<usize>, usize)> = Vec::new();
+    let mut pos = 0usize;
+    while pos < ham.len() {
+        let next_open = ham[pos..].find("<file").map(|v| pos + v);
+        let next_close = ham[pos..].find("</file>").map(|v| pos + v);
+        match (next_open, next_close) {
+            (Some(o), Some(c)) if o < c => {
+                let ac = ham[o..].find('>').ok_or_else(|| "bozuk xar TOC dosya etiketi".to_string())? + o + 1;
+                if let Some(parent) = yigin.last_mut() {
+                    if parent.1.is_none() { parent.1 = Some(o); }
+                }
+                let idx = out.len();
+                out.push(None);
+                yigin.push((ac, None, idx));
+                pos = ac;
+            }
+            (_, Some(c)) => {
+                if let Some((ac, first_child, idx)) = yigin.pop() {
+                    let kendi_son = first_child.unwrap_or(c);
+                    let blok = &ham[ac..kendi_son];
+                    let ad = etiket(blok.as_bytes(), "name").map(xml_coz).unwrap_or_default();
+                    if !ad.is_empty() {
+                        let kind = etiket(blok.as_bytes(), "type").map(xml_coz);
+                        let length = etiket(blok.as_bytes(), "length").and_then(|v| xml_coz(v).parse::<u64>().ok());
+                        out[idx] = Some(PkgMember { name: ad, kind, length });
+                    }
+                }
+                pos = c + "</file>".len();
+            }
+            (Some(o), None) => {
+                let _ = o;
+                return Err("kesik xar TOC dosya etiketi".to_string());
+            }
+            (None, None) => break,
         }
-        arama = kp + "</file>".len();
     }
-    Ok(out)
+    if !yigin.is_empty() {
+        return Err("kesik xar TOC dosya etiketi".to_string());
+    }
+    Ok(out.into_iter().flatten().collect())
 }
 
 pub fn parse_pkg(bytes: &[u8], toc_uncompressed: Option<&[u8]>) -> Result<PkgInfo, String> {
@@ -179,5 +203,15 @@ mod tests {
         yanlis[0] = b'X';
         assert!(parse_header(&yanlis).is_err());
         assert!(parse_header(&[]).is_err());
+    }
+
+    #[test]
+    fn ic_ice_file_ogeleri_kaybolmaz() {
+        let xml = br#"<xar><toc><file id="1"><name>App.pkg</name><type>directory</type><file id="2"><name>Payload</name><type>file</type><length>99</length></file><file id="3"><name>Bom</name><type>file</type><length>12</length></file></file></toc></xar>"#;
+        let m = parse_toc(xml).expect("nested toc okunmalı");
+        let names: Vec<&str> = m.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, vec!["App.pkg", "Payload", "Bom"]);
+        assert_eq!(m[1].length, Some(99));
+        assert_eq!(m[2].length, Some(12));
     }
 }

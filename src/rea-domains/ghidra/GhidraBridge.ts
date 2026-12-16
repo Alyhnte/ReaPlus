@@ -1,7 +1,7 @@
 // Ghidra headless köprüsü: hedef çalıştırılmaz, salt-okunur analiz dökümleri.
 // Kapı deseni GhidraProvider.ghidraDurumu'ndan gelir (aynen korunur).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GHIDRA_TOOLS, ghidraDurumu } from "./GhidraProvider.js";
@@ -14,9 +14,9 @@ for (const ad of ["rea_ghidra_vt", "rea_ghidra_trace"] as const) {
 // Üst sınırlar: büyük binary analizinde takılmasın (300sn), çıktı sığsın (16MB).
 const ZAMAN_ASIMI = 300_000;
 const MAKS_TAMPON = 16 * 1024 * 1024;
-// Ephemeral proje: her koşuda import edilir, iş bitince silinir.
-const PROJE_DIZIN = join(tmpdir(), "rea-ghidra-proj");
 const PROJE_ADI = "rea_tmp";
+const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
+const GUVENLI_ADDR = /^[0-9A-Za-z_.:+\-]+$/;
 type Engel = { ok: false; code: "capability_unsupported" | "unsupported"; neden: string };
 // Betik dizini: önce src (dev), sonra dist — tsc .py kopyalamaz.
 function betikDizini(): string {
@@ -45,10 +45,15 @@ function betikDosyasi(betik: string): string {
   }
   return betik; // bulunamazsa headless açık hata verir
 }
-// Ortak çalıştırıcı: Windows .bat/.cmd cmd.exe üstünden koşar.
+// Ortak çalıştırıcı: Windows .bat/.cmd cmd.exe üstünden koşar; cmd.exe metakarakterleri reddedilir.
 function calistir(bin: string, argv: string[]): string {
   const secenekler = { encoding: "utf8" as const, timeout: ZAMAN_ASIMI, maxBuffer: MAKS_TAMPON, stdio: ["ignore", "pipe", "pipe"] as ["ignore", "pipe", "pipe"] };
   if (/\.bat$/i.test(bin) || /\.cmd$/i.test(bin)) {
+    for (const parca of [bin, ...argv]) {
+      if (CMD_GUVENSIZ.test(parca)) {
+        throw new Error(`Windows cmd.exe için güvensiz karakter reddedildi: ${parca.slice(0, 80)}`);
+      }
+    }
     return execFileSync("cmd.exe", ["/d", "/c", bin, ...argv], secenekler);
   }
   return execFileSync(bin, argv, secenekler);
@@ -66,29 +71,33 @@ function hata(neden: string, e: unknown): Engel {
 }
 // Çekirdek koşucu: -import -overwrite -postScript -scriptPath -deleteProject.
 // .py betik PyGhidra kipinde (--headless), .java betik analyzeHeadless ile koşar.
+// Her koşu kendi izole proje dizinini açar ve finally'de temizler (eşzamanlı çakışma/sızıntı yok).
 export function runHeadless(hedef: string, betik: string, betikArgumanlari: string[] = []): string {
   const g = giris(hedef);
   if ("neden" in g) throw new Error(`capability_unsupported: ${g.neden}`);
-  // Ephemeral proje: kalıntı (postScript System.exit) birikmesin, her koşuda sıfırlanır.
-  try { rmSync(PROJE_DIZIN, { recursive: true, force: true }); } catch { /* ilk koşu */ }
-  mkdirSync(PROJE_DIZIN, { recursive: true });
-  const gercekBetik = betikDosyasi(betik);
-  const argv = [PROJE_DIZIN, PROJE_ADI, "-import", hedef, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini(), "-deleteProject"];
-  if (/\.py$/i.test(gercekBetik)) {
-    return calistir(pyghidraYolu(g.dizin), ["--headless", ...argv]);
+  const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
+  try {
+    const gercekBetik = betikDosyasi(betik);
+    const argv = [projeDizin, PROJE_ADI, "-import", hedef, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini(), "-deleteProject"];
+    if (/\.py$/i.test(gercekBetik)) {
+      return calistir(pyghidraYolu(g.dizin), ["--headless", ...argv]);
+    }
+    return calistir(g.bin, argv);
+  } finally {
+    try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ }
   }
-  return calistir(g.bin, argv);
 }
-// Geçici çıktı: betiğe argüman verilir, sonra okunup silinir.
+// Geçici çıktı: proje dizininden bağımsız klasörde tutulur, okunup silinir.
 function geciciCikti(): string {
-  mkdirSync(PROJE_DIZIN, { recursive: true });
-  return join(PROJE_DIZIN, `cikti-${Date.now()}-${Math.floor(Math.random() * 1e6)}.json`);
+  const dizin = join(tmpdir(), "rea-ghidra-cikti");
+  mkdirSync(dizin, { recursive: true });
+  return join(dizin, `cikti-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e6)}.json`);
 }
-// Geçici girdi: runHeadless PROJE_DIZIN'i sıfırlar; girdi dosyası dışarıda durmalı.
+// Geçici girdi: izole proje dizininden dışarıda durur.
 function geciciGirdi(): string {
   const dizin = join(tmpdir(), "rea-ghidra-girdi");
   mkdirSync(dizin, { recursive: true });
-  return join(dizin, `girdi-${Date.now()}-${Math.floor(Math.random() * 1e6)}.json`);
+  return join(dizin, `girdi-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e6)}.json`);
 }
 function ciktiOku(yol: string): string {
   try { return readFileSync(yol, "utf8"); } finally { try { rmSync(yol, { force: true }); } catch { /* kalıntı sorun değil */ } }
@@ -96,11 +105,12 @@ function ciktiOku(yol: string): string {
 // Analiz: betiksiz import (varsayılan analizörler çalışır), proje silinir.
 export function rea_ghidra_analyze(hedef: string) {
   const g = giris(hedef); if ("neden" in g) return g;
+  const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
   try {
-    mkdirSync(PROJE_DIZIN, { recursive: true });
-    const log = calistir(g.bin, [PROJE_DIZIN, PROJE_ADI, "-import", hedef, "-overwrite", "-deleteProject"]);
+    const log = calistir(g.bin, [projeDizin, PROJE_ADI, "-import", hedef, "-overwrite", "-deleteProject"]);
     return { ok: true as const, arac: "rea_ghidra_analyze", hedef, log: log.slice(-2000) };
   } catch (e) { return hata("analyzeHeadless hatası", e); }
+  finally { try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ } }
 }
 // Fonksiyon listesi: DumpFuncs.py JSON'unu parse eder.
 export function rea_ghidra_funcs(hedef: string) {
@@ -114,19 +124,21 @@ export function rea_ghidra_funcs(hedef: string) {
 }
 // Decompile: DumpDecompile.py pseudo-C metnini dosyaya yazar.
 export function rea_ghidra_decompile(hedef: string, addr: string) {
+  if (!addr || !GUVENLI_ADDR.test(addr.trim())) return { ok: false as const, code: "capability_unsupported" as const, neden: "geçersiz addr" };
   const g = giris(hedef); if ("neden" in g) return g;
   const cikti = geciciCikti();
   try {
-    runHeadless(hedef, "DumpDecompile", [addr, cikti]);
+    runHeadless(hedef, "DumpDecompile", [addr.trim(), cikti]);
     return { ok: true as const, arac: "rea_ghidra_decompile", hedef, addr, kod: ciktiOku(cikti) };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("DumpDecompile hatası", e); }
 }
 // Xref listesi: DumpXrefs.py getReferencesTo dökümü.
 export function rea_ghidra_xrefs(hedef: string, addr: string) {
+  if (!addr || !GUVENLI_ADDR.test(addr.trim())) return { ok: false as const, code: "capability_unsupported" as const, neden: "geçersiz addr" };
   const g = giris(hedef); if ("neden" in g) return g;
   const cikti = geciciCikti();
   try {
-    runHeadless(hedef, "DumpXrefs", [addr, cikti]);
+    runHeadless(hedef, "DumpXrefs", [addr.trim(), cikti]);
     const xrefs = JSON.parse(ciktiOku(cikti)) as unknown[];
     return { ok: true as const, arac: "rea_ghidra_xrefs", hedef, addr, xrefs };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("DumpXrefs hatası", e); }
@@ -143,8 +155,8 @@ export function rea_ghidra_strings(hedef: string) {
 }
 // Disas: DumpDisasm.py Listing getInstructions aralığını mnemonic+bytes JSON döker.
 export function rea_ghidra_disasm(hedef: string, addr: string, len = 50) {
+  if (!addr || !addr.trim() || !GUVENLI_ADDR.test(addr.trim())) return { ok: false as const, code: "capability_unsupported" as const, neden: "geçersiz veya boş addr" };
   const g = giris(hedef); if ("neden" in g) return g;
-  if (!addr || !addr.trim()) return { ok: false as const, code: "capability_unsupported" as const, neden: "addr boş olmamalı" };
   const ham = Math.trunc(len);
   const sayi = Number.isFinite(ham) ? Math.min(Math.max(ham, 1), 500) : 50;
   const cikti = geciciCikti();
@@ -232,7 +244,7 @@ export function ghidraSignatureScript(addr: string, signature: string): string {
 function imzaDogruMu(addr: unknown, signature: unknown): string | null {
   if (typeof addr !== "string" || !ADRES_DESENI.test(addr)) return "geçersiz adres";
   if (typeof signature !== "string" || signature.length === 0 || signature.length > 512) return "geçersiz imza";
-  if (/[;\n\r]/.test(signature)) return "imzada yasak karakter (; veya satır sonu)";
+  if (/[;\n\r\0&|^%<>!"]/.test(signature)) return "imzada yasak karakter (; satır sonu veya shell metakarakteri)";
   if (!/^[^()]+\([^()]*\)\s*$/.test(signature.trim())) return "imza 'donus adi(parametreler)' biçiminde değil";
   return null;
 }
@@ -318,17 +330,19 @@ export function rea_ghidra_batch_decompile(hedef: string, addrsJsonText: string)
     if (typeof a !== "string" || !ADRES_DESENI.test(a)) return ret(`geçersiz adres: ${String(a)}`);
   }
   const g = giris(hedef); if ("neden" in g) return g;
-  const sonuclar: Array<{ addr: string; ok: boolean; kod?: string; hata?: string }> = [];
-  for (const addr of parsed as string[]) {
-    const cikti = geciciCikti();
-    try {
-      runHeadless(hedef, "DumpDecompile", [addr, cikti]);
-      sonuclar.push({ addr, ok: true, kod: ciktiOku(cikti).slice(0, 8192) });
-    } catch (e) {
-      try { rmSync(cikti, { force: true }); } catch { /* yoksay */ }
-      sonuclar.push({ addr, ok: false, hata: e instanceof Error ? e.message : String(e) });
-    }
+  // Tek import + tek analiz ile tüm adresleri decompile et (N kez import etmek yerine).
+  const girdi = geciciGirdi();
+  const cikti = geciciCikti();
+  try {
+    writeFileSync(girdi, JSON.stringify(parsed), "utf8");
+    runHeadless(hedef, "DumpBatchDecompile", [girdi, cikti]);
+    const sonuclar = JSON.parse(ciktiOku(cikti)) as Array<{ addr: string; ok: boolean; kod?: string; hata?: string }>;
+    return { ok: true as const, arac: "rea_ghidra_batch_decompile", hedef, sonuclar };
+  } catch (e) {
+    return hata("DumpBatchDecompile hatası", e);
+  } finally {
+    try { rmSync(girdi, { force: true }); } catch { /* yoksay */ }
+    try { rmSync(cikti, { force: true }); } catch { /* yoksay */ }
   }
-  return { ok: true as const, arac: "rea_ghidra_batch_decompile", hedef, sonuclar };
 }
 

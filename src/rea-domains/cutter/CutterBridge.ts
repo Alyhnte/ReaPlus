@@ -29,11 +29,28 @@ function giris(hedef: string): { bin: string } | Engel {
 function calistir(bin: string, hedef: string, komut: string): string {
   return execFileSync(bin, ["-q", "-c", `${komut};exit`, hedef], { encoding: "utf8", timeout: ZAMAN_ASIMI, maxBuffer: MAKS_TAMPON, stdio: ["ignore", "pipe", "pipe"] });
 }
-// aaa günlüğünü atlayıp ilk JSON değerini parse eder (dizi/obje).
-function jsonAl<T>(ham: string): T {
+// aaa günlüğündeki "[x] ..." satırlarını atlayıp geçerli JSON değerini parse eder.
+export function parseRizinJson<T>(ham: string): T {
+  const trimmed = ham.trim();
+  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+    try { return JSON.parse(trimmed) as T; } catch { /* günlük önekli çıktıya düş */ }
+  }
+  const satirlar = ham.split(/\r?\n/);
+  for (let i = 0; i < satirlar.length; i++) {
+    const s = (satirlar[i] ?? "").trimStart();
+    if (!s.startsWith("[") && !s.startsWith("{")) continue;
+    // "[x] Analyze..." / "[*] ..." günlük satırlarını atla.
+    if (/^\[[x*!+\-\s]\]/i.test(s)) continue;
+    const aday = satirlar.slice(i).join("\n").trim();
+    try { return JSON.parse(aday) as T; } catch { /* sonraki aday satıra geç */ }
+  }
   const d = ham.indexOf("["); const o = ham.indexOf("{");
   const bas = d === -1 ? o : o === -1 ? d : Math.min(d, o);
+  if (bas < 0) throw new Error("JSON çıktısı bulunamadı");
   return JSON.parse(ham.slice(bas)) as T;
+}
+function jsonAl<T>(ham: string): T {
+  return parseRizinJson<T>(ham);
 }
 // Adres rizin komut dizisine gömülür: yalnız hex/sayı/sembol biçimi geçer (ayırıcı = enjeksiyon).
 const ADRES_RE = /^(0x[0-9a-fA-F]+|[0-9]+|[A-Za-z_][A-Za-z0-9_.:]*)$/;
@@ -91,7 +108,12 @@ export function rea_cutter_decompile(hedef: string, addr: string) {
 export function rea_cutter_caps() {
   const bin = rizinBin();
   if (!bin) return { ok: false as const, code: "capability_unsupported", neden: "rizin/riz-bin PATH'te yok (https://rizin.re)" };
-  const surum = execFileSync(bin, ["-v"], { encoding: "utf8", timeout: ZAMAN_ASIMI }).split("\n")[0]?.trim() ?? "";
+  let surum = "";
+  try {
+    surum = execFileSync(bin, ["-v"], { encoding: "utf8", timeout: ZAMAN_ASIMI }).split("\n")[0]?.trim() ?? "";
+  } catch (e) {
+    return hata("rizin sürüm sorgusu başarısız", e);
+  }
   let pdc = false;
   try { pdc = !calistir(bin, "malloc://32", "pdc").toLowerCase().includes("invalid"); } catch { pdc = false; }
   return { ok: true as const, arac: "rea_cutter_caps", surum, pdc };

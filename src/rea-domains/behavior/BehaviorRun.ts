@@ -5,6 +5,7 @@
 // Kurallar: zaman aşımı zorunlu (varsayılan 30sn) → kısmi profil + işaret (sahte tam yok);
 // hedef çökerse crash işareti + kanıt (sahte başarı yok); backend eksikse katman adı + kısmi.
 import { spawn, type ChildProcess } from "node:child_process";
+import { addAbortListener } from "node:events";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,6 +46,7 @@ export interface BehaviorRunSeçenek {
   netOlaylari?: DavranışOlay[] | NetToplayıcı; // Verilmezse net eksik; netUrl varsa gerçek yakalama denenir.
   netUrl?: string; // Yalnız localhost/data: (NetCapture kapısı dışını reddeder).
   dosyaProfili?: boolean; // rea_behavior_full'a geçirilir (varsayılan true).
+  signal?: AbortSignal; // İptalde çocuk süreç ağacı anında öldürülür (RP-ASYNC-01).
 }
 
 // Zaman aşımı üst sınırı (varsayılan 30sn); kırpma payı ve öldürme bekleme payı.
@@ -61,9 +63,11 @@ function ağacıÖldür(child: ChildProcess): Promise<void> {
   if (process.platform === "win32") {
     return new Promise((çöz) => {
       let bitti = false;
+      let t: NodeJS.Timeout | undefined;
       const bitir = (): void => {
         if (bitti) return;
         bitti = true;
+        if (t !== undefined) clearTimeout(t);
         try { child.kill("SIGKILL"); } catch { /* zaten ölü */ }
         çöz();
       };
@@ -71,7 +75,8 @@ function ağacıÖldür(child: ChildProcess): Promise<void> {
         const tk = spawn("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
         tk.once("error", bitir);
         tk.once("close", bitir);
-        setTimeout(bitir, ÖLDÜRME_PAYI_MS).unref();
+        t = setTimeout(bitir, ÖLDÜRME_PAYI_MS);
+        t.unref();
       } catch {
         bitir();
       }
@@ -154,27 +159,54 @@ export async function rea_behavior_run(komut: string, seçenek: BehaviorRunSeçe
         ? sınırla(netUrlYakala(seçenek.netUrl, süre), süre, null)
         : Promise.resolve(null);
 
-  // Kapanış ya da zorunlu zaman aşımı (süre dolunca ağaç öldürülür, kısmiyle dönülür).
+  // Kapanış ya da zorunlu zaman aşımı / iptal (süre dolunca veya signal iptalinde ağaç öldürülür).
   let zamanAşıldı = false;
+  let iptalEdildi = false;
   const kapanış = new Promise<{ kod: number | null; sinyal: string | null }>((çöz) => {
     child.once("error", () => çöz({ kod: null, sinyal: child.signalCode ?? null }));
     child.once("close", (kod, sinyal) => çöz({ kod: typeof kod === "number" ? kod : null, sinyal: typeof sinyal === "string" ? sinyal : null }));
   });
   const bekle = await new Promise<{ kod: number | null; sinyal: string | null; aşıldı: boolean }>((çöz) => {
-    const t = setTimeout(() => {
-      zamanAşıldı = true;
+    let cozuldu = false;
+    let t: NodeJS.Timeout | undefined;
+    let abortDispose: { [Symbol.dispose](): void } | undefined;
+    const bitir = (v: { kod: number | null; sinyal: string | null; aşıldı: boolean }): void => {
+      if (cozuldu) return;
+      cozuldu = true;
+      if (t !== undefined) clearTimeout(t);
+      if (abortDispose !== undefined) {
+        try { abortDispose[Symbol.dispose](); } catch { /* kapalı */ }
+        abortDispose = undefined;
+      }
+      çöz(v);
+    };
+    const oldurVeBitir = (asildi: boolean): void => {
       void ağacıÖldür(child).then(() => {
-        // Öldürmeden sonra kapanışı kısa payla bekle, gelmezse kısmiyle ilerle.
-        const g = setTimeout(() => çöz({ kod: null, sinyal: child.signalCode ?? "SIGKILL", aşıldı: true }), ÖLDÜRME_PAYI_MS);
+        const g = setTimeout(() => bitir({ kod: null, sinyal: child.signalCode ?? "SIGKILL", aşıldı: asildi }), ÖLDÜRME_PAYI_MS);
         g.unref();
-        void kapanış.then((k) => { clearTimeout(g); çöz({ ...k, aşıldı: true }); });
+        void kapanış.then((k) => { clearTimeout(g); bitir({ ...k, aşıldı: asildi }); });
       });
+    };
+    t = setTimeout(() => {
+      zamanAşıldı = true;
+      oldurVeBitir(true);
     }, süre);
     t.unref();
-    void kapanış.then((k) => { clearTimeout(t); çöz({ ...k, aşıldı: false }); });
+    if (seçenek.signal !== undefined) {
+      if (seçenek.signal.aborted) {
+        iptalEdildi = true;
+        oldurVeBitir(false);
+      } else {
+        abortDispose = addAbortListener(seçenek.signal, () => {
+          iptalEdildi = true;
+          oldurVeBitir(false);
+        });
+      }
+    }
+    void kapanış.then((k) => bitir({ ...k, aşıldı: false }));
   });
   const süre_ms = Date.now() - baş;
-  const sinyal = bekle.sinyal ?? child.signalCode ?? (zamanAşıldı ? "SIGKILL" : null);
+  const sinyal = bekle.sinyal ?? child.signalCode ?? (zamanAşıldı || iptalEdildi ? "SIGKILL" : null);
   const kod = zamanAşıldı ? null : bekle.kod;
 
   // Katmanlar kalan sürede sonlanır (statik diziler zaten hazır; asılan toplayıcı eksik sayılır).

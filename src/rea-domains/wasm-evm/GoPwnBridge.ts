@@ -163,8 +163,21 @@ export function rea_pwn_elf_layout(elfPath: string): ReaGpResult {
   const eMachine = Number(readU(buf, 18, 2, be));
   const phoff = readU(buf, phoffOff, phoffSize, be);
   const phentsize = Number(readU(buf, phentsizeOff, 2, be));
-  const phnum = Number(readU(buf, phnumOff, 2, be));
+  let phnum = Number(readU(buf, phnumOff, 2, be));
   if (phoff === null) return destekYok("truncated ELF header");
+  // ELF gABI PN_XNUM (0xffff): gerçek phnum section header 0'ın sh_info alanındadır (#14074).
+  if (phnum === 0xffff) {
+    const shoff = readU(buf, elf64 ? 40 : 32, elf64 ? 8 : 4, be);
+    const shentsize = Number(readU(buf, elf64 ? 58 : 46, 2, be));
+    const minShent = elf64 ? 64 : 40;
+    if (shoff === null || shentsize < minShent || shoff < BigInt(headerSize) || shoff + BigInt(shentsize) > BigInt(buf.length)) {
+      return destekYok("truncated ELF program header: section header 0 missing for PN_XNUM");
+    }
+    const shInfoOff = Number(shoff) + (elf64 ? 44 : 28);
+    const shInfo = readU(buf, shInfoOff, 4, be);
+    if (shInfo === null) return destekYok("truncated ELF program header: section header 0 missing for PN_XNUM");
+    phnum = Number(shInfo);
+  }
   if (phnum > MAX_PHNUM) return destekYok(`program header count ${phnum} is absurd`);
   const expectEnt = elf64 ? 56 : 32;
   if (phentsize < expectEnt) return destekYok("truncated ELF program header");
@@ -232,21 +245,27 @@ export function rea_pwn_elf_layout(elfPath: string): ReaGpResult {
   for (const ph of phdrs) {
     if (ph.type !== PT_DYNAMIC) continue;
     const step = elf64 ? 16 : 8;
+    const wordSize = elf64 ? 8 : 4;
     if (ph.filesz < step || ph.offset < 0 || ph.offset + ph.filesz > buf.length) continue;
     let strOff = -1;
+    let strSz = -1;
     const offs: number[] = [];
-    for (let at = ph.offset; at + step <= ph.offset + ph.filesz && needed.length < 128; at += step) {
-      const tag = readU(buf, at, 4, be), val = readU(buf, at + (elf64 ? 8 : 4), elf64 ? 8 : 4, be);
+    for (let at = ph.offset; at + step <= ph.offset + ph.filesz; at += step) {
+      const tag = readU(buf, at, wordSize, be), val = readU(buf, at + wordSize, wordSize, be);
       if (tag === null || val === null) break;
-      const tagN = Number(tag);
-      if (tagN === 0) break;
-      if (tagN === 5) strOff = vaToOff(Number(val));
-      else if (tagN === 1) offs.push(Number(val));
+      if (tag === 0n) break;
+      if (tag === 5n) strOff = vaToOff(Number(val));
+      else if (tag === 10n) strSz = Number(val);
+      else if (tag === 1n && offs.length < 128) offs.push(Number(val));
     }
-    if (strOff >= 0) {
+    if (strOff >= 0 && strOff < buf.length) {
+      const strEnd = strSz > 0 ? Math.min(buf.length, strOff + strSz) : buf.length;
       for (const o of offs) {
-        const s = buf.indexOf(0, strOff + o);
-        if (s >= 0 && s <= strOff + o + 512) needed.push(buf.subarray(strOff + o, s).toString("latin1"));
+        const start = strOff + o;
+        if (o < 0 || start < strOff || start >= strEnd) continue;
+        const limit = Math.min(strEnd, start + 512);
+        const s = buf.indexOf(0, start);
+        if (s >= start && s <= limit) needed.push(buf.subarray(start, s).toString("latin1"));
       }
     }
     break;

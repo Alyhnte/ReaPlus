@@ -15,10 +15,33 @@ export interface StatikSaglayici {
   close(oturumId: string): Promise<void>;
 }
 
+const IPV4_LOOPBACK = /^127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const IPV6_LOOPBACK = new Set(["::1", "[::1]", "[0:0:0:0:0:0:0:1]", "0:0:0:0:0:0:0:1"]);
+const MAKS_YANIT_BAYT = 65_536;
+
+export function jebHostEngelliMi(hostname: string, allowRemote: boolean): boolean {
+  const host = hostname.toLowerCase();
+  const ciplak = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+  const linkLocal =
+    ciplak.startsWith("169.254.") ||
+    ciplak === "metadata.google.internal" ||
+    ciplak === "100.100.100.200" ||
+    ciplak === "0.0.0.0" ||
+    ciplak === "::" ||
+    ciplak.startsWith("fe80:") ||
+    ciplak === "fd00:ec2::254" ||
+    ciplak.startsWith("::ffff:169.254.") ||
+    ciplak.startsWith("::ffff:a9fe:") ||
+    ciplak.startsWith("::ffff:0:a9fe:");
+  if (linkLocal) return true;
+  const yerel = ciplak === "localhost" || IPV6_LOOPBACK.has(host) || IPV4_LOOPBACK.test(ciplak);
+  return !yerel && !allowRemote;
+}
+
 // MCP uç adresi: yalnızca env (varsayılan yazılmaz, yanlış hedefe saplanmaz).
 export function jebMcpUrl(env = process.env): string | null {
   const aday = (env.REA_JEB_MCP_URL ?? "").trim();
-  if (!aday) return null;
+  if (!aday || aday.includes("\0") || /%00/i.test(aday)) return null;
   try {
     const u = new URL(aday);
     if (u.protocol !== "http:" && u.protocol !== "https:") return null;
@@ -71,8 +94,8 @@ export function rea_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""):
   | { ok: false; code: "capability_unsupported"; neden: string }
 > {
   return new Promise((coz) => {
-    if (!hazirUrl || !hazirUrl.trim()) {
-      coz({ ok: false as const, code: "capability_unsupported" as const, neden: "hazirUrl yok — fallback: REA_JEB_MCP_URL tanımlayıp çağıran MCP ucunu başlatın" });
+    if (!hazirUrl || !hazirUrl.trim() || hazirUrl.includes("\0") || /%00/i.test(hazirUrl)) {
+      coz({ ok: false as const, code: "capability_unsupported" as const, neden: "hazirUrl yok veya geçersiz (NUL) — fallback: REA_JEB_MCP_URL tanımlayıp çağıran MCP ucunu başlatın" });
       return;
     }
     let u: URL;
@@ -86,9 +109,7 @@ export function rea_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""):
     // SSRF kapısı: çağıran kontrollü URL varsayılanla yalnız loopback'e gidebilir;
     // uzak hedef işletmecinin açık opt-in'i (REA_JEB_ALLOW_REMOTE=1) ister, link-local/metadata her durumda engelli.
     const host = u.hostname.toLowerCase();
-    const yerel = host === "localhost" || host === "::1" || host.startsWith("127.");
-    const linkLocal = host.startsWith("169.254.") || host === "metadata.google.internal";
-    if (linkLocal || (!yerel && process.env.REA_JEB_ALLOW_REMOTE !== "1")) {
+    if (jebHostEngelliMi(host, process.env.REA_JEB_ALLOW_REMOTE === "1")) {
       coz({ ok: false as const, code: "capability_unsupported" as const, neden: `hedef host engelli (yalnız loopback; uzak için REA_JEB_ALLOW_REMOTE=1): ${host}` });
       return;
     }
@@ -99,17 +120,34 @@ export function rea_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""):
     const govde = govdeJson ?? "";
     const gonder = u.protocol === "https:" ? httpsIstek : httpIstek;
     const varsayilanPort = u.protocol === "https:" ? 443 : 80;
+    let bitti = false;
+    const bitir = (sonuc: { ok: true; arac: "rea_jeb_sorgu"; url: string; yontem: string; durum: number; govde: string } | { ok: false; code: "capability_unsupported"; neden: string }) => {
+      if (bitti) return;
+      bitti = true;
+      coz(sonuc);
+    };
     const istek = gonder(
-      { hostname: u.hostname, port: u.port ? Number(u.port) : varsayilanPort, path: `${u.pathname}${u.search}`, method: "POST", headers: { "content-type": "application/json", "content-length": Buffer.byteLength(govde) }, timeout: 15_000 },
+      { hostname: u.hostname.replace(/^\[|\]$/g, ""), port: u.port ? Number(u.port) : varsayilanPort, path: `${u.pathname}${u.search}`, method: "POST", headers: { "content-type": "application/json", "content-length": Buffer.byteLength(govde), "x-rea-jeb-method": yontem.trim() }, timeout: 15_000 },
       (yanit) => {
-        let ham = "";
-        yanit.setEncoding("utf8");
-        yanit.on("data", (parca) => { ham += parca; });
-        yanit.on("end", () => coz({ ok: true as const, arac: "rea_jeb_sorgu" as const, url: hazirUrl, yontem, durum: yanit.statusCode ?? 0, govde: ham.slice(0, 16_000) }));
+        const parcalar: Buffer[] = [];
+        let toplam = 0;
+        yanit.on("data", (parca: Buffer) => {
+          const buf = Buffer.isBuffer(parca) ? parca : Buffer.from(parca);
+          if (toplam < MAKS_YANIT_BAYT) {
+            const kalan = MAKS_YANIT_BAYT - toplam;
+            parcalar.push(buf.length > kalan ? buf.subarray(0, kalan) : buf);
+            toplam += Math.min(buf.length, kalan);
+          }
+          if (toplam >= MAKS_YANIT_BAYT) {
+            yanit.destroy();
+            bitir({ ok: true as const, arac: "rea_jeb_sorgu" as const, url: hazirUrl, yontem, durum: yanit.statusCode ?? 0, govde: Buffer.concat(parcalar).toString("utf8").slice(0, 16_000) });
+          }
+        });
+        yanit.on("end", () => bitir({ ok: true as const, arac: "rea_jeb_sorgu" as const, url: hazirUrl, yontem, durum: yanit.statusCode ?? 0, govde: Buffer.concat(parcalar).toString("utf8").slice(0, 16_000) }));
       },
     );
     istek.on("timeout", () => istek.destroy(new Error("zaman aşımı")));
-    istek.on("error", (e) => coz({ ok: false as const, code: "capability_unsupported" as const, neden: `JEB MCP isteği başarısız: ${e.message}` }));
+    istek.on("error", (e) => bitir({ ok: false as const, code: "capability_unsupported" as const, neden: `JEB MCP isteği başarısız: ${e.message}` }));
     istek.write(govde);
     istek.end();
   });
@@ -160,7 +198,12 @@ export function rea_jeb_units(ciktiYolu: string, sec: { offset?: number; limit?:
   let metin = "";
   try { metin = readFileSync(ciktiYolu, "utf8"); } catch (e) { return neden(`çıktı okunamadı: ${(e as Error).message}`); }
   if (!metin.trim()) return neden("çıktı boş");
-  const parsed = parseJebUnits(metin, sec);
+  let parsed: ReturnType<typeof parseJebUnits>;
+  try {
+    parsed = parseJebUnits(metin, sec);
+  } catch (e) {
+    return neden(e instanceof Error ? e.message : String(e));
+  }
   return {
     ok: true as const, tool: "rea_jeb_units" as const,
     summary: `${parsed.page.total} birim`,

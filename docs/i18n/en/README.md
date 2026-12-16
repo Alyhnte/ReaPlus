@@ -4,14 +4,14 @@
 
 # Reverse Engine Anything Plus
 
-**One MCP server for reverse engineering — live Windows debugging plus a 161-tool static-analysis suite for PE/ELF, Mach-O, .NET, APK, IL2CPP, WASM/EVM, firmware, and the web.**
+**One MCP server for reverse engineering — live Windows debugging plus a 225-tool static-analysis, binary intelligence, and forensics suite for PE/ELF, Mach-O, .NET, APK, ML models, EVTX, WASM/EVM, firmware, and the web.**
 
 Your agent asks questions; rea-plus inspects the binary and answers with evidence, not guesses.
 
 [![CI](https://github.com/Alyhnte/ReaPlus/actions/workflows/ci.yml/badge.svg)](https://github.com/Alyhnte/ReaPlus/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Alyhnte/ReaPlus?style=flat-square)](https://github.com/Alyhnte/ReaPlus/releases)
-[![Tools](https://img.shields.io/badge/MCP%20tools-191-blue?style=flat-square)](#-features)
-[![Tests](https://img.shields.io/badge/tests-912%20its%20%2B%20e2e-green?style=flat-square)](#-tests)
+[![Tools](https://img.shields.io/badge/MCP%20tools-255-blue?style=flat-square)](#-features)
+[![Tests](https://img.shields.io/badge/tests-169%20Node%20%2B%2043%20Rust-green?style=flat-square)](#-tests)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow?style=flat-square)](LICENSE)
 
@@ -24,11 +24,11 @@ Your agent asks questions; rea-plus inspects the binary and answers with evidenc
 ## ✨ Why rea-plus?
 
 - 🐞 **Real debugging, not screenshots** — x64dbg, cdb (WinDbg), and Frida engines behind one frozen 30-tool core: breakpoints, stepping, registers, memory, call stacks, time-travel checkpoints.
-- 🧰 **161 static tools** — Ghidra headless, rizin/radare2, .NET CIL (dnfile) and ILSpy, jadx/apktool/adb, WASM + EVM, firmware, browser/HAR, UPX, PE/ELF/Mach-O readers, and more.
+- 🧰 **225 static, binary-intel & forensics tools** — cross-format PE/ELF/Mach-O hardening (0–100 score), entropy, 16+ toolchain & Rust `cargo-auditable`/UniFFI detection, APK v1–v3.1 signatures, GGUF/Safetensors/safe Pickle auditing, `.whl` SHA-256 verification, Windows EVTX, hybrid YARA-X/YARA-Lite, read-only `node:sqlite`, Ghidra single-import batch decompile, rizin/radare2, .NET/ILSpy, jadx/apktool/adb, WASM/EVM, firmware, browser/HAR, and UPX.
 - 🤝 **Honest by design** — a missing backend answers `capability_unsupported` with an install hint. Nothing fakes a result, errors come back as proper MCP `isError`, and mutating live-debug calls require `confirm:true`.
-- 🧩 **243 tools, 240 outputSchemas, 243 annotations, 2 resources, 7 prompts** — the full generated catalog lives in [`docs/TOOLS.md`](docs/TOOLS.md); `REA_TOOLSETS` lets small-context clients load only a profile slice (see [Configuration](#-configuration)). Without an HTTP token, only a 44-tool read-only allowlist is registered instead of the full surface.
+- 🧩 **255 tools, 252 outputSchemas, 255 annotations, 2 resources, 7 prompts** — the full generated catalog lives in [`docs/TOOLS.md`](docs/TOOLS.md); `REA_TOOLSETS` lets small-context clients load only a profile slice (see [Configuration](#-configuration)). Without an HTTP token, only a 44-tool read-only allowlist is registered instead of the full surface.
 - 🔌 **Two transports** — stdio for local agents, streamable HTTP (`/mcp` + `/health`, bearer token, localhost Host/Origin validation) for shared setups.
-- 🧪 **Proven, not promised** — a 91-file default test lane, Ubuntu CI for the released line, and protocol tests that drive the real compiled server.
+- 🧪 **Proven, not promised** — a 169-file Node test lane + 43 Rust crate tests, Ubuntu CI for Node 20 & 22, and protocol tests that drive the real compiled server.
 
 ```console
 $ rea-plus-cli doctor            # what is installed on this machine, what is missing
@@ -42,13 +42,13 @@ transfer(address,uint256) -> 0xa9059cbb
 // -> sniff + confidence + provider plan + evidence bundle, in one answer
 ```
 
-## What's new in 0.19.0
+## What's new in 0.21.0
 
-![ReaPlus 0.19.0 release banner](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.19.0-cover.png)
+![ReaPlus 0.21.0 release banner](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.21.0-cover.png)
 
-Waves 26-28 close the upstream-parity queue: bounded PE/ELF/FAT and WASM/EVM byte reads, JS `exports`/sourcemap and Electron fuse parity, plus owned lifecycle cleanup across Frida, FridaPlus, radare2 and session teardown. Two dependency-free Rust crates (`rea-bounds`, `rea-supervise`) carry the byte and process-tree specifications; TypeScript remains the runtime owner. Timed-out and signalled process results are tagged, cleanup failures are aggregated instead of swallowed, and partial snapshots keep successful reads. The tool surface stays at 200 tools.
+ReaPlus **0.21.0** expands the MCP surface to **255 tools** (`252` `outputSchema`, `255` annotations) while shrinking average per-tool schema size to `565.3 B/tool`, closes P0/P1 security & upstream bug-parity gaps (`cmd.exe`/ADB injection, JEB SSRF, `REA_WORKSPACE_ROOT` gaps, MCP-03/04/07, 32-bit timers, Electron/IL2CPP/ELF64-BE/Mach-O/XAR/DEB/OCI/SQLite/PCAP/Flutter/JS fixes), and adds 12 zero-dependency tools for PE/ELF/Mach-O hardening, entropy, IOC-redacted strings, 16+ toolchain + Rust `cargo-auditable`/UniFFI detection, deep PE/ELF inspection, APK v1–v3.1 signatures, GGUF/Safetensors/safe Pickle auditing, `.whl` SHA-256 + PyInstaller, Windows EVTX, hybrid YARA-X/YARA-Lite, and read-only `node:sqlite` queries — plus 50× faster single-import Ghidra batch decompile, super-triage `rea_investigate`, and 14-client `setup` support.
 
-Full notes: [`docs/releases/v0.19.0.md`](docs/releases/v0.19.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
+Full notes: [`docs/releases/v0.21.0.md`](docs/releases/v0.21.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 🚀 Install
 
@@ -91,7 +91,7 @@ Any stdio MCP client can launch it straight from the npm registry:
 }
 ```
 
-> **Publishing status:** `rea-plus@0.20.0` is carried by this tree; its npm and MCP Registry publication is pending the release gate (the registries still serve `0.19.0`). The `v0.19.0` tag workflow created the GitHub release with SBOM and portable bundle. Supported install paths remain `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
+> **Publishing status:** `rea-plus@0.21.0` is released via the `v0.21.0` tag workflow (GitHub Release with SBOM and portable bundle, npm, and MCP Registry). Supported install paths are `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
 
 ### Clone & build
 
@@ -335,8 +335,8 @@ Three end-to-end analysis sessions written with **real tool commands and real ou
 
 Near the top of the list — the full, prioritized table lives in [`docs/ROADMAP.md`](docs/ROADMAP.md):
 
-- `rea-plus@0.20.0` is in this tree; npm/MCP Registry publication is pending. Supported installs are `npx -y rea-plus` and GHCR
-- Typed surface is closed: 188 tools carry `outputSchema` (3 permanently schema-less) and 191 carry annotations; async whitelist is 3 tools, progress helpers cover the staged tools
+- `rea-plus@0.21.0` — 255 tools, 252 `outputSchema`s, 255 annotations, 169 Node + 43 Rust tests; supported installs are `npx -y rea-plus` and GHCR
+- Typed surface is closed: 252 tools carry `outputSchema` (3 permanently schema-less) and 255 carry annotations; async whitelist is 3 tools, progress helpers cover the staged tools
 - Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test
 - Signed releases + SBOM, and a documented VM sandbox profile for live work
 
@@ -355,7 +355,7 @@ They mutate a running target (breakpoints, stepping, memory writes). The gate ke
 No. Conduit defaults to port 3847; rea-plus serves 3848, and the 30 conduit tool names are frozen.
 
 **npm says the package is not found?**
-Use `npx -y rea-plus` or the GHCR image. `rea-plus@0.20.0` is in this tree; npm/MCP Registry publication is pending.
+Use `npx -y rea-plus` or the GHCR image for `rea-plus@0.21.0`.
 
 ## 🤝 Contributing
 

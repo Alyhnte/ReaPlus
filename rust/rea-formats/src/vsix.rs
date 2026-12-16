@@ -101,7 +101,6 @@ fn strip_prefix(xml: &str) -> String {
         if bytes[i] == b'<' {
             let mut j = i + 1;
             if j < bytes.len() && bytes[j] == b'/' { j += 1; }
-            let start = j;
             while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b'-' | b'.')) { j += 1; }
             if j < bytes.len() && bytes[j] == b':' {
                 out.push('<');

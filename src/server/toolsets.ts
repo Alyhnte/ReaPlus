@@ -250,7 +250,7 @@ export function parseCatalogProfile(env: NodeJS.ProcessEnv = process.env): Catal
 const FAMILY_PREFIXES: readonly (readonly [ToolFamilyId, readonly string[]])[] = [
   ["adb", ["rea_adb_"]],
   ["apktool", ["rea_apktool_"]],
-  ["android", ["rea_jadx_", "rea_apk_splits", "rea_android_"]],
+  ["android", ["rea_jadx_", "rea_apk_", "rea_android_"]],
   ["jeb", ["rea_jeb_"]],
   ["frida", ["rea_frida_"]],
   ["flutter", ["rea_flutter_"]],
@@ -261,7 +261,7 @@ const FAMILY_PREFIXES: readonly (readonly [ToolFamilyId, readonly string[]])[] =
   ["uefi", ["rea_uefi_"]],
   ["pcap", ["rea_pcap", "pcap"]],
   ["firmware", ["rea_firmware_", "rea_unpack_", "rea_upx_"]],
-  ["artifact", ["rea_pe_", "rea_wasm_", "rea_evm_", "rea_go_", "rea_pwn_", "rea_macho_", "rea_apple_", "rea_hap_", "rea_dos_", "rea_mips_", "rea_dwarf_", "rea_pdb_", "rea_typedef_", "rea_deb_", "rea_pkg_", "rea_vsix_", "rea_oci_", "rea_uefi_", "rea_gpu_", "rea_beam_", "rea_pyc_", "rea_v8cache_", "rea_rom_", "rea_auditlog_", "rea_devicetree_", "rea_fwimage_"]],
+  ["artifact", ["rea_pe_", "rea_elf_", "rea_binary_", "rea_byte_", "rea_file_", "rea_toolchain_", "rea_model_", "rea_wheel_", "rea_evtx_", "rea_yara_", "rea_sqlite_", "rea_wasm_", "rea_evm_", "rea_go_", "rea_pwn_", "rea_macho_", "rea_apple_", "rea_hap_", "rea_dos_", "rea_mips_", "rea_dwarf_", "rea_pdb_", "rea_typedef_", "rea_deb_", "rea_pkg_", "rea_vsix_", "rea_oci_", "rea_uefi_", "rea_gpu_", "rea_beam_", "rea_pyc_", "rea_v8cache_", "rea_rom_", "rea_auditlog_", "rea_devicetree_", "rea_fwimage_"]],
   ["native", ["rea_ghidra_", "rea_kuna_", "rea_cutter_", "rea_r2_", "rea_ida_", "rea_hopper_", "rea_diff_", "rea_bindiff_", "rea_recon_", "rea_scan_repo"]],
   ["enhanced", ["rea_investigate", "rea_sniff", "rea_best_motor", "rea_fallback", "rea_missing_reason", "rea_config_suggest"]],
   ["application", ["rea_behavior_", "rea_process_", "rea_crash_", "rea_fs_", "rea_net_capture", "rea_evidence_", "rea_obligation_", "rea_app_graph", "rea_release_", "rea_analysis_", "rea_guided_", "rea_readiness", "rea_coverage"]],

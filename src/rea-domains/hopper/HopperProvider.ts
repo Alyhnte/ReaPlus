@@ -2,7 +2,7 @@
 // Conduit StaticEngine şekline uyar: id + capabilities + open/close.
 // NOT: bu provider alt süreç AÇMAZ (child_process yok); Hopper'ın headless
 // CLI'si olmadığı için açılacak bir şey de yoktur (bkz. HOPPER_HEADLESS_ARASTIRMA).
-import { existsSync, readFileSync, writeFileSync, accessSync, constants as fsSabitleri, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync, accessSync, constants as fsSabitleri, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Capabilities } from "../../conduit-core/engines/types.js";
@@ -66,14 +66,14 @@ const EDINME_NOTU = `Hopper edinme: ${HOPPER_EDINME.site} (${HOPPER_EDINME.platf
 // Yolun Hopper'a benzemesi gerekir: POSIX'te çalıştırılabilir bit yoksa
 // (sıradan metin dosyası gibi) Hopper sayılmaz — lisanslı Hopper çalıştırılabilirdir.
 // Windows'ta X_OK anlamsızdır, orada boyut eşiği kullanılır (Hopper MB'larcadır).
-function hopperYoluHopperaBenzerMi(yol: string): boolean {
-  let boy: number;
+function dosyaHopperaBenzerMi(yol: string): boolean {
+  let st;
   try {
-    boy = statSync(yol).size;
+    st = statSync(yol);
   } catch {
     return false;
   }
-  if (boy < 1024 * 1024) return false;
+  if (!st.isFile() || st.size < 1024 * 1024) return false;
   if (process.platform === "win32") return true;
   try {
     accessSync(yol, fsSabitleri.X_OK);
@@ -81,6 +81,25 @@ function hopperYoluHopperaBenzerMi(yol: string): boolean {
   } catch {
     return false;
   }
+}
+
+function hopperYoluHopperaBenzerMi(yol: string): boolean {
+  let st;
+  try {
+    st = statSync(yol);
+  } catch {
+    return false;
+  }
+  if (st.isDirectory() && /\.app$/i.test(yol)) {
+    const macosDir = join(yol, "Contents", "MacOS");
+    try {
+      const entries = readdirSync(macosDir);
+      return entries.some((name) => dosyaHopperaBenzerMi(join(macosDir, name)));
+    } catch {
+      return false;
+    }
+  }
+  return dosyaHopperaBenzerMi(yol);
 }
 
 // Ortak kapı: eksikse çalıştırma, capability_unsupported nedeni dön.

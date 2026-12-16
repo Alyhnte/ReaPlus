@@ -8,8 +8,8 @@ export type ReaJsDerinlikSonuç =
   | { ok: true; tool: string; summary: string; details?: unknown }
   | { ok: false; code: "capability_unsupported"; reason: string };
 
-// require() + import-from + export-from yakalar (üç gruptan biri dolar).
-const BAĞIMLILIK_RE = /require\(\s*["']([^"']+)["']\s*\)|import\s+(?:[^"'`]*?\s+from\s+)?["'`]([^"'`]+)["'`]|export\s+[^"'`]*?\s+from\s+["'`]([^"'`]+)["'`]/g;
+// require() + import-from + export-from + dinamik import() yakalar (dört gruptan biri dolar; JS-R4).
+const BAĞIMLILIK_RE = /require\(\s*["']([^"']+)["']\s*\)|import\s+(?:[^"'`]*?\s+from\s+)?["'`]([^"'`]+)["'`]|export\s+[^"'`]*?\s+from\s+["'`]([^"'`]+)["'`]|\bimport\s*\(\s*["'`]([^"'`]+)["'`]\s*\)/g;
 // Bildirim kalıpları: function, ok-fonksiyon sabiti, class, default.
 const FONKSİYON_RE = /function\s+([A-Za-z_$][\w$]*)|export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/g;
 const OKFONK_RE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?[^;{]*?=>/g;
@@ -20,7 +20,7 @@ const DEFAULT_RE = /(?:export\s+default\b|module\.exports\s*=)/;
 export function jsSpecler(kod: string): string[] {
   const out: string[] = [];
   for (const m of temizle(kod).matchAll(BAĞIMLILIK_RE)) {
-    const d = m[1] ?? m[2] ?? m[3];
+    const d = m[1] ?? m[2] ?? m[3] ?? m[4];
     if (d && !out.includes(d)) out.push(d);
   }
   return out;
@@ -105,41 +105,79 @@ function paketİçiDosya(kok: string, rel: string): string | null {
 }
 
 // Koşullu exports hedefinden aday yollar: istek koşulu önce, import asla
-// require isteğine verilmez; nötr "node"/"default" sondadır.
-function exportsAdayları(kosul: JsKosul, hedef: unknown): string[] {
+// require isteğine verilmez; nötr "node"/"default" sondadır. Fallback dizileri ve
+// iç içe koşullu nesneler derinlik sınırıyla (<= 8) çözülür.
+function exportsAdayları(kosul: JsKosul, hedef: unknown, derinlik = 0): string[] {
+  if (derinlik > 8 || hedef === null || hedef === undefined) return [];
   if (typeof hedef === "string") return [hedef];
-  if (!hedef || typeof hedef !== "object" || Array.isArray(hedef)) return [];
+  if (Array.isArray(hedef)) {
+    const aday: string[] = [];
+    for (const oge of hedef) aday.push(...exportsAdayları(kosul, oge, derinlik + 1));
+    return aday;
+  }
+  if (typeof hedef !== "object") return [];
   const o = hedef as Record<string, unknown>;
   const sira: readonly string[] = kosul === "require" ? ["require", "node", "default"] : ["import", "node", "default"];
   const aday: string[] = [];
   for (const k of sira) {
-    const v = o[k];
-    if (typeof v === "string") aday.push(v);
-    else if (v && typeof v === "object" && !Array.isArray(v)) {
-      const inner = v as Record<string, unknown>;
-      for (const k2 of sira) if (typeof inner[k2] === "string") aday.push(inner[k2] as string);
+    if (Object.prototype.hasOwnProperty.call(o, k)) {
+      aday.push(...exportsAdayları(kosul, o[k], derinlik + 1));
     }
   }
   return aday;
 }
 
-// exports anahtarı: tam alt yol ya da en uzun "pattern/*" eşlemesi.
+// Wildcard ikamesi: string, dizi ve iç içe koşullu nesnelerde tüm '*' yerine mid koyar ($& tuzağı yok).
+function wildcardUygula(hedef: unknown, mid: string, derinlik = 0): unknown {
+  if (derinlik > 8 || hedef === null || hedef === undefined) return hedef;
+  if (typeof hedef === "string") return hedef.split("*").join(mid);
+  if (Array.isArray(hedef)) return hedef.map((x) => wildcardUygula(x, mid, derinlik + 1));
+  if (typeof hedef === "object") {
+    const kopya: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(hedef as Record<string, unknown>)) {
+      kopya[k] = wildcardUygula(v, mid, derinlik + 1);
+    }
+    return kopya;
+  }
+  return hedef;
+}
+
+function guvenliWildcardParcasi(mid: string): boolean {
+  if (!mid) return false;
+  const parcalar = mid.split("/");
+  return !parcalar.some((p) => p === "." || p === ".." || p === "node_modules");
+}
+
+// exports anahtarı: tam alt yol, üst düzey koşullu kısayol ya da en spesifik "pattern/*" eşlemesi.
 // "exact-not-used" gibi ilgisiz anahtarlar asla eşleşmez.
 function exportsHedefi(exports: unknown, altYol: string): { hedef?: unknown; bulundu: boolean } {
-  if (typeof exports === "string") return altYol === "." ? { hedef: exports, bulundu: true } : { bulundu: false };
-  if (!exports || typeof exports !== "object" || Array.isArray(exports)) return { bulundu: false };
+  if (typeof exports === "string" || Array.isArray(exports)) {
+    return altYol === "." ? { hedef: exports, bulundu: true } : { bulundu: false };
+  }
+  if (!exports || typeof exports !== "object") return { bulundu: false };
   const e = exports as Record<string, unknown>;
+  const anahtarlar = Object.keys(e);
+  // Üst düzey koşullu kısayol: {"import": "./a.mjs", "require": "./b.cjs"} ('.' anahtarı yok).
+  if (anahtarlar.length > 0 && anahtarlar.every((k) => !k.startsWith("."))) {
+    return altYol === "." ? { hedef: e, bulundu: true } : { bulundu: false };
+  }
   if (Object.prototype.hasOwnProperty.call(e, altYol)) return { hedef: e[altYol], bulundu: true };
-  let enUzun = 0;
+  let enPre = -1;
+  let enPost = -1;
   let secili: { hedef?: unknown; bulundu: boolean } = { bulundu: false };
   for (const [key, val] of Object.entries(e)) {
     const i = key.indexOf("*");
-    if (i < 0 || key.length <= enUzun) continue;
+    if (i < 0 || key.indexOf("*", i + 1) >= 0) continue; // tek '*' kuralı (#2018)
     const pre = key.slice(0, i), post = key.slice(i + 1);
-    if (!altYol.startsWith(pre) || !altYol.endsWith(post) || altYol.length < pre.length + post.length) continue;
+    if (!altYol.startsWith(pre) || !altYol.endsWith(post) || altYol.length <= pre.length + post.length) continue;
     const mid = altYol.slice(pre.length, altYol.length - post.length);
-    enUzun = key.length;
-    secili = { hedef: typeof val === "string" ? val.replace("*", mid) : val, bulundu: true };
+    if (!guvenliWildcardParcasi(mid)) continue;
+    // Node spec: önce en uzun önek (pre), eşitlikte en uzun sonek (post).
+    if (pre.length > enPre || (pre.length === enPre && post.length > enPost)) {
+      enPre = pre.length;
+      enPost = post.length;
+      secili = { hedef: wildcardUygula(val, mid), bulundu: true };
+    }
   }
   return secili;
 }
@@ -155,10 +193,12 @@ function exportsÇöz(kok: string, exports: unknown, altYol: string, kosul: JsKo
   return null;
 }
 
-// "sub/exact" -> paket "sub", alt yol "./exact" (scoped: @a/b/x -> @a/b + ./x).
+// "sub/exact" -> paket "sub", alt yol "./exact" (scoped: @a/b -> @a/b + ., @a/b/x -> @a/b + ./x).
 function bolSpec(spec: string): { kokSpec: string; altYol: string } {
   if (spec.startsWith("@")) {
-    const ikinci = spec.indexOf("/", 1);
+    const ilk = spec.indexOf("/");
+    if (ilk < 0) return { kokSpec: spec, altYol: "." };
+    const ikinci = spec.indexOf("/", ilk + 1);
     return ikinci < 0 ? { kokSpec: spec, altYol: "." } : { kokSpec: spec.slice(0, ikinci), altYol: "." + spec.slice(ikinci) };
   }
   const ilk = spec.indexOf("/");
@@ -190,13 +230,15 @@ function paketÇöz(importerTam: string, spec: string, kosul: JsKosul): string |
           }
         }
         if (altYol !== ".") {
-          // exports olmayan pakette alt yol dosya/uzantı/index olarak aranır.
+          // exports olmayan pakette alt yol dosya/uzantı/index olarak aranır; bulunamazsa kök index.js'e düşülmez.
           const hedef = join(kok, altYol.slice(2));
           if (dosyaMı(hedef)) return hedef;
           for (const u of GÖRELİ_UZANTI) if (dosyaMı(hedef + u)) return hedef + u;
           for (const ad of İNDEKS_ADLAR) { const p = join(hedef, ad); if (dosyaMı(p)) return p; }
+          return null;
         }
       } catch { /* bozuk package.json: index'e düşülür */ }
+      if (altYol !== ".") return null;
       const ix = join(kok, "index.js");
       return dosyaMı(ix) ? ix : null;
     }
@@ -221,11 +263,11 @@ export function rea_js_require(dizin: string): ReaJsDerinlikSonuç {
       const kod = temizle(readFileSync(tam, "utf8"));
       const göreli = relative(dizin, tam).replace(/\\/g, "/");
       const out: string[] = [];
-      for (const m of kod.matchAll(BAĞIMLILIK_RE)) { const d = m[1] ?? m[2] ?? m[3]; if (d && !out.includes(d)) out.push(d); }
+      for (const m of kod.matchAll(BAĞIMLILIK_RE)) { const d = m[1] ?? m[2] ?? m[3] ?? m[4]; if (d && !out.includes(d)) out.push(d); }
       graf[göreli] = out;
       const dosyaÇözüm: Record<string, { tur: JsSpekTur; cozum?: string }> = {};
       for (const m of kod.matchAll(BAĞIMLILIK_RE)) {
-        const spec = m[1] ?? m[2] ?? m[3];
+        const spec = m[1] ?? m[2] ?? m[3] ?? m[4];
         if (!spec || spec in dosyaÇözüm) continue;
         // JS-R1: birinci grup require(), diğerleri ESM isteğidir.
         const kosul: JsKosul = m[1] !== undefined ? "require" : "import";

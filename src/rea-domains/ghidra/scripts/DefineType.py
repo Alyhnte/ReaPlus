@@ -10,28 +10,31 @@ args = getScriptArgs()
 if len(args) < 2:
     raise Exception("Kullanim: DefineType <girdi.json> <cikti.json>")
 girdi_path, cikti = args[0], args[1]
-spec = json.load(open(girdi_path))
+with open(girdi_path, "r", encoding="utf-8") as fh:
+    spec = json.load(fh)
 kind = spec.get("kind")
 name = spec.get("name")
 dtm = currentProgram.getDataTypeManager()
 
+from ghidra.program.model.data import DataTypeConflictHandler
+
 sonuc = {"ok": True, "kind": kind, "name": name, "applied": False}
 if kind == "struct":
     from ghidra.program.model.data import StructureDataType
-    struct = StructureDataType(name)
+    struct = StructureDataType(name, 0)
     for f in spec.get("fields", []):
         dt = dtm.getDataType("/" + f["type"]) or dtm.getDataType(f["type"])
         if dt is None:
             raise Exception("Alan tipi yok: " + f["type"])
-        struct.addField(f["name"], dt)
-    dtm.addDataType("/" + name, struct, ghidra.program.model.data.DataTypeConflictHandler.DEFAULT_CONFLICT_HANDLER)
+        struct.add(dt, f["name"], None)
+    dtm.addDataType(struct, DataTypeConflictHandler.DEFAULT_CONFLICT_HANDLER)
     sonuc["applied"] = True
 elif kind == "typedef":
     from ghidra.program.model.data import TypedefDataType
     target = dtm.getDataType("/" + spec["target"]) or dtm.getDataType(spec["target"])
     if target is None:
         raise Exception("Hedef tip yok: " + spec["target"])
-    dtm.addDataType("/" + name, TypedefDataType(name, target), ghidra.program.model.data.DataTypeConflictHandler.DEFAULT_CONFLICT_HANDLER)
+    dtm.addDataType(TypedefDataType(name, target), DataTypeConflictHandler.DEFAULT_CONFLICT_HANDLER)
     sonuc["applied"] = True
 elif kind == "function":
     # FunctionSignature tanımı: köprü katmanı imza metnini doğrular; burada
@@ -41,4 +44,5 @@ elif kind == "function":
 else:
     raise Exception("Bilinmeyen tip türü: " + str(kind))
 
-open(cikti, "w").write(json.dumps(sonuc))
+with open(cikti, "w", encoding="utf-8") as fh:
+    fh.write(json.dumps(sonuc))

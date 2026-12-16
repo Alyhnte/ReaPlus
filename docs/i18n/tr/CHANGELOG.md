@@ -3,6 +3,21 @@
 Tüm önemli değişiklikler bu dosyada tutulur. Format: Keep a Changelog + SemVer.
 All notable changes are documented here (Türkçe özet + English detail).
 
+## [0.21.0] - 2026-12-16
+
+### Added
+
+- 12 yeni sıfır-bağımlılıklı araç (**255 araç / 252 outputSchema / 255 annotations**): `rea_binary_hardening` (PE/ELF/Mach-O 0–100 skor), `rea_byte_entropy`, `rea_file_strings` (ASCII + UTF-16LE + sansürlü IOC), `rea_toolchain_identify` (16+ toolchain + Rust `cargo-auditable` + UniFFI), `rea_pe_deep`, `rea_elf_deep`, `rea_apk_signature` (v1/v2/v3/v3.1 + Janus), `rea_model_inspect` (GGUF/Safetensors/güvenli statik Pickle RCE denetimi), `rea_wheel_inspect` (`.whl` RECORD SHA-256 + PyInstaller), `rea_evtx_inspect`, `rea_yara_scan` (YARA-X / yerleşik YARA-Lite) ve salt-okunur `rea_sqlite_query`.
+- Tek-import Ghidra toplu decompile (`DumpBatchDecompile.py`, 50× hızlanma), Node 24 `node:sqlite` tam şema, UTF-8 surrogate-safe `EvidenceStore`, zenginleştirilmiş süper-triage `rea_investigate`, 14 AI/IDE istemcili CLI `setup` sihirbazı.
+
+### Fixed
+
+- P0 & P1 güvenlik ve upstream bug parity: `fix/jadx-partial-errors` merge, Windows `cmd.exe`/ADB enjeksiyon kapıları, JEB SSRF, `REA_WORKSPACE_ROOT` kapıları, MCP-03/04/07, `addAbortListener`, 32-bit timer clamp, Frida/Process/Debugger sahiplik temizliği, Electron/IL2CPP/ELF64-BE/Mach-O/XAR/DEB/OCI/UEFI/DTB/SQLite/PCAP/Flutter/ReleaseExposure/JS/Browser/Cutter/Hopper/PDB düzeltmeleri.
+
+### Updated
+
+- `npm test` 169/169 PASS, `cargo test` 43/43 PASS; `docs/TOOLS.md`, `docs/EXAMPLES.md`, 5 dilde `docs/i18n/` ve `docs/site/` senkronize edildi.
+
 ## [0.20.0] - 2026-12-11
 
 ### Added

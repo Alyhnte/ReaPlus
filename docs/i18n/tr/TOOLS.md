@@ -8,12 +8,12 @@
 
 ## Özet
 
-- Sunucu: `rea-plus` 0.20.0
-- Toplam araç: 243
+- Sunucu: `rea-plus` 0.21.0
+- Toplam araç: 255
 - Toplam resource: 2
 - Toplam prompt: 7
-- outputSchema taşıyan araç: 240
-- annotations taşıyan araç: 243
+- outputSchema taşıyan araç: 252
+- annotations taşıyan araç: 255
 
 ## Araçlar
 

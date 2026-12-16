@@ -6,12 +6,12 @@
 
 ## Zusammenfassung
 
-- Server: `rea-plus` 0.20.0
-- Werkzeuge gesamt: 200
+- Server: `rea-plus` 0.21.0
+- Werkzeuge gesamt: 255
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7
-- Werkzeuge mit outputSchema: 240
-- Werkzeuge mit annotations: 243
+- Werkzeuge mit outputSchema: 252
+- Werkzeuge mit annotations: 255
 
 ## Werkzeuge
 

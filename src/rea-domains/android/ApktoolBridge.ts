@@ -13,15 +13,20 @@ export const APKTOOL_TOOLS = [
   "rea_apktool_resources",
 ] as const;
 
-// aapt2 konumu: REA_AAPT2_BIN env'i önce, PATH sonra (makineye özel sabit yol yok)
-// (apktool build yeniden paketlerken aapt2 çağırır).
-const AAPT2_ENV = process.env.REA_AAPT2_BIN ?? "";
+const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
 
 // apktool launcher koşusu (gerçek exec, stub yok).
 // Windows'ta apktool bir .bat'tir: doğrudan spawn edilemez (ENOENT/EINVAL),
-// o yüzden cmd.exe üstünden koşar (Ghidra headless deseniyle aynı).
+// o yüzden cmd.exe üstünden koşar ve shell metakarakterleri reddedilir.
 // stdin ignore edilir ki launcher sonundaki `pause` EOF görüp beklemesin.
 function apktoolKos(args: string[], sureMs = 180_000): { durum: number; cikti: string } {
+  if (process.platform === "win32") {
+    for (const arg of args) {
+      if (CMD_GUVENSIZ.test(arg)) {
+        return { durum: 1, cikti: `Windows cmd.exe için güvensiz karakter reddedildi: ${arg.slice(0, 80)}` };
+      }
+    }
+  }
   const r =
     process.platform === "win32"
       ? spawnSync("cmd.exe", ["/d", "/c", "apktool", ...args], {
@@ -107,9 +112,10 @@ export function rea_apktool_info() {
   return { ok: true as const, arac: "rea_apktool_info", surum, ...(gozlem ? { surumGozlem: gozlem } : {}) };
 }
 
-// aapt2 yolu: REA_AAPT2_BIN önce (varsa ve mevcutsa), PATH sonra.
+// aapt2 yolu: REA_AAPT2_BIN önce (varsa ve mevcutsa), PATH sonra (dinamik env okuma).
 function aapt2Yolu(): string | null {
-  if (AAPT2_ENV && existsSync(AAPT2_ENV)) return AAPT2_ENV;
+  const envYol = (process.env.REA_AAPT2_BIN ?? "").trim();
+  if (envYol && existsSync(envYol)) return envYol;
   const r = spawnSync("aapt2", ["version"], {
     encoding: "utf8",
     timeout: 30_000,

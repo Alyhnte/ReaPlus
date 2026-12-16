@@ -104,6 +104,7 @@ export async function tsharkIleOku(pcapYol: string): Promise<TsharkSonuc> {
 }
 
 function cerceveCoz(cerceve: Buffer, linktype: number): Omit<PcapPaket, "tsSec"> {
+  if (linktype === 1 && cerceve.length < 14) return { payload: Buffer.alloc(0) };
   let off = linktype === 1 ? 14 : 0;
   let ethType = linktype === 1 ? cerceve.readUInt16BE(12) : 0x0800;
   if (linktype === 1 && ethType === 0x8100 && cerceve.length >= 18) {
@@ -123,6 +124,9 @@ function cerceveCoz(cerceve: Buffer, linktype: number): Omit<PcapPaket, "tsSec">
   const dstPort = cerceve.readUInt16BE(t + 2);
   const seq = cerceve.readUInt32BE(t + 4);
   const veriOff = (((cerceve[t + 12] ?? 0) >> 4) & 0x0f) * 4;
+  if (veriOff < 20 || t + veriOff > cerceve.length) {
+    return { srcIp, dstIp, protocol, srcPort, dstPort, seq, payload: Buffer.alloc(0) };
+  }
   return { srcIp, dstIp, protocol, srcPort, dstPort, seq, payload: cerceve.subarray(t + veriOff) };
 }
 
@@ -316,7 +320,9 @@ function frameOzet(frame: Buffer, linktype: number, index: number, offset: numbe
   out.protocol = protocol;
   out.src_ip = ipStr(frame, off + 12);
   out.dst_ip = ipStr(frame, off + 16);
-  const t = off + (((frame[off] as number) & 0x0f) * 4);
+  const ihl = ((frame[off] as number) & 0x0f) * 4;
+  if (ihl < 20 || off + ihl > frame.length) { out.family = "IPv4"; return out; }
+  const t = off + ihl;
   if (protocol === 6 && t + 20 <= frame.length) {
     out.family = "TCP";
     out.src_port = frame.readUInt16BE(t);
@@ -351,9 +357,11 @@ export function rea_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
     }
     let fd = -1;
     let b: Buffer;
+    let fileSize = 0;
     try {
       fd = openSync(pcapYol, "r");
-      const n = Math.min(fstatSync(fd).size, scanCap);
+      fileSize = fstatSync(fd).size;
+      const n = Math.min(fileSize, scanCap);
       b = Buffer.allocUnsafe(n);
       let dolan = 0;
       while (dolan < n) {
@@ -379,7 +387,7 @@ export function rea_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
       magic: nano ? "a1b23c4d" : "a1b2c3d4", endian: le ? "little" : "big", nanoseconds: nano,
       version_major: r16(4), version_minor: r16(6), snaplen: r32(16), linktype: r32(20),
     };
-    const truncated = { packets: false, bytes: false, scan: false };
+    const truncated = { packets: false, bytes: false, scan: fileSize > scanCap };
     let limitStop = false, off = 24, totalBytes = 0;
     const son = Math.min(b.length, scanCap);
     const packets: PcapPaketOzet[] = [];
@@ -387,7 +395,10 @@ export function rea_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
       if (packets.length >= maxPackets) { truncated.packets = true; limitStop = true; break; }
       const tsSec = r32(off), tsFrac = r32(off + 4), caplen = r32(off + 8), origlen = r32(off + 12);
       const veriBas = off + 16, veriSon = veriBas + caplen;
-      if (veriSon > son) { truncated.scan = true; limitStop = true; break; } // tarama tavanı kesiti
+      if (veriSon > son) {
+        if (fileSize > scanCap) { truncated.scan = true; limitStop = true; break; }
+        return engel("kesik pcap paket gövdesi");
+      }
       const bytesLimited = caplen > maxCap;
       if (bytesLimited) truncated.bytes = true;
       const ozet = frameOzet(b.subarray(veriBas, veriBas + Math.min(caplen, maxCap)), header.linktype, packets.length, off);

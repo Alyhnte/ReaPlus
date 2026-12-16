@@ -37,7 +37,7 @@ export function rea_pdb_yolu(peYolu: string) {
 }
 
 // --- PDB indirme (Microsoft symbol server) + bütünlük + önbellek ---
-// URL düzeni (SymSrv PDB70): <server>/<Ad>/<GUID-tiresiz><YAS-ondalık>/<Ad>.
+// URL düzeni (SymSrv PDB70): <server>/<Ad>/<GUID-tiresiz><YAS-onaltılık>/<Ad>.
 // Önbellek anahtarı = GUID+yaş: <cache>/<Ad>/<SIG>/<Ad>.
 // Geçersizlik: önbellekteki dosya bütünlüğü tutmuyorsa yeniden indirilir;
 // bozuk indirilen asla yazılmaz. Ağ yoksa dürüst hata (sahte PDB YOK).
@@ -89,7 +89,7 @@ export async function rea_pdb_indir(peYolu: string, sec: PdbIndirSecenek = {}) {
   if (!bilgi.ok) return indirEngel("bulunamadi", bilgi.neden);
   const ad = pdbTabanAd(bilgi.pdb);
   if (!ad) return indirEngel("bulunamadi", `desteklenmeyen PDB adı: ${bilgi.pdb}`);
-  const sig = bilgi.guid.replace(/-/g, "").toUpperCase() + String(bilgi.yas);
+  const sig = bilgi.guid.replace(/-/g, "").toUpperCase() + (bilgi.yas >>> 0).toString(16).toUpperCase();
   const taban = (sec.serverUrl ?? PDB_SYMBOL_SERVER).replace(/\/+$/, "");
   const url = `${taban}/${ad}/${sig}/${ad}`;
   const kok = sec.cacheDir ?? varsayilanCache();

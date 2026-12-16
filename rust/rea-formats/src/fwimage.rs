@@ -113,9 +113,9 @@ pub fn parse_dtb(b: &[u8]) -> Result<DtbInfo, String> {
             1 => {
                 let Some(nul) = b[p..end].iter().position(|&x| x == 0) else { truncated = true; break };
                 let name = String::from_utf8_lossy(&b[p..p + nul]).to_string();
-                nodes.push(name.clone());
+                nodes.push(name);
                 if nodes.len() > 4096 { truncated = true; break; }
-                p += ((name.len() + 1) + 3) / 4 * 4;
+                p += ((nul + 1) + 3) / 4 * 4;
             }
             2 => {}
             3 => {
@@ -184,5 +184,32 @@ mod tests {
         b[0..4].copy_from_slice(b"UBI#");
         b[4] = 1;
         assert_eq!(parse_fwimage(&b).expect("ubi").format, "ubi-ec");
+    }
+
+    #[test]
+    fn dtb_non_utf8_node_cursor_stays_aligned() {
+        // Node name with invalid UTF-8 byte (0xFF) followed by a valid child node.
+        let mut s = Vec::new();
+        s.extend_from_slice(&1u32.to_be_bytes()); // FDT_BEGIN_NODE
+        s.extend_from_slice(&[b'a', 0xff, 0x00, 0x00]); // 2 bytes + NUL + 1 pad = 4 bytes
+        s.extend_from_slice(&1u32.to_be_bytes()); // FDT_BEGIN_NODE child
+        s.extend_from_slice(b"ok\0\0"); // 4 bytes
+        s.extend_from_slice(&2u32.to_be_bytes()); // FDT_END_NODE
+        s.extend_from_slice(&2u32.to_be_bytes()); // FDT_END_NODE
+        s.extend_from_slice(&9u32.to_be_bytes()); // FDT_END
+        let total = 40 + s.len();
+        let mut b = vec![0u8; total];
+        b[0..4].copy_from_slice(&0xd00dfeedu32.to_be_bytes());
+        b[4..8].copy_from_slice(&(total as u32).to_be_bytes());
+        b[8..12].copy_from_slice(&40u32.to_be_bytes());
+        b[12..16].copy_from_slice(&(total as u32).to_be_bytes());
+        b[20..24].copy_from_slice(&17u32.to_be_bytes());
+        b[32..36].copy_from_slice(&0u32.to_be_bytes());
+        b[36..40].copy_from_slice(&(s.len() as u32).to_be_bytes());
+        b[40..].copy_from_slice(&s);
+        let d = parse_dtb(&b).expect("dtb");
+        assert_eq!(d.truncated, false);
+        assert_eq!(d.nodes.len(), 2);
+        assert_eq!(d.nodes[1], "ok");
     }
 }

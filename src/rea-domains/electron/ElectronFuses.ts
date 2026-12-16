@@ -19,9 +19,14 @@ export const FUSE_V1_NAMES = [
   "grantFileProtocolExtraPrivileges",
 ] as const;
 
+export const FUSE_V1_ALL_NAMES = [
+  ...FUSE_V1_NAMES,
+  "wasmTrapHandlers",
+] as const;
+
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", neden });
-type FuseDurum = "on" | "off" | "unknown";
+type FuseDurum = "on" | "off" | "removed" | "unknown";
 type FuseKayit = { ad: string; durum: FuseDurum; bayt?: number };
 
 export function rea_electron_fuses(yol: string) {
@@ -39,27 +44,50 @@ export function rea_electron_fuses(yol: string) {
   const surum = b[bas] as number;
   // ELEC-1: sürüm 2 kanıt olarak okunur; çalışma zamanı etkileri unknown kalır.
   if (surum !== 1 && surum !== 2) return engel(`fuse sürümü desteklenmiyor: ${surum}`);
-  // Pinned tel tablosu: bayt sayısı sürüm için bilinen en fazla sigorta kadardır.
-  // Kuyruk (sonraki dosya verisi) ASLA sigorta baytı sanılmaz.
-  const son = Math.min(bas + 1 + FUSE_V1_NAMES.length, b.length);
+  // Gerçek @electron/fuses tel düzeni: sentinel + [wire_version, declared_length, ...fuse_bytes].
+  // declared_length (1..32) ASCII '0'(0x30)/'1'(0x31)/'r'(0x72) veya '-'(0x2d) ile çakışmaz;
+  // böylece hem gerçek Electron binary'leri hem uzunluksuz kısa test telleri doğru okunur.
+  const sonraki = bas + 1 < b.length ? (b[bas + 1] as number) : -1;
+  const uzunlukluTel = sonraki >= 1 && sonraki <= 32;
+  const bildirilenUzunluk = uzunlukluTel ? sonraki : null;
+  const veriBas = uzunlukluTel ? bas + 2 : bas + 1;
+  const hedefAdlar: readonly string[] =
+    bildirilenUzunluk !== null && bildirilenUzunluk > FUSE_V1_NAMES.length
+      ? FUSE_V1_ALL_NAMES.slice(0, Math.min(bildirilenUzunluk, FUSE_V1_ALL_NAMES.length))
+      : bildirilenUzunluk !== null
+        ? FUSE_V1_ALL_NAMES.slice(0, bildirilenUzunluk)
+        : FUSE_V1_NAMES;
+  const azamiBayt = bildirilenUzunluk ?? hedefAdlar.length;
+  const son = Math.min(veriBas + azamiBayt, b.length);
   const fuses: FuseKayit[] = [];
-  for (let i = 0; i < FUSE_V1_NAMES.length; i++) {
-    const p = bas + 1 + i;
+  for (let i = 0; i < azamiBayt; i++) {
+    const p = veriBas + i;
     if (p >= son) break;
     const bayt = b[p] as number;
+    const ad = FUSE_V1_ALL_NAMES[i] ?? `fuse_${i}`;
     // Geçersiz state baytı telin sonudur: kuyruk verisi sigorta sanılmaz.
-    if (bayt !== 0x30 && bayt !== 0x31) break;
+    if (bayt !== 0x30 && bayt !== 0x31 && bayt !== 0x72) {
+      if (uzunlukluTel) {
+        fuses.push({ ad, durum: "unknown", bayt });
+        continue;
+      }
+      break;
+    }
     if (surum === 1) {
-      fuses.push({ ad: FUSE_V1_NAMES[i], durum: bayt === 0x31 ? "on" : "off" });
+      const durum: FuseDurum = bayt === 0x31 ? "on" : bayt === 0x30 ? "off" : "removed";
+      fuses.push({ ad, durum });
     } else {
       // Sürüm 2 semantiği belirsiz: ham baytı koru, runtime anlamını uydurma.
-      fuses.push({ ad: FUSE_V1_NAMES[i], durum: "unknown", bayt });
+      fuses.push({ ad, durum: "unknown", bayt });
     }
   }
-  const eksikFuseler = FUSE_V1_NAMES.slice(fuses.length);
+  const beklenenSayi = bildirilenUzunluk ?? FUSE_V1_NAMES.length;
+  const eksikFuseler = hedefAdlar.slice(fuses.length);
+  const eksikMi = fuses.length < beklenenSayi || eksikFuseler.length > 0;
   return {
     ok: true as const, arac: "rea_electron_fuses" as const, dosya: yol, surum,
-    fuses, kapsama: eksikFuseler.length ? "partial" as const : "full" as const,
+    ...(bildirilenUzunluk !== null ? { declaredLength: bildirilenUzunluk } : {}),
+    fuses, kapsama: eksikMi ? "partial" as const : "full" as const,
     ...(eksikFuseler.length ? { eksikFuseler } : {}),
     ...(surum === 2
       ? { not: "fuse sürümü 2: çalışma zamanı etkileri unknown; baytlar ham olarak raporlanır" }

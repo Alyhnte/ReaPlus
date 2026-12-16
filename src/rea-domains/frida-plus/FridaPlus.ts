@@ -41,10 +41,12 @@ function zamanAsimi(arac: string, cleanup_error?: string): FridaPlusSonuç {
 class FridaZamanAsimi extends Error {
   constructor() { super("frida zaman aşımı"); this.name = "FridaZamanAsimi"; }
 }
-// Sözü süreyle yarıştır (takılan ajan asılı kalmasın); kazanan yol timer'ı temizler.
+const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
+// Sözü süreyle yarıştır (takılan ajan asılı kalmasın); kazanan yol timer'ı temizler ve 32-bit sınırı korunur.
 function yarista<T>(soz: Promise<T>, ms: number): Promise<T> {
+  const guvenliMs = Number.isFinite(ms) ? Math.min(MAX_NODE_TIMER_DELAY_MS, Math.max(1, Math.trunc(ms))) : AJAN_SURE;
   let t: NodeJS.Timeout | undefined;
-  const zaman = new Promise<never>((_, red) => { t = setTimeout(() => red(new FridaZamanAsimi()), ms); });
+  const zaman = new Promise<never>((_, red) => { t = setTimeout(() => red(new FridaZamanAsimi()), guvenliMs); });
   return Promise.race([soz, zaman]).finally(() => clearTimeout(t)) as Promise<T>;
 }
 function aygıtAl(): Promise<FridaDevice> {
@@ -80,24 +82,30 @@ async function baglan(dev: FridaDevice, pid: number): Promise<FridaSession> {
       ilk = null;
     }
     const gecikme = __fridaPlusTestHooks.retryDelayMs ?? RETRY_GECIKME;
-    if (gecikme > 0) await new Promise((r) => setTimeout(r, gecikme));
-    return await yarista(dev.attach(pid), attachMs);
+    if (gecikme > 0) await new Promise((r) => setTimeout(r, Math.min(MAX_NODE_TIMER_DELAY_MS, gecikme)));
+    const ikinci = dev.attach(pid);
+    try {
+      return await yarista(ikinci, attachMs);
+    } catch (e) {
+      void ikinci.then((gec) => { void gec.detach().catch(() => {}); }, () => {});
+      throw e;
+    }
   }
 }
-// Ortak temizlik: betik ve oturum tam bir kez kapatılır; ikincil hata raporlanır.
+// Ortak temizlik: betik ve oturum tam bir kez kapatılır; tüm ikincil hatalar korunur.
 async function temizle(betik: FridaScript | null, oturum: FridaSession | null): Promise<string | undefined> {
-  let cleanup_error: string | undefined;
+  const hatalar: string[] = [];
   if (betik !== null) {
-    try { await betik.unload(); } catch (e) { cleanup_error = `script.unload: ${hataMetni(e)}`; }
+    try { await betik.unload(); } catch (e) { hatalar.push(`script.unload: ${hataMetni(e)}`); }
   }
   if (oturum !== null) {
-    try { await oturum.detach(); } catch (e) { cleanup_error = `session.detach: ${hataMetni(e)}`; }
+    try { await oturum.detach(); } catch (e) { hatalar.push(`session.detach: ${hataMetni(e)}`); }
   }
-  return cleanup_error;
+  return hatalar.length > 0 ? hatalar.join("; ") : undefined;
 }
 function sonuçla(sonuç: FridaPlusSonuç | null, cleanup_error: string | undefined, varsayilan: string): FridaPlusSonuç {
   if (sonuç === null) return destekYok(varsayilan, cleanup_error);
-  if (!sonuç.ok && cleanup_error !== undefined) return { ...sonuç, cleanup_error };
+  if (cleanup_error !== undefined) return { ...sonuç, cleanup_error };
   return sonuç;
 }
 // Süreci duraklat (Windows NtSuspendProcess, gerçek).

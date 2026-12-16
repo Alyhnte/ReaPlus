@@ -93,6 +93,8 @@ const IMAGE_FILE_MACHINE_AMD64 = 0x8664;
 const IMAGE_FILE_MACHINE_ARMNT = 0x01c4;
 const IMAGE_FILE_MACHINE_ARM64 = 0xaa64;
 
+const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
+
 function envTimeout(name: string, fallback: number): number {
   const raw = process.env[name];
   if (raw === undefined || raw === "") {
@@ -102,7 +104,7 @@ function envTimeout(name: string, fallback: number): number {
   if (!Number.isInteger(parsed) || parsed <= 0) {
     return fallback;
   }
-  return parsed;
+  return Math.min(parsed, MAX_NODE_TIMER_DELAY_MS);
 }
 
 export function cdbCmdTimeoutMs(): number {
@@ -790,8 +792,8 @@ export class CdbEngine implements DebugEngine {
     if (session === undefined) {
       return;
     }
-    this.sessions.delete(sessionId);
     await session.pipe.shutdown(session.attached);
+    this.sessions.delete(sessionId);
   }
 
   isOpen(sessionId: string): boolean {

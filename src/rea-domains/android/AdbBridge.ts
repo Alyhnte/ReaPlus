@@ -19,9 +19,21 @@ function adbKomutu(): { bin: string; onEk: string[] } {
   if (/\.(?:c|m)?js$/i.test(e)) return { bin: process.execPath, onEk: [e] };
   return { bin: e, onEk: [] };
 }
+const ADB_VARSAYILAN_SURE_MS = 30_000;
+const ADB_FILTRE_GUVENLI = /^[A-Za-z0-9._-]+$/;
+const ADB_SERI_YASAK = /[\0\r\n&|^%<>!"]/;
+const ADB_DURUM_RE = /^(.+?)\s+(device|offline|unauthorized|recovery|sideload|bootloader|host|authorizing|no permissions)(?:\s+.*)?$/;
+
+function seriDogrula(seri?: string): string | null {
+  if (seri === undefined) return null;
+  if (!seri || seri.startsWith("-") || ADB_SERI_YASAK.test(seri)) return `geçersiz cihaz serisi: ${seri.slice(0, 80)}`;
+  return null;
+}
+
 function adb(args: string[], secenekler?: Parameters<typeof execFileSync>[2]): Buffer {
   const { bin, onEk } = adbKomutu();
-  return execFileSync(bin, [...onEk, ...args], secenekler ?? { stdio: ["ignore", "pipe", "pipe"] }) as Buffer;
+  const birlesik = { timeout: ADB_VARSAYILAN_SURE_MS, stdio: ["ignore", "pipe", "pipe"] as ["ignore", "pipe", "pipe"], ...(secenekler ?? {}) };
+  return execFileSync(bin, [...onEk, ...args], birlesik) as Buffer;
 }
 
 // adb platform-tools PATH'te mi?
@@ -46,8 +58,20 @@ function seriTuru(seri: string): AdbCihaz["tur"] {
 }
 export function parseAdbDevicesDetailed(cikti: string): AdbCihaz[] {
   const out: AdbCihaz[] = [];
-  for (const satir of cikti.split(/\r?\n/).slice(1)) {
-    const p = satir.trim().split(/\s+/);
+  const satirlar = cikti.split(/\r?\n/);
+  const basIdx = satirlar.findIndex((s) => /^List of devices attached\b/i.test(s.trim()));
+  const govde = basIdx >= 0 ? satirlar.slice(basIdx + 1) : satirlar.slice(1);
+  for (const hamSatir of govde) {
+    const satir = hamSatir.trim();
+    if (!satir || satir.startsWith("*")) continue;
+    const m = ADB_DURUM_RE.exec(satir);
+    if (m) {
+      const seri = (m[1] ?? "").trim();
+      const durum = m[2] ?? "";
+      if (seri) out.push({ seri, durum, tur: seriTuru(seri) });
+      continue;
+    }
+    const p = satir.split(/\s+/);
     const seri = p[0] ?? "";
     if (!seri) continue;
     out.push({ seri, durum: p[1] ?? "", tur: seriTuru(seri) });
@@ -80,7 +104,12 @@ export function rea_adb_devices(limit?: number, offset?: number) {
   const bozuk = sayfalamaDogruMu(limit, offset, 500);
   if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
   if (!adbTamam()) return { ok: false as const, code: "capability_unsupported", neden: "adb PATH'te yok (platform-tools kurulu değil)" };
-  const out = adb(["devices", "-l"], { stdio: ["ignore", "pipe", "ignore"] }).toString();
+  let out: string;
+  try {
+    out = adb(["devices", "-l"], { stdio: ["ignore", "pipe", "ignore"] }).toString();
+  } catch (e) {
+    return { ok: false as const, code: "capability_unsupported", neden: `adb devices başarısız: ${e instanceof Error ? e.message : String(e)}` };
+  }
   const cihazlar = parseAdbDevices(out);
   const detay = parseAdbDevicesDetailed(out).filter((c) => c.durum === "device");
   const s = sayfala(cihazlar, limit, offset, 500);
@@ -93,6 +122,11 @@ export function rea_adb_devices(limit?: number, offset?: number) {
 
 // Yüklü paketleri listele (çalıştırmadan, sadece pm list).
 export function rea_adb_packages(seri?: string, filtre?: string, opts?: { scope?: AdbKapsam | string; limit?: number; offset?: number }) {
+  const seriHata = seriDogrula(seri);
+  if (seriHata) return { ok: false as const, code: "capability_unsupported", neden: seriHata };
+  if (filtre !== undefined && filtre !== "" && !ADB_FILTRE_GUVENLI.test(filtre)) {
+    return { ok: false as const, code: "capability_unsupported", neden: "geçersiz paket filtresi (yalnız harf, rakam, '.', '_', '-')" };
+  }
   const scope = opts?.scope ?? "all";
   if (scope !== "all" && scope !== "third-party" && scope !== "system") {
     return { ok: false as const, code: "capability_unsupported", neden: `geçersiz scope: ${String(scope)} (all|third-party|system)` };
@@ -128,6 +162,8 @@ function bagliCihazlar(): string[] | null {
 
 // Cihaz kapısı: adb yoksa ya da hedef cihaz bağlı değilse capability_unsupported (çalıştırma yok).
 function cihazKapi(seri?: string) {
+  const seriHata = seriDogrula(seri);
+  if (seriHata) return { ok: false as const, code: "capability_unsupported", neden: seriHata };
   if (!adbTamam()) return { ok: false as const, code: "capability_unsupported", neden: "adb PATH'te yok (platform-tools kurulu değil)" };
   const cihazlar = bagliCihazlar();
   if (cihazlar === null) return { ok: false as const, code: "capability_unsupported", neden: "adb devices çalışmadı" };
@@ -165,7 +201,12 @@ export function rea_adb_logcat(seri?: string, satir = 200, offset = 0) {
   const engel = cihazKapi(seri);
   if (engel) return engel;
   const args = seri ? ["-s", seri, "logcat", "-d", "-v", "brief"] : ["logcat", "-d", "-v", "brief"];
-  const out = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 }).toString();
+  let out: string;
+  try {
+    out = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 }).toString();
+  } catch (e) {
+    return { ok: false as const, code: "capability_unsupported", neden: `adb logcat başarısız: ${e instanceof Error ? e.message : String(e)}` };
+  }
   const tum = out.split("\n");
   const off = Math.max(0, Math.trunc(offset) || 0);
   const satirlar = tum.slice(off, off + Math.max(1, satir));
@@ -178,8 +219,13 @@ export function rea_adb_screencap(seri?: string, cikti = "") {
   const engel = cihazKapi(seri);
   if (engel) return engel;
   const args = seri ? ["-s", seri, "exec-out", "screencap", "-p"] : ["exec-out", "screencap", "-p"];
-  const buf = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 32 * 1024 * 1024 });
-  writeFileSync(cikti, buf);
+  let buf: Buffer;
+  try {
+    buf = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 32 * 1024 * 1024, timeout: 60_000 });
+    writeFileSync(cikti, buf);
+  } catch (e) {
+    return { ok: false as const, code: "capability_unsupported", neden: `adb screencap başarısız: ${e instanceof Error ? e.message : String(e)}` };
+  }
   return { ok: true as const, arac: "rea_adb_screencap", yol: cikti, bayt: buf.length };
 }
 
