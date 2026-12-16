@@ -3,7 +3,7 @@
 // Canlı jadx + golden APK kapısı bu dosyanın kapsamı dışındadır (açık bırakıldı).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -145,16 +145,19 @@ test("araç yok dalı: full, önceden dolu çıktı dizinindeki eski .java'yı b
   });
 });
 
-// Sahte jadx (.bat): -d çıktısı üretir, "finished with errors, count: 7" basar, exit 1 döner.
+// Sahte jadx (.bat Windows, POSIX sh Linux/macOS): -d çıktısı üretir, "finished with errors, count: 7" basar, exit 1 döner.
 // Gerçek jadx büyük APK'de kısmi hatada böyle davranır (Fitify.apk canlı kanıtı: count 3552,
 // exit=1, 28694 .java üretildi); köprü üretilen çıktıyı başarı saymalı, hatalı sınıf sayısını taşımalı.
 function sahteJadxEnv(icerik, fn) {
   const dir = mkdtempSync(join(tmpdir(), "jadx-sahte-bin-"));
-  const bat = join(dir, "jadx.bat");
-  writeFileSync(bat, icerik);
+  const win = process.platform === "win32";
+  const bin = join(dir, win ? "jadx.bat" : "jadx");
+  const script = typeof icerik === "string" ? icerik : (win ? icerik.win : icerik.posix);
+  writeFileSync(bin, script, "utf8");
+  if (!win) chmodSync(bin, 0o755);
   const once = { JAR: process.env.REA_JADX_JAR, BIN: process.env.REA_JADX_BIN };
   delete process.env.REA_JADX_JAR;
-  process.env.REA_JADX_BIN = bat;
+  process.env.REA_JADX_BIN = bin;
   try {
     return fn();
   } finally {
@@ -163,20 +166,33 @@ function sahteJadxEnv(icerik, fn) {
   }
 }
 
-const SAHTE_JADX_KISMI_HATA = [
-  "@echo off",
-  'if not "%~1"=="-d" goto tek',
-  'mkdir "%~2\\sources\\com\\ornek" 2>nul',
-  'echo public class MainActivity {} > "%~2\\sources\\com\\ornek\\MainActivity.java"',
-  'mkdir "%~2\\resources" 2>nul',
-  'echo ^<manifest package="com.ornek.uygulama"^>^</manifest^> > "%~2\\resources\\AndroidManifest.xml"',
-  "echo ERROR - finished with errors, count: 7",
-  "exit /b 1",
-  ":tek",
-  "echo ERROR - finished with errors, count: 7",
-  "exit /b 1",
-  "",
-].join("\r\n");
+const SAHTE_JADX_KISMI_HATA = {
+  win: [
+    "@echo off",
+    'if not "%~1"=="-d" goto tek',
+    'mkdir "%~2\\sources\\com\\ornek" 2>nul',
+    'echo public class MainActivity {} > "%~2\\sources\\com\\ornek\\MainActivity.java"',
+    'mkdir "%~2\\resources" 2>nul',
+    'echo ^<manifest package="com.ornek.uygulama"^>^</manifest^> > "%~2\\resources\\AndroidManifest.xml"',
+    "echo ERROR - finished with errors, count: 7",
+    "exit /b 1",
+    ":tek",
+    "echo ERROR - finished with errors, count: 7",
+    "exit /b 1",
+    "",
+  ].join("\r\n"),
+  posix: [
+    "#!/bin/sh",
+    'if [ "$1" = "-d" ]; then',
+    '  mkdir -p "$2/sources/com/ornek" "$2/resources"',
+    '  printf "public class MainActivity {}\\n" > "$2/sources/com/ornek/MainActivity.java"',
+    '  printf "<manifest package=\\"com.ornek.uygulama\\"></manifest>\\n" > "$2/resources/AndroidManifest.xml"',
+    "fi",
+    'echo "ERROR - finished with errors, count: 7"',
+    "exit 1",
+    "",
+  ].join("\n"),
+};
 
 test("kısmi hata: exit=1 + finished-with-errors varken classes üretilen çıktıyla ok:true ve hatalı sayısını taşır", () => {
   sahteJadxEnv(SAHTE_JADX_KISMI_HATA, () => {
@@ -207,7 +223,10 @@ test("kısmi hata: manifest de ok:true döner (manifest üretildiyse kaynak hata
 });
 
 test("kısmi hata ama çıktı yok: classes dürüstçe ok:false kalır (sıfır sınıf başarı değildir)", () => {
-  const bos = "@echo off\r\necho ERROR - finished with errors, count: 7\r\nexit /b 1\r\n";
+  const bos = {
+    win: "@echo off\r\necho ERROR - finished with errors, count: 7\r\nexit /b 1\r\n",
+    posix: "#!/bin/sh\necho \"ERROR - finished with errors, count: 7\"\nexit 1\n",
+  };
   sahteJadxEnv(bos, () => {
     const r = rea_jadx_classes(sahteApk());
     assert.equal(r.ok, false);
