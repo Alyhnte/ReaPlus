@@ -1,9 +1,10 @@
-// WP-33-D: guided workflow descriptor listesi (calistirma YOK; yalniz
-// kayitli rea araclarina adim adim yonlendirme). Adimlarin tool alanlari
-// yalniz gercekten kayitli rea araclaridir; test REA_TOOL_NAMES ile dogrular.
+// WP-33-D + Agent Ergonomics: guided workflow descriptor listesi (calistirma YOK; yalniz
+// kayitli rea araclarina adim adim yonlendirme ve hazir arguman sablonlari).
+// Adimlarin tool alanlari yalniz gercekten kayitli rea araclaridir; test REA_TOOL_NAMES ile dogrular.
 export interface GuidedWorkflowStep {
   tool: string;
   purpose: string;
+  arguments_template?: Record<string, unknown>;
 }
 
 export interface GuidedWorkflow {
@@ -19,43 +20,122 @@ export const GUIDED_WORKFLOWS: readonly GuidedWorkflow[] = [
   {
     id: "unknown-packer",
     title: "Unknown packer triage",
-    summary: "Bilinmeyen paketlenmis ikili icin UPX dene, yonlendirmeyi oku, gerekirse dump recetesine gec.",
+    summary: "Identify 20+ packers offline first, try UPX unpack on a copy if UPX, or follow OEP dump hunt.",
     steps: [
-      { tool: "rea_upx_info", purpose: "Hedefin UPX sikisik olup olmadigini kontrol et" },
-      { tool: "rea_unpack_try", purpose: "UPX ise acmeyi, degilse diger yollari dene" },
-      { tool: "rea_unpack_hunt", purpose: "UPX/dotnet degilse dump recetesini al (OEP avi)" },
-      { tool: "rea_investigate", purpose: "Acilmis imaj ustunde statik analiz plani" },
+      { tool: "rea_packer_identify", purpose: "Identify packer/protector and section entropy offline (no UPX CLI required)", arguments_template: { path: "<BINARY_PATH>" } },
+      { tool: "rea_upx_info", purpose: "Verify UPX compression details if UPX was detected", arguments_template: { path: "<BINARY_PATH>" } },
+      { tool: "rea_unpack_try", purpose: "Attempt safe unpack on a working copy", arguments_template: { path: "<BINARY_COPY_PATH>" } },
+      { tool: "rea_unpack_hunt", purpose: "Get guided OEP dump recipe for non-UPX packers", arguments_template: { path: "<BINARY_PATH>" } },
+      { tool: "rea_autopilot", purpose: "Run complete offline triage on the unpacked binary", arguments_template: { path: "<UNPACKED_PATH>", goal: "malware" } },
     ],
   },
   {
     id: "version-diff",
     title: "Version diff",
-    summary: "Iki surumu fonksiyon bazinda karsilastir ve degisiklik ozetini cikar.",
+    summary: "Compare two binary versions by functions and summarize added/removed/changed entries.",
     steps: [
-      { tool: "rea_diff_match", purpose: "Iki surumun fonksiyonlarini eslestir" },
-      { tool: "rea_diff_summary", purpose: "Eklenen/kaldirilan ozetini uret" },
+      { tool: "rea_diff_match", purpose: "Match functions between two versions", arguments_template: { eski: "<OLD_FUNCS_JSON>", yeni: "<NEW_FUNCS_JSON>" } },
+      { tool: "rea_diff_summary", purpose: "Produce added/removed summary", arguments_template: { text: "<MATCH_JSON>" } },
     ],
   },
   {
     id: "crash-triage",
     title: "Crash triage",
-    summary: "Crash olaylarini zaman cizgisine koy, ipucu uret, bulgulari kanit defterine isle.",
+    summary: "Analyze text crash events or timeline, generate hints, and seal into an evidence bundle.",
     steps: [
-      { tool: "rea_crash_append", purpose: "Crash olayini listeye ekle" },
-      { tool: "rea_crash_timeline", purpose: "Olay zaman cizgisini cikar" },
-      { tool: "rea_crash_hint", purpose: "Sonraki adim ipucunu uret" },
-      { tool: "rea_evidence_bundle", purpose: "Bulgulari ve saklanmis kanitlari demetle" },
-      { tool: "rea_obligation_ledger", purpose: "Demet kimligi ile yeniden kurulum defteri ac" },
+      { tool: "rea_crash_append", purpose: "Append a crash event to the timeline", arguments_template: { text: "<EVENT_JSON>" } },
+      { tool: "rea_crash_timeline", purpose: "Sort and summarize crash timeline", arguments_template: { text: "<EVENTS_JSON>" } },
+      { tool: "rea_crash_hint", purpose: "Produce next-step crash hint", arguments_template: { text: "<EVENTS_JSON>" } },
+      { tool: "rea_evidence_bundle", purpose: "Bundle findings into a cryptographic digest", arguments_template: { text: "<BUNDLE_ITEMS_JSON>" } },
+      { tool: "rea_obligation_ledger", purpose: "Open reconstruction obligation ledger", arguments_template: { text: "<LEDGER_JSON>" } },
     ],
   },
   {
     id: "release-check",
     title: "Release exposure check",
-    summary: "Yayin oncesi dosya/dizin envanterinde gizli deger adi, mutlak yol ve imza alani sizar mi bak.",
+    summary: "Scan a release folder for credential names, private-key PEM headers, and personal paths before shipping.",
     steps: [
-      { tool: "rea_release_exposure", purpose: "Kimlik adi/home yolu/imza alani bulgularini tara (deger donmez)" },
-      { tool: "rea_analysis_settings", purpose: "Etkin analiz ayarlarini inspect et" },
-      { tool: "rea_kuna_selection", purpose: "Kuna motor seciminin PE hedefinde ne sececegini dogrula" },
+      { tool: "rea_release_exposure", purpose: "Scan for leaked secret names, PEM keys, and personal paths (values never returned)", arguments_template: { path: "<RELEASE_DIR>" } },
+      { tool: "rea_analysis_settings", purpose: "Inspect active analysis settings", arguments_template: {} },
+      { tool: "rea_kuna_selection", purpose: "Verify engine selection for PE targets", arguments_template: { path: "<PE_PATH>" } },
+    ],
+  },
+  {
+    id: "android-zero-java",
+    title: "Android APK zero-Java audit",
+    summary: "Audit APK manifest, permissions, exported components, resources.arsc, and v1-v3.1 signatures completely offline without Java.",
+    steps: [
+      { tool: "rea_autopilot", purpose: "Run unified APK zero-Java triage + risk scoring", arguments_template: { path: "<APP_APK>", goal: "security" } },
+      { tool: "rea_android_axml_inspect", purpose: "Decode AndroidManifest.xml (AXML) and resources.arsc offline", arguments_template: { path: "<APP_APK>" } },
+      { tool: "rea_apk_signature", purpose: "Verify v1/v2/v3/v3.1 signatures, Janus prefix, and trailing ZIP bytes", arguments_template: { path: "<APP_APK>" } },
+      { tool: "rea_jadx_classes", purpose: "Escalate to JADX class list only if decompilation is needed", arguments_template: { path: "<APP_APK>" } },
+    ],
+  },
+  {
+    id: "minidump-crash",
+    title: "Windows Minidump (.dmp) crash analysis",
+    summary: "Resolve faulting module + RVA, OS build, modules, and exception code from a Windows .dmp crash file offline.",
+    steps: [
+      { tool: "rea_minidump_inspect", purpose: "Parse MDMP streams, SystemInfo, modules, and faulting module+RVA", arguments_template: { path: "<CRASH_DMP>" } },
+      { tool: "rea_pdb_yolu", purpose: "Check PDB symbol path of the faulting module if available", arguments_template: { path: "<FAULTING_MODULE_EXE>" } },
+      { tool: "rea_evidence_markdown", purpose: "Render a verified Markdown crash report", arguments_template: { text: "<EVIDENCE_BUNDLE_JSON>", title: "Crash Triage Report" } },
+    ],
+  },
+  {
+    id: "pe-deep-triage",
+    title: "Windows PE deep triage",
+    summary: "Single-pass offline PE security, Rich Header, Authenticode, hardening, legacy runtime, and IOC triage.",
+    steps: [
+      { tool: "rea_autopilot", purpose: "Run complete correlated PE offline triage", arguments_template: { path: "<SAMPLE_EXE>", goal: "security" } },
+      { tool: "rea_pe_deep", purpose: "Inspect Authenticode, Load Config (CFG/CET), and Rich Header XOR+hash", arguments_template: { path: "<SAMPLE_EXE>" } },
+      { tool: "rea_binary_hardening", purpose: "Compute 0-100 exploit mitigation score", arguments_template: { path: "<SAMPLE_EXE>" } },
+      { tool: "rea_file_strings", purpose: "Extract ASCII + UTF-16LE IOCs with automatic URL credential redaction", arguments_template: { path: "<SAMPLE_EXE>", limit: 100 } },
+    ],
+  },
+  {
+    id: "firmware-audit",
+    title: "Firmware & hardware security audit",
+    summary: "Inspect SquashFS, initramfs, Intel SPI IFD (ME lock), Coreboot, FPGA, UEFI, and MMIO/SVD registers offline.",
+    steps: [
+      { tool: "rea_firmware_fs_inspect", purpose: "Detect firmware containers, SUID files, and unlocked Intel SPI ME/Descriptor regions", arguments_template: { path: "<FIRMWARE_BIN>" } },
+      { tool: "rea_uefi_inspect", purpose: "Inspect UEFI firmware volumes and FFS files if present", arguments_template: { path: "<FIRMWARE_BIN>" } },
+      { tool: "rea_firmware_mmio_scan", purpose: "Scan ARM64/32-bit MMIO bases and map registers with CMSIS-SVD XML", arguments_template: { path: "<FIRMWARE_BIN>", svd_xml: "<OPTIONAL_SVD_XML>" } },
+    ],
+  },
+  {
+    id: "ml-model-safety",
+    title: "ML / AI model supply-chain safety audit",
+    summary: "Audit PyTorch, Pickle, GGUF, Safetensors, ONNX, and ORT files for static Pickle RCE opcodes before loading.",
+    steps: [
+      { tool: "rea_model_inspect", purpose: "Inspect model headers and walk Pickle opcodes statically without executing", arguments_template: { path: "<MODEL_FILE>" } },
+      { tool: "rea_file_strings", purpose: "Check embedded URLs or shell commands if suspicious", arguments_template: { path: "<MODEL_FILE>", limit: 80 } },
+    ],
+  },
+  {
+    id: "python-supply-chain",
+    title: "Python wheel & PyInstaller integrity check",
+    summary: "Verify .whl RECORD SHA-256 hashes, declared decimal file sizes, native extensions, and trailing ZIP bytes.",
+    steps: [
+      { tool: "rea_wheel_inspect", purpose: "Verify RECORD digests, sizes, unlisted files, and ZIP trailing bytes", arguments_template: { path: "<PACKAGE_WHL>" } },
+      { tool: "rea_release_exposure", purpose: "Check unpacked source directory for credential leaks if needed", arguments_template: { path: "<PACKAGE_DIR>" } },
+    ],
+  },
+  {
+    id: "web3-contract-audit",
+    title: "Web3 / Smart Contract deep inspection",
+    summary: "Inspect Solana sBPF ELF programs or EVM bytecode (EIP-1167 proxy, ERC-1967 slots, Solidity CBOR metadata).",
+    steps: [
+      { tool: "rea_web3_deep_inspect", purpose: "Extract Solana syscalls/Anchor or EVM proxy/ERC-1967/CBOR metadata", arguments_template: { input: "<0x_HEX_OR_SBPF_ELF>" } },
+      { tool: "rea_evm_disasm", purpose: "Disassemble EVM bytecode if deeper opcode review is needed", arguments_template: { hex: "<0x_HEX>" } },
+    ],
+  },
+  {
+    id: "game-archive-inspect",
+    title: "Game archive offline inspection",
+    summary: "Inspect Unreal Engine .pak footers, UnityFS/Addressables catalogs, and Sony PSP PBP/PARAM.SFO offline.",
+    steps: [
+      { tool: "rea_game_archive_inspect", purpose: "Parse archive format, version, encryption flags, and metadata", arguments_template: { path: "<GAME_ARCHIVE>" } },
+      { tool: "rea_raw_bytes_inspect", purpose: "Inspect raw header/footer bytes if custom archive variant", arguments_template: { path: "<GAME_ARCHIVE>", offset: 0, length: 256 } },
     ],
   },
 ] as const;

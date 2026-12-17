@@ -2,6 +2,31 @@
 
 All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
+## [0.22.0] - 2026-12-17
+
+### Added
+
+- **MoE-MCP Sparse Expert Architecture & Zero-Loss Artifact Spillover (`src/server/moeRouter.ts`, `src/server/artifactStore.ts`, 3 tools):**
+  - `REA_TOOLSETS=moe`: Qwen-style Mixture-of-Experts profile exposing only **8 Shared Experts (`7,338 B` / ~1.8K tok/turn — 35.4× smaller than full)** while keeping all 272 capabilities callable across 14 domain experts (`pe-windows`, `elf-linux`, `apple-macho`, `android-apk`, `android-device`, `decompile-native`, `dotnet-managed`, `firmware-hw`, `ml-supply-chain`, `crash-forensics`, `web3-game`, `web-electron-db`, `unpack-malware`, `live-debug-session`).
+  - `rea_expert_gate` & `rea_expert_run`: Top-K domain expert gating and sparse execution through the full workspace-root, input-budget, arg-normalizer, recovery, and spillover pipeline.
+  - `rea_artifact_query` + `ArtifactStore`: Zero-loss spillover for giant tool outputs (both arrays and huge key-value maps like 3.46 MB `rea_fs_snapshot`), returning a compact directory/extension index and lossless `grep`/`path_prefix`/`key`/pagination querying.
+- **Autonomous Multi-Tool Triage & Weak-Agent Ergonomics (`src/facade/autopilot.ts`, `src/facade/intentRouter.ts`, `src/server/argNormalizer.ts`, `src/server/errorRecovery.ts`, `src/server/responseCompactor.ts`):**
+  - `rea_autopilot`: Single-call autonomous offline triage across 25+ file, archive, mobile (including in-memory ARM64 `.so` ELF hardening), firmware, ML, Web3, game, crash, and full-directory scenarios with free-text `goal` tolerance, 0–100 correlated risk scoring, Top-K MoE expert hints, optional verified Markdown evidence, and structured `needs_agent_decision[]` escalations.
+  - `rea_route_intent`: Bilingual EN/TR natural-language intent router (≥95% Pass@1) with pre-filled arguments and disambiguation notes.
+  - Transparent parameter alias healing (`file_path`→`path`, `path`→`apk_path`/`input`, `query`→`question`), deterministic offline `recovery` fallbacks on errors, `REA_TOOLSETS=autopilot` (16 tools), `REA_RESPONSE_MODE=compact`, semantic `discover_tools`, and 12 `GuidedWorkflows` with argument templates.
+- **12 NextGen RE Tools (`src/rea-domains/nextgen/`):**
+  - `rea_minidump_inspect`, `rea_packer_identify` (20+ packers), `rea_legacy_native_inspect` (AutoIt/AHK/Delphi `TPF0`/VB5–6/Nuitka/Squirrel), `rea_raw_bytes_inspect` (offset hex+ASCII & wildcard search).
+  - `rea_android_axml_inspect` (zero-Java pure-TS AXML + `resources.arsc`), `rea_android_forensics_inspect` (`.ab` backup + offline bugreport), `rea_evidence_markdown`.
+  - `rea_firmware_fs_inspect` (SquashFS 4.0, `cpio`/initramfs, Intel SPI IFD ME-lock audit, Coreboot FMAP/CBFS, Broadcom TRX, Zigbee/Matter OTA, Xilinx/iCE40 FPGA, Chromium `.pak`), `rea_firmware_mmio_scan` (ARM64 + CMSIS-SVD XML).
+  - `rea_web3_deep_inspect` (Solana sBPF + EVM EIP-1167/ERC-1967/CBOR), `rea_game_archive_inspect` (Unreal `.pak`, UnityFS/Addressables, PSP PBP/`PARAM.SFO`), `rea_pro_bridges_caps` (FLOSS, Unicorn, Binary Ninja MCP, Ghidra `FindTypeRefs.py`).
+- **Tier 3 Core Upgrades:** PE Rich Header XOR decryption & MD5/SHA-256 hash (`rea_pe_deep`), ONNX `.onnx` protobuf & ORT `.ort` (`rea_model_inspect`), wheel `RECORD` size mismatch + Python 3.15 PYZ + ZIP trailing/post-CD unaccounted bytes (`rea_wheel_inspect`, `rea_apk_signature`), DSA/encrypted PKCS#8/OpenSSH/PGP PEM detection (`rea_release_exposure`), BEAM `AtU8` + `LocT` local functions (`rea_beam_inspect`), Ghidra `FindTypeRefs.py` + validated `-processor` + Windows Mach-O admission, HTTP malformed `%` URI `400` guard, `rea_investigate` packer enrichment, and `configs/antigravity/`.
+
+### Updated
+
+- Tool surface is now **272 tools / 269 outputSchemas / 272 annotations / 2 resources / 7 prompts** (`276,060 B` total, `552.6 B/tool` average).
+- Empirical 4-agent benchmark on real 10.8 MB Android APK (`FitAly+`): `MoE-MCP` achieved **47× fewer cumulative MCP input tokens (-97.9%, 48.5M → 1.03M)** and **35.4× smaller schema/turn** with **60/60 (100%) zero-loss quality**.
+- Verification: `npm run typecheck` clean; `npm run build` clean; `npm test` **171/171 PASS, 0 FAIL**; `cargo test` **43/43 PASS**; `README.md`, `docs/TOOLS.md`, `docs/EXAMPLES.md`, 5-language `docs/i18n/`, and `docs/site/` synchronized.
+
 ## [0.21.0] - 2026-12-16
 
 ### Added

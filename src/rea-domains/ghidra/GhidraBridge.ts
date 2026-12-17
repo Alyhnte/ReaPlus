@@ -17,6 +17,7 @@ const MAKS_TAMPON = 16 * 1024 * 1024;
 const PROJE_ADI = "rea_tmp";
 const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
 const GUVENLI_ADDR = /^[0-9A-Za-z_.:+\-]+$/;
+const GUVENLI_PROCESSOR = /^[A-Za-z0-9:_-]{3,64}$/;
 type Engel = { ok: false; code: "capability_unsupported" | "unsupported"; neden: string };
 // Betik dizini: önce src (dev), sonra dist — tsc .py kopyalamaz.
 function betikDizini(): string {
@@ -69,16 +70,21 @@ function giris(hedef: string): { bin: string; dizin: string } | Engel {
 function hata(neden: string, e: unknown): Engel {
   return { ok: false, code: "capability_unsupported", neden: `${neden}: ${e instanceof Error ? e.message : String(e)}` };
 }
-// Çekirdek koşucu: -import -overwrite -postScript -scriptPath -deleteProject.
+// Çekirdek koşucu: -import -overwrite [-processor <langId>] -postScript -scriptPath -deleteProject.
 // .py betik PyGhidra kipinde (--headless), .java betik analyzeHeadless ile koşar.
+// Mach-O dahil tüm biçimler Windows/Linux/macOS ayrımı olmadan kabul edilir (statik analiz).
 // Her koşu kendi izole proje dizinini açar ve finally'de temizler (eşzamanlı çakışma/sızıntı yok).
-export function runHeadless(hedef: string, betik: string, betikArgumanlari: string[] = []): string {
+export function runHeadless(hedef: string, betik: string, betikArgumanlari: string[] = [], processor?: string): string {
   const g = giris(hedef);
   if ("neden" in g) throw new Error(`capability_unsupported: ${g.neden}`);
+  if (processor !== undefined && !GUVENLI_PROCESSOR.test(processor)) {
+    throw new Error(`capability_unsupported: geçersiz processor dil kimliği: ${processor}`);
+  }
   const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
   try {
     const gercekBetik = betikDosyasi(betik);
-    const argv = [projeDizin, PROJE_ADI, "-import", hedef, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini(), "-deleteProject"];
+    const procArgs = processor ? ["-processor", processor] : [];
+    const argv = [projeDizin, PROJE_ADI, "-import", hedef, ...procArgs, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini(), "-deleteProject"];
     if (/\.py$/i.test(gercekBetik)) {
       return calistir(pyghidraYolu(g.dizin), ["--headless", ...argv]);
     }
@@ -102,13 +108,17 @@ function geciciGirdi(): string {
 function ciktiOku(yol: string): string {
   try { return readFileSync(yol, "utf8"); } finally { try { rmSync(yol, { force: true }); } catch { /* kalıntı sorun değil */ } }
 }
-// Analiz: betiksiz import (varsayılan analizörler çalışır), proje silinir.
-export function rea_ghidra_analyze(hedef: string) {
+// Analiz: betiksiz import (varsayılan analizörler çalışır; isteğe bağlı -processor dil geçersiz kılma), proje silinir.
+export function rea_ghidra_analyze(hedef: string, processor?: string) {
+  if (processor !== undefined && !GUVENLI_PROCESSOR.test(processor)) {
+    return { ok: false as const, code: "capability_unsupported" as const, neden: `geçersiz processor dil kimliği: ${processor}` };
+  }
   const g = giris(hedef); if ("neden" in g) return g;
   const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
   try {
-    const log = calistir(g.bin, [projeDizin, PROJE_ADI, "-import", hedef, "-overwrite", "-deleteProject"]);
-    return { ok: true as const, arac: "rea_ghidra_analyze", hedef, log: log.slice(-2000) };
+    const procArgs = processor ? ["-processor", processor] : [];
+    const log = calistir(g.bin, [projeDizin, PROJE_ADI, "-import", hedef, ...procArgs, "-overwrite", "-deleteProject"]);
+    return { ok: true as const, arac: "rea_ghidra_analyze", hedef, ...(processor ? { processor } : {}), log: log.slice(-2000) };
   } catch (e) { return hata("analyzeHeadless hatası", e); }
   finally { try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ } }
 }

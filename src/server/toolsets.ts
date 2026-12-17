@@ -13,7 +13,7 @@
 // tools/list ciktisinda karsiligi oldugunu ve sayilarin deterministikligini dogrular.
 import type { McpServer } from "@modelcontextprotocol/server";
 
-export const TOOLSET_NAMES = ["all", "minimal", "static", "android", "dotnet", "web", "debug"] as const;
+export const TOOLSET_NAMES = ["all", "minimal", "autopilot", "moe", "static", "android", "dotnet", "web", "debug"] as const;
 export type ToolsetName = (typeof TOOLSET_NAMES)[number];
 
 // minimal'in da kendisi olan cekirdek triyaj kumesi; her ozel profil bunu icerir cunku
@@ -33,6 +33,41 @@ const CEKIRDEK: readonly string[] = [
 export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = {
   // minimal: yalniz cekirdek triyaj (8 arac). Kucuk baglamli istemcilerde kesif yuzeyi.
   minimal: CEKIRDEK,
+
+  // autopilot: token-minimal & weak-agent-friendly profile (16 high-signal offline tools, <15KB total schema).
+  // Cuts initial tools/list schema overhead by ~25x while covering 25+ scenarios via rea_autopilot + rea_route_intent.
+  autopilot: [
+    "health",
+    "rea_autopilot",
+    "rea_route_intent",
+    "rea_guided_workflows",
+    "rea_file_strings",
+    "rea_raw_bytes_inspect",
+    "rea_pe_deep",
+    "rea_elf_deep",
+    "rea_android_axml_inspect",
+    "rea_firmware_fs_inspect",
+    "rea_model_inspect",
+    "rea_web3_deep_inspect",
+    "rea_release_exposure",
+    "rea_yara_scan",
+    "rea_evidence_bundle",
+    "rea_evidence_markdown",
+  ],
+
+  // moe: Qwen-style Mixture-of-Experts MCP surface (ONLY 8 Shared Expert tools, ~9KB / ~2.2K tok/turn!).
+  // Gives 100% access to ALL 272 domain tools on demand via rea_expert_gate + rea_expert_run,
+  // with zero-loss artifact spillover via rea_artifact_query.
+  moe: [
+    "health",
+    "rea_autopilot",
+    "rea_expert_gate",
+    "rea_expert_run",
+    "rea_artifact_query",
+    "rea_route_intent",
+    "rea_evidence_bundle",
+    "rea_evidence_markdown",
+  ],
 
   // static: ornegi CALISTIRMADAN yapilan tum inceleme (disassembly, decompile, baslik,
   // string/xref, format profilleri, unpack ve yeniden-insa defteri). Canli debug, cihaz,
@@ -261,9 +296,9 @@ const FAMILY_PREFIXES: readonly (readonly [ToolFamilyId, readonly string[]])[] =
   ["uefi", ["rea_uefi_"]],
   ["pcap", ["rea_pcap", "pcap"]],
   ["firmware", ["rea_firmware_", "rea_unpack_", "rea_upx_"]],
-  ["artifact", ["rea_pe_", "rea_elf_", "rea_binary_", "rea_byte_", "rea_file_", "rea_toolchain_", "rea_model_", "rea_wheel_", "rea_evtx_", "rea_yara_", "rea_sqlite_", "rea_wasm_", "rea_evm_", "rea_go_", "rea_pwn_", "rea_macho_", "rea_apple_", "rea_hap_", "rea_dos_", "rea_mips_", "rea_dwarf_", "rea_pdb_", "rea_typedef_", "rea_deb_", "rea_pkg_", "rea_vsix_", "rea_oci_", "rea_uefi_", "rea_gpu_", "rea_beam_", "rea_pyc_", "rea_v8cache_", "rea_rom_", "rea_auditlog_", "rea_devicetree_", "rea_fwimage_"]],
-  ["native", ["rea_ghidra_", "rea_kuna_", "rea_cutter_", "rea_r2_", "rea_ida_", "rea_hopper_", "rea_diff_", "rea_bindiff_", "rea_recon_", "rea_scan_repo"]],
-  ["enhanced", ["rea_investigate", "rea_sniff", "rea_best_motor", "rea_fallback", "rea_missing_reason", "rea_config_suggest"]],
+  ["artifact", ["rea_pe_", "rea_elf_", "rea_binary_", "rea_byte_", "rea_file_", "rea_toolchain_", "rea_model_", "rea_wheel_", "rea_evtx_", "rea_yara_", "rea_sqlite_", "rea_wasm_", "rea_evm_", "rea_go_", "rea_pwn_", "rea_macho_", "rea_apple_", "rea_hap_", "rea_dos_", "rea_mips_", "rea_dwarf_", "rea_pdb_", "rea_typedef_", "rea_deb_", "rea_pkg_", "rea_vsix_", "rea_oci_", "rea_uefi_", "rea_gpu_", "rea_beam_", "rea_pyc_", "rea_v8cache_", "rea_rom_", "rea_auditlog_", "rea_devicetree_", "rea_fwimage_", "rea_minidump_", "rea_packer_", "rea_legacy_", "rea_raw_", "rea_web3_", "rea_game_"]],
+  ["native", ["rea_ghidra_", "rea_kuna_", "rea_cutter_", "rea_r2_", "rea_ida_", "rea_hopper_", "rea_diff_", "rea_bindiff_", "rea_recon_", "rea_scan_repo", "rea_pro_bridges_"]],
+  ["enhanced", ["rea_autopilot", "rea_route_intent", "rea_expert_", "rea_artifact_", "rea_investigate", "rea_sniff", "rea_best_motor", "rea_fallback", "rea_missing_reason", "rea_config_suggest"]],
   ["application", ["rea_behavior_", "rea_process_", "rea_crash_", "rea_fs_", "rea_net_capture", "rea_evidence_", "rea_obligation_", "rea_app_graph", "rea_release_", "rea_analysis_", "rea_guided_", "rea_readiness", "rea_coverage"]],
   ["session", ["session_", "rea_session_", "debug_", "events_pull", "health", "prerequisites", "explain"]],
 ];

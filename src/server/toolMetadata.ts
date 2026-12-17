@@ -322,7 +322,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({
       workflows: z.array(z.object({
         id: z.string(), title: z.string(), summary: z.string(),
-        steps: z.array(z.object({ tool: z.string(), purpose: z.string() })),
+        steps: z.array(z.object({ tool: z.string(), purpose: z.string(), arguments_template: z.record(z.string(), z.unknown()).optional() })),
       })),
       page: z.object({
         items: z.array(z.record(z.string(), z.unknown())),
@@ -1591,6 +1591,23 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   rea_wheel_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   rea_evtx_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   rea_yara_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_minidump_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_packer_identify: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_legacy_native_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_raw_bytes_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_android_axml_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_android_forensics_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_evidence_markdown: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_firmware_fs_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_firmware_mmio_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_web3_deep_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_game_archive_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_pro_bridges_caps: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_autopilot: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_route_intent: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_expert_gate: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_expert_run: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_artifact_query: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   rea_deb_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -1678,6 +1695,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       form_size: z.number(),
       chunks: z.array(z.object({ id: z.string(), size: z.number() })),
       truncated: z.boolean(),
+      atom_count: z.number().optional(),
+      local_functions: z.array(z.object({ name: z.string(), arity: z.number(), label: z.number() })).optional(),
     }),
   }),
   rea_pyc_inspect: z.object({
@@ -1845,6 +1864,8 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_analysis_settings",
   "rea_analysis_settings_validate",
   "rea_guided_workflows",
+  "rea_route_intent",
+  "rea_expert_gate",
   "rea_pcap_packets",
   "rea_electron_ipc",
   "rea_js_runtime_observe",
@@ -1902,6 +1923,7 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_process_caps", // surec kosmaz, sabit yetenek kaydi doner
   "rea_evidence_bundle",
   "rea_evidence_verify",
+  "rea_evidence_markdown",
   "rea_obligation_advance",
   "rea_obligation_verify",
   "rea_obligation_close",
@@ -2019,6 +2041,18 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_afl_fuzz",
   "rea_lldb_script",
   "rea_ttd_info",
+  "rea_minidump_inspect",
+  "rea_packer_identify",
+  "rea_legacy_native_inspect",
+  "rea_raw_bytes_inspect",
+  "rea_android_axml_inspect",
+  "rea_android_forensics_inspect",
+  "rea_firmware_fs_inspect",
+  "rea_firmware_mmio_scan",
+  "rea_web3_deep_inspect",
+  "rea_game_archive_inspect",
+  "rea_autopilot",
+  "rea_artifact_query",
 ]);
 
 // Yikici kume (salt-okunur degil): dosya/cikti yazan, cihaza kuran ya da hedef
@@ -2141,6 +2175,8 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "rea_il2cpp_dump",
   "rea_go_goresym",
   "rea_flutter_blutter",
+  "rea_pro_bridges_caps",
+  "rea_expert_run",
 ]);
 
 const READ_ONLY_ANNOTATIONS: ToolAnnotations = {

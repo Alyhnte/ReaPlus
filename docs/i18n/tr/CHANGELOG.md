@@ -3,6 +3,13 @@
 Tüm önemli değişiklikler bu dosyada tutulur. Format: Keep a Changelog + SemVer.
 All notable changes are documented here (Türkçe özet + English detail).
 
+## [0.22.0] - 2026-12-17
+
+- **MoE-MCP & Zero-Loss Artifact Spillover (`REA_TOOLSETS=moe`, `rea_expert_gate`, `rea_expert_run`, `rea_artifact_query`):** 8 Shared Expert (7.3 KB) + 14 uzman havuzu ile 272 aracın tamamına sıfır kalite kaybıyla erişim; gerçek 10.8 MB APK testinde 47x daha az kümülatif MCP token (-%97.9) ve 60/60 kalite.
+- **Otonom Triage & Ergonomi (`rea_autopilot`, `rea_route_intent`, `REA_TOOLSETS=autopilot`, `REA_RESPONSE_MODE=compact`):** 25+ senaryo, serbest-metin `goal`, otomatik parametre kurtarma, offline fallback `recovery`, semantik `discover_tools` ve 12 rehberli akış.
+- **12 NextGen RE Aracı + Tier 3 Yükseltmeler:** Minidump, 20+ packer, legacy PE, ham hex/wildcard, Java'sız AXML/ARSC, .ab/bugreport, Markdown kanıt raporu, 8 firmware formatı + MMIO/SVD, Solana/EVM Web3, Unreal/Unity/PSP oyun arşivleri, Pro köprüler, PE Rich Header, ONNX/ORT, wheel boyut/ZIP artı baytları, BEAM LocT, Ghidra `FindTypeRefs.py`/`-processor`.
+- **Doğrulama:** 272 araç / 269 outputSchema / 272 annotations (552.6 B/araç); `npm test` 171/171 PASS, `cargo test` 43/43 PASS.
+
 ## [0.21.0] - 2026-12-16
 
 ### Added

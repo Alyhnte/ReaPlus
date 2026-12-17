@@ -22,14 +22,16 @@ import {
   type AuditTransport,
 } from "./server/httpPolicy.js";
 import { registerWithConduitSurface } from "./server/conduitMetadata.js";
-import { registerReaTools, REA_TOOL_NAMES } from "./server/registerReaTools.js";
+import { registerReaTools, REA_TOOL_NAMES, REA_TOOL_INPUT_KEYS } from "./server/registerReaTools.js";
+import { normalizeToolArgs, buildExampleCall } from "./server/argNormalizer.js";
+import { buildErrorRecovery } from "./server/errorRecovery.js";
 import { registerResourcesPrompts } from "./server/registerResourcesPrompts.js";
 import { attachLegacyRoots, resolveRootsEnabled } from "./server/roots.js";
 import { registerWithSessionQueue } from "./server/sessionQueue.js";
 import { parseToolsets, registerWithToolsetFilter } from "./server/toolsets.js";
 
 export const REA_PLUS_NAME = "rea-plus";
-export const REA_PLUS_VERSION = "0.21.0";
+export const REA_PLUS_VERSION = "0.22.0";
 
 // SDK 2 rejects an unknown tools/call name before any registered handler runs.
 // Wrap its already-installed request handler so the agent gets an actionable
@@ -46,6 +48,12 @@ function editDistance(a: string, b: string): number {
     }
   }
   return prev[b.length];
+}
+
+const MALFORMED_PERCENT_RE = /%(?![0-9a-fA-F]{2})/;
+
+export function hasMalformedPercentEncoding(url: string | undefined): boolean {
+  return typeof url === "string" && MALFORMED_PERCENT_RE.test(url);
 }
 
 const LOOPBACK_BIND_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
@@ -77,16 +85,84 @@ function attachUnknownToolSuggestions(server: McpServer): void {
   const handler = low._requestHandlers.get("tools/call");
   if (!handler) return;
   low._requestHandlers.set("tools/call", async (request, ctx) => {
+    const reqObj = request as { params?: { name?: unknown; arguments?: unknown } };
+    const name = reqObj?.params?.name;
+    let effectiveReq = request;
+
+    // Self-healing argument normalization BEFORE SDK Zod validation (e.g. file_path -> path, path -> apk_path/input)
+    if (typeof name === "string" && reqObj?.params?.arguments && typeof reqObj.params.arguments === "object") {
+      const expectedKeys = REA_TOOL_INPUT_KEYS.get(name);
+      if (expectedKeys && expectedKeys.length > 0) {
+        const norm = normalizeToolArgs(reqObj.params.arguments, expectedKeys);
+        if (norm.normalized_from) {
+          effectiveReq = {
+            ...reqObj,
+            params: { ...reqObj.params, arguments: norm.args },
+          };
+        }
+      }
+    }
+
     try {
-      return await handler(request, ctx);
-    } catch (e) {
-      const name = (request as { params?: { name?: unknown } })?.params?.name;
-      if (typeof name !== "string" || !/not found/i.test(String(e))) throw e;
-      const suggestions = suggestToolNames(name);
-      return {
-        content: [{ type: "text", text: JSON.stringify({ ok: false, code: "unknown_tool", tool: name, suggestions }) }],
-        isError: true,
+      const res = (await handler(effectiveReq, ctx)) as {
+        content?: Array<{ type?: string; text?: string }>;
+        isError?: boolean;
+        structuredContent?: Record<string, unknown>;
       };
+      // Enrich Conduit / session-dependent isError responses with offline recovery hints
+      if (res?.isError && typeof name === "string" && Array.isArray(res.content) && res.content[0]?.text) {
+        try {
+          const parsed = JSON.parse(res.content[0].text) as Record<string, unknown>;
+          if (parsed && typeof parsed === "object" && parsed.recovery === undefined) {
+            const rec = buildErrorRecovery(name, parsed, reqObj?.params?.arguments);
+            if (rec) {
+              const enriched = { ...parsed, recovery: rec };
+              return {
+                ...res,
+                content: [{ type: "text", text: JSON.stringify(enriched) }],
+                ...(res.structuredContent ? { structuredContent: enriched } : {}),
+              };
+            }
+          }
+        } catch {
+          const rec = buildErrorRecovery(name, { reason: res.content[0].text }, reqObj?.params?.arguments);
+          if (rec) {
+            const enriched = { ok: false, code: "tool_error", tool: name, reason: res.content[0].text, recovery: rec };
+            return { ...res, content: [{ type: "text", text: JSON.stringify(enriched) }] };
+          }
+        }
+      }
+      return res;
+    } catch (e) {
+      if (typeof name !== "string") throw e;
+      const errText = String(e);
+      if (/not found/i.test(errText)) {
+        const suggestions = suggestToolNames(name);
+        const body: Record<string, unknown> = { ok: false, code: "unknown_tool", tool: name, suggestions };
+        const rec = buildErrorRecovery(name, body, reqObj?.params?.arguments);
+        if (rec) body.recovery = rec;
+        return {
+          content: [{ type: "text", text: JSON.stringify(body) }],
+          isError: true,
+        };
+      }
+      // Validation / InvalidParams error -> return actionable example_call for weaker agents
+      const expectedKeys = REA_TOOL_INPUT_KEYS.get(name);
+      if (expectedKeys && /invalid arguments|required|expected/i.test(errText)) {
+        const body = {
+          ok: false,
+          code: "invalid_arguments",
+          tool: name,
+          reason: errText.slice(0, 300),
+          expected_keys: expectedKeys,
+          example_call: buildExampleCall(name, expectedKeys),
+        };
+        return {
+          content: [{ type: "text", text: JSON.stringify(body) }],
+          isError: true,
+        };
+      }
+      throw e;
     }
   });
 }
@@ -177,6 +253,11 @@ export function startHttp(o: Opts): void {
   const nh = toNodeHandler(h);
   const vh = localhostHostValidation(); const vo = localhostOriginValidation();
   const srv = createServer((req, res) => {
+    if (hasMalformedPercentEncoding(req.url)) {
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end('{"error":"bad_request","detail":"malformed_percent_encoding"}');
+      return;
+    }
     if (o.token !== undefined && !authed(req.headers.authorization, o.token)) {
       res.writeHead(401, { "content-type": "application/json" }); res.end('{"error":"unauthorized"}'); return; }
     const path = req.url?.split("?")[0] ?? "/";

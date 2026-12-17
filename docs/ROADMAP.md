@@ -1,19 +1,19 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.21.0. 255 MCP tools (30 frozen conduit + 225 `rea_*`), 252 `outputSchema`s, 255 annotations, 2 resources, 7 prompts. P0/P1 upstream security & bug parity closed plus 12 new deep binary intelligence, forensics, ML safety, APK signature, hybrid YARA, and read-only SQLite tools. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.22.0. 272 MCP tools (30 frozen conduit + 242 `rea_*`), 269 `outputSchema`s, 272 annotations, 2 resources, 7 prompts. Ships MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`rea_artifact_query`), 25+ scenario autonomous `rea_autopilot`, self-healing weak-agent ergonomics, and 12 NextGen RE tools + Tier 3 upgrades. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 
 ## Current surface
 
-- 255 tools: 30 frozen conduit names plus 225 `rea_*` tools. 252 `outputSchema`, 255 annotations, 2 resources, 7 prompts.
+- 272 tools: 30 frozen conduit names plus 242 `rea_*` tools. 269 `outputSchema`, 272 annotations, 2 resources, 7 prompts.
 - Three tools stay schema-less: `rea_best_motor`, `rea_fallback`, `rea_process_compare`.
-- `all` is 255. Named profiles remain stable: `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50. New tools land in `all` only (fail-closed) and are discoverable across 19 published families via `discover_tools`.
-- With the session queue enabled, the status tool makes the list 256; with opt-in async jobs enabled, 260.
-- Schema budget last measured on this surface: 259,687 list bytes, 144,157 schema bytes, 565.3 bytes per tool (under 262,144 / 147,456 / 600 ceilings).
+- `all` is 272. Named profiles: `minimal` 8, **`moe` 8** (Shared Expert spine with on-demand access to all 272 tools), **`autopilot` 16**, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50.
+- With the session queue enabled, the status tool makes the list 273; with opt-in async jobs enabled, 277.
+- Schema budget last measured on this surface: 276,060 list bytes, 150,302 schema bytes, 552.6 bytes per tool (under 278,528 / 153,600 / 600 ceilings).
 - `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, and `rea_ttd_info` execute REAVM, REAFZ, REALDB, and REATD in process.
-- 169 Node test files + 43 Rust crate tests (`rea-formats`, `rea-bounds`, `rea-supervise`) pass cleanly.
+- 171 Node test files + 43 Rust crate tests (`rea-formats`, `rea-bounds`, `rea-supervise`) pass cleanly.
 
 ## Shipped after the 191-tool plateau
 
@@ -29,6 +29,7 @@
 | v0.19.0 | Waves 26–28: `rea-bounds` + `rea-supervise` Rust crates, PE/ELF/FAT/JS/Electron parser parity, Frida/r2/session teardown ownership, typed process outcome tags. |
 | v0.20.0 | Waves 29–34: `discover_tools`, 19 tool families, retained Evidence detail/paging, DEB/PKG/VSIX/OCI/UEFI/ROM/audit/DTB/firmware/GPU/BEAM/pyc/V8/PCAP/Flutter/JEB/Kuna/ReleaseExposure tools. 243 tools, 240 schemas. |
 | v0.21.0 | Full P0/P1 security & upstream 7.1+ bug parity + 12 new deep binary intel, forensics, ML/Pickle safety, APK v1–v3.1, `.whl` SHA-256, EVTX, hybrid YARA-X/YARA-Lite, read-only `node:sqlite`, 50× Ghidra batch decompile, super-triage `rea_investigate`, 14-client `setup`. 255 tools, 252 schemas. |
+| v0.22.0 | MoE-MCP (`REA_TOOLSETS=moe` 8 Shared Experts + 14 Domain Experts), Zero-Loss Artifact Spillover (`rea_artifact_query`), 25+ scenario `rea_autopilot`, bilingual `rea_route_intent`, self-healing args/recovery, 12 NextGen tools (MDMP, 20+ packers, legacy PE, raw hex, zero-Java AXML/ARSC, `.ab`/bugreport, firmware 8-format + MMIO/SVD, Web3 Solana/EVM, game archives, pro bridges), and Tier 3 upgrades (PE Rich Header, ONNX/ORT, wheel sizes, ZIP trailing bytes, BEAM `LocT`, Ghidra `FindTypeRefs.py`/`-processor`). 272 tools, 269 schemas, 552.6 B/tool, 171 Node + 43 Rust tests. |
 | `82946e6` on `main` | Linux-portable probe fakes, example counts, and the queue-on tool count (201). Not a new tag. |
 
 The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence is that era, not the current catalog.

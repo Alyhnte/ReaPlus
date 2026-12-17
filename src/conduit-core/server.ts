@@ -156,6 +156,10 @@ export function startHttp(options: ServeOptions): void {
 
   const wantToken = options.token;
   const http = createServer((req, res) => {
+    if (typeof req.url === "string" && /%(?![0-9a-fA-F]{2})/.test(req.url)) {
+      writeJson(res, 400, { error: "bad_request", detail: "malformed_percent_encoding" });
+      return;
+    }
     if (wantToken !== undefined && !isAuthorized(req, wantToken)) {
       writeJson(res, 401, { error: "unauthorized" });
       return;

@@ -1,6 +1,6 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.21.0. 255 MCP tools (30 frozen conduit + 225 `rea_*`), 252 `outputSchema`s, 255 annotations, 2 resources, 7 prompts. P0/P1 upstream security & bug parity closed plus 12 new deep binary intelligence, forensics, ML safety, APK signature, hybrid YARA, and read-only SQLite tools. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.22.0. 255 MCP tools (30 frozen conduit + 225 `rea_*`), 252 `outputSchema`s, 255 annotations, 2 resources, 7 prompts. P0/P1 upstream security & bug parity closed plus 12 new deep binary intelligence, forensics, ML safety, APK signature, hybrid YARA, and read-only SQLite tools. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).

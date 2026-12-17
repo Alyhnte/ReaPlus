@@ -58,24 +58,35 @@ interface ZipEntry {
   localOffset: number;
 }
 
-function findZipEocd(buf: Buffer): { eocdOffset: number; cdOffset: number; cdSize: number; entryCount: number } | null {
+function findZipEocd(buf: Buffer): { eocdOffset: number; cdOffset: number; cdSize: number; entryCount: number; trailingBytes: number; postCdGap: number } | null {
   const minOff = Math.max(0, buf.length - 65557);
+  let fallback: { eocdOffset: number; cdOffset: number; cdSize: number; entryCount: number; trailingBytes: number; postCdGap: number } | null = null;
   for (let i = buf.length - 22; i >= minOff; i--) {
     if (buf[i] === 0x50 && buf[i + 1] === 0x4b && buf[i + 2] === 0x05 && buf[i + 3] === 0x06) {
       const commentLen = buf.readUInt16LE(i + 20);
-      if (i + 22 + commentLen !== buf.length) continue;
+      const eocdEnd = i + 22 + commentLen;
+      if (eocdEnd > buf.length) continue;
       const entryCount = buf.readUInt16LE(i + 10);
       const cdSize = buf.readUInt32LE(i + 12);
       const cdOffset = buf.readUInt32LE(i + 16);
       if (cdOffset + cdSize <= i) {
-        return { eocdOffset: i, cdOffset, cdSize, entryCount };
+        const cand = {
+          eocdOffset: i,
+          cdOffset,
+          cdSize,
+          entryCount,
+          trailingBytes: buf.length - eocdEnd,
+          postCdGap: i - (cdOffset + cdSize),
+        };
+        if (cand.trailingBytes === 0) return cand;
+        if (!fallback) fallback = cand;
       }
     }
   }
-  return null;
+  return fallback;
 }
 
-function parseZipEntries(buf: Buffer, maxEntries = 2048): { eocdOffset: number; cdOffset: number; entries: ZipEntry[] } | null {
+function parseZipEntries(buf: Buffer, maxEntries = 2048): { eocdOffset: number; cdOffset: number; trailingBytes: number; postCdGap: number; entries: ZipEntry[] } | null {
   const eocd = findZipEocd(buf);
   if (!eocd) return null;
   const entries: ZipEntry[] = [];
@@ -95,7 +106,7 @@ function parseZipEntries(buf: Buffer, maxEntries = 2048): { eocdOffset: number; 
     entries.push({ name, method, compSize, uncompSize, localOffset });
     p += 46 + nameLen + extraLen + commentLen;
   }
-  return { eocdOffset: eocd.eocdOffset, cdOffset: eocd.cdOffset, entries };
+  return { eocdOffset: eocd.eocdOffset, cdOffset: eocd.cdOffset, trailingBytes: eocd.trailingBytes, postCdGap: eocd.postCdGap, entries };
 }
 
 function readZipEntryData(buf: Buffer, e: ZipEntry): Buffer | null {
@@ -192,6 +203,13 @@ export function rea_apk_signature(yol: string) {
   if (firstLocal > 0 && firstLocal < buf.length) {
     anomalies.push(`Non-zero ZIP prefix (${firstLocal} bytes before first entry — check for Janus/DEX prepend)`);
   }
+  const unaccountedZipBytes = zip.trailingBytes + zip.postCdGap;
+  if (zip.trailingBytes > 0) {
+    anomalies.push(`Trailing unaccounted bytes after ZIP EOCD (${zip.trailingBytes} bytes)`);
+  }
+  if (zip.postCdGap > 0) {
+    anomalies.push(`Unaccounted post-CD gap before ZIP EOCD (${zip.postCdGap} bytes)`);
+  }
 
   // Scheme v1 (JAR META-INF/*.RSA|DSA|EC + .SF)
   const metaSf = zip.entries.filter((e) => /^META-INF\/[^/]+\.SF$/i.test(e.name));
@@ -273,6 +291,7 @@ export function rea_apk_signature(yol: string) {
       signing_block_ids: blockIds,
       signers,
       anomalies,
+      unaccounted_zip_bytes: unaccountedZipBytes,
       entry_count: zip.entries.length,
       truncated,
       file_size: size,
@@ -566,7 +585,158 @@ export function rea_model_inspect(yol: string) {
     };
   }
 
-  return engel("tanınan ML model veya Pickle biçimi değil (GGUF / Safetensors / PyTorch ZIP / Pickle beklenir)");
+  // 5. ONNX Runtime FlatBuffers (.ort: "ORTM" at offset 4)
+  if (buf.length >= 16 && buf.subarray(4, 8).toString("ascii") === "ORTM") {
+    return {
+      ok: true as const,
+      tool: "rea_model_inspect" as const,
+      summary: `ONNX Runtime (.ort FlatBuffers ORTM) size=${size} risk=clean`,
+      details: {
+        format: "onnx-runtime-ort",
+        magic: "ORTM",
+        risk: "clean" as const,
+        findings: [] as string[],
+        truncated,
+        file_size: size,
+      },
+    };
+  }
+
+  // 6. ONNX Protobuf ModelProto (.onnx)
+  const onnx = parseOnnxModelProto(buf);
+  if (onnx) {
+    return {
+      ok: true as const,
+      tool: "rea_model_inspect" as const,
+      summary: `ONNX ir_version=${onnx.ir_version ?? "?"} producer=${onnx.producer_name ?? "unknown"} nodes=${onnx.graph_node_count} initializers=${onnx.graph_initializer_count} risk=clean`,
+      details: {
+        format: "onnx",
+        ...onnx,
+        risk: "clean" as const,
+        findings: [] as string[],
+        truncated,
+        file_size: size,
+      },
+    };
+  }
+
+  return engel("tanınan ML model veya Pickle biçimi değil (GGUF / Safetensors / PyTorch ZIP / Pickle / ONNX / ORT beklenir)");
+}
+
+function readProtobufVarint(buf: Buffer, state: { pos: number }, end: number): bigint | null {
+  let result = 0n;
+  let shift = 0n;
+  while (state.pos < end && shift <= 63n) {
+    const b = buf[state.pos++]!;
+    result |= BigInt(b & 0x7f) << shift;
+    if ((b & 0x80) === 0) return result;
+    shift += 7n;
+  }
+  return null;
+}
+
+function parseOnnxModelProto(buf: Buffer): {
+  ir_version: number | null;
+  producer_name: string | null;
+  producer_version: string | null;
+  domain: string | null;
+  model_version: number | null;
+  graph_name: string | null;
+  graph_node_count: number;
+  graph_initializer_count: number;
+} | null {
+  if (buf.length < 4) return null;
+  const state = { pos: 0 };
+  const end = Math.min(buf.length, 8 * 1024 * 1024);
+  let irVersion: number | null = null;
+  let producerName: string | null = null;
+  let producerVersion: string | null = null;
+  let domain: string | null = null;
+  let modelVersion: number | null = null;
+  let graphName: string | null = null;
+  let graphNodes = 0;
+  let graphInitializers = 0;
+  let validFields = 0;
+
+  while (state.pos < end && validFields < 64) {
+    const tag = readProtobufVarint(buf, state, end);
+    if (tag === null || tag === 0n) return null;
+    const fieldNum = Number(tag >> 3n);
+    const wireType = Number(tag & 7n);
+    if (fieldNum < 1 || fieldNum > 32) return null;
+
+    if (wireType === 0) {
+      const val = readProtobufVarint(buf, state, end);
+      if (val === null) return null;
+      if (fieldNum === 1) irVersion = Number(val);
+      else if (fieldNum === 5) modelVersion = Number(val);
+      validFields++;
+    } else if (wireType === 2) {
+      const lenBig = readProtobufVarint(buf, state, end);
+      if (lenBig === null) return null;
+      const len = Number(lenBig);
+      if (len < 0 || state.pos + len > buf.length) return null;
+      const sliceEnd = state.pos + len;
+      if (fieldNum === 2) producerName = buf.subarray(state.pos, sliceEnd).toString("utf8");
+      else if (fieldNum === 3) producerVersion = buf.subarray(state.pos, sliceEnd).toString("utf8");
+      else if (fieldNum === 4) domain = buf.subarray(state.pos, sliceEnd).toString("utf8");
+      else if (fieldNum === 7) {
+        // Walk GraphProto shallowly to count nodes (field 1) & initializers (field 5) and read name (field 2)
+        const gs = { pos: state.pos };
+        const gEnd = Math.min(sliceEnd, state.pos + 2 * 1024 * 1024);
+        while (gs.pos < gEnd) {
+          const gtag = readProtobufVarint(buf, gs, gEnd);
+          if (gtag === null) break;
+          const gf = Number(gtag >> 3n);
+          const gw = Number(gtag & 7n);
+          if (gw === 0) {
+            if (readProtobufVarint(buf, gs, gEnd) === null) break;
+          } else if (gw === 2) {
+            const gl = readProtobufVarint(buf, gs, gEnd);
+            if (gl === null) break;
+            const glen = Number(gl);
+            if (glen < 0 || gs.pos + glen > sliceEnd) break;
+            if (gf === 1) graphNodes++;
+            else if (gf === 2 && !graphName) graphName = buf.subarray(gs.pos, gs.pos + glen).toString("utf8");
+            else if (gf === 5) graphInitializers++;
+            gs.pos += glen;
+          } else if (gw === 1) {
+            gs.pos += 8;
+          } else if (gw === 5) {
+            gs.pos += 4;
+          } else {
+            break;
+          }
+        }
+      }
+      state.pos = sliceEnd;
+      validFields++;
+    } else if (wireType === 1) {
+      if (state.pos + 8 > end) return null;
+      state.pos += 8;
+      validFields++;
+    } else if (wireType === 5) {
+      if (state.pos + 4 > end) return null;
+      state.pos += 4;
+      validFields++;
+    } else {
+      return null;
+    }
+  }
+
+  // Require credible ONNX ModelProto markers (ir_version in 1..20 plus producer or graph)
+  if (irVersion === null || irVersion < 1 || irVersion > 20) return null;
+  if (!producerName && graphNodes === 0 && graphInitializers === 0 && !graphName) return null;
+  return {
+    ir_version: irVersion,
+    producer_name: producerName,
+    producer_version: producerVersion,
+    domain,
+    model_version: modelVersion,
+    graph_name: graphName,
+    graph_node_count: graphNodes,
+    graph_initializer_count: graphInitializers,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -603,13 +773,15 @@ export function rea_wheel_inspect(yol: string) {
         p += entryLen;
       }
     }
+    const hasPyz315 = pyver >= 315 || (buf.includes(Buffer.from("PYZ\0", "ascii")) && pyver >= 314);
     return {
       ok: true as const,
       tool: "rea_wheel_inspect" as const,
-      summary: `PyInstaller pyver=${pyver} entries=${entries.length}`,
+      summary: `PyInstaller pyver=${pyver} entries=${entries.length}${hasPyz315 ? " pyz315_compat=yes" : ""}`,
       details: {
         format: "pyinstaller",
         python_version: pyver,
+        pyz_315_detected: hasPyz315,
         archive_length: pkgLen,
         entries,
         truncated,
@@ -648,9 +820,10 @@ export function rea_wheel_inspect(yol: string) {
     .map((e) => e.name)
     .filter((n) => /\.(pyd|so|dylib|dll)$/i.test(n));
 
-  // Verify RECORD SHA-256 digests
+  // Verify RECORD SHA-256 digests and declared decimal sizes
   const verified: string[] = [];
   const mismatched: Array<{ file: string; expected: string; actual: string }> = [];
+  const sizeMismatches: Array<{ file: string; declared_size: number; actual_size: number }> = [];
   const missingInZip: string[] = [];
   const recordListed = new Set<string>();
   const entryMap = new Map(zip.entries.map((e) => [e.name, e]));
@@ -663,6 +836,7 @@ export function rea_wheel_inspect(yol: string) {
       const parts = trimmed.split(",");
       const fname = parts[0] ?? "";
       const hashSpec = parts[1] ?? "";
+      const sizeSpec = (parts[2] ?? "").trim();
       if (!fname) continue;
       recordListed.add(fname);
       if (fname === recordEntry.name) continue; // RECORD does not hash itself
@@ -670,6 +844,12 @@ export function rea_wheel_inspect(yol: string) {
       if (!ze) {
         missingInZip.push(fname);
         continue;
+      }
+      if (/^\d+$/.test(sizeSpec)) {
+        const declaredSize = Number(sizeSpec);
+        if (declaredSize !== ze.uncompSize) {
+          sizeMismatches.push({ file: fname, declared_size: declaredSize, actual_size: ze.uncompSize });
+        }
       }
       if (hashSpec.startsWith("sha256=")) {
         const expected = hashSpec.slice(7);
@@ -685,11 +865,12 @@ export function rea_wheel_inspect(yol: string) {
   const unlisted = recordEntry
     ? zip.entries.map((e) => e.name).filter((n) => !recordListed.has(n) && n !== recordEntry.name)
     : [];
+  const unaccountedZipBytes = zip.trailingBytes + zip.postCdGap;
 
   return {
     ok: true as const,
     tool: "rea_wheel_inspect" as const,
-    summary: `wheel ${metadata.Name?.[0] ?? "unknown"}==${metadata.Version?.[0] ?? "?"} verified=${verified.length} mismatched=${mismatched.length} native=${nativeExtensions.length}`,
+    summary: `wheel ${metadata.Name?.[0] ?? "unknown"}==${metadata.Version?.[0] ?? "?"} verified=${verified.length} mismatched=${mismatched.length} size_mismatches=${sizeMismatches.length} native=${nativeExtensions.length}`,
     details: {
       format: "python-wheel",
       name: metadata.Name?.[0] ?? null,
@@ -697,11 +878,13 @@ export function rea_wheel_inspect(yol: string) {
       requires_dist: metadata["Requires-Dist"] ?? [],
       wheel_tags: wheelInfo.Tag ?? [],
       entry_count: zip.entries.length,
+      unaccounted_zip_bytes: unaccountedZipBytes,
       native_extensions: nativeExtensions,
       record_verification: {
         has_record: Boolean(recordEntry),
         verified_count: verified.length,
         mismatched,
+        size_mismatches: sizeMismatches,
         missing_in_archive: missingInZip,
         unlisted_in_record: unlisted,
       },

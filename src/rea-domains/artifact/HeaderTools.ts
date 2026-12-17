@@ -77,7 +77,14 @@ export function rea_gpu_header_inspect(yol: string): Sonuc<GpuDetails> {
   }
 }
 
-type BeamDetails = { form_size: number; chunks: Array<{ id: string; size: number }>; truncated: boolean };
+type BeamLocalFunc = { name: string; arity: number; label: number };
+type BeamDetails = {
+  form_size: number;
+  chunks: Array<{ id: string; size: number }>;
+  truncated: boolean;
+  atom_count?: number;
+  local_functions?: BeamLocalFunc[];
+};
 
 function beamCoz(b: Buffer): BeamDetails {
   if (b.length < 12 || b.subarray(0, 4).toString("ascii") !== "FOR1" || b.subarray(8, 12).toString("ascii") !== "BEAM") {
@@ -86,6 +93,7 @@ function beamCoz(b: Buffer): BeamDetails {
   const formSize = b.readUInt32BE(4);
   const end = Math.min(8 + formSize, b.length);
   const chunks: BeamDetails["chunks"] = [];
+  const chunkPayloads = new Map<string, Buffer>();
   let truncated = 8 + formSize > b.length;
   let p = 12;
   while (p + 8 <= end && chunks.length < MAX_CHUNKS) {
@@ -93,10 +101,48 @@ function beamCoz(b: Buffer): BeamDetails {
     const size = b.readUInt32BE(p + 4);
     if (p + 8 + size > end) { truncated = true; break; }
     chunks.push({ id, size });
+    if (id === "AtU8" || id === "Atom" || id === "LocT") {
+      chunkPayloads.set(id, b.subarray(p + 8, p + 8 + size));
+    }
     p += 8 + size + ((4 - (size % 4)) % 4);
   }
   if (p < end) truncated = true;
-  return { form_size: formSize, chunks, truncated };
+
+  // Decode AtU8 / Atom table and LocT local function table when present
+  const atoms: string[] = [];
+  const atomBuf = chunkPayloads.get("AtU8") ?? chunkPayloads.get("Atom");
+  if (atomBuf && atomBuf.length >= 4) {
+    const rawCount = atomBuf.readInt32BE(0);
+    const count = Math.min(Math.abs(rawCount), 4096);
+    let ap = 4;
+    for (let i = 0; i < count && ap < atomBuf.length; i++) {
+      const len = atomBuf[ap++]!;
+      if (ap + len > atomBuf.length) break;
+      atoms.push(atomBuf.subarray(ap, ap + len).toString(chunkPayloads.has("AtU8") ? "utf8" : "latin1"));
+      ap += len;
+    }
+  }
+  const localFuncs: BeamLocalFunc[] = [];
+  const loctBuf = chunkPayloads.get("LocT");
+  if (loctBuf && loctBuf.length >= 4) {
+    const count = Math.min(loctBuf.readUInt32BE(0), 512);
+    for (let i = 0; i < count && 4 + (i + 1) * 12 <= loctBuf.length; i++) {
+      const off = 4 + i * 12;
+      const funcAtomIdx = loctBuf.readUInt32BE(off);
+      const arity = loctBuf.readUInt32BE(off + 4);
+      const label = loctBuf.readUInt32BE(off + 8);
+      const name = funcAtomIdx >= 1 && funcAtomIdx <= atoms.length ? atoms[funcAtomIdx - 1]! : `atom_${funcAtomIdx}`;
+      localFuncs.push({ name, arity, label });
+    }
+  }
+
+  return {
+    form_size: formSize,
+    chunks,
+    truncated,
+    ...(atoms.length > 0 ? { atom_count: atoms.length } : {}),
+    ...(localFuncs.length > 0 ? { local_functions: localFuncs } : {}),
+  };
 }
 
 export function rea_beam_inspect(yol: string): Sonuc<BeamDetails> {

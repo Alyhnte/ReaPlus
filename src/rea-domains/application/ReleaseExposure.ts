@@ -75,8 +75,8 @@ function bulgulariTara(metin: string, file: string | null, out: ReleaseExposureB
   for (const m of metin.matchAll(/["']?(authorization|x-api-key|api[_-]?key|access[_-]?key|client[_-]?secret|password|passwd|secret|token)["']?\s*[:=]/gi)) {
     ekle("credential_name", m[1] as string, m.index ?? 0, kirp(`<credential:${m[1]}>`));
   }
-  for (const m of metin.matchAll(/-----BEGIN ([A-Z ]*?)PRIVATE KEY-----/g)) {
-    const name = `${(m[1] ?? "").trim()} PRIVATE KEY`.trim();
+  for (const m of metin.matchAll(/-----BEGIN ([A-Z0-9 -]*?)PRIVATE KEY( BLOCK)?-----/g)) {
+    const name = `${(m[1] ?? "").trim()} PRIVATE KEY${m[2] ?? ""}`.trim();
     ekle("credential_name", name, m.index ?? 0, kirp(`<credential:${name}>`));
   }
   for (const m of metin.matchAll(/["']?(signedBy|signature|signing|authenticode|certificate|codeSign|provenance)["']?\s*[:=]/gi)) {

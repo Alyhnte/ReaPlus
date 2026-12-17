@@ -2,7 +2,8 @@
 // Bu modül yalnızca kataloğu tarar/sıralar; arac çalıştırmaz, kayıt yapmaz.
 // Gerçek tools/call kaydı ve input_schema sunumu entegrasyon işi (WP-29-D)'dir.
 import { CONDUIT_TOOL_NAMES } from "./conduitMetadata.js";
-import { REA_TOOL_NAMES } from "./registerReaTools.js";
+import { REA_TOOL_NAMES, REA_TOOL_DESCRIPTIONS } from "./registerReaTools.js";
+import { INTENT_CATALOG } from "../facade/intentRouter.js";
 import {
   type CatalogProfile,
   type ToolFamilyId,
@@ -17,6 +18,8 @@ const DESCRIPTION_LEAD_BYTES = 160;
 // kalan araçlar discover_tools ile ihtiyaç anında yüklenir.
 export const HOT_TOOL_NAMES: ReadonlySet<string> = new Set([
   "health",
+  "rea_autopilot",
+  "rea_route_intent",
   "rea_sniff",
   "rea_investigate",
   "session_open",
@@ -57,18 +60,37 @@ export interface DiscoveryResult {
   next_step: string;
 }
 
-/** Gerçek kayıt listelerinden (30 conduit + 170 rea) 200 araçlık envanter. */
+const SEMANTIC_KEYWORDS_BY_TOOL: ReadonlyMap<string, string> = new Map(
+  INTENT_CATALOG.map((r) => [r.tool, r.keywords.join(" ")]),
+);
+
+function normalizeDiscoveryText(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ç/g, "c");
+}
+
+/** Gerçek kayıt listelerinden tüm araç envanteri (gerçek açıklamalar + semantik anahtar kelimelerle). */
 export function defaultToolInventory(): CatalogToolDescriptor[] {
-  return [...CONDUIT_TOOL_NAMES, ...REA_TOOL_NAMES].map((name) => ({
-    name,
-    description: `REA tool ${name.replaceAll("_", " ")}`,
-    family: toolFamilyOf(name),
-  }));
+  return [...CONDUIT_TOOL_NAMES, ...REA_TOOL_NAMES].map((name) => {
+    const realDesc = REA_TOOL_DESCRIPTIONS.get(name);
+    return {
+      name,
+      description: realDesc ?? `REA tool ${name.replaceAll("_", " ")}`,
+      family: toolFamilyOf(name),
+    };
+  });
 }
 
 function searchText(tool: CatalogToolDescriptor): string {
-  const description = (tool.description ?? "").trimStart().toLowerCase();
-  return `${tool.name} ${tool.name.replaceAll("_", " ")} ${description}`;
+  const description = (tool.description ?? "").trimStart();
+  const extraKw = SEMANTIC_KEYWORDS_BY_TOOL.get(tool.name) ?? "";
+  return normalizeDiscoveryText(`${tool.name} ${tool.name.replaceAll("_", " ")} ${description} ${extraKw}`);
 }
 
 function compareNames(a: string, b: string): number {
@@ -112,7 +134,7 @@ export function discoverTools(
     };
   }
 
-  const words = (input.query ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = normalizeDiscoveryText(input.query ?? "").trim().split(/\s+/).filter(Boolean);
   const searchable = scope.map((tool) => ({
     tool,
     text: searchText(tool),

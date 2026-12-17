@@ -1,84 +1,122 @@
 <div align="center">
 
-<img src="assets/icon.svg" width="110" height="110" alt="rea-plus logo">
+<img src="assets/icon.svg" width="104" height="104" alt="rea-plus logo">
 
-# Reverse Engine Anything Plus
+# Reverse Engine Anything Plus (`rea-plus`)
 
-**One MCP server for reverse engineering — live Windows debugging plus a 225-tool static-analysis, binary intelligence, and forensics suite for PE/ELF, Mach-O, .NET, APK, ML models, EVTX, WASM/EVM, firmware, and the web.**
+**The MoE-MCP Reverse Engineering, Live Debugging & Forensics Server — 272 tools, 8 Shared Experts (`7.3 KB`), 97.9% fewer tokens with 60/60 zero-loss quality.**
 
-Your agent asks questions; rea-plus inspects the binary and answers with evidence, not guesses.
+Your agent asks questions; `rea-plus` autonomously triages the target offline, activates only the Top-K domain experts needed, and answers with verified evidence — not guesses or context blowups.
 
 [![CI](https://github.com/Alyhnte/ReaPlus/actions/workflows/ci.yml/badge.svg)](https://github.com/Alyhnte/ReaPlus/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Alyhnte/ReaPlus?style=flat-square)](https://github.com/Alyhnte/ReaPlus/releases)
-[![Tools](https://img.shields.io/badge/MCP%20tools-255-blue?style=flat-square)](#-features)
-[![Tests](https://img.shields.io/badge/tests-169%20Node%20%2B%2043%20Rust-green?style=flat-square)](#-tests)
+[![MCP Tools](https://img.shields.io/badge/MCP%20tools-272%20(MoE%208%20Shared)-0ea5e9?style=flat-square)](#-features)
+[![Token Savings](https://img.shields.io/badge/MCP%20tokens--97.9%25%20(47x)-10b981?style=flat-square)](#-empirical-benchmark--reaplus-vs-upstream-rea)
+[![Tests](https://img.shields.io/badge/tests-171%20Node%20%2B%2043%20Rust-22c55e?style=flat-square)](#-tests)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow?style=flat-square)](LICENSE)
 
-[Install](#-install) · [Clients](#-client-setup) · [Docker](#-docker) · [Features](#-features) · [Tools](docs/TOOLS.md) · [How it works](#-how-it-works) · [Security](#-security-model) · [Roadmap](docs/ROADMAP.md) · [FAQ](#-faq)
+[Benchmark](#-empirical-benchmark--reaplus-vs-upstream-rea) · [MoE-MCP](#-moe-mcp-architecture) · [Install](#-install) · [Clients](#-client-setup) · [Features](#-features) · [Tools](docs/TOOLS.md) · [Security](#-security-model) · [Roadmap](docs/ROADMAP.md) · [FAQ](#-faq)
+
+<br/>
+
+<img src="docs/assets/reaplus-v0.22.0-showcase-monitor.png" alt="ReaPlus v0.22.0 MoE-MCP Empirical Benchmark and Comparison Showcase on Desktop Monitor" width="100%">
 
 </div>
 
 ---
 
-## ✨ Why rea-plus?
+## 📊 Empirical Benchmark & ReaPlus vs Upstream `rea`
 
-- 🐞 **Real debugging, not screenshots** — x64dbg, cdb (WinDbg), and Frida engines behind one frozen 30-tool core: breakpoints, stepping, registers, memory, call stacks, time-travel checkpoints.
-- 🧰 **225 static, binary-intel & forensics tools** — cross-format PE/ELF/Mach-O hardening (0–100 score), entropy, 16+ toolchain & Rust `cargo-auditable`/UniFFI detection, APK v1–v3.1 signatures, GGUF/Safetensors/safe Pickle auditing, `.whl` SHA-256 verification, Windows EVTX, hybrid YARA-X/YARA-Lite, read-only `node:sqlite`, Ghidra single-import batch decompile, rizin/radare2, .NET/ILSpy, jadx/apktool/adb, WASM/EVM, firmware, browser/HAR, and UPX.
-- 🤝 **Honest by design** — a missing backend answers `capability_unsupported` with an install hint. Nothing fakes a result, errors come back as proper MCP `isError`, and mutating live-debug calls require `confirm:true`.
-- 🧩 **255 tools, 252 outputSchemas, 255 annotations, 2 resources, 7 prompts** — the full generated catalog lives in [`docs/TOOLS.md`](docs/TOOLS.md); `REA_TOOLSETS` lets small-context clients load only a profile slice (see [Configuration](#-configuration)). Without an HTTP token, only a 44-tool read-only allowlist is registered instead of the full surface.
-- 🔌 **Two transports** — stdio for local agents, streamable HTTP (`/mcp` + `/health`, bearer token, localhost Host/Origin validation) for shared setups.
-- 🧪 **Proven, not promised** — a 169-file Node test lane + 43 Rust crate tests, Ubuntu CI for Node 20 & 22, and protocol tests that drive the real compiled server.
+Most MCP servers claim "low token usage" on paper. We tested **ReaPlus v0.22.0** empirically on a real **10.8 MB Android APK (`FitAly+ app-debug.apk`)** using **4 independent subagents** running the **exact same lighter `flash` model** and **exact same triage prompt** against live MCP stdio servers:
 
-```console
-$ rea-plus-cli doctor            # what is installed on this machine, what is missing
-$ rea-plus-cli analyze-evm "transfer(address,uint256)"
-transfer(address,uint256) -> 0xa9059cbb
+| Measured Metric *(Real 10.8 MB APK · `flash` model)* | Agent A: `rea-plus` v0.21.0 *(Full 255)* | Agent C: `rea-plus` v0.22.0 *(Full 269)* | Agent B: `rea-plus` v0.22.0 *(Autopilot 16)* | **Agent D: `rea-plus` v0.22.0 (`MoE-MCP` 8 + Zero-Loss)** |
+|---|---:|---:|---:|---:|
+| **Advertised `tools/list` Schema** | 259,687 B *(64.9K tok/turn)* | 273,074 B *(68.3K tok/turn)* | 16,111 B *(4.0K tok/turn)* | **7,338 B *(1,835 tok/turn — 35.4× smaller!)*** |
+| **MCP Wire Payload (`req + resp`)** | 5,883,645 B *(1.47M tok)* | 3,840,342 B *(960K tok)* | 161,880 B *(40.5K tok)* | **263,705 B *(65.9K tok — 22.3× smaller!)*** |
+| **Cumulative Real MCP Input Tokens** | ~48.5M tok | ~14.4M tok *(-70.2%)* | ~0.77M tok *(-98.4%)* | **~1.03M tok *(-97.9% / 47× fewer!)*** |
+| **Transcript Size / Steps** | 244 KB *(76 steps)* | 249 KB *(76 steps)* | 122 KB *(49 steps)* | **179 KB *(66 steps)*** |
+| **Triage Quality Score (60-pt rubric)** | 59.5 / 60 *(99%)* | 60 / 60 *(100%)* | 51 / 60 *(85% — no JADX)* | **60 / 60 *(100% — ZERO quality loss!)*** |
+
+> **Key takeaway:** Agent D (`REA_TOOLSETS=moe`) started with only **8 Shared Expert tools (7.3 KB)**, ran `rea_autopilot` in **472 ms** (extracting package, SDK, v2 cert, native `.so` list, and in-memory ARM64 ELF hardening `85/100 Grade A`), dynamically activated the `android-apk` expert via `rea_expert_gate` + `rea_expert_run` for full JADX DEX verification, and queried spilled `rea_jadx_xrefs` losslessly via `rea_artifact_query` — achieving **60/60 (100%) parity** at **47× lower cumulative MCP tokens**.
+
+### Head-to-Head: ReaPlus v0.22.0 vs Upstream `rea`
+
+| Capability | **ReaPlus v0.22.0** | **Upstream `rea`** |
+|---|---|---|
+| **MoE-MCP Sparse Expert Activation** (`REA_TOOLSETS=moe`) | **Yes** — 8 Shared Experts (`7.3 KB`) + 14 Domain Experts covering all 272 tools | No (large static catalog dump) |
+| **Zero-Loss Artifact Spillover** (`rea_artifact_query`) | **Yes** — giant outputs (e.g. 3.46 MB snapshots) stored losslessly for `grep`/`path_prefix`/paging | No (raw dump or destructive truncation) |
+| **Autonomous Multi-Tool Triage** (`rea_autopilot`) | **Yes** — 25+ file/archive/directory scenarios at 0 extra LLM tokens + 0–100 risk + escalations | No (manual multi-turn orchestration) |
+| **Weak-Agent Self-Healing Layer** | **Yes** — automatic parameter alias healing (`file_path`→`path`, `path`→`apk_path`/`input`) + offline fallback `recovery` | No (raw schema errors) |
+| **Live Windows Debugging Core** | **Yes** — 30 frozen Conduit tools (`x64dbg`, `cdb`, `Frida 17`, `radare2`, checkpoints) | No (static analysis only) |
+| **Zero-Java Android AXML + `resources.arsc` + `.ab`/Bugreport** | **Yes** — pure TypeScript in 3 ms (no Java/JADX required) | Open PRs / requires JADX |
+| **Windows Minidump (`.dmp`), 20+ Packers, Legacy PE, Rich Header** | **Yes** — built-in offline (`MDMP` crash RVA, AutoIt/AHK/Delphi/VB6/Nuitka/Squirrel, XOR Rich hash) | Open PRs |
+| **Firmware & Hardware Suite (8 Containers + ARM64/SVD MMIO)** | **Yes** — SquashFS, `cpio`/initramfs, Intel SPI IFD ME-lock audit, Coreboot, TRX, OTA, Xilinx/iCE40 FPGA, `.pak`, CMSIS-SVD | Open PRs |
+| **Web3 (Solana sBPF + EVM), Game Archives, ONNX/ORT, BEAM `LocT`** | **Yes** — EIP-1167/ERC-1967/CBOR, Unreal `.pak`, UnityFS/Addressables, PSP PBP/`PARAM.SFO`, `.onnx`/`.ort` | Open PRs |
+| **Schema Budget & Verification Gate** | **552.6 B/tool** avg · **171 Node + 43 Rust** tests · Ubuntu Node 20 & 22 CI | Larger per-tool schemas |
+
+---
+
+## 🧠 MoE-MCP Architecture
+
+Inspired by **Mixture-of-Experts (MoE)** LLMs such as Qwen3, ReaPlus separates **total capability (272 tools)** from **active per-turn context (8 Shared Experts = `7.3 KB`)**:
+
+```mermaid
+flowchart LR
+    A["AI Agent / Smaller LLM<br/>(Pays only ~1.8K tok/turn)"] -->|1. rea_autopilot| S["Shared Expert Spine (8 Tools · 7.3 KB)<br/>autopilot · expert_gate · expert_run · artifact_query"]
+    S -->|0 LLM tokens · 50-500ms| P["25+ Autonomous Offline Pipelines<br/>PE · ELF · Mach-O · APK · Firmware · ML · Web3 · Game · Crash · Dir"]
+    P -->|Risk 0-100 + Escalations| A
+    S -->|2. Top-K Gating| G["14 Domain Experts (264 Specialist Tools)<br/>android-apk · pe-windows · elf-linux · firmware-hw<br/>decompile-native · ml-supply-chain · web3-game · crash-forensics ..."]
+    G -->|Zero-Loss Spillover >24KB| M["ArtifactStore (art_*)<br/>100% raw data preserved · grep / path_prefix / page"]
+    M -->|rea_artifact_query (~1-2KB slices)| A
 ```
 
-```jsonc
-// One MCP call your agent makes:
-{ "name": "rea_investigate", "arguments": { "path": "sample.exe" } }
-// -> sniff + confidence + provider plan + evidence bundle, in one answer
-```
+- **Zero Quality Compromise:** All **272 tools** remain 100% callable on demand via `rea_expert_gate` + `rea_expert_run` (passing through workspace-root, input-budget, arg-normalizer, error-recovery, and zero-loss spillover gates).
+- **Zero Information Loss:** Instead of truncating a 3.46 MB `rea_fs_snapshot` or 710 KB `rea_apktool_resources`, `ArtifactStore` stores 100% of the payload and gives the agent a ~2 KB directory/extension index plus instant `rea_artifact_query(artifact_id, grep, path_prefix, offset, limit)`.
+- **Works Across Every Domain:** Not just APK — the exact same MoE + Autopilot + Zero-Loss Spillover architecture powers PE, ELF, Mach-O, Firmware/UEFI/IFD/MMIO, ML/Pickle/ONNX, Python wheels, Minidumps, EVTX, Web3, Game archives, SQLite, Electron, and full release directories.
 
-## What's new in 0.21.0
+---
 
-![ReaPlus 0.21.0 release banner](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.21.0-cover.png)
+## 🎉 What's New in 0.22.0
 
-ReaPlus **0.21.0** expands the MCP surface to **255 tools** (`252` `outputSchema`, `255` annotations) while shrinking average per-tool schema size to `565.3 B/tool`, closes P0/P1 security & upstream bug-parity gaps (`cmd.exe`/ADB injection, JEB SSRF, `REA_WORKSPACE_ROOT` gaps, MCP-03/04/07, 32-bit timers, Electron/IL2CPP/ELF64-BE/Mach-O/XAR/DEB/OCI/SQLite/PCAP/Flutter/JS fixes), and adds 12 zero-dependency tools for PE/ELF/Mach-O hardening, entropy, IOC-redacted strings, 16+ toolchain + Rust `cargo-auditable`/UniFFI detection, deep PE/ELF inspection, APK v1–v3.1 signatures, GGUF/Safetensors/safe Pickle auditing, `.whl` SHA-256 + PyInstaller, Windows EVTX, hybrid YARA-X/YARA-Lite, and read-only `node:sqlite` queries — plus 50× faster single-import Ghidra batch decompile, super-triage `rea_investigate`, and 14-client `setup` support.
+![ReaPlus 0.22.0 release banner](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-v0.22.0-cover.png)
 
-Full notes: [`docs/releases/v0.21.0.md`](docs/releases/v0.21.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
+ReaPlus **0.22.0** expands the MCP surface to **272 tools** (`269` `outputSchema`, `272` annotations, `552.6 B/tool` average) with:
+1. **MoE-MCP & Zero-Loss Artifact Spillover (`REA_TOOLSETS=moe`, `rea_expert_gate`, `rea_expert_run`, `rea_artifact_query`)** — 35.4× smaller active schema (`7.3 KB`) and **47× fewer cumulative MCP tokens (-97.9%)** with **60/60 zero-loss quality**.
+2. **Autonomous Triage & Weak-Agent Ergonomics (`rea_autopilot`, `rea_route_intent`, `REA_TOOLSETS=autopilot`, `REA_RESPONSE_MODE=compact`)** — 25+ format/directory pipelines, free-text `goal` tolerance, bilingual EN/TR intent routing (≥95% Pass@1), automatic parameter alias healing, offline fallback `recovery` envelopes, and 12 guided workflows with argument templates.
+3. **12 NextGen RE Tools + Tier 3 Core Upgrades** — `rea_minidump_inspect`, `rea_packer_identify`, `rea_legacy_native_inspect`, `rea_raw_bytes_inspect`, `rea_android_axml_inspect` (zero-Java AXML + ARSC), `rea_android_forensics_inspect` (`.ab` + bugreport), `rea_evidence_markdown`, `rea_firmware_fs_inspect` (8 formats incl. Intel SPI IFD ME-lock audit), `rea_firmware_mmio_scan` (ARM64 + CMSIS-SVD), `rea_web3_deep_inspect` (Solana sBPF + EVM EIP-1167/ERC-1967/CBOR), `rea_game_archive_inspect` (Unreal `.pak`, UnityFS/Addressables, PSP PBP/`PARAM.SFO`), `rea_pro_bridges_caps` (FLOSS/Unicorn/Binja/Ghidra `FindTypeRefs.py`), plus PE Rich Header XOR+hash, ONNX/ORT, wheel RECORD size & ZIP trailing-byte checks, DSA/PKCS#8/OpenSSH/PGP PEM detection, BEAM `LocT`, Ghidra `-processor` override, HTTP `%` URI guard, and Antigravity configs.
+
+Full notes: [`docs/releases/v0.22.0.md`](docs/releases/v0.22.0.md) and [`CHANGELOG.md`](CHANGELOG.md).
+
+---
 
 ## 🚀 Install
 
-> **Requirements:** Node.js ≥ 20. Everything else (Ghidra, rizin, jadx, Frida tooling, …) is optional — tools light up as backends appear; run `doctor` to see your machine's map. Windows is required for the live debuggers (x64dbg/cdb/Frida attach); static analysis runs anywhere.
+> **Requirements:** Node.js ≥ 20. Everything else (Ghidra, rizin, jadx, Frida tooling, …) is optional — zero-dependency offline tools work immediately out of the box; run `doctor` to inspect your machine's optional backends.
 
 ### One-click (Cursor / VS Code)
 
 [![Add to Cursor](https://img.shields.io/badge/Add%20to%20Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](https://cursor.com/install-mcp?name=rea-plus&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInJlYS1wbHVzIl19)
 [![Install in VS Code](https://img.shields.io/badge/Install%20in%20VS%20Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=rea-plus&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22rea-plus%22%5D%7D)
 
-### Setup wizard (standalone download)
+### Recommended: MoE-MCP Low-Token Setup (8 Shared Experts, Full 272-Tool Power)
 
-No npm? Download [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ Windows [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1)) from the [latest release](https://github.com/Alyhnte/ReaPlus/releases/latest) — needs only Node.js 20+:
-
-```bash
-node setup.mjs --list        # detect installed clients
-node setup.mjs --dry-run     # preview without writing
-node setup.mjs --yes         # write MCP config (asks unless --yes)
+```json
+{
+  "mcpServers": {
+    "rea-plus": {
+      "command": "npx",
+      "args": ["-y", "rea-plus"],
+      "env": {
+        "REA_TOOLSETS": "moe",
+        "REA_ARTIFACT_SPILLOVER": "1"
+      }
+    }
+  }
+}
 ```
 
-```powershell
-.\setup.ps1 --list
-.\setup.ps1 --yes
-```
-
-Or inside the package: `npx -y rea-plus rea-plus-cli setup` (same wizard).
-
-### npx (no clone)
-
-Any stdio MCP client can launch it straight from the npm registry:
+### Standard Full Surface (`all` — 272 tools)
 
 ```json
 {
@@ -91,7 +129,17 @@ Any stdio MCP client can launch it straight from the npm registry:
 }
 ```
 
-> **Publishing status:** `rea-plus@0.21.0` is released via the `v0.21.0` tag workflow (GitHub Release with SBOM and portable bundle, npm, and MCP Registry). Supported install paths are `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
+### Setup wizard (standalone download — 14 clients supported)
+
+Download [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ Windows [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1)) from the [latest release](https://github.com/Alyhnte/ReaPlus/releases/latest):
+
+```bash
+node setup.mjs --list        # detect installed MCP clients (14 supported)
+node setup.mjs --dry-run     # preview without writing
+node setup.mjs --yes         # write MCP config
+```
+
+> **Publishing status:** `rea-plus@0.22.0` is released via the `v0.22.0` tag workflow (GitHub Release with SBOM and portable bundle, npm with provenance, and MCP Registry `io.github.Alyhnte/rea-plus`). Supported install paths are `npx -y rea-plus` and GHCR (see [Docker](#-docker)).
 
 ### Clone & build
 
@@ -103,274 +151,168 @@ npm run build        # tsc + runtime assets (frida-agent.js, Ghidra scripts) -> 
 npm start            # stdio server (dist/server.js)
 
 # Optional HTTP transport:
-node dist/server.js --transport http --port 3848
+DBG_BRIDGE_TOKEN=your-secret node dist/server.js --transport http --port 3848
 # -> GET  http://127.0.0.1:3848/health
 # -> POST http://127.0.0.1:3848/mcp
 ```
 
-### Optional extras
-
-```bash
-# Browser tools (Playwright is an optional dependency, loaded lazily):
-npm i playwright && npx playwright install chromium
-```
-
-Then point your agent at it and ask it to inspect something.
+---
 
 ## 🔌 Client setup
 
-Every client below gets the same server. Ready-made files live in [`configs/`](configs/).
+Ready-made configurations live in [`configs/`](configs/) (including Antigravity, Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Codex, and opencode).
 
 <details>
-<summary><strong>Claude Desktop</strong></summary>
+<summary><strong>Antigravity</strong></summary>
 
-Add to `claude_desktop_config.json` (see [`configs/claude-desktop/`](configs/claude-desktop/claude_desktop_config.stdio.json)):
-
-```json
-{
-  "mcpServers": {
-    "rea-plus": { "command": "npx", "args": ["-y", "rea-plus"] }
-  }
-}
-```
+Copy [`configs/antigravity/mcp_config.json`](configs/antigravity/mcp_config.json) and optional skill [`configs/antigravity/SKILL.md`](configs/antigravity/SKILL.md). For minimal token usage, set `"REA_TOOLSETS": "moe"`.
 
 </details>
 
 <details>
-<summary><strong>Claude Code</strong></summary>
+<summary><strong>Claude Desktop / Claude Code</strong></summary>
 
 ```bash
 claude mcp add rea-plus -- npx -y rea-plus
 ```
 
-Or drop [`configs/claude-code/.mcp.json`](configs/claude-code/.mcp.json) into your project root.
+Or use [`configs/claude-desktop/claude_desktop_config.stdio.json`](configs/claude-desktop/claude_desktop_config.stdio.json) / [`configs/claude-code/.mcp.json`](configs/claude-code/.mcp.json).
 
 </details>
 
 <details>
-<summary><strong>Cursor</strong></summary>
+<summary><strong>Cursor / VS Code / Windsurf / Codex / opencode</strong></summary>
 
-Click **Add to Cursor** above, or use [`configs/cursor/mcp.stdio.json`](configs/cursor/mcp.stdio.json) (clone path form) / [`mcp.http.json`](configs/cursor/mcp.http.json) (HTTP form).
-
-</details>
-
-<details>
-<summary><strong>VS Code</strong></summary>
-
-Click **Install in VS Code** above, or copy [`configs/vscode/mcp.json`](configs/vscode/mcp.json) to `.vscode/mcp.json` in your workspace.
-
-</details>
-
-<details>
-<summary><strong>Windsurf</strong></summary>
-
-Use [`configs/windsurf/mcp_config.json`](configs/windsurf/mcp_config.json) as your `mcp_config.json`.
-
-</details>
-
-<details>
-<summary><strong>Codex</strong></summary>
-
-Append [`configs/codex/config.toml`](configs/codex/config.toml) to `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.rea-plus]
-command = "npx"
-args = ["-y", "rea-plus"]
-```
-
-</details>
-
-<details>
-<summary><strong>opencode / generic HTTP</strong></summary>
-
-```bash
-DBG_BRIDGE_TOKEN=your-secret node dist/server.js --transport http --port 3848
-# clients connect to http://127.0.0.1:3848/mcp with Authorization: Bearer <token>
-```
-
-See [`configs/opencode/`](configs/opencode/opencode.stdio.json) for stdio and HTTP variants.
+- **Cursor:** [`configs/cursor/mcp.stdio.json`](configs/cursor/mcp.stdio.json) or [`mcp.http.json`](configs/cursor/mcp.http.json)
+- **VS Code:** [`configs/vscode/mcp.json`](configs/vscode/mcp.json)
+- **Windsurf:** [`configs/windsurf/mcp_config.json`](configs/windsurf/mcp_config.json)
+- **Codex:** [`configs/codex/config.toml`](configs/codex/config.toml)
+- **opencode / HTTP:** [`configs/opencode/opencode.stdio.json`](configs/opencode/opencode.stdio.json)
 
 </details>
 
 ## 🐳 Docker
 
 ```bash
-# Build locally (works today):
 docker build -t rea-plus .
-
-# stdio (for MCP clients that spawn containers):
-docker run -i --rm rea-plus
-
-# HTTP:
+docker run -i --rm -e REA_TOOLSETS=moe rea-plus
 docker run -p 3848:3848 -e DBG_BRIDGE_TOKEN=your-secret rea-plus --transport http --port 3848 --host 0.0.0.0
 ```
 
-Images are published to GHCR on each release (`ghcr.io/alyhnte/reaplus`). Windows-only
-debuggers (x64dbg/cdb) report `capability_unsupported` inside a Linux container; static
-analysis, the CLI, and both transports work.
+Images are published to GHCR on each release (`ghcr.io/alyhnte/reaplus`).
+
+---
 
 ## 🧰 Features
 
-The complete, generated reference — **243 tools, 240 outputSchemas, 243 annotations, 2 resources (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 prompts (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`)** — is in [`docs/TOOLS.md`](docs/TOOLS.md). The table below is only a domain summary.
+The complete generated catalog — **272 tools, 269 `outputSchema`s, 272 annotations, 2 resources (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 prompts** — lives in [`docs/TOOLS.md`](docs/TOOLS.md).
 
-| Domain | What you get | Engine / backend |
+| Domain | Highlights | Mode / Backend |
 |---|---|---|
-| Live debugging | Breakpoints, step/continue, registers, memory, call stacks, checkpoints & rewind | x64dbg · cdb · Frida · radare2 (conduit core, 30 frozen tools) |
-| Native static (PE/ELF) | Disassembly, CFG, xrefs, strings, imports, PDB/DWARF, decompile | Ghidra headless · rizin/Cutter |
-| .NET | Real CLR detection, CIL dump via dnfile, ILSpy decompile | dnfile · ilspycmd |
-| Android | APK decode/build, framework info, adb bridge | jadx · apktool · aapt2 · adb |
-| Dynamic instrumentation | Attach/spawn, API tracing, conditional breakpoints, process pause | Frida 17 |
-| Behavior | Process runs with SHA-256 records, network capture (HAR), event timelines | mitmproxy · process capture |
-| Web / browsers | Navigation, clicks, screenshots, storage & console capture | Playwright (optional extra) |
-| WASM / EVM | Validation (wabt), disassembly, function selectors, opcode work | wabt · offline keccak |
-| Firmware & exotic | Firmware triage, DOS/MIPS/AOT/Go pre-scans, packer hunt (UPX→.NET→dump recipe) | Static inspection · UPX |
-| Mach-O / Apple | Header + load commands, otool output, bundle/plist reading (honest errors without backends) | Built-in reader · otool |
-| Unity IL2CPP | Il2CppDumper dump + global-metadata class/method counts (honest error when missing) | Il2CppDumper · metadata reader |
-| Binary diff | Function lists (name/address + hash) and version-to-version diff | Built-in |
-| PCAP / TLS | Stream reassembly + keylog-based TLS decryption | tshark · keylog |
-| Android dynamic | Dynamic-analysis recipe generation + dry-run recipe validation | Built-in recipe |
-| Scale | Parallel repo scan (pool of 4, cancellable) | Built-in |
-| Investigation | One-call triage: sniff → confidence → provider plan → evidence bundle | `rea_investigate` orchestrator |
-| Assistance | Capability probing + caching, fallback chains, config suggestions, telemetry | Built-in, offline |
-| Onboarding | `setup` wizard writes client configs (confirm-gated); `doctor --fix` proposes install commands, runs them only with `--yes` | rea-plus-cli |
+| **MoE-MCP & Autonomous Triage** | `rea_autopilot` (25+ scenarios, 0–100 risk, escalations), `rea_expert_gate` (14 experts), `rea_expert_run`, `rea_artifact_query` (zero-loss spillover), `rea_route_intent` (EN/TR) | Built-in, zero-dep offline |
+| **Live Debugging Core** | Breakpoints, stepping, registers, memory, call stacks, checkpoints & rewind | x64dbg · cdb · Frida 17 · radare2 (30 frozen tools) |
+| **Windows PE & Native Intel** | `rea_pe_deep` (Authenticode + Load Config + **XOR Rich Header**), `rea_binary_hardening` (0–100), `rea_packer_identify` (20+ packers), `rea_legacy_native_inspect` (AutoIt/AHK/Delphi/VB6/Nuitka/Squirrel), `rea_minidump_inspect`, `rea_raw_bytes_inspect`, `rea_file_strings` (IOC-redacted) | Built-in, zero-dep offline |
+| **Linux ELF & macOS Mach-O** | `rea_elf_deep` (build-id, CET/BTI/PAC, RPATH), `rea_pwn_elf_layout`/gadgets, 16+ toolchains + Rust `cargo-auditable`/UniFFI, Go buildinfo, Mach-O loads/function starts/ObjC, `.app`/plist/DWARF | Built-in + optional otool |
+| **Android & Mobile** | **Zero-Java** `rea_android_axml_inspect` (AXML + `resources.arsc`), `rea_apk_signature` (v1–v3.1 + Janus/trailing ZIP), `rea_android_forensics_inspect` (`.ab` + bugreport), Flutter/Dart AOT, JADX, Apktool, ADB | Zero-Java offline + optional JADX/Apktool/ADB |
+| **Firmware & Hardware** | `rea_firmware_fs_inspect` (SquashFS 4.0, `cpio`/initramfs, Intel SPI IFD ME-lock audit, Coreboot FMAP/CBFS, TRX, Zigbee/Matter OTA, Xilinx/iCE40 FPGA, Chromium `.pak`), `rea_firmware_mmio_scan` (ARM64 + CMSIS-SVD), UEFI FV/NVRAM, DTB, UBI/Image4 | Built-in, zero-dep offline |
+| **ML Safety & Supply Chain** | `rea_model_inspect` (GGUF, Safetensors, PyTorch ZIP, safe non-executing Pickle RCE audit, **ONNX** `.onnx`, **ORT** `.ort`), `rea_wheel_inspect` (RECORD SHA-256 + size + ZIP trailing bytes + PyInstaller), `.deb`/`.pkg`/`.vsix`/OCI, `rea_release_exposure` (RSA/DSA/PKCS#8/OpenSSH/PGP PEM), hybrid YARA-X/YARA-Lite | Built-in, zero-dep offline |
+| **Web3, Game Archives & VM** | `rea_web3_deep_inspect` (Solana sBPF + EVM EIP-1167/ERC-1967/CBOR), `rea_game_archive_inspect` (Unreal `.pak`, UnityFS/Addressables, PSP PBP/`PARAM.SFO`), WASM, Erlang BEAM (`AtU8`+`LocT`), `.pyc`, GPU (DDS/KTX2/GLB), Console ROMs | Built-in, zero-dep offline |
+| **Decompilers & Pro Bridges** | Ghidra headless (`DumpBatchDecompile.py`, `FindTypeRefs.py`, `-processor` override, Windows Mach-O), Cutter/Rizin, BinDiff, `rea_pro_bridges_caps` (FLARE FLOSS, Unicorn, Binary Ninja MCP) | Optional external backends |
+| **Web, Electron, DB & Evidence** | Electron fuses/IPC, JS bundles/sourcemaps, read-only `node:sqlite` (`rea_sqlite_query`), PCAP/TLS, Playwright HAR/browser, `rea_evidence_bundle` + `rea_evidence_markdown` | Built-in + optional Playwright/tshark |
 
-## ⚙️ How it works
-
-```mermaid
-flowchart LR
-    A["AI agent / MCP client"] -->|stdio or streamable HTTP| S["rea-plus server"]
-    S --> C["Conduit core · 30 frozen tools<br/>x64dbg · cdb · Frida · radare2"]
-    S --> D["rea domains · 161 tools<br/>Ghidra · rizin · jadx · dnfile · wabt · Playwright"]
-    C --> T["Target binary / live process"]
-    D --> T
-    C --> E["Evidence bundle + obligation ledger"]
-    D --> E
-    E --> A
-```
-
-- **Frozen core.** The 30 conduit tool names are immutable (`src/facade/toolNamespace.ts`); renames are forbidden, so existing conduit clients keep working.
-- **rea domains.** 170 `rea_*` tools register centrally in `src/server/registerReaTools.ts`.
-- **Confirm gates.** Live operations that mutate a target require `confirm:true`; otherwise you get `confirmation_required`, never a silent side effect.
-- **One catalog.** `mergedCatalog()` (8 conduit + 16 rea prerequisite entries) is the single source `doctor` reads for versions and download links.
-- **Resources + prompts.** Two static, read-only resources (`rea-plus://server-info`, `rea-plus://capabilities-safety`) and seven side-effect-free prompts (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`) are registered alongside the tools; prompts only return text and never run a tool.
-- **Typed outputs (partial).** `structuredContent` mirrors the text JSON, and coverage is deliberately partial: 240 tools declare an `outputSchema` and 243 tools carry annotations. Three tools stay schema-less — see [`docs/TOOLS.md`](docs/TOOLS.md) per tool.
-- **Toolset profiles.** `REA_TOOLSETS` filters registration to a profile slice (comma-separated union; unknown names fail startup instead of silently falling back to `all`). Resources and prompts are not filtered. New tools land in `all` only (fail-closed).
-- **Roots (legacy + modern).** With `REA_ROOTS=1` on the legacy stdio path, client roots can only narrow `REA_WORKSPACE_ROOT`; they can never widen it. Modern-protocol Roots uses the SDK multi-round-trip flow (`inputRequired` + `inputResponses`); `notifications/roots/list_changed` only exists pre-2026, so refresh happens on the next MRTR round.
-- **Progress (generalized).** Stage helpers (`createStageProgress`/`onAbort`) pace notifications (~20/s) and clean up on cancel; `rea_process_run` pilot unchanged, `rea_scan_repo` + `rea_jadx_full` staged. Other synchronous handlers remain out of scope.
-- **Async jobs (opt-in).** With `REA_ASYNC_JOBS=1`, five job tools (`rea_job_start/status/result/cancel/list`) run whitelisted tools (`rea_process_run`, `rea_scan_repo`, `rea_behavior_run`) through a bounded in-memory queue (2 concurrent). Default surface stays 200 tools; opt-in surface is 205.
+---
 
 ## 💻 CLI
 
-The same engines are scriptable from the terminal (`rea-plus-cli`, or `node dist/cli/index.js` in a clone):
-
 ```bash
-rea-plus-cli analyze-evm "transfer(address,uint256)"     # -> 0xa9059cbb (fully offline)
-rea-plus-cli analyze-evm "approve(address,uint256)" --json
-rea-plus-cli analyze-wasm sample.wat --json
-rea-plus-cli analyze-js bundle.js bundle.js.map
 rea-plus-cli doctor --json                                # per-tool readiness report
-rea-plus-cli doctor --fix                                 # propose install commands for missing tools (--yes applies them)
-rea-plus-cli setup --dry-run                              # preview client config changes before writing
+rea-plus-cli doctor --fix                                 # propose install commands (--yes applies)
+rea-plus-cli setup --dry-run                              # preview MCP client config changes
+rea-plus-cli analyze-pe sample.exe --json                 # fast offline PE triage
+rea-plus-cli analyze-evm "transfer(address,uint256)"      # -> 0xa9059cbb (offline)
 ```
+
+---
+
+## 🎬 Example Sessions
+
+Real end-to-end walkthroughs with actual CLI invocations, MCP payloads, and provider workflows:
+
+- [Ghidra Headless Analysis](docs/example-sessions/ghidra-analysis.md) — `analyzeHeadless`, `rea_ghidra_*`, and `REA_GHIDRA_DIR` type-reference & decompilation workflows
+- [IDA Pro Comparison](docs/example-sessions/ida-comparison.md) — `idat`, `rea_ida_*`, and `REA_IDA_PATH` bridge setup and binary cross-checks
+- [Radare2 Fast Triage](docs/example-sessions/r2-triage.md) — `r2 -A`, `rea_r2_*`, and offline ELF/PE quick triage pipelines
+
+---
 
 ## 🔧 Configuration
 
-All configuration is environment variables — no config files to edit in the server itself.
+All server configuration uses environment variables:
 
 | Variable | Purpose |
 |---|---|
-| `DBG_BRIDGE_TOKEN` | Bearer token for the HTTP transport (unset on HTTP = auth off + startup warning + only 44 read-only allowlist tools registered, intersected with `REA_TOOLSETS`; stdio is unaffected) |
-| `DBG_BRIDGE_FRIDA_TIMEOUT_MS` | Frida agent RPC timeout (default 30000) |
-| `REA_GHIDRA_DIR` | Ghidra installation directory for provider-backed analysis |
-| `REA_UPX_BIN` · `REA_WABT_BIN` · `REA_AAPT2_BIN` | Explicit tool paths when not on PATH |
-| `REA_JEB_MCP_URL` · `REA_JEB_ALLOW_REMOTE` | JEB endpoint; remote (non-loopback) requires `REA_JEB_ALLOW_REMOTE=1` |
-| `REA_CDP_URL` | Attach browser tools to an existing Chrome DevTools endpoint |
-| `REA_CORELIB_DLL` | Preferred .NET runtime DLL for CIL inspection |
-| `REA_WORKSPACE_ROOT` | Workspace root(s), path-delimiter separated. When set, `rea_*` path arguments, the conduit `open_target`/`debug_open` paths, and user-visible derived writes (`.unpacked`, `.extracted`, HAR output) must resolve inside a root; unset = no restriction. Operator temp/cache surfaces stay outside this boundary by design (browser artifacts dir, Ghidra tmp project/input dirs, the hopper tmp request file, the apktool framework cache) |
-| `REA_ROOTS` | Set to exactly `1` to enable the legacy-stdio Roots pilot. Client `file://` roots intersect with and can only narrow `REA_WORKSPACE_ROOT`; modern-protocol Roots is not enabled by this flag |
-| `REA_TOOLSETS` | Comma-separated tool profiles to register: `all` (default, 200), `minimal` (8), `static` (98), `android` (27), `dotnet` (20), `web` (26), `debug` (50). Combined profiles union; an unknown or empty name fails startup. Resources/prompts are unaffected |
-| `REA_ASYNC_JOBS` | Set to exactly `1` to register the 5 async job tools (205 tools total). Jobs are in-memory only, at most 2 concurrent, and the whitelist is `rea_process_run` + `rea_scan_repo` + `rea_behavior_run` |
-| `REA_AUDIT_LOG` | Path of a JSONL audit log (both transports). Each line carries only `ts`, `transport`, `tool`, `durationMs`, `isError` — never arguments, tokens, paths, or target content. A write error warns once and disables auditing instead of crashing the server |
-| `REA_HTTP_RATE_LIMIT_PER_MIN` | HTTP requests per client IP per minute (default 120); excess gets `429`. A non-positive-integer value fails startup |
-| `REA_HTTP_MAX_CONCURRENT` | Maximum simultaneous in-flight HTTP requests (default 16); excess gets `429`. A non-positive-integer value fails startup |
+| `REA_TOOLSETS` | Tool surface profile: `all` (default, 272), **`moe`** (**8 Shared Experts, `7.3 KB` — recommended for token efficiency!**), **`autopilot`** (16 offline tools), `minimal` (8), `static` (98), `android` (27), `dotnet` (20), `web` (26), `debug` (50). Comma-separated unions supported; unknown names fail startup. |
+| `REA_ARTIFACT_SPILLOVER` | Set to `1` to spill outputs `>24 KB` losslessly into `ArtifactStore` (`rea_artifact_query`). Enabled automatically in `moe` and `compact` modes; a `512 KB` safety valve protects `full` mode too. |
+| `REA_RESPONSE_MODE` | `full` (default) or `compact` (schema-safe array capping to 25 items + `_next_actions`). |
+| `DBG_BRIDGE_TOKEN` | Bearer token for HTTP transport (unset on HTTP = auth warning + 44 read-only allowlist tools only; stdio unaffected). |
+| `REA_WORKSPACE_ROOT` | Path-delimiter separated workspace roots (realpath-checked; prevents symlink/junction escapes). |
+| `REA_ROOTS` | Set to `1` for legacy stdio MCP Roots narrowing `REA_WORKSPACE_ROOT`. |
+| `REA_ASYNC_JOBS` | Set to `1` to register 5 in-memory async job tools (277 total). |
+| `REA_AUDIT_LOG` | JSONL audit log path (records only timestamp, transport, tool name, duration, `isError` — never secrets/args). |
+| `REA_GHIDRA_DIR` · `REA_FLOSS_BIN` · `REA_BINJA_MCP_URL` · `REA_UPX_BIN` | Optional external backend paths/URLs. |
+| `REA_HTTP_RATE_LIMIT_PER_MIN` · `REA_HTTP_MAX_CONCURRENT` | HTTP per-IP rate limit (default `120`) and concurrency cap (default `16`). |
 
-External tools are discovered from these variables and PATH only — no machine-specific paths are baked in.
+---
 
-## 🔒 Security model
+## 🔒 Security Model
 
-rea-plus is a debugger: by design it can launch, attach to, and instrument local processes. Treat access to it like shell access.
+- **stdio first:** Default transport opens no network port.
+- **Locked-down HTTP:** Constant-time Bearer token check, Host/Origin validation (`MCP_ALLOWED_HOSTS`), malformed `%`-encoding `400` guard, rate/concurrency limits, and unauthenticated read-only allowlist.
+- **Workspace & input safety:** `REA_WORKSPACE_ROOT` realpath enforcement, strict regex validation on addresses and Ghidra `-processor` IDs, `cmd.exe`/ADB metacharacter rejection, JEB SSRF loopback guard, and confirm-gated live debug writes (`confirm:true`).
+- **Static honesty & zero execution:** Static inspection tools read bounded bytes and never execute targets. Missing external tools return `capability_unsupported` enriched with deterministic offline `recovery` fallbacks.
 
-- **stdio first.** The default transport never opens a port.
-- **HTTP is locked down.** Bearer token (constant-time compare), localhost Host/Origin validation against DNS-rebinding/CSRF, per-IP rate and concurrency limits (`REA_HTTP_RATE_LIMIT_PER_MIN`, `REA_HTTP_MAX_CONCURRENT`), and — when started without a token — a loud warning plus a reduced surface of 44 read-only, path-free allowlist tools (intersected with `REA_TOOLSETS`) instead of all 191.
-- **Workspace boundary (opt-in).** With `REA_WORKSPACE_ROOT` set, `rea_*` path arguments, the conduit `open_target`/`debug_open` paths, and user-visible derived writes must stay inside the root (realpath-checked, so junction/symlink escapes fail). Operator temp/cache surfaces (browser artifacts, Ghidra tmp dirs, the hopper tmp request file, the apktool framework cache) are a documented exception and are not forced inside the root.
-- **Audit without content.** `REA_AUDIT_LOG` records one JSONL line per tool call with only time, transport, tool name, duration, and `isError` — never arguments, tokens, paths, or target content.
-- **Inputs are validated.** Addresses that reach backend command languages are restricted to hex/decimal/symbol form — no `;`/`!` command injection into r2/rizin.
-- **SSRF gate.** Outbound helper calls (e.g. the JEB bridge) are loopback-only unless the operator opts in; link-local/metadata hosts are always blocked.
-- **No fake results.** Missing capability ⇒ `capability_unsupported` with a reason; handler errors ⇒ MCP `isError` with the message only (no stack traces).
-- **No target execution in static paths.** Inspection tools read bytes; they never run the sample. Run unknown binaries in a VM — that is what the live lane is for.
+---
 
 ## 🧪 Tests
 
-97 test files. The default lane (`npm test`) runs 91 files and excludes the live-injection/debugger, packet-capture, browser, e2e, and local-Ghidra suites — those touch real processes or machine-specific installs and belong to a VM or a dedicated CI job (`npm run test:live`). Every file is capped at 90s with process-tree kill, so a hung backend can never hang the lane. The released line's CI runs the default lane on Ubuntu (Node 20 + 22).
+**171 Node test files + 43 Rust crate tests (`rea-formats`, `rea-bounds`, `rea-supervise`)** run on every commit and in Ubuntu CI (Node 20 & 22):
 
 ```bash
-npm test                        # default lane: 91 files (live suites excluded)
-npm run test:live               # everything, incl. frida/sniff/browser/e2e/ghidra (VM/CI only)
-npm run test:e2e                # spawn -> /health -> tools/list
-node --test tests/evm.test.mjs # single-domain runs work too
+npm test                                       # 171 Node test suites (default offline lane)
+node --test tests/agent-ergonomics-eval.test.mjs  # MoE-MCP, autopilot, Pass@1 router & spillover eval
+node --test tests/nextgen-tier123.test.mjs     # All Tier 1-3 NextGen parsers & upgrades
+npm run test:live                              # Live Frida/Ghidra/browser lane (VM/CI only)
 ```
 
 Details: [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/MCP-CONTRACTS.md`](docs/MCP-CONTRACTS.md) · [`CHANGELOG.md`](CHANGELOG.md)
 
-## 🎬 Example Sessions
-
-Three end-to-end analysis sessions written with **real tool commands and real output** (no invented numbers; the `capability_unsupported` path is explained when a backend is missing):
-
-- [`docs/example-sessions/ghidra-analysis.md`](docs/example-sessions/ghidra-analysis.md) — Ghidra headless: import + analysis, `rea_ghidra_*` (funcs/disasm/strings/decompile), raw `analyzeHeadless`/`pyghidraRun` equivalents, common errors
-- [`docs/example-sessions/ida-comparison.md`](docs/example-sessions/ida-comparison.md) — IDA `idat` batch (`rea_ida_idb`/`rea_ida_flirt`), behavior when IDA is not installed, Ghidra ↔ r2 function comparison (`rea_diff_*`)
-- [`docs/example-sessions/r2-triage.md`](docs/example-sessions/r2-triage.md) — 60-second triage with radare2 (`iI`/`iz`/`afl`/`pdf`) + `rea_r2_callgraph`/`rea_r2_esil`
+---
 
 ## 🗺️ Roadmap
 
-Near the top of the list — the full, prioritized table lives in [`docs/ROADMAP.md`](docs/ROADMAP.md):
+Full roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-- `rea-plus@0.21.0` — 255 tools, 252 `outputSchema`s, 255 annotations, 169 Node + 43 Rust tests; supported installs are `npx -y rea-plus` and GHCR
-- Typed surface is closed: 252 tools carry `outputSchema` (3 permanently schema-less) and 255 carry annotations; async whitelist is 3 tools, progress helpers cover the staged tools
-- Completing the golden binary corpus (expected-output hashes per provider) — including the still-open live Frida VM check and the DEX golden APK acceptance test
-- Signed releases + SBOM, and a documented VM sandbox profile for live work
+- `rea-plus@0.22.0` — **272 tools** (`269` `outputSchema`, `272` annotations), **MoE-MCP** (`REA_TOOLSETS=moe` 8 Shared Experts), **Zero-Loss Artifact Spillover**, 25+ scenario `rea_autopilot`, 12 NextGen tools, and 171 Node + 43 Rust passing tests.
+- Supported install paths: `npx -y rea-plus`, standalone `setup.mjs`/`setup.ps1`, and GHCR (`ghcr.io/alyhnte/reaplus`).
+
+---
 
 ## ❓ FAQ
 
-**Do I need Ghidra, IDA, Hopper, or JEB?**
-No. Static JS/.NET/WASM/EVM and offline inspection work without them; provider-backed depth uses your own installations when present. Commercial tools are never bundled or licensed by rea-plus.
+**How do I minimize token usage for smaller/local LLMs?**
+Set `REA_TOOLSETS=moe` (and optionally `REA_ARTIFACT_SPILLOVER=1`). Your agent loads only **8 Shared Experts (`7.3 KB`)** instead of 272 tools (`276 KB`) while keeping 100% access to all 272 tools via `rea_expert_gate` + `rea_expert_run` and zero-loss querying via `rea_artifact_query`.
 
-**Why does a tool return `capability_unsupported`?**
-Its backend is not installed on this machine. The response names the missing capability and where to get it (the same catalog `doctor` reads). Install it and the tool lights up — no code changes.
-
-**Why do live operations need `confirm:true`?**
-They mutate a running target (breakpoints, stepping, memory writes). The gate keeps agents from changing program state by accident.
-
-**Does it clash with conduit?**
-No. Conduit defaults to port 3847; rea-plus serves 3848, and the 30 conduit tool names are frozen.
+**Do I need Ghidra, Java, IDA, or JEB?**
+No. Zero-Java Android AXML/ARSC, PE Rich Header/Authenticode/hardening, ELF/Mach-O deep analysis, Minidump, 20+ packers, firmware/IFD/FPGA/MMIO, ML Pickle/ONNX safety, Python wheels, Web3, and game archives all run offline with zero external dependencies.
 
 **npm says the package is not found?**
-Use `npx -y rea-plus` or the GHCR image for `rea-plus@0.21.0`.
-
-## 🤝 Contributing
-
-Issues and PRs are welcome — bug reports, feature ideas, docs. Run `npm run typecheck` and `npm test` before submitting, keep conduit tool names frozen, and make new tools fail honestly (`capability_unsupported`, never a fake `ok`).
-
-If rea-plus saved you an afternoon of hex-editor archaeology, a ⭐ helps other reversers find it.
+Use `npx -y rea-plus` or the GHCR image for `rea-plus@0.22.0`.
 
 ## 📄 License
 
-[MIT](LICENSE). rea-plus code is MIT licensed; third-party tools and providers keep their own licenses — you must legally obtain and be authorized to use commercial tools (IDA Pro, Hopper, JEB) under their vendor terms.
+[MIT](LICENSE). Third-party tools and commercial providers (IDA Pro, Hopper, JEB) retain their own licenses and are never bundled.
 
 <div align="center">
 
-**Reverse Engine Anything Plus** · built on the conduit live-debug core · [Releases](https://github.com/Alyhnte/ReaPlus/releases) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Reverse Engine Anything Plus** · MoE-MCP + Conduit live-debug core · [Releases](https://github.com/Alyhnte/ReaPlus/releases) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 </div>
-
-

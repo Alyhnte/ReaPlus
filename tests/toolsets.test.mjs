@@ -13,10 +13,12 @@ import * as catalog from "../dist/server/catalogDiscovery.js";
 import * as families from "../dist/server/toolsets.js";
 
 // Deterministik profil sayilari: profil listesi degisirse bu tablo bilincli guncellenmelidir.
-const BEKLENEN_SAYI = { minimal: 8, static: 98, android: 27, dotnet: 20, web: 26, debug: 50 };
+const BEKLENEN_SAYI = { minimal: 8, autopilot: 16, moe: 8, static: 98, android: 27, dotnet: 20, web: 26, debug: 50 };
 
 const ORNEKLER = {
   minimal: { dahil: ["health", "rea_sniff", "rea_investigate"], haric: ["debug_open", "rea_jadx_manifest", "rea_browser_nav", "disassemble"] },
+  autopilot: { dahil: ["rea_autopilot", "rea_route_intent", "rea_file_strings", "rea_android_axml_inspect"], haric: ["debug_open", "rea_adb_install", "rea_browser_nav", "disassemble"] },
+  moe: { dahil: ["rea_autopilot", "rea_expert_gate", "rea_expert_run", "rea_artifact_query"], haric: ["debug_open", "rea_jadx_manifest", "rea_pe_deep", "disassemble"] },
   static: { dahil: ["disassemble", "rea_ghidra_decompile", "rea_pe_sections", "rea_evm_disasm"], haric: ["debug_open", "events_pull", "rea_adb_install", "rea_browser_nav", "rea_frida_api"] },
   android: { dahil: ["rea_jadx_decompile", "rea_apktool_build", "rea_adb_devices"], haric: ["rea_dotnet_cil", "debug_open", "rea_ghidra_funcs"] },
   dotnet: { dahil: ["rea_dotnet_metadata", "rea_ilspy_decompile", "rea_managed_compare"], haric: ["rea_jadx_manifest", "rea_browser_nav", "rea_frida_api"] },
@@ -108,7 +110,7 @@ describe("parseToolsets (birim)", () => {
   });
 
   it("profil listeleri tekrarsizdir ve sayilari sabittir", () => {
-    assert.deepEqual([...TOOLSET_NAMES], ["all", "minimal", "static", "android", "dotnet", "web", "debug"]);
+    assert.deepEqual([...TOOLSET_NAMES], ["all", "minimal", "autopilot", "moe", "static", "android", "dotnet", "web", "debug"]);
     for (const [ad, liste] of Object.entries(TOOLSETS)) {
       assert.equal(new Set(liste).size, liste.length, `${ad} listesinde tekrar var`);
       assert.equal(liste.length, BEKLENEN_SAYI[ad], `${ad} sayisi degisti`);
@@ -117,10 +119,10 @@ describe("parseToolsets (birim)", () => {
 });
 
 describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
-  it("varsayilan (tanimsiz/bos/all) mevcut 255 araci aynen korur", async () => {
+  it("varsayilan (tanimsiz/bos/all) mevcut 272 araci aynen korur", async () => {
     const tam = await listeleriAl(undefined);
-    assert.equal(tam.araclar.length, 255);
-    assert.equal(new Set(tam.araclar).size, 255, "arac adlari benzersiz olmali");
+    assert.equal(tam.araclar.length, 272);
+    assert.equal(new Set(tam.araclar).size, 272, "arac adlari benzersiz olmali");
     for (const v of ["", "all"]) {
       const r = await listeleriAl(v);
       assert.deepEqual(r.araclar, tam.araclar, `REA_TOOLSETS=${JSON.stringify(v)} varsayilandan sapiyor`);
@@ -136,7 +138,7 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
         birlesim.add(arac);
       }
     }
-    assert.ok(birlesim.size <= 171, "adlandirilmis profiller en fazla 171 araci kapsamali (yeni arac yalniz all'da)");
+    assert.ok(birlesim.size <= 190, "adlandirilmis profiller dar altkume olmali (yeni arac yalniz all'da)");
     assert.ok(tam.has("rea_pdb_indir"), "rea_pdb_indir tools/list'te olmali");
     assert.ok(!birlesim.has("rea_pdb_indir"), "rea_pdb_indir ozel profilde olmamali (fail-closed)");
   });
@@ -181,7 +183,7 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
     });
     // Sarmalayici prototipi kirletmemeli: filtreli ve filtresiz kurulumlar birbirini etkilemez.
     assert.equal((await listeleriAl("minimal")).araclar.length, 8);
-    assert.equal((await listeleriAl(undefined)).araclar.length, 255);
+    assert.equal((await listeleriAl(undefined)).araclar.length, 272);
     assert.equal((await listeleriAl("web")).araclar.length, 26);
   });
 });
@@ -197,10 +199,10 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
     assert.throws(() => families.parseCatalogProfile({ REA_MCP_TOOL_CATALOG_PROFILE: "x" }), /REA_MCP_TOOL_CATALOG_PROFILE/);
   });
 
-  it("inventory covers all 255 tools and each tool has a published family", () => {
+  it("inventory covers all 272 tools and each tool has a published family", () => {
     const inventory = catalog.defaultToolInventory();
-    assert.equal(inventory.length, 255);
-    assert.equal(new Set(inventory.map((t) => t.name)).size, 255);
+    assert.equal(inventory.length, 272);
+    assert.equal(new Set(inventory.map((t) => t.name)).size, 272);
     assert.ok(inventory.every((t) => families.TOOL_FAMILY_IDS.includes(t.family)));
     assert.equal(families.toolFamilyOf("rea_adb_devices"), "adb");
     assert.equal(families.toolFamilyOf("rea_js_bundle"), "javascript-runtime");
@@ -211,7 +213,7 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
     const inventory = catalog.defaultToolInventory();
     const first = catalog.discoverTools(inventory, { query: "adb", limit: 2 });
     assert.equal(first.profile, "full");
-    assert.equal(first.inventory_count, 255);
+    assert.equal(first.inventory_count, 272);
     assert.ok(first.loaded_count <= 2);
     assert.ok(first.total_matches > 2);
     assert.equal(first.next_offset, 2);

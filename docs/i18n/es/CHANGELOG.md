@@ -3,6 +3,13 @@
 Todos los cambios notables se guardan en este archivo. Formato: Keep a Changelog + SemVer.
 All notable changes are documented here (resumen en español + English detail).
 
+## [0.22.0] - 2026-12-17
+
+- **MoE-MCP & Zero-Loss Artifact Spillover (`REA_TOOLSETS=moe`, `rea_expert_gate`, `rea_expert_run`, `rea_artifact_query`):** 8 Shared Experts (7,3 KB) + 14 expertos de dominio para las 272 herramientas; benchmark real APK 10,8 MB: 47x menos tokens MCP acumulados (-97,9 %) con 60/60 de calidad.
+- **Triaje autonomo y ergonomia (`rea_autopilot`, `rea_route_intent`, `REA_TOOLSETS=autopilot`, `REA_RESPONSE_MODE=compact`):** 25+ escenarios, `goal` libre, normalizacion de parametros, `recovery` sin conexion, `discover_tools` semantico, 12 flujos.
+- **12 herramientas NextGen + mejoras Tier 3:** Minidump, 20+ packers, PE legacy, hex/wildcard, AXML/ARSC sin Java, .ab/bugreport, informe Markdown, 8 formatos de firmware + MMIO/SVD, Web3, archivos de juegos, PE Rich Header, ONNX/ORT, BEAM LocT, Ghidra `FindTypeRefs.py`.
+- **Verificacion:** 272 herramientas / 269 outputSchemas / 272 annotations (552,6 B/herramienta); `npm test` 171/171 PASS, `cargo test` 43/43 PASS.
+
 ## [0.21.0] - 2026-12-16
 
 ### Added

@@ -24,6 +24,10 @@ import { rea_electron_window } from "../rea-domains/electron/ElectronWindow.js";
 import { rea_sqlite_snapshot, rea_sqlite_query } from "../rea-domains/sqlite/SqliteSnapshot.js";
 import { rea_binary_hardening, rea_byte_entropy, rea_file_strings, rea_toolchain_identify, rea_pe_deep, rea_elf_deep } from "../rea-domains/binary-intel/BinaryIntel.js";
 import { rea_apk_signature, rea_model_inspect, rea_wheel_inspect, rea_evtx_inspect, rea_yara_scan } from "../rea-domains/forensics/ForensicsIntel.js";
+import { rea_minidump_inspect, rea_packer_identify, rea_legacy_native_inspect, rea_raw_bytes_inspect } from "../rea-domains/nextgen/WindowsNativeNext.js";
+import { rea_android_axml_inspect, rea_android_forensics_inspect, rea_evidence_markdown } from "../rea-domains/nextgen/AndroidMobileNext.js";
+import { reaFirmwareFsInspect, reaFirmwareMmioScan } from "../rea-domains/nextgen/FirmwareHardwareNext.js";
+import { reaWeb3DeepInspect, reaGameArchiveInspect, reaProBridgesCaps } from "../rea-domains/nextgen/Web3GameProvidersNext.js";
 import { rea_deb_inspect, rea_pkg_inspect } from "../rea-domains/artifact/DebPkgTools.js";
 import { rea_vsix_inspect, rea_oci_inspect } from "../rea-domains/artifact/VsixOciTools.js";
 import { rea_uefi_inspect, rea_uefi_extract, rea_uefi_nvram_inspect } from "../rea-domains/artifact/UefiTools.js";
@@ -78,6 +82,13 @@ import { rea_fs_snapshot, rea_fs_diff } from "../rea-domains/process/FsJournal.j
 import { rea_storage_dump, rea_console_yakala } from "../rea-domains/browser/BrowserDepth.js";
 import { rea_js_require, rea_js_export_shape } from "../rea-domains/javascript/JsDepth.js";
 import { rea_investigate } from "../facade/investigate.js";
+import { rea_autopilot } from "../facade/autopilot.js";
+import { rea_route_intent } from "../facade/intentRouter.js";
+import { buildErrorRecovery } from "./errorRecovery.js";
+import { compactToolPayload } from "./responseCompactor.js";
+import { maybeSpillLargeResponse, maybeSpillPreservingShape, rea_artifact_query } from "./artifactStore.js";
+import { routeMoeExperts } from "./moeRouter.js";
+import { normalizeToolArgs } from "./argNormalizer.js";
 import { rea_dosya_izi, rea_registry_izi } from "../rea-domains/behavior/FileRegProfiles.js";
 import { rea_behavior_full } from "../rea-domains/behavior/BehaviorFull.js";
 import { rea_behavior_run } from "../rea-domains/behavior/BehaviorRun.js";
@@ -405,11 +416,11 @@ const R: Array<[string, string, any, H]> = [
   ["rea_fallback", "Birincil yoksa yedek zincir.", z.object({ birincil: z.string().min(1), mevcut: z.array(z.string()) }), (a) => resolveChain(a.birincil, new Set(a.mevcut))],
   ["rea_missing_reason", "Missing tool + install command.", z.object({ eksik: z.string().min(1), platform: z.string().optional() }), (a) => missingReason(a.eksik, (a.platform ?? process.platform))],
   ["rea_config_suggest", "MCP config snippet for the engines found.", z.object({ bulunan: z.array(z.string()) }), (a) => ({ snippet: suggestConfig(a.bulunan) })],
-  ["rea_ghidra_analyze", "Ghidra headless import+analiz.", P, (a) => rea_ghidra_analyze(a.path)],
+  ["rea_ghidra_analyze", "Ghidra headless import and analysis (with optional -processor language ID).", z.object({ path: z.string().min(1), processor: z.string().min(3).max(64).optional() }), (a) => rea_ghidra_analyze(a.path, a.processor)],
   ["rea_ghidra_funcs", "Ghidra fonksiyon listesi.", P, (a) => rea_ghidra_funcs(a.path)],
   ["rea_ghidra_decompile", "Ghidra pseudo-code.", ADDR, (a) => rea_ghidra_decompile(a.path, a.addr)],
   ["rea_ghidra_xrefs", "Ghidra xref listesi.", ADDR, (a) => rea_ghidra_xrefs(a.path, a.addr)],
-  ["rea_ghidra_strings", "Ghidra string listesi.", P, (a) => rea_ghidra_strings(a.path)],
+  ["rea_ghidra_strings", "[HEAVY/EXTERNAL] Ghidra headless string list (prefer rea_file_strings for fast offline strings).", P, (a) => rea_ghidra_strings(a.path)],
   ["rea_ghidra_disasm", "Ghidra disassembly.", ADDR, (a) => rea_ghidra_disasm(a.path, a.addr)],
   ["rea_ghidra_vt", "Function diff of two binaries (version tracking).", z.object({ eski: z.string().min(1), yeni: z.string().min(1) }), (a) => rea_ghidra_vt(a.eski, a.yeni)],
   ["rea_ghidra_trace", "Snapshot -> Ghidra Trace import.", z.object({ path: z.string().min(1), kayit: z.string().min(1) }), (a) => rea_ghidra_trace(a.path, a.kayit)],
@@ -422,10 +433,10 @@ const R: Array<[string, string, any, H]> = [
   ["rea_cutter_funcs", "Cutter/rizin fonksiyon listesi.", P, (a) => rea_cutter_funcs(a.path)],
   ["rea_cutter_disasm", "Cutter/rizin disassembly.", ADDR, (a) => rea_cutter_disasm(a.path, a.addr)],
   ["rea_cutter_xrefs", "Cutter/rizin xref listesi.", ADDR, (a) => rea_cutter_xrefs(a.path, a.addr)],
-  ["rea_cutter_strings", "Cutter/rizin string listesi.", P, (a) => rea_cutter_strings(a.path)],
+  ["rea_cutter_strings", "[EXTERNAL] Cutter/rizin string list (prefer rea_file_strings for fast offline strings).", P, (a) => rea_cutter_strings(a.path)],
   ["rea_cutter_decompile", "Cutter pseudo-decompilation.", ADDR, (a) => rea_cutter_decompile(a.path, a.addr)],
   ["rea_cutter_caps", "Cutter/rizin capability probe.", O, () => rea_cutter_caps()],
-  ["rea_jadx_manifest", "APK manifest summary.", z.object({ apk_path: z.string().min(1) }), (a) => rea_jadx_manifest(a.apk_path)],
+  ["rea_jadx_manifest", "[NEEDS JAVA/JADX] APK manifest summary (prefer rea_android_axml_inspect for instant zero-Java offline decoding).", z.object({ apk_path: z.string().min(1) }), (a) => rea_jadx_manifest(a.apk_path)],
   ["rea_jadx_classes", "APK class list.", z.object({ apk_path: z.string().min(1) }), (a) => rea_jadx_classes(a.apk_path)],
   ["rea_jadx_decompile", "Decompile a single APK class.", z.object({ apk_path: z.string().min(1), sinif: z.string().min(1), out: z.string().min(1) }), (a) => rea_jadx_decompile(a.apk_path, a.sinif, a.out)],
   ["rea_jadx_full", "APK tam decompile.", z.object({ apk_path: z.string().min(1), out: z.string().min(1) }), (a, ctx) => reaJadxFullStaged(a, ctx)],
@@ -458,7 +469,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_frida_cond", "Conditional breakpoint.", z.object({ pid: z.number().int().positive(), adres: ADRES, kosul: z.string().min(1) }), (a) => rea_frida_cond(a.pid, a.adres, a.kosul)],
   ["rea_frida_stalker", "Stalker call tracing.", z.object({ pid: z.number().int().positive(), sure_ms: z.number().int().positive().optional() }), (a) => rea_frida_stalker(a.pid, undefined, a.sure_ms)],
   ["rea_frida_api", "API tracer (isim+args+retval).", z.object({ pid: z.number().int().positive(), desen: z.string().optional() }), (a) => rea_frida_api(a.pid, a.desen)],
-  ["rea_upx_info", "Whether the file is UPX-packed.", P, (a) => rea_upx_info(a.path)],
+  ["rea_upx_info", "[EXTERNAL] Check UPX compression via upx CLI (prefer rea_packer_identify for 20+ packers offline).", P, (a) => rea_upx_info(a.path)],
   ["rea_upx_unpack", "UPX unpack.", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => rea_upx_unpack(a.path, a.out)],
   ["rea_ilspy_decompile", ".NET C# decompile.", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => rea_ilspy_decompile(a.path, a.out)],
   ["rea_unpack_try", "Automatic unpack routing.", P, (a) => rea_unpack_try(a.path)],
@@ -669,7 +680,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_sqlite_query", "Run a strictly read-only SQLite query (SELECT/WITH/PRAGMA/EXPLAIN) with row and byte budgets.", z.object({ path: z.string().min(1), sql: z.string().min(1), limit: z.number().int().min(1).max(500).optional() }), (a) => rea_sqlite_query(a.path, a.sql, a.limit)],
   ["rea_binary_hardening", "Cross-format (PE/ELF/Mach-O) security mitigations, 0-100 hardening score, grade, and exploitability risks.", P, (a) => rea_binary_hardening(a.path)],
   ["rea_byte_entropy", "Sliding-window Shannon entropy, chi-square randomness, per-section entropy, and packed/encrypted region detection.", z.object({ path: z.string().min(1), window_size: z.number().int().min(256).max(65536).optional(), threshold: z.number().min(4).max(8).optional() }), (a) => rea_byte_entropy(a.path, a.window_size, a.threshold)],
-  ["rea_file_strings", "Bounded ASCII/UTF-16LE string extractor with automatic IOC categorization (URLs redacted, IPs, paths, APIs) and paging.", z.object({ path: z.string().min(1), min_length: z.number().int().min(3).max(64).optional(), limit: z.number().int().min(1).max(2000).optional(), offset: z.number().int().min(0).optional(), pattern: z.string().max(128).optional(), include_utf16: z.boolean().optional() }), (a) => rea_file_strings(a.path, { minLength: a.min_length, limit: a.limit, offset: a.offset, pattern: a.pattern, includeUtf16: a.include_utf16 })],
+  ["rea_file_strings", "[FAST OFFLINE] Bounded ASCII/UTF-16LE string extractor with automatic IOC categorization (URLs redacted, IPs, paths, APIs) and paging.", z.object({ path: z.string().min(1), min_length: z.number().int().min(3).max(64).optional(), limit: z.number().int().min(1).max(2000).optional(), offset: z.number().int().min(0).optional(), pattern: z.string().max(128).optional(), include_utf16: z.boolean().optional() }), (a) => rea_file_strings(a.path, { minLength: a.min_length, limit: a.limit, offset: a.offset, pattern: a.pattern, includeUtf16: a.include_utf16 })],
   ["rea_toolchain_identify", "Identify 16+ native/managed toolchains (Rust+cargo-auditable+UniFFI, Go, Nim, Zig, GHC, OCaml, D, Fortran, MSVC/GCC/Clang, Swift, .NET, Flutter, Electron, PyInstaller, UPX).", P, (a) => rea_toolchain_identify(a.path)],
   ["rea_pe_deep", "Deep PE inspection: Authenticode/PKCS#7 signer names, Load Config (CFG/SafeSEH/Cookie), and Resource/VersionInfo/Manifest.", P, (a) => rea_pe_deep(a.path)],
   ["rea_elf_deep", "Deep ELF inspection: ELF Notes (build-id, ABI, Intel CET/ARM BTI+PAC properties), debuglink/altlink, and compiler comments.", P, (a) => rea_elf_deep(a.path)],
@@ -697,19 +708,121 @@ const R: Array<[string, string, any, H]> = [
   ["rea_afl_fuzz", "Run a deterministic single-byte mutation campaign against a REAFZ target. Returns the executions performed and the crashes observed. A file that is not REAFZ is capability_unsupported. Does not spawn afl-fuzz.", P, (a) => rea_afl_fuzz(a.path)],
   ["rea_lldb_script", "Step a REALDB memory image one byte at a time and stop at the breakpoint in the script file. Returns the stop reason and pc from that run. A missing breakpoint or a non-REALDB image is capability_unsupported. Does not attach to a process.", z.object({ path: z.string().min(1), script: z.string().min(1) }), (a) => rea_lldb_script(a.path, a.script)],
   ["rea_ttd_info", "Read a REATD trace and return the module count and module names stored in that file. A truncated or non-REATD file is capability_unsupported. Does not open a time-travel debugger.", P, (a) => rea_ttd_info(a.path)],
+  ["rea_minidump_inspect", "Inspect a Windows Minidump (.dmp MDMP) offline: streams, system info, modules, threads, crash exception code and faulting module+RVA.", z.object({ path: z.string().min(1), limit: z.number().int().min(1).max(256).optional() }), (a) => rea_minidump_inspect(a.path, a.limit)],
+  ["rea_packer_identify", "Identify 20+ PE/ELF packers, protectors and installers offline (UPX, Themida, VMProtect, Enigmavb, ASPack, MPRESS, NSIS, Inno, PyInstaller, AutoIt) with section entropy.", P, (a) => rea_packer_identify(a.path)],
+  ["rea_legacy_native_inspect", "Inspect legacy/installer Windows binaries offline: AutoIt, AutoHotkey, Delphi/C++Builder DFM (TPF0), Classic VB5/VB6, Nuitka, and Squirrel.Windows RELEASES.", P, (a) => rea_legacy_native_inspect(a.path)],
+  ["rea_raw_bytes_inspect", "Bounded file-offset hex+ASCII dump, window entropy, and hex wildcard or ASCII pattern search.", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), length: z.number().int().min(1).max(4096).optional(), hex_pattern: z.string().min(1).max(256).optional(), ascii_pattern: z.string().min(1).max(256).optional(), max_matches: z.number().int().min(1).max(128).optional() }), (a) => rea_raw_bytes_inspect(a.path, { offset: a.offset, length: a.length, hex_pattern: a.hex_pattern, ascii_pattern: a.ascii_pattern, max_matches: a.max_matches })],
+  ["rea_android_axml_inspect", "[FAST OFFLINE, NO JAVA] Pure-TS Android Binary XML (AXML) and resources.arsc decoder from APK, raw AndroidManifest.xml or raw resources.arsc.", P, (a) => rea_android_axml_inspect(a.path)],
+  ["rea_android_forensics_inspect", "Inspect Android .ab backup archives (zlib TAR) and offline Android bugreports (sections, services, crashes) without adb.", z.object({ path: z.string().min(1), limit: z.number().int().min(1).max(500).optional() }), (a) => rea_android_forensics_inspect(a.path, a.limit)],
+  ["rea_evidence_markdown", "Verify a rea_evidence_bundle JSON and render a deterministic redacted Markdown triage report.", z.object({ text: z.string().min(1), title: z.string().min(1).max(160).optional() }), (a) => rea_evidence_markdown(a.text, a.title)],
+  ["rea_firmware_fs_inspect", "Inspect firmware/container formats offline: SquashFS 4.0, cpio/initramfs, Intel SPI IFD (with ME write-lock audit), Coreboot FMAP/CBFS, Broadcom TRX, Zigbee/Matter OTA, Xilinx/iCE40 FPGA bitstreams, and Chromium .pak.", z.object({ path: z.string().min(1), limit: z.number().int().min(1).max(500).optional() }), (a) => reaFirmwareFsInspect(a.path, a.limit)],
+  ["rea_firmware_mmio_scan", "Scan raw firmware/ELF for ARM64 MOVZ/MOVK and 32-bit literal MMIO peripheral addresses with optional CMSIS-SVD XML register mapping.", z.object({ path: z.string().min(1), svd_xml: z.string().optional(), limit: z.number().int().min(1).max(500).optional() }), (a) => reaFirmwareMmioScan(a.path, a.svd_xml, a.limit)],
+  ["rea_web3_deep_inspect", "Deep Web3 offline analysis: Solana sBPF ELF (syscalls, Anchor, Base58 IDs) and EVM bytecode (EIP-1167 proxy, ERC-1967 storage slots, Solidity CBOR metadata, PUSH4 selectors).", z.object({ input: z.string().min(1) }), (a) => reaWeb3DeepInspect(a.input)],
+  ["rea_game_archive_inspect", "Inspect game archives offline: Unreal Engine .pak footer, UnityFS/Addressables/SerializedFile, and Sony PSP PBP / PARAM.SFO.", z.object({ path: z.string().min(1), limit: z.number().int().min(1).max(500).optional() }), (a) => reaGameArchiveInspect(a.path, a.limit)],
+  ["rea_pro_bridges_caps", "Probe optional pro RE bridges (FLARE FLOSS, Unicorn, Binary Ninja MCP, Ghidra FindTypeRefs) and optionally run bounded FLOSS string decoding.", z.object({ path: z.string().min(1).optional(), mode: z.enum(["probe", "floss"]).optional() }), (a) => reaProBridgesCaps(a.path, a.mode)],
+  ["rea_autopilot", "[START HERE / AUTO-PILOT] Autonomous single-call offline triage across 25+ file, archive, mobile, firmware, ML, Web3, game, crash, and directory scenarios. Runs all safe offline tools at 0 extra LLM tokens, correlates a 0-100 risk score, recommends Top-K MoE experts, and raises structured needs_agent_decision escalations only when agent reasoning or permission is needed.", z.object({ path: z.string().min(1), goal: z.string().max(240).optional(), svd_xml: z.string().optional(), max_dir_targets: z.number().int().min(1).max(10).optional(), include_evidence: z.boolean().optional() }), (a) => rea_autopilot({ path: a.path, goal: a.goal, svd_xml: a.svd_xml, max_dir_targets: a.max_dir_targets, include_evidence: a.include_evidence })],
+  ["rea_route_intent", "[START HERE / ROUTER] Route a natural-language goal (EN or TR) plus optional file path to the top 1-5 ReaPlus tools with pre-filled arguments and disambiguation notes.", z.object({ question: z.string().min(1), path: z.string().min(1).optional(), limit: z.number().int().min(1).max(8).optional() }), (a) => rea_route_intent(a.question, a.path, a.limit)],
+  ["rea_expert_gate", "[MOE GATE] Activate Top-K domain experts (out of 14 covering all 272 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.", z.object({ intent: z.string().max(400).optional(), path: z.string().min(1).optional(), experts: z.array(z.string().min(1)).max(4).optional(), top_k: z.number().int().min(1).max(4).optional() }), (a) => routeMoeExperts({ intent: a.intent, path: a.path, experts: a.experts, top_k: a.top_k }, REA_TOOL_DESCRIPTIONS, REA_TOOL_INPUT_KEYS)],
+  ["rea_expert_run", "[MOE EXECUTOR] Execute any ReaPlus domain expert tool on demand (even when hidden in REA_TOOLSETS=moe) through the full security, arg-normalization, error-recovery, and zero-loss artifact spillover pipeline.", z.object({ tool: z.string().min(1), arguments: z.record(z.string(), z.unknown()).optional() }), () => ({ ok: false, code: "capability_unsupported", reason: "rea_expert_run must be invoked through the MCP server dispatcher" })],
+  ["rea_artifact_query", "[ZERO-LOSS MEMORY] Filter, grep, or paginate any large tool output stored as an artifact_id without re-running the source tool or losing any data.", z.object({ artifact_id: z.string().min(1), key: z.string().optional(), grep: z.string().max(256).optional(), path_prefix: z.string().max(256).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(200).optional() }), (a) => rea_artifact_query({ artifact_id: a.artifact_id, key: a.key, grep: a.grep, path_prefix: a.path_prefix, offset: a.offset, limit: a.limit })],
 ];
 
-/** Public rea tool names, used by the unknown-tool suggestion gate. */
+/** Public rea tool names, descriptions, and expected top-level input keys. */
 export const REA_TOOL_NAMES: readonly string[] = R.map(([ad]) => qualifyReaTool(ad));
+export const REA_TOOL_DESCRIPTIONS: ReadonlyMap<string, string> = new Map(
+  R.map(([ad, aciklama]) => [qualifyReaTool(ad), aciklama] as const),
+);
+export const REA_TOOL_INPUT_KEYS: ReadonlyMap<string, readonly string[]> = new Map(
+  R.map(([ad, , sema]) => {
+    const shape = (sema as { shape?: Record<string, unknown> })?.shape;
+    return [qualifyReaTool(ad), shape ? Object.keys(shape) : []] as const;
+  }),
+);
 
 export function registerReaTools(server: McpServer): void {
   assertNoCollision(R.map(([ad]) => qualifyReaTool(ad)));
   const handlerlar = new Map(R.map(([ad, , , is]) => [ad, is] as const));
-  // Tek calistirma yolu: normal tools/call ve async job ayni zarf/workspace
+  const semalar = new Map(R.map(([ad, , sema]) => [ad, sema] as const));
+  // Tek calistirma yolu: normal tools/call, MoE rea_expert_run ve async job ayni zarf/workspace
   // kurallarindan gecer. signal verilirse pilot aracin MCP ctx'i yalniz
   // AbortSignal tasiyan sentetik ctx ile degistirilir (progress sessizdir).
   async function calistir(ad: string, args: unknown, ctx?: ServerContext, signal?: AbortSignal): Promise<Zarf> {
     const isim = qualifyReaTool(ad);
+    // MoE Sparse Expert Executor: invokes any registered Rea tool dynamically with zero-loss spillover
+    if (ad === "rea_expert_run") {
+      const req = (args ?? {}) as { tool?: string; arguments?: Record<string, unknown> };
+      const targetName = typeof req.tool === "string" ? req.tool.trim() : "";
+      if (!targetName || targetName === "rea_expert_run") {
+        return zarfYap({ ok: false, code: "invalid_argument", reason: "tool must be a valid ReaPlus tool name (cannot recurse into rea_expert_run)" }, true) as Zarf & { isError: true };
+      }
+      const targetHandler = handlerlar.get(targetName);
+      const targetSchema = semalar.get(targetName);
+      if (!targetHandler || !targetSchema) {
+        const suggestions = REA_TOOL_NAMES.filter((n) => n.includes(targetName) || targetName.includes(n)).slice(0, 5);
+        return zarfYap({
+          ok: false,
+          code: "unknown_tool",
+          tool: targetName,
+          suggestions,
+          recovery: buildErrorRecovery(targetName, { code: "unknown_tool", suggestions }, req.arguments),
+        }, true) as Zarf & { isError: true };
+      }
+      const expectedKeys = REA_TOOL_INPUT_KEYS.get(targetName) ?? [];
+      const norm = normalizeToolArgs(req.arguments ?? {}, expectedKeys);
+      const parsed = (targetSchema as z.ZodTypeAny).safeParse(norm.args);
+      if (!parsed.success) {
+        return zarfYap({
+          ok: false,
+          code: "invalid_arguments",
+          tool: targetName,
+          reason: parsed.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`).join("; "),
+          expected_keys: expectedKeys,
+        }, true) as Zarf & { isError: true };
+      }
+      const kisit = enforceInputBudget(targetName, parsed.data);
+      if (kisit) return resourceConstraintResult(kisit) as unknown as Zarf;
+      try {
+        const girdi = applyWorkspaceRoot(targetName, parsed.data) as any;
+        const rawOut = PILOT_CTX.has(targetName)
+          ? await targetHandler(girdi, signal ? ({ mcpReq: { signal } } as unknown as ServerContext) : ctx)
+          : await targetHandler(girdi);
+        if (rawOut && typeof rawOut === "object" && !Array.isArray(rawOut) && (rawOut as Record<string, unknown>).ok === false) {
+          const body = rawOut as Record<string, unknown>;
+          const rec = body.recovery ?? buildErrorRecovery(targetName, body, parsed.data);
+          return zarfYap({ ...body, ...(rec ? { recovery: rec } : {}) }, true) as Zarf & { isError: true };
+        }
+        const spilled = maybeSpillLargeResponse(targetName, rawOut);
+        if (spilled.spilled) {
+          const spObj = spilled.payload as Record<string, unknown>;
+          return zarf({
+            ok: true,
+            tool: "rea_expert_run",
+            summary: `Expert '${targetName}' output (${((spilled.rawBytes ?? 0) / 1024).toFixed(1)} KB) spilled losslessly to ${spilled.artifactId}.`,
+            details: {
+              target_tool: targetName,
+              spilled: true,
+              artifact_id: spilled.artifactId,
+              raw_bytes: spilled.rawBytes,
+              index: spObj.index,
+              how_to_read_more: spObj.how_to_read_more,
+            },
+          });
+        }
+        return zarf({
+          ok: true,
+          tool: "rea_expert_run",
+          summary: `Expert '${targetName}' succeeded (${((spilled.rawBytes ?? 0) / 1024).toFixed(1)} KB).`,
+          details: {
+            target_tool: targetName,
+            spilled: false,
+            result: rawOut,
+          },
+        });
+      } catch (e) {
+        return hataZarfi(targetName, e);
+      }
+    }
+
     const is = handlerlar.get(ad);
     if (!is) {
       const suggestions = REA_TOOL_NAMES.filter((n) => n.includes(ad)).slice(0, 5);
@@ -723,12 +836,34 @@ export function registerReaTools(server: McpServer): void {
     if (kisit) return resourceConstraintResult(kisit) as unknown as Zarf;
     try {
       const girdi = applyWorkspaceRoot(ad, args) as any;
-      if (PILOT_CTX.has(ad)) {
-        const etkiliCtx = signal ? ({ mcpReq: { signal } } as unknown as ServerContext) : ctx;
-        return zarf(await is(girdi, etkiliCtx));
+      const rawOut = PILOT_CTX.has(ad)
+        ? await is(girdi, signal ? ({ mcpReq: { signal } } as unknown as ServerContext) : ctx)
+        : await is(girdi);
+      // Enrich failure envelopes with deterministic offline recovery hints
+      if (rawOut && typeof rawOut === "object" && !Array.isArray(rawOut) && (rawOut as Record<string, unknown>).ok === false) {
+        const body = rawOut as Record<string, unknown>;
+        if (body.recovery === undefined) {
+          const rec = buildErrorRecovery(isim, body, args);
+          if (rec) return zarf({ ...body, recovery: rec });
+        }
+        return zarf(body);
       }
-      return zarf(await is(girdi));
-    } catch (e) { return hataZarfi(isim, e); }
+      // Zero-loss spillover safety valve for huge outputs (preserves strict outputSchema shapes!)
+      const sp = maybeSpillPreservingShape(isim, rawOut);
+      if (sp.spilled) return zarf(sp.payload);
+      return zarf(compactToolPayload(isim, rawOut));
+    } catch (e) {
+      const errZarf = hataZarfi(isim, e);
+      const txt = errZarf.content[0]?.text;
+      if (txt) {
+        try {
+          const body = JSON.parse(txt) as Record<string, unknown>;
+          const rec = buildErrorRecovery(isim, body, args);
+          if (rec) return zarfYap({ ...body, recovery: rec }, true) as Zarf & { isError: true };
+        } catch { /* keep original */ }
+      }
+      return errZarf;
+    }
   }
   const outputProfile = parseOutputSchemaProfile();
   for (const [ad, aciklama, sema] of R) {

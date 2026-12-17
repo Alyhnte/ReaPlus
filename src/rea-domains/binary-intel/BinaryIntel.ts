@@ -6,6 +6,7 @@
 //   - rea_toolchain_identify: 16+ language/runtime fingerprinter + Rust cargo-auditable zlib JSON + UniFFI
 //   - rea_pe_deep: PE Authenticode/PKCS#7 signer check, Load Config (CFG/CET/SafeSEH), Resource/VersionInfo
 //   - rea_elf_deep: ELF Notes (build-id, ABI, CET/BTI/PAC properties), debuglink/altlink, .comment, RPATH
+import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { peBaslikOku, peCstr, peRvaCev } from "../winpe/PeReader.js";
@@ -1030,6 +1031,95 @@ export function extractX509Names(der: Buffer): { common_names: string[]; organiz
   return { common_names: cns, organizations: orgs, has_signed_data_oid: hasSignedData };
 }
 
+const RICH_PROD_NAMES: Record<number, string> = {
+  0x0001: "Import0",
+  0x0002: "Linker510",
+  0x0004: "Cvtomf510",
+  0x000a: "Masm613",
+  0x000b: "Utc12_Basic",
+  0x000c: "Utc12_C",
+  0x000d: "Utc12_CPP",
+  0x0019: "AliasObj60",
+  0x001c: "VisualBasic60",
+  0x005d: "Export",
+  0x005e: "Implib",
+  0x005f: "Linker",
+  0x0060: "Masm",
+  0x0083: "Utc1500_C",
+  0x0084: "Utc1500_CPP",
+  0x0093: "Linker900",
+  0x009d: "Masm900",
+  0x00aa: "Utc1600_C",
+  0x00ab: "Utc1600_CPP",
+  0x00c9: "Masm1000",
+  0x00cb: "Linker1000",
+  0x00d9: "Utc1700_C",
+  0x00da: "Utc1700_CPP",
+  0x00e0: "Linker1100",
+  0x00e7: "Utc1800_C",
+  0x00e8: "Utc1800_CPP",
+  0x00ff: "Res",
+  0x0101: "Export1400",
+  0x0102: "Linker1400",
+  0x0103: "Masm1400",
+  0x0104: "Utc1900_C",
+  0x0105: "Utc1900_CPP",
+  0x0106: "Utc1900_LTCG_C",
+  0x0107: "Utc1900_LTCG_CPP",
+  0x0108: "Utc1900_POGO_I_C",
+  0x0109: "Utc1900_POGO_I_CPP",
+  0x010a: "Utc1900_POGO_O_C",
+  0x010b: "Utc1900_POGO_O_CPP",
+};
+
+function parsePeRichHeader(buf: Buffer, peOff: number): Record<string, unknown> | null {
+  const limit = Math.min(peOff, buf.length, 4096);
+  if (limit < 0x80) return null;
+  const stub = buf.subarray(0x40, limit);
+  const richRel = stub.indexOf(Buffer.from("Rich", "ascii"));
+  if (richRel < 16 || 0x40 + richRel + 8 > limit) return null;
+  const richOff = 0x40 + richRel;
+  const xorKey = buf.readUInt32LE(richOff + 4);
+  const dansTag = (0x536e6144 ^ xorKey) >>> 0; // "DanS" LE
+
+  let dansOff = -1;
+  for (let p = richOff - 4; p >= 0x40; p -= 4) {
+    if (buf.readUInt32LE(p) === dansTag) {
+      dansOff = p;
+      break;
+    }
+  }
+  if (dansOff < 0 || richOff - dansOff < 16) return null;
+
+  const clearLen = richOff - dansOff;
+  const clearBuf = Buffer.alloc(clearLen);
+  for (let i = 0; i < clearLen; i += 4) {
+    clearBuf.writeUInt32LE((buf.readUInt32LE(dansOff + i) ^ xorKey) >>> 0, i);
+  }
+  const entries: Array<{ prod_id: number; build_id: number; count: number; tool_name: string }> = [];
+  for (let i = 16; i + 8 <= clearLen && entries.length < 64; i += 8) {
+    const compId = clearBuf.readUInt32LE(i);
+    const count = clearBuf.readUInt32LE(i + 4);
+    const buildId = compId & 0xffff;
+    const prodId = (compId >>> 16) & 0xffff;
+    if (compId === 0 && count === 0) continue;
+    entries.push({
+      prod_id: prodId,
+      build_id: buildId,
+      count,
+      tool_name: RICH_PROD_NAMES[prodId] ?? `ProdId_0x${prodId.toString(16)}`,
+    });
+  }
+  return {
+    offset: dansOff,
+    xor_key: "0x" + xorKey.toString(16).padStart(8, "0"),
+    rich_hash_md5: createHash("md5").update(clearBuf).digest("hex"),
+    rich_hash_sha256: createHash("sha256").update(clearBuf).digest("hex"),
+    entry_count: entries.length,
+    entries,
+  };
+}
+
 export function rea_pe_deep(yol: string) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
@@ -1185,15 +1275,18 @@ export function rea_pe_deep(yol: string) {
     }
   }
 
+  const richHeader = parsePeRichHeader(buf, peOff);
+
   return {
     ok: true as const,
     tool: "rea_pe_deep" as const,
-    summary: `PE${h.is64 ? "32+" : "32"} cert=${certStatus} (${certificates.length}) loadConfig=${loadConfig ? "yes" : "no"} rsrcTypes=${Object.keys(resourceTypes).length}`,
+    summary: `PE${h.is64 ? "32+" : "32"} cert=${certStatus} (${certificates.length}) loadConfig=${loadConfig ? "yes" : "no"} rich=${richHeader ? "yes" : "no"} rsrcTypes=${Object.keys(resourceTypes).length}`,
     details: {
       format: h.is64 ? "PE32+" : "PE32",
       cert_status: certStatus,
       certificates,
       load_config: loadConfig,
+      rich_header: richHeader,
       resource_types: resourceTypes,
       version_info: versionInfo,
       manifest_xml: manifestSnippet,

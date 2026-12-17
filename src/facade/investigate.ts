@@ -5,6 +5,7 @@ import { baslikOku, sniffBytes } from "./sniff.js";
 import { scoreTarget, bestMotor } from "./confidence.js";
 import { resolveChain } from "./fallback.js";
 import { rea_binary_hardening, rea_byte_entropy, rea_toolchain_identify } from "../rea-domains/binary-intel/BinaryIntel.js";
+import { rea_packer_identify } from "../rea-domains/nextgen/WindowsNativeNext.js";
 
 export const INVESTIGATE_TOOLS = ["rea_investigate"] as const;
 
@@ -28,6 +29,7 @@ export interface SorusturmaIstihbarat {
   hardening_score?: number;
   hardening_grade?: string;
   primary_toolchain?: string;
+  packers?: string[];
   recommended_tools: string[];
 }
 
@@ -95,11 +97,20 @@ export function rea_investigate(yol: string, soru = ""): SorusturmaPlani | { ok:
         }
         const tc = rea_toolchain_identify(yol);
         if (tc.ok) intel.primary_toolchain = tc.details.primary_toolchain;
-        if (tip === "pe") recommended.push("rea_pe_deep", "rea_binary_hardening", "rea_file_strings");
-        if (tip === "elf") recommended.push("rea_elf_deep", "rea_binary_hardening", "rea_file_strings");
+        const pk = rea_packer_identify(yol);
+        if (pk.ok && Array.isArray(pk.details.detections) && pk.details.detections.length > 0) {
+          intel.packers = pk.details.detections.map((p) => p.name);
+          recommended.push("rea_packer_identify");
+        }
+        if (tip === "pe") recommended.push("rea_pe_deep", "rea_binary_hardening", "rea_file_strings", "rea_legacy_native_inspect");
+        if (tip === "elf") recommended.push("rea_elf_deep", "rea_binary_hardening", "rea_file_strings", "rea_web3_deep_inspect");
         if (tip === "macho") recommended.push("rea_macho_info", "rea_binary_hardening", "rea_file_strings");
       } else if (tip === "apk") {
-        recommended.push("rea_apk_signature", "rea_jadx_manifest", "rea_apk_splits");
+        recommended.push("rea_android_axml_inspect", "rea_apk_signature", "rea_jadx_manifest", "rea_apk_splits");
+      } else if ((tip as string) === "firmware") {
+        recommended.push("rea_firmware_fs_inspect", "rea_firmware_mmio_scan");
+      } else if ((tip as string) === "evm") {
+        recommended.push("rea_web3_deep_inspect");
       }
       intel.recommended_tools = [...new Set(recommended)];
       intelligence = intel;
