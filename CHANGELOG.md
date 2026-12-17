@@ -2,6 +2,25 @@
 
 All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
+## [0.23.0] - 2026-12-17
+
+### Added
+- **Pillar 1 — Zero-Dep Core RE Intel (`src/rea-domains/re-workbench/CoreReIntel.ts`, 4 tools):**
+  - `rea_crypto_constants` (Findcrypt-style scanner for 20+ AES/ChaCha20/SHA/MD5/CRC32/Blowfish/DES/SM4/TEA/Curve25519/Base64 constants with PE section/RVA mapping).
+  - `rea_anti_analysis_scan` (Anti-Debug, Anti-Frida, Anti-VM/Sandbox, Anti-Root/Jailbreak + x86/x64 PEB & RDTSC/CPUID opcode scanner).
+  - `rea_string_deobfuscate` (x86/x64 stack-string reconstruction, 1-byte XOR sweep, explicit multi-byte XOR decode, Caesar shifts, Base64 decoding).
+  - `rea_protobuf_wire_decode` (schemaless Protobuf/gRPC wire-format recursive decoder + inferred proto3 schema skeleton).
+- **Pillar 2 — Persistent SHA-256 Project Cache (`ProjectCache.ts`, `GhidraBridge.ts`, `JadxBridge.ts`, 1 tool):**
+  - Caches Ghidra (`-process -noanalysis`) and JADX outputs by streaming SHA-256 for 10-30x faster repeated analysis + `rea_project_cache` management tool.
+- **Pillar 3 — Persistent RE Knowledge Base & Native Exporters (`KnowledgeBase.ts`, 2 tools):**
+  - `rea_kb_annotate` (persistent per-SHA-256 symbol renames, signatures, comments, tags) and `rea_kb_export` (Ghidra Python, IDAPython, x64dbg `.dd64`, Radare2, Markdown, JSON).
+- **Pillar 4 — Deep Domain Upgrades (`DeepDomainUpgrades.ts`, 4 tools):**
+  - `rea_dotnet_cil_inspect` (Pure-TS ECMA-335 metadata + CIL opcode disassembler + `#US` UTF-16LE strings + obfuscator detection + Unity IL2CPP literals).
+  - `rea_js_deobfuscate` (JS escape/concat/prop folding, obfuscator.io/CFF detection, VLQ Base64 SourceMap decoder, Electron `.asar` + IPC grapher).
+  - `rea_android_jni_map` (zero-Java DEX `ACC_NATIVE` <-> embedded `.so` ELF `Java_*` / `JNI_OnLoad` bridge mapper).
+  - `rea_pcap_streams_ja3` (PCAP/PCAPNG TCP stream reassembly + TLS ClientHello SNI/ALPN/MD5 JA3 + DNS DGA/tunneling detector).
+- **Unified Surface & Autopilot:** Expanded to **283 tools** (`280` `outputSchema`, `283` annotations, `545.1 B/tool` avg), integrated into `rea_autopilot`, MoE 14 Domain Experts, and bilingual `rea_route_intent`. Added 12-case offline suite `tests/re-workbench.test.mjs` (173 Node + 43 Rust tests).
+
 ## [0.22.1] - 2026-12-17
 
 ### Changed

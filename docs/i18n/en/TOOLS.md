@@ -6,12 +6,12 @@
 
 ## Summary
 
-- Server: `rea-plus` 0.22.1
-- Total tools: 272
+- Server: `rea-plus` 0.23.0
+- Total tools: 283
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 269
-- Tools with annotations: 272
+- Tools with outputSchema: 280
+- Tools with annotations: 283
 
 ## Tools
 

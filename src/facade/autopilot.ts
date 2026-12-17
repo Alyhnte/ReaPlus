@@ -58,6 +58,8 @@ import { rea_pwn_elf_layout, rea_go_buildinfo } from "../rea-domains/wasm-evm/Go
 import { rea_wasm_sections, rea_wasm_imports } from "../rea-domains/wasm-evm/WasmInfo.js";
 import { rea_evm_stats, rea_evm_selectors } from "../rea-domains/wasm-evm/EvmInfo.js";
 import { rea_macho_info, rea_macho_loads, rea_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
+import { rea_crypto_constants, rea_anti_analysis_scan } from "../rea-domains/re-workbench/CoreReIntel.js";
+import { rea_android_jni_map, rea_pcap_streams_ja3, rea_dotnet_cil_inspect } from "../rea-domains/re-workbench/DeepDomainUpgrades.js";
 import { rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
 import { rea_flutter_scan } from "../rea-domains/flutter/Flutter.js";
 import { rea_hap_liste, rea_hap_manifest } from "../rea-domains/harmony/Harmony.js";
@@ -751,6 +753,14 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         : [];
       const likelyPacked = Boolean(packD.likely_packed);
 
+      const cryptoScan = runTool("rea_crypto_constants", () => rea_crypto_constants(target, { max_hits: 30 }) as Record<string, unknown>);
+      const antiScan = runTool("rea_anti_analysis_scan", () => rea_anti_analysis_scan(target) as Record<string, unknown>);
+      const cryptoAlgos = ((cryptoScan?.details as { algorithms?: string[] } | undefined)?.algorithms) ?? [];
+      const antiScore = Number((antiScan?.details as { anti_analysis_score?: number } | undefined)?.anti_analysis_score ?? 0);
+      const dotnetCil = (tcD.primary_toolchain === "dotnet-clr" || classification.subtypes.includes("dotnet"))
+        ? runTool("rea_dotnet_cil_inspect", () => rea_dotnet_cil_inspect(target, { max_methods: 15, max_us_strings: 25 }) as Record<string, unknown>)
+        : null;
+
       digest.pe = {
         format: deepD.format ?? (info as { bit?: number } | null)?.bit ?? "PE",
         cert_status: deepD.cert_status ?? "unknown",
@@ -765,6 +775,8 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         packers: packerNames,
         likely_packed: likelyPacked,
         overall_entropy: packD.overall_entropy ?? null,
+        crypto_algorithms: cryptoAlgos,
+        anti_analysis_score: antiScore,
         legacy_families: (legacy?.details as { families?: string[] } | undefined)?.families ?? [],
         section_count: Array.isArray((sections as { bolumler?: unknown[] } | null)?.bolumler)
           ? (sections as { bolumler: unknown[] }).bolumler.length
@@ -776,7 +788,9 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         iocs: strD.iocs ?? null,
         ...(fuses ? { electron_fuses: fuses.details ?? fuses } : {}),
         ...(pyi ? { pyinstaller: pyi.details } : {}),
+        ...(dotnetCil ? { dotnet_cil: dotnetCil.details } : {}),
       };
+      if (antiScore >= 20) addRisk(Math.min(20, Math.round(antiScore / 2)), `Static anti-analysis indicators detected (score=${antiScore}/100)`);
 
       // Correlated risk scoring & smart escalations
       if (deepD.cert_status === "unsigned") addRisk(12, "PE binary is unsigned");
@@ -919,6 +933,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     case "android_apk": {
       const axml = runTool("rea_android_axml_inspect", () => rea_android_axml_inspect(target) as Record<string, unknown>);
       const sig = runTool("rea_apk_signature", () => rea_apk_signature(target) as Record<string, unknown>);
+      const jniMap = runTool("rea_android_jni_map", () => rea_android_jni_map(target) as Record<string, unknown>);
       const flt = classification.subtypes.includes("flutter")
         ? runTool("rea_flutter_scan", () => rea_flutter_scan(target) as Record<string, unknown>)
         : null;
@@ -954,6 +969,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         dex_files: deepMeta.dex_files,
         native_libs: deepMeta.native_libs,
         native_elf_audit: deepMeta.native_elf_audit,
+        jni_map_summary: jniMap?.summary ?? null,
         android_libraries: deepMeta.android_libraries,
         subtypes: classification.subtypes,
         ...(flt ? { flutter: flt } : {}),
@@ -1247,7 +1263,8 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
     case "pcap_capture": {
       const pc = runTool("rea_pcap_packets", () => rea_pcap_packets(target, { limit: 50 }) as Record<string, unknown>);
-      digest.pcap = pc?.details ?? pc;
+      const ja3 = runTool("rea_pcap_streams_ja3", () => rea_pcap_streams_ja3(target, { max_packets: 2000, max_streams: 20 }) as Record<string, unknown>);
+      digest.pcap = { packets: pc?.details ?? pc, streams_and_ja3: ja3?.details ?? null };
       break;
     }
 

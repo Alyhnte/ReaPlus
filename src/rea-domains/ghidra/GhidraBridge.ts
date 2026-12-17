@@ -3,8 +3,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { GHIDRA_TOOLS, ghidraDurumu } from "./GhidraProvider.js";
+import { getCacheSlot, markCacheReady, touchCacheHit } from "../re-workbench/ProjectCache.js";
 // Yeni araçlar Provider dosyasına dokunulmadan çalışırken listeye eklenir.
 for (const ad of ["rea_ghidra_vt", "rea_ghidra_trace"] as const) {
   if (!(GHIDRA_TOOLS as readonly string[]).includes(ad)) {
@@ -70,25 +71,45 @@ function giris(hedef: string): { bin: string; dizin: string } | Engel {
 function hata(neden: string, e: unknown): Engel {
   return { ok: false, code: "capability_unsupported", neden: `${neden}: ${e instanceof Error ? e.message : String(e)}` };
 }
-// Çekirdek koşucu: -import -overwrite [-processor <langId>] -postScript -scriptPath -deleteProject.
-// .py betik PyGhidra kipinde (--headless), .java betik analyzeHeadless ile koşar.
-// Mach-O dahil tüm biçimler Windows/Linux/macOS ayrımı olmadan kabul edilir (statik analiz).
-// Her koşu kendi izole proje dizinini açar ve finally'de temizler (eşzamanlı çakışma/sızıntı yok).
+// Çekirdek koşucu: kalıcı SHA-256 proje önbelleği (REA_PROJECT_CACHE!=0) varsa
+// ilk çağrıda import+analiz eder ve önbellekte saklar; sonraki çağrılar -process -noanalysis
+// ile yeniden import/analiz yapmadan 10-30x hızlı koşar. Önbellek kapalıysa izole geçici
+// proje açılıp -deleteProject ile temizlenir.
 export function runHeadless(hedef: string, betik: string, betikArgumanlari: string[] = [], processor?: string): string {
   const g = giris(hedef);
   if ("neden" in g) throw new Error(`capability_unsupported: ${g.neden}`);
   if (processor !== undefined && !GUVENLI_PROCESSOR.test(processor)) {
     throw new Error(`capability_unsupported: geçersiz processor dil kimliği: ${processor}`);
   }
+  const gercekBetik = betikDosyasi(betik);
+  const procArgs = processor ? ["-processor", processor] : [];
+  const runCmd = (argv: string[]) =>
+    /\.py$/i.test(gercekBetik) ? calistir(pyghidraYolu(g.dizin), ["--headless", ...argv]) : calistir(g.bin, argv);
+
+  const slot = getCacheSlot("ghidra", hedef, `${g.bin}:${processor ?? ""}`);
+  if (slot.enabled) {
+    const cachedProj = "rea_cached";
+    const gprFile = join(slot.dir, `${cachedProj}.gpr`);
+    const progName = slot.meta?.programName ?? basename(hedef);
+    if (slot.ready && existsSync(gprFile)) {
+      const hitArgv = [slot.dir, cachedProj, "-process", progName, "-noanalysis", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini()];
+      const out = runCmd(hitArgv);
+      touchCacheHit(slot);
+      return out;
+    }
+    mkdirSync(slot.dir, { recursive: true });
+    const missArgv = [slot.dir, cachedProj, "-import", hedef, ...procArgs, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini()];
+    const out = runCmd(missArgv);
+    if (existsSync(gprFile)) {
+      markCacheReady(slot, hedef, { extraKey: processor, programName: basename(hedef) });
+    }
+    return out;
+  }
+
   const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
   try {
-    const gercekBetik = betikDosyasi(betik);
-    const procArgs = processor ? ["-processor", processor] : [];
     const argv = [projeDizin, PROJE_ADI, "-import", hedef, ...procArgs, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini(), "-deleteProject"];
-    if (/\.py$/i.test(gercekBetik)) {
-      return calistir(pyghidraYolu(g.dizin), ["--headless", ...argv]);
-    }
-    return calistir(g.bin, argv);
+    return runCmd(argv);
   } finally {
     try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ }
   }

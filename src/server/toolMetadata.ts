@@ -1827,6 +1827,18 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     module_count: z.number(),
     modules: z.array(z.string()),
   }),
+  // RE Workbench (v0.23.0 — 11 tools)
+  rea_crypto_constants: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_anti_analysis_scan: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_string_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_protobuf_wire_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_project_cache: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_kb_annotate: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_kb_export: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_dotnet_cil_inspect: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_js_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_android_jni_map: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_pcap_streams_ja3: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   // WP-29-D: hot-cold katalog profilinde kaydolur; katalog taramasi disinda
   // dunyaya cikmaz, arac calistirma yetkisi vermez.
   discover_tools: z.object({
@@ -2053,6 +2065,15 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_game_archive_inspect",
   "rea_autopilot",
   "rea_artifact_query",
+  "rea_crypto_constants",
+  "rea_anti_analysis_scan",
+  "rea_string_deobfuscate",
+  "rea_protobuf_wire_decode",
+  "rea_kb_export",
+  "rea_dotnet_cil_inspect",
+  "rea_js_deobfuscate",
+  "rea_android_jni_map",
+  "rea_pcap_streams_ja3",
 ]);
 
 // Yikici kume (salt-okunur degil): dosya/cikti yazan, cihaza kuran ya da hedef
@@ -2088,6 +2109,8 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   "rea_r2_debug", // hedefi r2 -d ile calistirir
   "rea_net_capture",
   "rea_pdb_indir", // önbelleğe PDB yazar
+  "rea_project_cache", // önbellek temizleyebilir
+  "rea_kb_annotate", // KB dosyasına yazar
 ]);
 
 // Dis dunya kume (salt-okunur degil): ag/browser/cihaz/hedef surec ile

@@ -32,7 +32,7 @@ import { parseToolsets, registerWithToolsetFilter } from "./server/toolsets.js";
 import { createUpdateChecker, type UpdateChecker } from "./server/updateCheck.js";
 
 export const REA_PLUS_NAME = "rea-plus";
-export const REA_PLUS_VERSION = "0.22.1";
+export const REA_PLUS_VERSION = "0.23.0";
 
 // SDK 2 rejects an unknown tools/call name before any registered handler runs.
 // Wrap its already-installed request handler so the agent gets an actionable

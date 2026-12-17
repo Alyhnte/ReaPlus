@@ -3,6 +3,7 @@ import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { accessSync, constants as fsSabitleri, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
+import { getCacheSlot, markCacheReady, touchCacheHit } from "../re-workbench/ProjectCache.js";
 
 // Katalog/facade ile uyumlu araç adları (rea_ prefix zorunlu).
 // Not: yeni WP-32-D araçları (rea_jadx_class_view / rea_jadx_method_view /
@@ -266,49 +267,78 @@ function geciciTemizle(dir: string) {
 
 // ----------------------------------------------------------------- araçlar --
 
-// AndroidManifest.xml özeti: jadx geçici çıktıya kaynakları açar (kodsuz),
-// manifest paket/izin/aktiviteleri oradan parse edilir; artıkdan sonuç üretilmez.
+// AndroidManifest.xml özeti: kalıcı SHA-256 önbelleği açıksa ikinci çağrıda JVM açmadan okur.
 export function rea_jadx_manifest(apkYolu: string) {
   if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
-  let gecici: string;
+  const cmd = resolveJadxCommand();
+  const cacheExtra = `manifest:${cmd ? `${cmd.komut}:${cmd.onEkArgs.join(" ")}` : "none"}`;
+  const slot = getCacheSlot("jadx", apkYolu, cacheExtra);
+  if (slot.enabled && slot.ready) {
+    const cachedManifest = dosyaBul(slot.dir, "AndroidManifest.xml");
+    if (cachedManifest) {
+      try {
+        const parsed = parseAndroidManifestXml(readFileSync(cachedManifest, "utf8"));
+        if (parsed.paket) {
+          touchCacheHit(slot);
+          return { ok: true as const, arac: "rea_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler, cache_hit: true };
+        }
+      } catch { /* fall through to re-run */ }
+    }
+  }
+  let hedefDir: string;
+  const geciciMi = !slot.enabled;
   try {
-    gecici = mkdtempSync(join(tmpdir(), "rea-jadx-manifest-"));
+    hedefDir = slot.enabled ? slot.dir : mkdtempSync(join(tmpdir(), "rea-jadx-manifest-"));
+    if (slot.enabled) mkdirSync(hedefDir, { recursive: true });
   } catch (e) {
     return hata(`Geçici dizin oluşturulamadı: ${e instanceof Error ? e.message : String(e)}`);
   }
   try {
-    const kos = jadxKos(["-d", gecici, "--no-src", apkYolu]);
+    const kos = jadxKos(["-d", hedefDir, "--no-src", apkYolu]);
     if (!kos.ok) return hata(kos.neden ?? "jadx çalışmadı");
-    const manifestYolu = dosyaBul(gecici, "AndroidManifest.xml");
+    const manifestYolu = dosyaBul(hedefDir, "AndroidManifest.xml");
     if (!manifestYolu) return hata(`jadx çıktısında AndroidManifest.xml bulunamadı (günlük: ${kosKuyrugu(kos)})`);
     const parsed = parseAndroidManifestXml(readFileSync(manifestYolu, "utf8"));
     if (!parsed.paket) return hata("AndroidManifest.xml içinde package özniteliği bulunamadı");
+    if (slot.enabled) markCacheReady(slot, apkYolu, { extraKey: cacheExtra });
     return { ok: true as const, arac: "rea_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
   } catch (e) {
     return hata(`Manifest okunamadı: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
-    geciciTemizle(gecici);
+    if (geciciMi) geciciTemizle(hedefDir);
   }
 }
 
-// Sınıf listesi: jadx geçici çıktıya sources üretir (kaynaksız/resource'suz koşu),
-// FQCN'ler .java yollarından türetilir; sıfır sınıf başarı sayılmaz.
+// Sınıf listesi: kalıcı SHA-256 önbelleği açıksa ikinci çağrıda diskten milisaniyelerde döner.
 export function rea_jadx_classes(apkYolu: string, limit = 200) {
   if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
-  let gecici: string;
+  const cmd = resolveJadxCommand();
+  const cacheExtra = `sources:${cmd ? `${cmd.komut}:${cmd.onEkArgs.join(" ")}` : "none"}`;
+  const slot = getCacheSlot("jadx", apkYolu, cacheExtra);
+  if (slot.enabled && slot.ready) {
+    const cachedClasses = collectClassFqcns(slot.dir);
+    if (cachedClasses.length > 0) {
+      touchCacheHit(slot);
+      return { ok: true as const, arac: "rea_jadx_classes", toplam_sinif: cachedClasses.length, siniflar: cachedClasses.slice(0, limit), cache_hit: true };
+    }
+  }
+  let hedefDir: string;
+  const geciciMi = !slot.enabled;
   try {
-    gecici = mkdtempSync(join(tmpdir(), "rea-jadx-classes-"));
+    hedefDir = slot.enabled ? slot.dir : mkdtempSync(join(tmpdir(), "rea-jadx-classes-"));
+    if (slot.enabled) mkdirSync(hedefDir, { recursive: true });
   } catch (e) {
     return hata(`Geçici dizin oluşturulamadı: ${e instanceof Error ? e.message : String(e)}`);
   }
   try {
-    const kos = jadxKos(["-d", gecici, "--no-res", apkYolu]);
+    const kos = jadxKos(["-d", hedefDir, "--no-res", apkYolu]);
     if (!kos.ok) return hata(kos.neden ?? "jadx çalışmadı");
-    const siniflar = collectClassFqcns(gecici);
+    const siniflar = collectClassFqcns(hedefDir);
     if (siniflar.length === 0) return hata(`jadx çıktısında hiç .java üretilmedi (günlük: ${kosKuyrugu(kos)})`);
+    if (slot.enabled) markCacheReady(slot, apkYolu, { extraKey: cacheExtra });
     return { ok: true as const, arac: "rea_jadx_classes", toplam_sinif: siniflar.length, siniflar: siniflar.slice(0, limit), ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
   } finally {
-    geciciTemizle(gecici);
+    if (geciciMi) geciciTemizle(hedefDir);
   }
 }
 

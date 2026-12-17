@@ -188,9 +188,9 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
     if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
-  it("opt-in yuzey 277 arac: 272 + 5 job araci", async () => {
+  it("opt-in yuzey 288 arac: 283 + 5 job araci", async () => {
     const sayfa = await istek("tools/list", {});
-    assert.equal(sayfa.tools.length, 277);
+    assert.equal(sayfa.tools.length, 288);
     for (const ad of ["rea_job_start", "rea_job_status", "rea_job_result", "rea_job_cancel", "rea_job_list"]) {
       assert.ok(sayfa.tools.some((t) => t.name === ad), `${ad} listede olmali`);
     }

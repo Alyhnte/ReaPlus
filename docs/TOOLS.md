@@ -6,12 +6,12 @@
 
 ## Summary
 
-- Server: `rea-plus` 0.22.1
-- Total tools: 272
+- Server: `rea-plus` 0.23.0
+- Total tools: 283
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 269
-- Tools with annotations: 272
+- Tools with outputSchema: 280
+- Tools with annotations: 283
 
 ## Tools
 
@@ -433,6 +433,16 @@ Extract static JNI bindings from native source text (offline).
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_android_jni_map`
+
+[FAST OFFLINE, NO JAVA] Pure-TS APK/DEX ACC_NATIVE <-> embedded .so ELF JNI bridge mapper (Java_* matches, JNI_OnLoad dynamic libs, orphan exports, security posture classes).
+
+- Input fields:
+  - `max_dex_classes` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_android_recete_dogrula`
 
 Dry-run validation of a recipe.
@@ -449,6 +459,16 @@ Symbolically execute a REAVM program. A symbolic JZ forks both sides. Returns fi
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `constraints`, `ok`, `paths`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_anti_analysis_scan`
+
+[FAST OFFLINE] Detect Anti-Debug (PEB/NtQuery/ptrace/TracerPid), Anti-Frida, Anti-VM/Sandbox (VMware/VBox/KVM/CPUID/RDTSC) and Anti-Root/Jailbreak indicators with offsets and score.
+
+- Input fields:
+  - `max_bytes` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_aot_detect`
@@ -864,6 +884,17 @@ Crash timeline.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_crypto_constants`
+
+[FAST OFFLINE] Findcrypt-style scanner for 20+ crypto tables/IVs (AES S-Box, ChaCha20, SHA-256/512, MD5, CRC32, Blowfish, DES, SM4, TEA/XTEA, Curve25519, Base64) with PE section/RVA mapping.
+
+- Input fields:
+  - `max_bytes` (integer, optional)
+  - `max_hits` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_cutter_caps`
 
 Cutter/rizin capability probe.
@@ -1013,6 +1044,18 @@ CIL method dump (dnfile).
 - outputSchema: present (fields: `arac`, `assembly`, `dosya`, `filtre`, `method_sayisi`, `methods`, `not`, `ok`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
+### `rea_dotnet_cil_inspect`
+
+[FAST OFFLINE] Pure-TS ECMA-335 .NET metadata + CIL opcode disassembler (#US strings, MethodDef IL, obfuscators) and Unity IL2CPP global-metadata.dat literal extractor.
+
+- Input fields:
+  - `max_methods` (integer, optional)
+  - `max_us_strings` (integer, optional)
+  - `method_filter` (string, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_dotnet_metadata`
 
 Assembly metadata okuma.
@@ -1145,7 +1188,7 @@ Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE str
 
 ### `rea_expert_gate`
 
-[MOE GATE] Activate Top-K domain experts (out of 14 covering all 272 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.
+[MOE GATE] Activate Top-K domain experts (out of 14 covering all 283 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.
 
 - Input fields:
   - `experts` (string[], optional)
@@ -1788,6 +1831,16 @@ Bundle summary.
 - outputSchema: present (fields: `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_js_deobfuscate`
+
+[FAST OFFLINE] Pure-TS JS deobfuscator (hex/unicode escapes, concat folding, string arrays, obfuscator.io/CFF), VLQ Base64 SourceMap decoder, and Electron ASAR + IPC channel mapper.
+
+- Input fields:
+  - `path` (string, required)
+  - `sourcemap_path` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_js_export_shape`
 
 Export shape.
@@ -1836,6 +1889,35 @@ Source-map resolution.
 
 - Input fields:
   - `text` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_kb_annotate`
+
+Persistent per-target (SHA-256) RE Knowledge Base: upsert, get, list, search, or delete function renames, comments, C signatures, and tags across sessions.
+
+- Input fields:
+  - `action` (enum, optional)
+  - `address` (string, optional)
+  - `comment` (string, optional)
+  - `confidence` (number, optional)
+  - `name` (string, optional)
+  - `query` (string, optional)
+  - `tag` (string, optional)
+  - `tags` (string[], optional)
+  - `target` (string, required)
+  - `type_sig` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=true, readOnlyHint=false)
+
+### `rea_kb_export`
+
+Export a target's persistent RE Knowledge Base as a ready-to-import Ghidra Python, IDAPython, x64dbg (.dd64), Radare2, Markdown, or JSON script.
+
+- Input fields:
+  - `format` (enum, required)
+  - `module_name` (string, optional)
+  - `target` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -2105,6 +2187,17 @@ Bounded classic-pcap packet inventory (producer limits explicit).
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_pcap_streams_ja3`
+
+[FAST OFFLINE] Pure-TS PCAP/PCAPNG TCP stream reassembly (HTTP/WebSocket/Protobuf preview), TLS ClientHello SNI/ALPN + MD5 JA3 fingerprinting, and DNS DGA/tunnel detection.
+
+- Input fields:
+  - `max_packets` (integer, optional)
+  - `max_streams` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_pdb_indir`
 
 Download a PDB from the Microsoft symbol server using the CodeView RSDS record in the PE debug directory + integrity + cache.
@@ -2212,6 +2305,30 @@ Process-run recording.
   - `cmd` (string, required)
 - outputSchema: present (fields: `kayıt`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `rea_project_cache`
+
+Inspect, prune, or clear persistent SHA-256 Ghidra and JADX analysis project caches (enables 10-30x faster repeated queries).
+
+- Input fields:
+  - `action` (enum, optional)
+  - `kind` (enum, optional)
+  - `max_entries` (integer, optional)
+  - `sha256` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=true, readOnlyHint=false)
+
+### `rea_protobuf_wire_decode`
+
+[FAST OFFLINE] Schemaless Protobuf wire-format recursive decoder (hex, base64, gRPC frame, or file+offset) with inferred proto3 schema skeleton.
+
+- Input fields:
+  - `encoding` (enum, optional)
+  - `input` (string, required)
+  - `length` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_pwn_elf_layout`
 
@@ -2429,6 +2546,18 @@ Cookies + localStorage.
   - `url` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_string_deobfuscate`
+
+[FAST OFFLINE] Reconstruct x86/x64 stack-strings, run 1-byte XOR sweep / multi-byte XOR key decode, Caesar shift probe, and embedded Base64 decoding.
+
+- Input fields:
+  - `max_results` (integer, optional)
+  - `min_len` (integer, optional)
+  - `path` (string, required)
+  - `xor_key` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_toolchain_identify`
 
