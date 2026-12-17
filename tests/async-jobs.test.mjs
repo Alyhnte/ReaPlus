@@ -161,7 +161,7 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
     ].join("\n"));
     const env = { ...process.env };
     delete env.REA_WORKSPACE_ROOT;
-    delete env.REA_TOOLSETS;
+    env.REA_TOOLSETS = "all";
     delete env.REA_AUDIT_LOG;
     env.REA_ASYNC_JOBS = "1";
     env.NODE_OPTIONS = `--require ${sleepYol}`;

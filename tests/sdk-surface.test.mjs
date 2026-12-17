@@ -97,7 +97,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
   before(async () => {
     const env = { ...process.env };
     delete env.REA_WORKSPACE_ROOT; // yol korumasi bu testin konusu degil
-    delete env.REA_TOOLSETS; // tam 243 arac yuzeyi bu testin konusu
+    env.REA_TOOLSETS = "all"; // tam 272 arac yuzeyi bu testin konusu
     cocuk = spawn(process.execPath, [join(kok, "dist", "server.js")], {
       cwd: kok,
       env,

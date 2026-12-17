@@ -1,13 +1,13 @@
 # homebrew/rea-plus.rb — ReaPlus Homebrew formula (prepared; tap is not published).
-# Version source: package.json (0.22.0).
-# sha256 d21e1c6a28f64da608f15dcb98fbf80fb59f56eb2384ee932e62ce8b6fc5023e was measured from the local npm pack of this tree (rea-plus-0.22.0.tgz, pre-publish).
+# Version source: package.json (0.22.1).
+# sha256 818471c19df36771e68dc4ca40285e2b790e0ca062b85cb42116a684cf05c527 was measured from the local npm pack of this tree (rea-plus-0.22.1.tgz, pre-publish).
 # RE-VERIFY against the registry tarball after npm publish; the registry tarball is authoritative.
 class ReaPlus < Formula
   desc "Conduit live-debug core + Rea static domains over MCP stdio/HTTP"
   homepage "https://github.com/Alyhnte/ReaPlus"
-  url "https://registry.npmjs.org/rea-plus/-/rea-plus-0.22.0.tgz"
-  version "0.22.0"
-  sha256 "d21e1c6a28f64da608f15dcb98fbf80fb59f56eb2384ee932e62ce8b6fc5023e"
+  url "https://registry.npmjs.org/rea-plus/-/rea-plus-0.22.1.tgz"
+  version "0.22.1"
+  sha256 "818471c19df36771e68dc4ca40285e2b790e0ca062b85cb42116a684cf05c527"
   license "MIT"
 
   depends_on "node"
@@ -19,6 +19,6 @@ class ReaPlus < Formula
   end
 
   test do
-    assert_match "0.22.0", shell_output("#{bin}/rea-plus-cli --version")
+    assert_match "0.22.1", shell_output("#{bin}/rea-plus-cli --version")
   end
 end

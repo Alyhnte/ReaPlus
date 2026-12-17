@@ -28,7 +28,8 @@ export function getSpilloverConfig(env: NodeJS.ProcessEnv = process.env): Spillo
     return { enabled: false, thresholdBytes: Infinity };
   }
   const compact = (env.REA_RESPONSE_MODE ?? "").trim().toLowerCase() === "compact";
-  const moe = (env.REA_TOOLSETS ?? "").toLowerCase().split(",").map((s) => s.trim()).includes("moe");
+  const rawToolsets = (env.REA_TOOLSETS ?? "").trim().toLowerCase();
+  const moe = rawToolsets === "" || rawToolsets.split(",").map((s) => s.trim()).includes("moe");
   if (explicit === "1" || explicit === "true" || explicit === "on" || compact || moe) {
     const customKb = Number(env.REA_ARTIFACT_THRESHOLD_KB ?? "");
     const kb = Number.isFinite(customKb) && customKb >= 4 && customKb <= 2048 ? customKb : 24;

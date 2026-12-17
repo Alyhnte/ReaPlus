@@ -29,9 +29,10 @@ import { registerResourcesPrompts } from "./server/registerResourcesPrompts.js";
 import { attachLegacyRoots, resolveRootsEnabled } from "./server/roots.js";
 import { registerWithSessionQueue } from "./server/sessionQueue.js";
 import { parseToolsets, registerWithToolsetFilter } from "./server/toolsets.js";
+import { createUpdateChecker, type UpdateChecker } from "./server/updateCheck.js";
 
 export const REA_PLUS_NAME = "rea-plus";
-export const REA_PLUS_VERSION = "0.22.0";
+export const REA_PLUS_VERSION = "0.22.1";
 
 // SDK 2 rejects an unknown tools/call name before any registered handler runs.
 // Wrap its already-installed request handler so the agent gets an actionable
@@ -78,12 +79,19 @@ export function suggestToolNames(query: string, names: readonly string[] = REA_T
   return scored;
 }
 
-function attachUnknownToolSuggestions(server: McpServer): void {
+function attachUnknownToolSuggestions(server: McpServer, updateChecker?: UpdateChecker): void {
   const low = server.server as unknown as {
     _requestHandlers: Map<string, (request: unknown, ctx: unknown) => Promise<unknown>>;
   };
   const handler = low._requestHandlers.get("tools/call");
   if (!handler) return;
+  const appendUpdateNoticeOnce = async <T extends { content?: Array<{ type?: string; text?: string }> }>(res: T): Promise<T> => {
+    if (!updateChecker?.enabled) return res;
+    await updateChecker.awaitReady(250);
+    const notice = updateChecker.consumeSessionNotice();
+    if (!notice || !Array.isArray(res?.content)) return res;
+    return { ...res, content: [...res.content, { type: "text", text: notice }] };
+  };
   low._requestHandlers.set("tools/call", async (request, ctx) => {
     const reqObj = request as { params?: { name?: unknown; arguments?: unknown } };
     const name = reqObj?.params?.name;
@@ -117,22 +125,22 @@ function attachUnknownToolSuggestions(server: McpServer): void {
             const rec = buildErrorRecovery(name, parsed, reqObj?.params?.arguments);
             if (rec) {
               const enriched = { ...parsed, recovery: rec };
-              return {
+              return await appendUpdateNoticeOnce({
                 ...res,
                 content: [{ type: "text", text: JSON.stringify(enriched) }],
                 ...(res.structuredContent ? { structuredContent: enriched } : {}),
-              };
+              });
             }
           }
         } catch {
           const rec = buildErrorRecovery(name, { reason: res.content[0].text }, reqObj?.params?.arguments);
           if (rec) {
             const enriched = { ok: false, code: "tool_error", tool: name, reason: res.content[0].text, recovery: rec };
-            return { ...res, content: [{ type: "text", text: JSON.stringify(enriched) }] };
+            return await appendUpdateNoticeOnce({ ...res, content: [{ type: "text", text: JSON.stringify(enriched) }] });
           }
         }
       }
-      return res;
+      return await appendUpdateNoticeOnce(res);
     } catch (e) {
       if (typeof name !== "string") throw e;
       const errText = String(e);
@@ -217,10 +225,11 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
     });
   }); // 141 rea aracı (merkezi gerçek kayıt)
   });
-  registerResourcesPrompts(server, { name: REA_PLUS_NAME, version: REA_PLUS_VERSION }); // 2 resource + 3 prompt
+  const updateChecker = createUpdateChecker(REA_PLUS_VERSION, { env: process.env });
+  registerResourcesPrompts(server, { name: REA_PLUS_NAME, version: REA_PLUS_VERSION, getUpdateStatus: () => updateChecker.getStatus() }); // 2 resource + 7 prompt
   // Roots: cift opt-in yoksa attach hicbir handler'a dokunmaz (varsayilan birebir).
   if (resolveRootsEnabled(options.roots, process.env)) attachLegacyRoots(server, { enabled: true });
-  attachUnknownToolSuggestions(server);
+  attachUnknownToolSuggestions(server, updateChecker);
   return server;
 }
 

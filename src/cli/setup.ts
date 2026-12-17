@@ -41,14 +41,28 @@ export interface IstemciTanim {
   izler: (home: string) => string[];
 }
 
+// Opt-in güncelleme kontrolü sorusu: yalnız yeni sürüm kontrolü yaptığı ve
+// kullanıcı izni olmadan asla otomatik indirme/kurulum yapmadığı açıkça belirtilir.
+export const UPDATE_CHECK_PROMPT = [
+  "",
+  "Otomatik sürüm kontrolü açılsın mı?",
+  "  - Yalnızca yeni bir ReaPlus sürümü çıkıp çıkmadığını kontrol eder (24 saat önbellekli).",
+  "  - Kullanıcı izni olmadan ASLA otomatik indirme veya kurulum yapılmaz; yeni sürüm varsa ajan size sorar.",
+  "Etkinleştirilsin mi? (e/h) [varsayılan: h] ",
+].join("\n");
+
 // Kanonik MCP bloğu: bütün JSON istemcilerde aynı ad+komut (README ile aynı).
-export function reaPlusJsonBlok(): { command: string; args: string[] } {
-  return { command: "npx", args: ["-y", "rea-plus"] };
+// updateCheck=true ise kullanıcı tercihiyle env.REA_UPDATE_CHECK="1" eklenir.
+export function reaPlusJsonBlok(updateCheck = false): { command: string; args: string[]; env?: Record<string, string> } {
+  return updateCheck
+    ? { command: "npx", args: ["-y", "rea-plus"], env: { REA_UPDATE_CHECK: "1" } }
+    : { command: "npx", args: ["-y", "rea-plus"] };
 }
 
 // Kanonik Codex TOML bölümü (configs/codex/config.toml ile aynı).
-export function reaPlusTomlBlok(): string {
-  return '[mcp_servers.rea-plus]\ncommand = "npx"\nargs = ["-y", "rea-plus"]\n';
+export function reaPlusTomlBlok(updateCheck = false): string {
+  const base = '[mcp_servers.rea-plus]\ncommand = "npx"\nargs = ["-y", "rea-plus"]\n';
+  return updateCheck ? `${base}\n[mcp_servers.rea-plus.env]\nREA_UPDATE_CHECK = "1"\n` : base;
 }
 
 // Claude Desktop config yolu platforma göre değişir, hep HOME-görelidir.
@@ -265,7 +279,7 @@ export function destekListesi(home: string, kurulu: IstemciTanim[]): string {
 
 // JSON planı: mevcut metinden sonuç içeriğini üret, bozukluğu raporla.
 // --force yalnızken tam sıfırlama yapar (yıkıcı yazma yalnız bayrakla).
-function jsonPlanla(ham: string | null, ust: string, force: boolean): { icerik: string; bozuk: boolean } {
+function jsonPlanla(ham: string | null, ust: string, force: boolean, updateCheck = false): { icerik: string; bozuk: boolean } {
   let taban: Record<string, unknown> = {};
   let bozuk = false;
   if (ham !== null) {
@@ -280,36 +294,38 @@ function jsonPlanla(ham: string | null, ust: string, force: boolean): { icerik: 
   if (bozuk) taban = {};
   let son: Record<string, unknown>;
   if (force) {
-    son = { [ust]: { "rea-plus": reaPlusJsonBlok() } };
+    son = { [ust]: { "rea-plus": reaPlusJsonBlok(updateCheck) } };
   } else {
     const ustHam = taban[ust];
     if (ustHam !== undefined && (ustHam === null || typeof ustHam !== "object" || Array.isArray(ustHam))) {
       throw new SetupHatasi(`üst anahtar "${ust}" beklenen tipte değil; --force ile sıfırlayabilirsiniz`);
     }
     const birlesik: Record<string, unknown> = { ...((ustHam ?? {}) as Record<string, unknown>) };
-    birlesik["rea-plus"] = reaPlusJsonBlok();
+    birlesik["rea-plus"] = reaPlusJsonBlok(updateCheck);
     son = { ...taban, [ust]: birlesik };
   }
   return { icerik: `${JSON.stringify(son, null, 2)}\n`, bozuk };
 }
 
 // Mevcut JSON'da rea-plus zaten kanonik mi (gereksiz yazmayı önler).
-function zatenKuruluMu(ham: string | null, ust: string): boolean {
+function zatenKuruluMu(ham: string | null, ust: string, updateCheck = false): boolean {
   if (ham === null) return false;
   try {
     const cozulen = JSON.parse(ham) as { [k: string]: unknown };
     const ustObje = cozulen[ust] as { [k: string]: unknown } | undefined;
-    const blok = ustObje?.["rea-plus"] as { command?: unknown; args?: unknown } | undefined;
-    return blok?.command === "npx" && Array.isArray(blok?.args) && blok.args.join(",") === "-y,rea-plus";
+    const blok = ustObje?.["rea-plus"] as { command?: unknown; args?: unknown; env?: Record<string, unknown> } | undefined;
+    if (!(blok?.command === "npx" && Array.isArray(blok?.args) && blok.args.join(",") === "-y,rea-plus")) return false;
+    const mevcutAcik = blok.env?.["REA_UPDATE_CHECK"] === "1";
+    return mevcutAcik === updateCheck;
   } catch {
     return false;
   }
 }
 
 // TOML planı: rea-plus bölümünü yerinde değiştir ya da sona ekle (geri kalan korunur).
-function tomlPlanla(ham: string | null, force: boolean): { icerik: string; bozuk: false } {
-  const blok = reaPlusTomlBlok();
-  if (ham === null || force || ham.trim() === "") return { icerik: force || ham === null || ham.trim() === "" ? blok : ham, bozuk: false };
+function tomlPlanla(ham: string | null, force: boolean, updateCheck = false): { icerik: string; bozuk: false } {
+  const blok = reaPlusTomlBlok(updateCheck);
+  if (ham === null || force || ham.trim() === "") return { icerik: blok, bozuk: false };
   const satirlar = ham.split(/\r?\n/);
   const bas = satirlar.findIndex((s) => /^\s*\[mcp_servers\.rea-plus\]\s*$/.test(s));
   if (bas === -1) {
@@ -318,7 +334,8 @@ function tomlPlanla(ham: string | null, force: boolean): { icerik: string; bozuk
   }
   let son = satirlar.length;
   for (let i = bas + 1; i < satirlar.length; i++) {
-    if (/^\s*\[[^\]]+\]\s*$/.test(satirlar[i] ?? "")) {
+    const line = satirlar[i] ?? "";
+    if (/^\s*\[[^\]]+\]\s*$/.test(line) && !/^\s*\[mcp_servers\.rea-plus\.env\]\s*$/.test(line)) {
       son = i;
       break;
     }
@@ -336,8 +353,9 @@ export interface YazmaPlani {
   bozuk: boolean;
   yedekAlinacak: boolean;
   zatenKurulu: boolean;
+  updateCheck: boolean;
 }
-export function planla(tanim: IstemciTanim, home: string, force: boolean): YazmaPlani {
+export function planla(tanim: IstemciTanim, home: string, force: boolean, updateCheck = false): YazmaPlani {
   const yol = tanim.yol(home);
   const mevcutVar = existsSync(yol);
   let ham: string | null = null;
@@ -350,18 +368,20 @@ export function planla(tanim: IstemciTanim, home: string, force: boolean): Yazma
     }
   }
   if (tanim.tur === "toml") {
-    const plan = tomlPlanla(ham, force);
-    const zaten = ham !== null && ham.includes("[mcp_servers.rea-plus]") && ham.includes('"npx"') && !force;
-    return { yol, icerik: plan.icerik, mevcutVar, bozuk: false, yedekAlinacak: false, zatenKurulu: zaten };
+    const plan = tomlPlanla(ham, force, updateCheck);
+    const mevcutAcik = ham !== null && /REA_UPDATE_CHECK\s*=\s*"1"/.test(ham);
+    const zaten = ham !== null && ham.includes("[mcp_servers.rea-plus]") && ham.includes('"npx"') && !force && mevcutAcik === updateCheck;
+    return { yol, icerik: plan.icerik, mevcutVar, bozuk: false, yedekAlinacak: false, zatenKurulu: zaten, updateCheck };
   }
-  const plan = jsonPlanla(ham, tanim.ustAnahtar, force);
+  const plan = jsonPlanla(ham, tanim.ustAnahtar, force, updateCheck);
   return {
     yol,
     icerik: plan.icerik,
     mevcutVar,
     bozuk: plan.bozuk,
     yedekAlinacak: plan.bozuk && mevcutVar,
-    zatenKurulu: !force && !plan.bozuk && zatenKuruluMu(ham, tanim.ustAnahtar),
+    zatenKurulu: !force && !plan.bozuk && zatenKuruluMu(ham, tanim.ustAnahtar, updateCheck),
+    updateCheck,
   };
 }
 
@@ -401,13 +421,14 @@ function soruSor(soru: string): boolean {
   }
 }
 
-// Bayraklar: --client <id|--client=id> --list --dry-run --yes --force --home <dir>.
+// Bayraklar: --client <id|--client=id> --list --dry-run --yes --force --update-check --no-update-check --home <dir>.
 export interface SetupSecenek {
   client?: string;
   liste: boolean;
   kuru: boolean;
   onay: boolean;
   force: boolean;
+  updateCheck?: boolean;
   home?: string;
 }
 export function bayraklariOku(args: string[]): SetupSecenek {
@@ -418,6 +439,8 @@ export function bayraklariOku(args: string[]): SetupSecenek {
     else if (a === "--dry-run") sec.kuru = true;
     else if (a === "--yes") sec.onay = true;
     else if (a === "--force") sec.force = true;
+    else if (a === "--update-check") sec.updateCheck = true;
+    else if (a === "--no-update-check") sec.updateCheck = false;
     else if (a === "--client" || a === "-c") {
       sec.client = args[i + 1] ?? "";
       i++;
@@ -426,7 +449,7 @@ export function bayraklariOku(args: string[]): SetupSecenek {
       sec.home = args[i + 1] ?? "";
       i++;
     } else if (a.startsWith("--home=")) sec.home = a.slice("--home=".length);
-    else throw new SetupHatasi(`bilinmeyen bayrak: ${a} (kullanım: setup [--client <id>] [--yes] [--dry-run] [--force] [--list])`);
+    else throw new SetupHatasi(`bilinmeyen bayrak: ${a} (kullanım: setup [--client <id>] [--yes] [--dry-run] [--force] [--update-check|--no-update-check] [--list])`);
   }
   return sec;
 }
@@ -502,10 +525,15 @@ export function runSetupCommand(args: string[], json: boolean): void {
     process.exitCode = 1;
     return;
   }
+  // Güncelleme kontrolü tercihi: açık bayrak > TTY etkileşimli soru (yalnız sürüm bildirimi, izinsiz indirme yok) > varsayılan kapalı.
+  let updateCheck = sec.updateCheck ?? false;
+  if (sec.updateCheck === undefined && !sec.onay && !sec.kuru && !json && process.stdin.isTTY) {
+    updateCheck = soruSor(UPDATE_CHECK_PROMPT);
+  }
   // Planı kur (okuma hatası burada açık hataya döner, yazma yok).
   let plan: YazmaPlani;
   try {
-    plan = planla(tanim, home, sec.force);
+    plan = planla(tanim, home, sec.force, updateCheck);
   } catch (hata) {
     const msg = hata instanceof Error ? hata.message : String(hata);
     if (json) console.log(JSON.stringify({ ok: false, code: "okuma_hatasi", reason: msg, istemci: tanim.id }));
@@ -515,17 +543,18 @@ export function runSetupCommand(args: string[], json: boolean): void {
   }
   // Zaten kanonikse yazmadan bildir (gereksiz churn yok).
   if (plan.zatenKurulu) {
-    if (json) console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "zaten kurulu", yedek: null }));
+    if (json) console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "zaten kurulu", updateCheck: plan.updateCheck, yedek: null }));
     else console.log(`zaten kurulu: ${tanim.ad} -> ${plan.yol}`);
     return;
   }
   // Kuru-çalıştırma: gösterir, yazmaz.
   if (sec.kuru) {
     if (json) {
-      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "kuru-çalıştırma (yazılmadı)", icerik: plan.icerik, yedek: null }, null, 2));
+      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "kuru-çalıştırma (yazılmadı)", updateCheck: plan.updateCheck, icerik: plan.icerik, yedek: null }, null, 2));
     } else {
       console.log(`kuru-çalıştırma (yazılmadı): ${tanim.ad} -> ${plan.yol}`);
       if (plan.yedekAlinacak) console.log(`yedek alınacaktı: ${plan.yol}.bak`);
+      console.log(`sürüm kontrolü: ${plan.updateCheck ? "açık (yalnız bildirim; izinsiz indirme yok)" : "kapalı (açmak için --update-check)"}`);
       console.log("--- yazılacak içerik ---");
       console.log(plan.icerik.trimEnd());
     }
@@ -550,10 +579,11 @@ export function runSetupCommand(args: string[], json: boolean): void {
   try {
     const sonuc = uygula(plan);
     if (json) {
-      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: plan.bozuk ? "yedeklendi + yazıldı" : "yazıldı", yedek: sonuc.yedek }));
+      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: plan.bozuk ? "yedeklendi + yazıldı" : "yazıldı", updateCheck: plan.updateCheck, yedek: sonuc.yedek }));
     } else {
       if (sonuc.yedek) console.log(`yedek: ${sonuc.yedek}`);
       console.log(`yazıldı: ${tanim.ad} -> ${plan.yol}`);
+      console.log(`sürüm kontrolü: ${plan.updateCheck ? "açık (yalnız bildirim; kullanıcı izni olmadan indirme yapılmaz)" : "kapalı (açmak için --update-check)"}`);
     }
   } catch (hata) {
     const msg = hata instanceof Error ? hata.message : String(hata);

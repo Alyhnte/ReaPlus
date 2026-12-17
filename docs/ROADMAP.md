@@ -1,6 +1,6 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.22.0. 272 MCP tools (30 frozen conduit + 242 `rea_*`), 269 `outputSchema`s, 272 annotations, 2 resources, 7 prompts. Ships MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`rea_artifact_query`), 25+ scenario autonomous `rea_autopilot`, self-healing weak-agent ergonomics, and 12 NextGen RE tools + Tier 3 upgrades. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.22.1. 272 MCP tools (30 frozen conduit + 242 `rea_*`), 269 `outputSchema`s, 272 annotations, 2 resources, 7 prompts. Ships MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`rea_artifact_query`), 25+ scenario autonomous `rea_autopilot`, self-healing weak-agent ergonomics, and 12 NextGen RE tools + Tier 3 upgrades. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).

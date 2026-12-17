@@ -87,11 +87,16 @@ async function listeleriAl(deger) {
 }
 
 describe("parseToolsets (birim)", () => {
-  it("tanimsiz/bos/all filtre yok (allowedTools null) demektir", () => {
-    for (const v of [undefined, "", "   ", "all", "ALL", " all , android "]) {
+  it("tanimsiz/bos varsayilan olarak moe (8 arac), all ise filtre yok (allowedTools null) demektir", () => {
+    for (const v of [undefined, "", "   "]) {
+      const s = parseToolsets(v);
+      assert.deepEqual(s.names, ["moe"], `deger: ${JSON.stringify(v)}`);
+      assert.equal(s.allowedTools?.size, 8);
+    }
+    for (const v of ["all", "ALL", " all , android "]) {
       assert.equal(parseToolsets(v).allowedTools, null, `deger: ${JSON.stringify(v)}`);
     }
-    assert.deepEqual(parseToolsets(undefined).names, ["all"]);
+    assert.deepEqual(parseToolsets("all").names, ["all"]);
   });
 
   it("virgullu birlesim tekrarsizdir; bosluk/buyuk-kucuk harf normalize edilir", () => {
@@ -119,18 +124,19 @@ describe("parseToolsets (birim)", () => {
 });
 
 describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
-  it("varsayilan (tanimsiz/bos/all) mevcut 272 araci aynen korur", async () => {
-    const tam = await listeleriAl(undefined);
+  it("varsayilan (tanimsiz/bos) moe 8 araci, all ise mevcut 272 araci aynen korur", async () => {
+    const varsayilan = await listeleriAl(undefined);
+    assert.equal(varsayilan.araclar.length, 8);
+    assert.deepEqual([...varsayilan.araclar].sort(), [...TOOLSETS.moe].sort());
+    const bos = await listeleriAl("");
+    assert.deepEqual(bos.araclar, varsayilan.araclar);
+    const tam = await listeleriAl("all");
     assert.equal(tam.araclar.length, 272);
     assert.equal(new Set(tam.araclar).size, 272, "arac adlari benzersiz olmali");
-    for (const v of ["", "all"]) {
-      const r = await listeleriAl(v);
-      assert.deepEqual(r.araclar, tam.araclar, `REA_TOOLSETS=${JSON.stringify(v)} varsayilandan sapiyor`);
-    }
   });
 
   it("profil listelerindeki her isim gercek bir aractir; yeni arac yalniz all'dadir (fail-closed)", async () => {
-    const tam = new Set((await listeleriAl(undefined)).araclar);
+    const tam = new Set((await listeleriAl("all")).araclar);
     const birlesim = new Set();
     for (const [ad, liste] of Object.entries(TOOLSETS)) {
       for (const arac of liste) {
@@ -183,7 +189,8 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
     });
     // Sarmalayici prototipi kirletmemeli: filtreli ve filtresiz kurulumlar birbirini etkilemez.
     assert.equal((await listeleriAl("minimal")).araclar.length, 8);
-    assert.equal((await listeleriAl(undefined)).araclar.length, 272);
+    assert.equal((await listeleriAl(undefined)).araclar.length, 8);
+    assert.equal((await listeleriAl("all")).araclar.length, 272);
     assert.equal((await listeleriAl("web")).araclar.length, 26);
   });
 });

@@ -50,7 +50,10 @@ function medyan(dizi) {
 
 // --- Saf ölçüm (timersiz, süreç-içi, InMemoryTransport) ---
 async function safTur() {
+  const prevTs = process.env.REA_TOOLSETS;
+  process.env.REA_TOOLSETS = "all";
   const server = createReaPlusMcpServer();
+  if (prevTs === undefined) delete process.env.REA_TOOLSETS; else process.env.REA_TOOLSETS = prevTs;
   const [clientT, serverT] = InMemoryTransport.createLinkedPair();
   const yanitlar = new Map();
   let idSayac = 0;
@@ -86,7 +89,7 @@ async function safTur() {
 function spawnSureciAc() {
   const env = { ...process.env };
   delete env.REA_WORKSPACE_ROOT;
-  delete env.REA_TOOLSETS;
+  env.REA_TOOLSETS = "all";
   delete env.REA_AUDIT_LOG;
   const cocuk = spawn(process.execPath, [join(kok, "dist", "server.js")], {
     cwd: kok, env, stdio: ["pipe", "pipe", "pipe"],

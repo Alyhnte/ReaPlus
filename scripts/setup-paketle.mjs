@@ -20,14 +20,14 @@ const surum = JSON.parse(readFileSync(join(kok, "package.json"), "utf8")).versio
 const govde = readFileSync(setupJs, "utf8");
 const mjs = `#!/usr/bin/env node
 // rea-plus setup sihirbazı (standalone release asset'i, v${surum}).
-// Kaynak: src/cli/setup.ts. Kullanım: node setup.mjs [--client <id>] [--yes] [--dry-run] [--force] [--list]
+// Kaynak: src/cli/setup.ts. Kullanım: node setup.mjs [--client <id>] [--yes] [--dry-run] [--force] [--update-check|--no-update-check] [--list]
 ${govde}
 const __args = process.argv.slice(2);
 runSetupCommand(__args, __args.includes("--json"));
 `;
 writeFileSync(join(cikis, "setup.mjs"), mjs, "utf8");
 const ps1 = `# rea-plus setup (Windows tek-tik, v${surum}).
-# Kullanim: .\\setup.ps1 [--client <id>] [--yes] [--dry-run] [--force] [--list]
+# Kullanim: .\\setup.ps1 [--client <id>] [--yes] [--dry-run] [--force] [--update-check|--no-update-check] [--list]
 # node gerekir (https://nodejs.org). setup.mjs ile ayni dizinde olmalidir.
 $ErrorActionPreference = 'Stop'
 $node = (Get-Command node -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)

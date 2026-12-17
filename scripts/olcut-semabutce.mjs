@@ -20,7 +20,7 @@ export async function olcSemabutce() {
   // Tam yüzey: profil filtresi ve dosya audit'i ölçümde kapalı (önceki değerler geri yüklenir).
   const oncekiToolsets = process.env.REA_TOOLSETS;
   const oncekiAudit = process.env.REA_AUDIT_LOG;
-  delete process.env.REA_TOOLSETS;
+  process.env.REA_TOOLSETS = "all";
   delete process.env.REA_AUDIT_LOG;
   let server = null;
   let clientT = null;

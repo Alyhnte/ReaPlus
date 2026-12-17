@@ -55,7 +55,7 @@ export async function collectSurface({ serverPath = SERVER_PATH, timeoutMs = REQ
   if (!existsSync(serverPath)) throw new Error(BUILD_REQUIRED_MESSAGE);
   const env = { ...process.env };
   delete env.REA_WORKSPACE_ROOT; // yol korumasi bu uretimin konusu degil
-  delete env.REA_TOOLSETS; // referans her zaman tam yuzeyden uretilir
+  env.REA_TOOLSETS = "all"; // referans her zaman tam 272 arac yuzeyinden uretilir
   const child = spawn(process.execPath, [serverPath], {
     cwd: ROOT,
     env,

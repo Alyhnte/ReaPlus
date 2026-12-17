@@ -11,9 +11,12 @@ export const REA_PROMPT_NAMES = [
   "pe-crash-triage", "elf-linux-triage", "binary-diff", "evidence-report",
 ] as const;
 
+import type { UpdateCheckStatus } from "./updateCheck.js";
+
 export interface ReaServerInfoInput {
   name: string;
   version: string;
+  getUpdateStatus?: () => UpdateCheckStatus;
 }
 
 const VM_RULE =
@@ -42,6 +45,7 @@ function promptSonuc(metin: string) {
 }
 
 export function buildServerInfo(info: ReaServerInfoInput) {
+  const update = info.getUpdateStatus?.();
   return {
     name: info.name,
     version: info.version,
@@ -50,6 +54,7 @@ export function buildServerInfo(info: ReaServerInfoInput) {
     tools: { total: 272, conduit: 30, rea: 242 },
     resources: [REA_SERVER_INFO_URI, REA_CAPABILITIES_SAFETY_URI],
     prompts: [...REA_PROMPT_NAMES],
+    ...(update ? { updateCheck: update } : {}),
   };
 }
 

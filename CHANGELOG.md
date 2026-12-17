@@ -2,6 +2,19 @@
 
 All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
+## [0.22.1] - 2026-12-17
+
+### Changed
+- **MoE-MCP + Zero-Loss Spillover Default (`src/server/toolsets.ts`, `src/server/artifactStore.ts`):** `REA_TOOLSETS` now defaults to `moe` (`8` Shared Experts / `7.3 KB` + automatic 24 KB zero-loss spillover) with all `272` tools accessible on-demand via `rea_expert_gate` + `rea_expert_run`. Set `REA_TOOLSETS=all` for the full 272-tool catalog up front.
+
+### Added
+- **Opt-In Update Checker (`REA_UPDATE_CHECK=1`, OFF by default):** Non-blocking 24h cached npm version check (`src/server/updateCheck.ts`) that appends a compact once-per-session agent notice on the first tool call (without mutating `structuredContent` / `outputSchema`) instructing the agent to inform the user and ask before upgrading. Never downloads or installs automatically. Also surfaced read-only in `rea-plus://server-info`.
+- **Interactive Setup Opt-In Prompt (`src/cli/setup.ts`, `setup.mjs`, `setup.ps1`):** Asks during setup whether to enable update checks, explicitly stating that it only checks for newer versions and never downloads/installs without user permission. Supports `--update-check` and `--no-update-check` flags across JSON clients and Codex TOML.
+- **Offline Update Check Tests (`tests/update-check.test.mjs`):** Full loopback HTTP mock + `InMemoryTransport` MCP + CLI flag verification (172 Node test suites total).
+
+### Fixed
+- **Automated GHCR Docker Publishing (`.github/workflows/docker.yml`):** Added `push: tags: ["v*"]` trigger so `ghcr.io/alyhnte/reaplus:<version>` and `:latest` publish automatically alongside npm and GitHub Releases.
+
 ## [0.22.0] - 2026-12-17
 
 ### Added

@@ -385,7 +385,7 @@ const govde = (sonuc) => JSON.parse(sonuc.content.find((c) => c.type === "text")
 const temizEnv = (ek) => {
   const env = { ...process.env, ...ek };
   delete env.REA_WORKSPACE_ROOT;
-  delete env.REA_TOOLSETS;
+  env.REA_TOOLSETS = "all";
   delete env.REA_AUDIT_LOG;
   return env;
 };

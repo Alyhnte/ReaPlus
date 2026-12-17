@@ -3,6 +3,10 @@
 Tous les changements notables sont consignés dans ce fichier. Format : Keep a Changelog + SemVer.
 All notable changes are documented here (résumé en français + détail en anglais).
 
+## [0.22.1] - 2026-12-17
+
+- Opt-in update checker (`REA_UPDATE_CHECK=1`), interactive setup opt-in prompt, and automatic GHCR `v*` Docker publishing.
+
 ## [0.22.0] - 2026-12-17
 
 - **MoE-MCP & Zero-Loss Artifact Spillover (`REA_TOOLSETS=moe`, `rea_expert_gate`, `rea_expert_run`, `rea_artifact_query`):** 8 Shared Experts (7,3 Ko) + 14 experts couvrant les 272 outils ; benchmark reel APK 10,8 Mo : 47x moins de tokens MCP cumules (-97,9 %) avec 60/60 de qualite.

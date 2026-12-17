@@ -26,7 +26,7 @@ function sahteSunucu() {
 }
 
 const INFO = { name: "rea-plus", version: "0.10.0" };
-delete process.env.REA_TOOLSETS; // gercek protokol bolumu tam 243 arac bekler
+process.env.REA_TOOLSETS = "all"; // gercek protokol bolumu tam 272 arac bekler
 
 describe("registerResourcesPrompts kayit sekilleri", () => {
   const s = sahteSunucu();

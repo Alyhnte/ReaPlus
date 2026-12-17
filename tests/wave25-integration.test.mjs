@@ -14,18 +14,21 @@ const onceki = {
   async: process.env.REA_ASYNC_JOBS,
   ttl: process.env.REA_SESSION_TTL_MS,
   output: process.env.REA_MCP_OUTPUT_SCHEMA_PROFILE,
+  toolsets: process.env.REA_TOOLSETS,
 };
 after(() => {
   for (const [k, v] of [
     ["REA_ASYNC_JOBS", onceki.async],
     ["REA_SESSION_TTL_MS", onceki.ttl],
     ["REA_MCP_OUTPUT_SCHEMA_PROFILE", onceki.output],
+    ["REA_TOOLSETS", onceki.toolsets],
   ]) {
     if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
 });
 
 async function baglan() {
+  process.env.REA_TOOLSETS = "all";
   const server = createReaPlusMcpServer({ transport: "http" });
   const [clientT, serverT] = InMemoryTransport.createLinkedPair();
   const replies = new Map();

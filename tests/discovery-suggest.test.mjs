@@ -7,11 +7,13 @@ import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { createReaPlusMcpServer } from "../dist/server.js";
 
 async function withServer(env, fn) {
-  const keys = ["REA_MCP_TOOL_CATALOG_PROFILE", "REA_MCP_TOOL_FAMILIES"];
+  const keys = ["REA_MCP_TOOL_CATALOG_PROFILE", "REA_MCP_TOOL_FAMILIES", "REA_TOOLSETS"];
   const saved = new Map(keys.map((k) => [k, process.env[k]]));
   for (const k of keys) {
-    if (env[k] === undefined) delete process.env[k];
-    else process.env[k] = env[k];
+    if (env[k] === undefined) {
+      if (k === "REA_TOOLSETS") process.env[k] = "all";
+      else delete process.env[k];
+    } else process.env[k] = env[k];
   }
   const server = createReaPlusMcpServer();
   const [clientT, serverT] = InMemoryTransport.createLinkedPair();

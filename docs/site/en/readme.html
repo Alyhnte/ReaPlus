@@ -45,8 +45,8 @@
 <p>&lt;/div&gt;</p>
 <hr>
 <h2 id="-quick-start">⚡ Quick Start</h2>
-<p>Requires <strong>Node.js 20+</strong>. Run <code>rea-plus@0.22.0</code> directly in <strong>MoE-MCP</strong> mode (recommended — loads only <strong>8 Shared Experts / <code>7.3 KB</code></strong> while keeping all <strong>272 tools</strong> on-demand):</p>
-<pre><code class="language-bash">REA_TOOLSETS=moe npx -y rea-plus</code></pre>
+<p>Requires <strong>Node.js 20+</strong>. Run <code>rea-plus@0.22.1</code> — <strong>MoE-MCP (<code>8 Shared Experts / 7.3 KB</code>) + Zero-Loss Spillover are ON by default</strong>, with all <strong>272 tools</strong> reachable on-demand:</p>
+<pre><code class="language-bash">npx -y rea-plus</code></pre>
 <p>&lt;details&gt;
 &lt;summary&gt;&lt;b&gt;🔌 Client Setup (Antigravity, Claude Desktop, Cursor, Windsurf, VS Code)&lt;/b&gt;&lt;/summary&gt;</p>
 <p>Add this to your MCP client config (e.g. <code>mcp_config.json</code>, <code>claude_desktop_config.json</code>, or <code>.cursor/mcp.json</code>):</p>
@@ -54,16 +54,12 @@
   &quot;mcpServers&quot;: {
     &quot;rea-plus&quot;: {
       &quot;command&quot;: &quot;npx&quot;,
-      &quot;args&quot;: [&quot;-y&quot;, &quot;rea-plus&quot;],
-      &quot;env&quot;: {
-        &quot;REA_TOOLSETS&quot;: &quot;moe&quot;,
-        &quot;REA_ARTIFACT_SPILLOVER&quot;: &quot;1&quot;
-      }
+      &quot;args&quot;: [&quot;-y&quot;, &quot;rea-plus&quot;]
     }
   }
 }</code></pre>
-<p>Or run the interactive configurator:</p>
-<pre><code class="language-bash">npx -y rea-plus rea-plus-cli setup --dry-run</code></pre>
+<p>Or run the interactive configurator (supports 14 AI clients + optional notify-only update check):</p>
+<pre><code class="language-bash">npx -y rea-plus rea-plus-cli setup</code></pre>
 <p>Ready-to-drop Antigravity config &amp; skill: <a href="https://github.com/Alyhnte/ReaPlus/blob/main/configs/antigravity/mcp_config.json"><code>configs/antigravity/</code></a>.</p>
 <p>&lt;/details&gt;</p>
 <p>&lt;details&gt;
@@ -81,11 +77,11 @@ npx -y rea-plus-cli analyze-pe sample.exe --json
 npx -y rea-plus-cli analyze-evm &quot;transfer(address,uint256)&quot;</code></pre>
 <p>&lt;/details&gt;</p>
 <hr>
-<h2 id="-see-moe-mcp-in-action">🎬 See MoE-MCP in Action</h2>
+<h2 id="-one-command-setup">🎬 One-Command Setup</h2>
 <p>&lt;div align=&quot;center&quot;&gt;
-&lt;img src=&quot;docs/assets/reaplus-moe-demo.gif&quot; alt=&quot;Animated live terminal demo of ReaPlus v0.22.0 MoE-MCP autonomous triage and zero-loss artifact querying&quot; width=&quot;880&quot;&gt;
+&lt;img src=&quot;docs/assets/reaplus-setup-demo.gif&quot; alt=&quot;Animated demo of ReaPlus v0.22.1 one-command interactive setup with opt-in update check and MoE-MCP enabled by default&quot; width=&quot;880&quot;&gt;
 &lt;/div&gt;</p>
-<ol><li><strong>Boots light (<code>7.3 KB</code>):</strong> Exposes <strong>8 Shared Experts</strong> instead of flooding your agent's context with hundreds of schemas.</li><li><strong>Triages automatically (<code>472ms</code>):</strong> <code>rea_autopilot</code> identifies 25+ target types offline (PE, ELF, Mach-O, APK, Firmware, ML, Web3, Game, Crash dumps) at <strong>0 extra LLM tokens</strong>.</li><li><strong>Zero-loss spillover:</strong> Massive snapshots &amp; cross-references spill to <code>ArtifactStore</code> — your agent greps and paginates exact hits via <code>rea_artifact_query</code> without losing a single byte.</li></ol>
+<ol><li><strong>Auto-detects 14 AI clients:</strong> Antigravity, Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, Codex, Cline, Roo, Zed, Continue, OpenCode, Gemini CLI, and Amazon Q.</li><li><strong>MoE-MCP ON by default (<code>7.3 KB</code>):</strong> Zero env vars required — boots light with 8 Shared Experts and activates all 272 tools on demand with zero-loss spillover.</li><li><strong>Privacy-first opt-in updates:</strong> Setup asks whether you want 24h version notifications — <strong>never</strong> downloads or installs anything without your explicit permission.</li></ol>
 <hr>
 <h2 id="-why-reaplus">✨ Why ReaPlus?</h2>
 <table><thead><tr><th>Capability</th><th><strong>ReaPlus (<code>rea-plus</code>)</strong></th><th><strong>Upstream <code>rea</code></strong></th></tr></thead><tbody><tr><td><strong>MoE-MCP Sparse Activation</strong></td><td>✅ <strong>8 Shared Experts (<code>7.3 KB</code>)</strong> + 14 on-demand experts</td><td>❌ Full schema dump</td></tr><tr><td><strong>Zero-Loss Artifact Spillover</strong></td><td>✅ <code>rea_artifact_query</code> lossless grep/slice (no truncation)</td><td>❌ Raw dumps / manual paging</td></tr><tr><td><strong>Autonomous Server-Side Triage</strong></td><td>✅ <code>rea_autopilot</code> across <strong>25+ formats</strong> + risk score</td><td>❌ Manual multi-turn chaining</td></tr><tr><td><strong>Live Debugging Core</strong></td><td>✅ <strong>x64dbg, cdb, Frida, Radare2</strong> (<code>30</code> Conduit tools)</td><td>❌ Static-first</td></tr><tr><td><strong>Weak-Agent Self-Healing</strong></td><td>✅ Bilingual router + alias normalizer + offline fallbacks</td><td>❌ Raw schema rejections</td></tr><tr><td><strong>Zero-Java Android + NextGen RE</strong></td><td>✅ Pure-TS AXML/ARSC, Minidump, 20+ packers, Firmware, Web3</td><td>◐ External tools / open PRs</td></tr><tr><td><strong>Test &amp; Schema Discipline</strong></td><td>✅ <strong>171 Node + 43 Rust tests</strong> · <code>552.6 B/tool</code> avg</td><td>◐ Larger per-tool schemas</td></tr></tbody></table>
@@ -110,12 +106,12 @@ npx -y rea-plus-cli analyze-evm &quot;transfer(address,uint256)&quot;</code></pr
 <h2 id="-reference--security">⚙️ Reference &amp; Security</h2>
 <p>&lt;details&gt;
 &lt;summary&gt;&lt;b&gt;🔧 Environment Variables &amp; Toolset Profiles&lt;/b&gt;&lt;/summary&gt;</p>
-<table><thead><tr><th>Variable</th><th>Purpose</th></tr></thead><tbody><tr><td><code>REA_TOOLSETS</code></td><td><code>moe</code> (<strong>8 Shared Experts, <code>7.3 KB</code> — recommended</strong>), <code>all</code> (272), <code>autopilot</code> (16), <code>minimal</code> (8), <code>static</code> (98), <code>android</code> (27), <code>dotnet</code> (20), <code>web</code> (26), <code>debug</code> (50).</td></tr><tr><td><code>REA_ARTIFACT_SPILLOVER</code></td><td><code>1</code> enables <code>&gt;24 KB</code> zero-loss spillover into <code>ArtifactStore</code> (automatic in <code>moe</code>/<code>compact</code>; <code>512 KB</code> safety valve in <code>full</code>).</td></tr><tr><td><code>REA_RESPONSE_MODE</code></td><td><code>full</code> (default) or <code>compact</code> (array capping + <code>_next_actions</code>).</td></tr><tr><td><code>REA_WORKSPACE_ROOT</code></td><td>Path-delimiter separated workspace roots (realpath-checked against symlink escapes).</td></tr><tr><td><code>DBG_BRIDGE_TOKEN</code></td><td>Bearer token for HTTP transport (stdio default opens no network port).</td></tr><tr><td><code>REA_GHIDRA_DIR</code> · <code>REA_FLOSS_BIN</code> · <code>REA_BINJA_MCP_URL</code> · <code>REA_UPX_BIN</code></td><td>Optional external backend paths.</td></tr></tbody></table>
+<table><thead><tr><th>Variable</th><th>Purpose</th></tr></thead><tbody><tr><td><code>REA_TOOLSETS</code></td><td><code>moe</code> (<strong>default — 8 Shared Experts, <code>7.3 KB</code></strong>), <code>all</code> (full 272 tools), <code>autopilot</code> (16), <code>minimal</code> (8), <code>static</code> (98), <code>android</code> (27), <code>dotnet</code> (20), <code>web</code> (26), <code>debug</code> (50).</td></tr><tr><td><code>REA_ARTIFACT_SPILLOVER</code></td><td>ON by default in <code>moe</code>/<code>compact</code> (<code>&gt;24 KB</code> zero-loss spillover into <code>ArtifactStore</code>); set <code>0</code> to disable.</td></tr><tr><td><code>REA_RESPONSE_MODE</code></td><td><code>full</code> (default) or <code>compact</code> (array capping + <code>_next_actions</code>).</td></tr><tr><td><code>REA_UPDATE_CHECK</code></td><td><code>1</code> enables opt-in 24h cached npm version checks (notifies agent once per session to ask the user; <strong>never</strong> downloads or installs automatically). Off by default; configurable during <code>setup</code>.</td></tr><tr><td><code>REA_WORKSPACE_ROOT</code></td><td>Path-delimiter separated workspace roots (realpath-checked against symlink escapes).</td></tr><tr><td><code>DBG_BRIDGE_TOKEN</code></td><td>Bearer token for HTTP transport (stdio default opens no network port).</td></tr><tr><td><code>REA_GHIDRA_DIR</code> · <code>REA_FLOSS_BIN</code> · <code>REA_BINJA_MCP_URL</code> · <code>REA_UPX_BIN</code></td><td>Optional external backend paths.</td></tr></tbody></table>
 <p>&lt;/details&gt;</p>
 <p>&lt;details&gt;
-&lt;summary&gt;&lt;b&gt;🔒 Security Model &amp; Verification (171 Node + 43 Rust Tests)&lt;/b&gt;&lt;/summary&gt;</p>
+&lt;summary&gt;&lt;b&gt;🔒 Security Model &amp; Verification (172 Node + 43 Rust Tests)&lt;/b&gt;&lt;/summary&gt;</p>
 <ul><li><strong>Zero execution by default:</strong> Static parsers read bounded bytes only. Live debug writes require explicit <code>confirm: true</code>.</li><li><strong>Locked-down HTTP:</strong> Constant-time Bearer auth, Host/Origin validation, malformed <code>%</code> URI <code>400</code> guard, rate/concurrency limits, and unauthenticated read-only allowlist.</li><li><strong>Hardened inputs:</strong> <code>REA_WORKSPACE_ROOT</code> realpath enforcement, strict regex validation on addresses and Ghidra <code>-processor</code> IDs, shell/ADB metacharacter rejection, and JEB loopback SSRF guard.</li></ul>
-<pre><code class="language-bash">npm test                                       # 171 Node test suites (offline lane)
+<pre><code class="language-bash">npm test                                       # 172 Node test suites (offline lane)
 node --test tests/agent-ergonomics-eval.test.mjs  # MoE-MCP, autopilot &amp; spillover eval
 node --test tests/nextgen-tier123.test.mjs     # Tier 1-3 NextGen parsers</code></pre>
 <p>Docs: <a href="https://github.com/Alyhnte/ReaPlus/blob/main/docs/VERIFY.md"><code>docs/VERIFY.md</code></a> · <a href="https://github.com/Alyhnte/ReaPlus/blob/main/docs/MCP-CONTRACTS.md"><code>docs/MCP-CONTRACTS.md</code></a> · <a href="roadmap.html"><code>docs/ROADMAP.md</code></a> · <a href="changelog.html"><code>CHANGELOG.md</code></a></p>

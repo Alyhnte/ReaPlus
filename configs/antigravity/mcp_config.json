@@ -2,10 +2,7 @@
   "mcpServers": {
     "rea-plus": {
       "command": "npx",
-      "args": ["-y", "rea-plus"],
-      "env": {
-        "REA_TOOLSETS": "all"
-      }
+      "args": ["-y", "rea-plus"]
     }
   }
 }

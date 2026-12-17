@@ -3,6 +3,10 @@
 Tüm önemli değişiklikler bu dosyada tutulur. Format: Keep a Changelog + SemVer.
 All notable changes are documented here (Türkçe özet + English detail).
 
+## [0.22.1] - 2026-12-17
+
+- Opt-in update checker (`REA_UPDATE_CHECK=1`), interactive setup opt-in prompt, and automatic GHCR `v*` Docker publishing.
+
 ## [0.22.0] - 2026-12-17
 
 - **MoE-MCP & Zero-Loss Artifact Spillover (`REA_TOOLSETS=moe`, `rea_expert_gate`, `rea_expert_run`, `rea_artifact_query`):** 8 Shared Expert (7.3 KB) + 14 uzman havuzu ile 272 aracın tamamına sıfır kalite kaybıyla erişim; gerçek 10.8 MB APK testinde 47x daha az kümülatif MCP token (-%97.9) ve 60/60 kalite.

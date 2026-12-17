@@ -35,10 +35,10 @@ Point your agent at a binary, mobile app, firmware image, or live Windows/Linux 
 
 ## ⚡ Quick Start
 
-Requires **Node.js 20+**. Run `rea-plus@0.22.0` directly in **MoE-MCP** mode (recommended — loads only **8 Shared Experts / `7.3 KB`** while keeping all **272 tools** on-demand):
+Requires **Node.js 20+**. Run `rea-plus@0.22.1` — **MoE-MCP (`8 Shared Experts / 7.3 KB`) + Zero-Loss Spillover are ON by default**, with all **272 tools** reachable on-demand:
 
 ```bash
-REA_TOOLSETS=moe npx -y rea-plus
+npx -y rea-plus
 ```
 
 <details>
@@ -51,20 +51,16 @@ Add this to your MCP client config (e.g. `mcp_config.json`, `claude_desktop_conf
   "mcpServers": {
     "rea-plus": {
       "command": "npx",
-      "args": ["-y", "rea-plus"],
-      "env": {
-        "REA_TOOLSETS": "moe",
-        "REA_ARTIFACT_SPILLOVER": "1"
-      }
+      "args": ["-y", "rea-plus"]
     }
   }
 }
 ```
 
-Or run the interactive configurator:
+Or run the interactive configurator (supports 14 AI clients + optional notify-only update check):
 
 ```bash
-npx -y rea-plus rea-plus-cli setup --dry-run
+npx -y rea-plus rea-plus-cli setup
 ```
 
 Ready-to-drop Antigravity config & skill: [`configs/antigravity/`](configs/antigravity/mcp_config.json).
@@ -95,15 +91,15 @@ npx -y rea-plus-cli analyze-evm "transfer(address,uint256)"
 
 ---
 
-## 🎬 See MoE-MCP in Action
+## 🎬 One-Command Setup
 
 <div align="center">
-<img src="docs/assets/reaplus-moe-demo.gif" alt="Animated live terminal demo of ReaPlus v0.22.0 MoE-MCP autonomous triage and zero-loss artifact querying" width="880">
+<img src="docs/assets/reaplus-setup-demo.gif" alt="Animated demo of ReaPlus v0.22.1 one-command interactive setup with opt-in update check and MoE-MCP enabled by default" width="880">
 </div>
 
-1. **Boots light (`7.3 KB`):** Exposes **8 Shared Experts** instead of flooding your agent's context with hundreds of schemas.
-2. **Triages automatically (`472ms`):** `rea_autopilot` identifies 25+ target types offline (PE, ELF, Mach-O, APK, Firmware, ML, Web3, Game, Crash dumps) at **0 extra LLM tokens**.
-3. **Zero-loss spillover:** Massive snapshots & cross-references spill to `ArtifactStore` — your agent greps and paginates exact hits via `rea_artifact_query` without losing a single byte.
+1. **Auto-detects 14 AI clients:** Antigravity, Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, Codex, Cline, Roo, Zed, Continue, OpenCode, Gemini CLI, and Amazon Q.
+2. **MoE-MCP ON by default (`7.3 KB`):** Zero env vars required — boots light with 8 Shared Experts and activates all 272 tools on demand with zero-loss spillover.
+3. **Privacy-first opt-in updates:** Setup asks whether you want 24h version notifications — **never** downloads or installs anything without your explicit permission.
 
 ---
 
@@ -167,9 +163,10 @@ Real end-to-end walkthroughs with actual commands and payloads:
 
 | Variable | Purpose |
 |---|---|
-| `REA_TOOLSETS` | `moe` (**8 Shared Experts, `7.3 KB` — recommended**), `all` (272), `autopilot` (16), `minimal` (8), `static` (98), `android` (27), `dotnet` (20), `web` (26), `debug` (50). |
-| `REA_ARTIFACT_SPILLOVER` | `1` enables `>24 KB` zero-loss spillover into `ArtifactStore` (automatic in `moe`/`compact`; `512 KB` safety valve in `full`). |
+| `REA_TOOLSETS` | `moe` (**default — 8 Shared Experts, `7.3 KB`**), `all` (full 272 tools), `autopilot` (16), `minimal` (8), `static` (98), `android` (27), `dotnet` (20), `web` (26), `debug` (50). |
+| `REA_ARTIFACT_SPILLOVER` | ON by default in `moe`/`compact` (`>24 KB` zero-loss spillover into `ArtifactStore`); set `0` to disable. |
 | `REA_RESPONSE_MODE` | `full` (default) or `compact` (array capping + `_next_actions`). |
+| `REA_UPDATE_CHECK` | `1` enables opt-in 24h cached npm version checks (notifies agent once per session to ask the user; **never** downloads or installs automatically). Off by default; configurable during `setup`. |
 | `REA_WORKSPACE_ROOT` | Path-delimiter separated workspace roots (realpath-checked against symlink escapes). |
 | `DBG_BRIDGE_TOKEN` | Bearer token for HTTP transport (stdio default opens no network port). |
 | `REA_GHIDRA_DIR` · `REA_FLOSS_BIN` · `REA_BINJA_MCP_URL` · `REA_UPX_BIN` | Optional external backend paths. |
@@ -177,14 +174,14 @@ Real end-to-end walkthroughs with actual commands and payloads:
 </details>
 
 <details>
-<summary><b>🔒 Security Model & Verification (171 Node + 43 Rust Tests)</b></summary>
+<summary><b>🔒 Security Model & Verification (172 Node + 43 Rust Tests)</b></summary>
 
 - **Zero execution by default:** Static parsers read bounded bytes only. Live debug writes require explicit `confirm: true`.
 - **Locked-down HTTP:** Constant-time Bearer auth, Host/Origin validation, malformed `%` URI `400` guard, rate/concurrency limits, and unauthenticated read-only allowlist.
 - **Hardened inputs:** `REA_WORKSPACE_ROOT` realpath enforcement, strict regex validation on addresses and Ghidra `-processor` IDs, shell/ADB metacharacter rejection, and JEB loopback SSRF guard.
 
 ```bash
-npm test                                       # 171 Node test suites (offline lane)
+npm test                                       # 172 Node test suites (offline lane)
 node --test tests/agent-ergonomics-eval.test.mjs  # MoE-MCP, autopilot & spillover eval
 node --test tests/nextgen-tier123.test.mjs     # Tier 1-3 NextGen parsers
 ```

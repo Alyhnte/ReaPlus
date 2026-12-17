@@ -26,6 +26,8 @@
 <h1 id="changelog--rea-plus">Changelog — rea-plus</h1>
 <p>Todos los cambios notables se guardan en este archivo. Formato: Keep a Changelog + SemVer.
 All notable changes are documented here (resumen en español + English detail).</p>
+<h2 id="0221---2026-12-17">[0.22.1] - 2026-12-17</h2>
+<ul><li>Opt-in update checker (<code>REA_UPDATE_CHECK=1</code>), interactive setup opt-in prompt, and automatic GHCR <code>v*</code> Docker publishing.</li></ul>
 <h2 id="0220---2026-12-17">[0.22.0] - 2026-12-17</h2>
 <ul><li><strong>MoE-MCP &amp; Zero-Loss Artifact Spillover (<code>REA_TOOLSETS=moe</code>, <code>rea_expert_gate</code>, <code>rea_expert_run</code>, <code>rea_artifact_query</code>):</strong> 8 Shared Experts (7,3 KB) + 14 expertos de dominio para las 272 herramientas; benchmark real APK 10,8 MB: 47x menos tokens MCP acumulados (-97,9 %) con 60/60 de calidad.</li><li><strong>Triaje autonomo y ergonomia (<code>rea_autopilot</code>, <code>rea_route_intent</code>, <code>REA_TOOLSETS=autopilot</code>, <code>REA_RESPONSE_MODE=compact</code>):</strong> 25+ escenarios, <code>goal</code> libre, normalizacion de parametros, <code>recovery</code> sin conexion, <code>discover_tools</code> semantico, 12 flujos.</li><li><strong>12 herramientas NextGen + mejoras Tier 3:</strong> Minidump, 20+ packers, PE legacy, hex/wildcard, AXML/ARSC sin Java, .ab/bugreport, informe Markdown, 8 formatos de firmware + MMIO/SVD, Web3, archivos de juegos, PE Rich Header, ONNX/ORT, BEAM LocT, Ghidra <code>FindTypeRefs.py</code>.</li><li><strong>Verificacion:</strong> 272 herramientas / 269 outputSchemas / 272 annotations (552,6 B/herramienta); <code>npm test</code> 171/171 PASS, <code>cargo test</code> 43/43 PASS.</li></ul>
 <h2 id="0210---2026-12-16">[0.21.0] - 2026-12-16</h2>

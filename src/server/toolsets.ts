@@ -1,6 +1,8 @@
 // rea-plus toolset profilleri (REA_TOOLSETS): kayit aninda arac altkumesi secimi.
 // Kurallar:
-// - REA_TOOLSETS tanimsiz/bos veya "all" ise filtre YOKTUR: mevcut 171 arac aynen kaydolur.
+// - REA_TOOLSETS tanimsiz/bos ise varsayilan profil "moe" (8 Shared Expert = ~7.3 KB; tum 272 arac
+//   rea_expert_gate + rea_expert_run ile istege bagli erisilebilir).
+// - REA_TOOLSETS="all" ise filtre YOKTUR: tum 272 arac dogrudan kaydolur.
 // - Virgulle birden cok profil yazilabilir; sonuc profillerin birlesimidir (all varsa baskindir).
 // - Bilinmeyen/bos profil parcasi sessizce all'a DUSMEZ; parseToolsets acik hata firlatir ve
 //   sunucu kurulumu (createReaPlusMcpServer / main) bu hatayla durur.
@@ -190,9 +192,11 @@ export interface ToolsetSelection {
 
 const GECERLI = TOOLSET_NAMES.join(", ");
 
-/** REA_TOOLSETS degerini ayristirir; bilinmeyen/bos parcada acik hata firlatir. */
+/** REA_TOOLSETS degerini ayristirir; tanimsiz/bos varsayilan olarak "moe" secer; bilinmeyen parcada acik hata firlatir. */
 export function parseToolsets(raw: string | undefined): ToolsetSelection {
-  if (raw === undefined || raw.trim() === "") return { names: ["all"], allowedTools: null };
+  if (raw === undefined || raw.trim() === "") {
+    return { names: ["moe"], allowedTools: new Set(TOOLSETS.moe) };
+  }
   const parcalar = raw.split(",").map((p) => p.trim().toLowerCase());
   if (parcalar.some((p) => p === "")) {
     throw new Error(`REA_TOOLSETS gecersiz: bos profil parcasi var ("${raw}"). Gecerli profiller: ${GECERLI}.`);

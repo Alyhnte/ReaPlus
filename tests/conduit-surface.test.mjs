@@ -52,7 +52,7 @@ const BILINMEYEN_UUID = "00000000-0000-4000-8000-000000000000";
 // REA_TOOLSETS / REA_AUDIT_LOG test boyunca kontrollu; onceki degerler geri yuklenir.
 function envAyarla(toolsets) {
   const onceki = { ts: process.env.REA_TOOLSETS, audit: process.env.REA_AUDIT_LOG };
-  if (toolsets === undefined) delete process.env.REA_TOOLSETS;
+  if (toolsets === undefined) process.env.REA_TOOLSETS = "all";
   else process.env.REA_TOOLSETS = toolsets;
   delete process.env.REA_AUDIT_LOG;
   return () => {

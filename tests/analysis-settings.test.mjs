@@ -14,7 +14,7 @@ describe("rea_analysis_settings (inspect)", () => {
     assert.equal(s.outputSchemaProfile, "full");
     assert.equal(s.catalogProfile, "full");
     assert.equal(s.asyncJobsEnabled, false);
-    assert.deepEqual(s.toolsetProfiles, ["all"]);
+    assert.deepEqual(s.toolsetProfiles, ["moe"]);
     assert.equal(s.toolFamilies, null);
     assert.equal(r.details.errors.length, 0);
   });

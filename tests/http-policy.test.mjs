@@ -260,7 +260,7 @@ describe("createAuditLogger (birim)", () => {
 
 describe("fabrika yuzeyleri (gercek protokol, InMemoryTransport)", () => {
   it("tokensiz fabrika (readOnlyOnly) tam olarak allowlist'i kaydeder; resources/prompts kalir", async () => {
-    await envIle({ REA_TOOLSETS: undefined, REA_AUDIT_LOG: undefined }, async () => {
+    await envIle({ REA_TOOLSETS: "all", REA_AUDIT_LOG: undefined }, async () => {
       await oturumda({ readOnlyOnly: true, transport: "http" }, async (gonder) => {
         const araclar = await aracAdlari(gonder);
         assert.equal(araclar.length, 44);
@@ -277,7 +277,7 @@ describe("fabrika yuzeyleri (gercek protokol, InMemoryTransport)", () => {
   });
 
   it("token'li fabrika (readOnlyOnly:false) ve varsayilan fabrika 272 araci korur; allowlist gercek altkumedir", async () => {
-    await envIle({ REA_TOOLSETS: undefined, REA_AUDIT_LOG: undefined }, async () => {
+    await envIle({ REA_TOOLSETS: "all", REA_AUDIT_LOG: undefined }, async () => {
       for (const opts of [{ readOnlyOnly: false, transport: "http" }, {}]) {
         await oturumda(opts, async (gonder) => {
           const araclar = await aracAdlari(gonder);
@@ -310,7 +310,7 @@ describe("fabrika yuzeyleri (gercek protokol, InMemoryTransport)", () => {
     const dizin = mkdtempSync(join(tmpdir(), "rea-http-policy-"));
     const auditYolu = join(dizin, "audit.jsonl");
     try {
-      await envIle({ REA_TOOLSETS: undefined, REA_AUDIT_LOG: undefined }, async () => {
+      await envIle({ REA_TOOLSETS: "all", REA_AUDIT_LOG: undefined }, async () => {
         await oturumda({ readOnlyOnly: true, transport: "http", auditLogPath: auditYolu }, async (gonder) => {
           await aracAdlari(gonder); // listeleme audit'e yazilmaz (yalniz arac cagrilari)
           const okYanit = await gonder("tools/call", {

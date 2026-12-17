@@ -50,7 +50,7 @@ function cocukEnv(token) {
   const env = { ...process.env };
   if (token === undefined) delete env.DBG_BRIDGE_TOKEN;
   else env.DBG_BRIDGE_TOKEN = token;
-  delete env.REA_TOOLSETS;
+  env.REA_TOOLSETS = "all";
   return env;
 }
 

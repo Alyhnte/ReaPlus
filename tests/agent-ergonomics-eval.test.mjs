@@ -306,7 +306,7 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     assert.equal(n2.args.apk_path, "/tmp/app.apk");
 
     // End-to-end MCP JSON-RPC call using WRONG parameter name `path` on rea_web3_deep_inspect (which expects `input`)!
-    await withMcpClient({}, async ({ send }) => {
+    await withMcpClient({ REA_TOOLSETS: "all" }, async ({ send }) => {
       const proxyHex = "0x363d3d373d3d3d363d73deadbeefcafebabedeadbeefcafebabe123456785af43d82803e903d91602b57fd5bf3";
       const res = await send("tools/call", { name: "rea_web3_deep_inspect", arguments: { path: proxyHex } });
       assert.equal(res.result.isError, undefined, `expected auto-normalized success, got: ${JSON.stringify(res)}`);
@@ -324,7 +324,7 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     assert.equal(rUpx.try_instead.tool, "rea_packer_identify");
 
     // End-to-end MCP call: Conduit `strings` without session_open gets rea_file_strings fallback + required_sequence!
-    await withMcpClient({}, async ({ send }) => {
+    await withMcpClient({ REA_TOOLSETS: "all" }, async ({ send }) => {
       const res = await send("tools/call", { name: "strings", arguments: { session_id: "nonexistent-session" } });
       assert.equal(res.result.isError, true);
       const body = JSON.parse(res.result.content[0].text);
