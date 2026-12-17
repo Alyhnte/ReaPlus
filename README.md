@@ -20,7 +20,7 @@ Your agent asks questions; `rea-plus` autonomously triages the target offline, a
 
 <br/>
 
-<img src="docs/assets/reaplus-v0.22.0-showcase-monitor.png" alt="ReaPlus v0.22.0 MoE-MCP Empirical Benchmark and Comparison Showcase on Desktop Monitor" width="100%">
+<img src="docs/assets/reaplus-v0.22.0-showcase-monitor.png" alt="Photorealistic studio desktop monitor displaying side-by-side Antigravity CLI terminals comparing ReaPlus v0.21.0 (48.5M tokens) vs ReaPlus v0.22.0 MoE-MCP (1.03M tokens, -97.9%, 60/60 zero-loss)" width="100%">
 
 </div>
 
