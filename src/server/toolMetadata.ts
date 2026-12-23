@@ -1839,6 +1839,12 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   rea_js_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   rea_android_jni_map: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   rea_pcap_streams_ja3: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  // Apex RE Engine (v0.25.0 — 5 tools)
+  rea_capability_matrix: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_patch_diff: z.object({ ok: z.literal(true), tool: z.string(), old_path: z.string(), new_path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_api_hash_emu: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_hook_yara_synth: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  rea_protocol_infer: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   // WP-29-D: hot-cold katalog profilinde kaydolur; katalog taramasi disinda
   // dunyaya cikmaz, arac calistirma yetkisi vermez.
   discover_tools: z.object({
@@ -2074,6 +2080,11 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_js_deobfuscate",
   "rea_android_jni_map",
   "rea_pcap_streams_ja3",
+  "rea_capability_matrix",
+  "rea_patch_diff",
+  "rea_api_hash_emu",
+  "rea_hook_yara_synth",
+  "rea_protocol_infer",
 ]);
 
 // Yikici kume (salt-okunur degil): dosya/cikti yazan, cihaza kuran ya da hedef

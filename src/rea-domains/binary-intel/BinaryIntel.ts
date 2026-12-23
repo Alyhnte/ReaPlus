@@ -81,8 +81,31 @@ interface ParsedElf {
   le: boolean;
   type: number; // ET_EXEC=2, ET_DYN=3, ET_REL=1
   machine: number;
+  entry: bigint;
+  flags: number;
+  rawPhnum: number;
+  rawShnum: number;
   phdrs: ElfPhdr[];
   sections: ElfSection[];
+}
+
+// IEEE 802.3 CRC32 (matches GNU .gnu_debuglink CRC32 specification)
+const CRC32_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) c = (c & 1) !== 0 ? (0xedb88320 ^ (c >>> 1)) >>> 0 : (c >>> 1) >>> 0;
+    t[i] = c;
+  }
+  return t;
+})();
+
+export function crc32Buffer(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = (CRC32_TABLE[(c ^ buf[i]!) & 0xff]! ^ (c >>> 8)) >>> 0;
+  }
+  return (c ^ 0xffffffff) >>> 0;
 }
 
 function u16(b: Buffer, o: number, le: boolean): number { return le ? b.readUInt16LE(o) : b.readUInt16BE(o); }
@@ -100,8 +123,10 @@ function parseElf(b: Buffer): ParsedElf | null {
 
   const type = u16(b, 16, le);
   const machine = u16(b, 18, le);
+  const entry = is64 ? u64(b, 24, le) : BigInt(u32(b, 24, le));
   const phoff = Number(is64 ? u64(b, 32, le) : BigInt(u32(b, 28, le)));
   const shoff = Number(is64 ? u64(b, 40, le) : BigInt(u32(b, 32, le)));
+  const flags = u32(b, is64 ? 48 : 36, le);
   const phentsize = u16(b, is64 ? 54 : 42, le);
   let phnum = u16(b, is64 ? 56 : 44, le);
   const shentsize = u16(b, is64 ? 58 : 46, le);
@@ -120,6 +145,8 @@ function parseElf(b: Buffer): ParsedElf | null {
       shstrndx = u32(b, shoff + (is64 ? 40 : 24), le);
     }
   }
+  const rawPhnum = phnum;
+  const rawShnum = shnum;
 
   const phdrs: ElfPhdr[] = [];
   const maxPh = Math.min(phnum, 512);
@@ -195,7 +222,7 @@ function parseElf(b: Buffer): ParsedElf | null {
     return { name, type: s.type, flags: s.flags, addr: s.addr, offset: s.offset, size: s.size, link: s.link, entsize: s.entsize };
   });
 
-  return { is64, le, type, machine, phdrs, sections };
+  return { is64, le, type, machine, entry, flags, rawPhnum, rawShnum, phdrs, sections };
 }
 
 interface MachoHeader {
@@ -300,7 +327,19 @@ function gradeFromScore(score: number): "A" | "B" | "C" | "D" | "F" {
 // 1. rea_binary_hardening: Cross-format security mitigations + score + risks
 // ---------------------------------------------------------------------------
 
-export function rea_binary_hardening(yol: string) {
+export interface HardeningOpts {
+  max_table_entries?: number;
+}
+
+export function rea_binary_hardening(yol: string, opts: HardeningOpts = {}) {
+  const maxTableEntries = opts.max_table_entries ?? 65536;
+  if (!Number.isSafeInteger(maxTableEntries) || maxTableEntries < 1) {
+    return {
+      ok: false as const,
+      code: "invalid_argument" as const,
+      reason: "max_table_entries pozitif tamsayı olmalı",
+    };
+  }
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -310,6 +349,20 @@ export function rea_binary_hardening(yol: string) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const h = peBaslikOku(buf, dv);
     if (h) {
+      if (h.nsec > maxTableEntries) {
+        return {
+          ok: false as const,
+          code: "resource_constraint" as const,
+          refusal_kind: "adjustable_budget" as const,
+          reason: `PE section table (${h.nsec}) exceeds max_table_entries (${maxTableEntries})`,
+          details: {
+            limit: maxTableEntries,
+            observed: h.nsec,
+            table: "pe_sections",
+            partial_findings: { format: h.is64 ? "PE32+" : "PE32", section_count: h.nsec, file_size: size },
+          },
+        };
+      }
       const peOff = dv.getUint32(0x3c, true);
       const coffOff = peOff + 4;
       const optOff = coffOff + 20;
@@ -389,6 +442,27 @@ export function rea_binary_hardening(yol: string) {
   // --- ELF ---
   const elf = parseElf(buf);
   if (elf) {
+    const observedTableEntries = Math.max(elf.rawPhnum, elf.rawShnum);
+    if (observedTableEntries > maxTableEntries) {
+      return {
+        ok: false as const,
+        code: "resource_constraint" as const,
+        refusal_kind: "adjustable_budget" as const,
+        reason: `ELF table entries (${observedTableEntries}) exceed max_table_entries (${maxTableEntries})`,
+        details: {
+          limit: maxTableEntries,
+          observed: observedTableEntries,
+          table: elf.rawShnum >= elf.rawPhnum ? "elf_section_headers" : "elf_program_headers",
+          partial_findings: {
+            format: elf.is64 ? "ELF64" : "ELF32",
+            endian: elf.le ? "little" : "big",
+            type: elf.type,
+            machine: elf.machine,
+            file_size: size,
+          },
+        },
+      };
+    }
     const PT_INTERP = 3, PT_DYNAMIC = 2, PT_GNU_STACK = 0x6474e551, PT_GNU_RELRO = 0x6474e552;
     const hasInterp = elf.phdrs.some((p) => p.type === PT_INTERP);
     const gnuStack = elf.phdrs.find((p) => p.type === PT_GNU_STACK);
@@ -1374,7 +1448,525 @@ function parseElfNotes(buf: Buffer, elf: ParsedElf): ElfNotesSummary {
   return res;
 }
 
-export function rea_elf_deep(yol: string) {
+export interface ElfGhidraProfile {
+  machine_name: string;
+  processor: string | null;
+  cspec: string | null;
+  abi: string | null;
+  float_abi: "hard" | "soft" | "double" | "single" | "unknown";
+  calling_convention?: string;
+  pc_relative_literals?: boolean;
+  profile_key: string;
+  admission_status: "admitted" | "rejected";
+  admission_reason?: string;
+}
+
+function readUleb128Elf(b: Buffer, off: number, end: number): { value: number; next: number } | null {
+  let result = 0;
+  let shift = 0;
+  let p = off;
+  while (p < end && shift < 35) {
+    const byte = b[p++]!;
+    result |= (byte & 0x7f) << shift;
+    if ((byte & 0x80) === 0) return { value: result >>> 0, next: p };
+    shift += 7;
+  }
+  return null;
+}
+
+/** Parse EABI `.ARM.attributes` or `.gnu.attributes` tag values (section format 'A'). */
+function parseElfAttributes(buf: Buffer, sec: ElfSection, le: boolean): Map<number, number> {
+  const tags = new Map<number, number>();
+  if (sec.offset < 0 || sec.offset + sec.size > buf.length || sec.size < 10) return tags;
+  const slice = buf.subarray(sec.offset, sec.offset + sec.size);
+  if (slice[0] !== 0x41) return tags; // 'A' format version
+  let pos = 1;
+  while (pos + 4 <= slice.length) {
+    const subLen = u32(slice, pos, le);
+    if (subLen < 5 || pos + subLen > slice.length) break;
+    const subEnd = pos + subLen;
+    const vendorEnd = slice.indexOf(0, pos + 4);
+    if (vendorEnd < 0 || vendorEnd >= subEnd) break;
+    let p = vendorEnd + 1;
+    while (p + 5 <= subEnd) {
+      const subTag = slice[p]!;
+      const blockLen = u32(slice, p + 1, le);
+      if (blockLen < 5 || p + blockLen > subEnd) break;
+      const bEnd = p + blockLen;
+      if (subTag === 1) { // Tag_File
+        let q = p + 5;
+        while (q < bEnd) {
+          const t = readUleb128Elf(slice, q, bEnd);
+          if (!t) break;
+          q = t.next;
+          // In ARM/MIPS attributes: tags 4,5,32,65,67 are NTBS strings; most others are ULEB128
+          const isStr = t.value === 4 || t.value === 5 || t.value === 32 || t.value === 65 || t.value === 67;
+          if (isStr) {
+            const z = slice.indexOf(0, q);
+            if (z < 0 || z >= bEnd) break;
+            q = z + 1;
+          } else {
+            const v = readUleb128Elf(slice, q, bEnd);
+            if (!v) break;
+            tags.set(t.value, v.value);
+            q = v.next;
+          }
+        }
+      }
+      p = bEnd;
+    }
+    pos = subEnd;
+  }
+  return tags;
+}
+
+/**
+ * Inspect ELF machine, flags, `.ARM.attributes`, `.MIPS.abiflags`, `.gnu.attributes`,
+ * and `.xtensa.info` to produce an exact Ghidra processor/ABI profile (#1922, #18760, #19544, #16940).
+ */
+export function detectElfGhidraProfile(buf: Buffer): ElfGhidraProfile | null {
+  const elf = parseElf(buf);
+  if (!elf) return null;
+  const endTag = elf.le ? "LE" : "BE";
+
+  // ARM 32-bit (EM_ARM = 40): ARMv7-A EABI5 hard-float ET_EXEC / ET_DYN (#1922)
+  if (elf.machine === 40 && !elf.is64) {
+    const eabiVer = (elf.flags >>> 24) & 0xff;
+    const efHard = (elf.flags & 0x00000400) !== 0;
+    const efSoft = (elf.flags & 0x00000200) !== 0;
+    const armAttrSec = elf.sections.find((s) => s.name === ".ARM.attributes" || s.type === 0x70000003);
+    const attrs = armAttrSec ? parseElfAttributes(buf, armAttrSec, elf.le) : new Map<number, number>();
+    const vfpArgs = attrs.get(28); // Tag_ABI_VFP_args: 1 = VFP registers (hard-float)
+    const cpuArch = attrs.get(6); // Tag_CPU_arch: 10 = ARMv7
+    const isHard = efHard || vfpArgs === 1;
+    const isSoft = !isHard && (efSoft || vfpArgs === 0);
+    const abi = eabiVer >= 5 ? (isHard ? "eabi5-hard-float" : "eabi5-soft-float") : `eabi${eabiVer || 0}`;
+    const variant = cpuArch === 10 || isHard ? "v7" : "v7";
+    return {
+      machine_name: "ARM",
+      processor: `ARM:${endTag}:32:${variant}`,
+      cspec: "default",
+      abi,
+      float_abi: isHard ? "hard" : isSoft ? "soft" : "unknown",
+      profile_key: `arm32-${endTag.toLowerCase()}-${variant}-${abi}`,
+      admission_status: "admitted",
+    };
+  }
+
+  // MIPS32 o32 (EM_MIPS = 8): use .MIPS.abiflags or fallback to .gnu.attributes Tag_GNU_MIPS_ABI_FP (#18760, #19544)
+  if (elf.machine === 8 && !elf.is64) {
+    const isO32Flag = (elf.flags & 0x00001000) !== 0; // EF_MIPS_ABI_O32
+    const abiFlagsSec = elf.sections.find((s) => s.name === ".MIPS.abiflags" || s.type === 0x7000002a);
+    let fpAbiCode: number | null = null;
+    if (abiFlagsSec && abiFlagsSec.offset >= 0 && abiFlagsSec.offset + 24 <= buf.length && abiFlagsSec.size >= 24) {
+      fpAbiCode = buf[abiFlagsSec.offset + 7] ?? null; // fp_abi byte in Elf_MIPS_ABIFlags_v0
+    } else {
+      const gnuAttrSec = elf.sections.find((s) => s.name === ".gnu.attributes" || s.type === 0x6ffffff5);
+      if (gnuAttrSec) {
+        const attrs = parseElfAttributes(buf, gnuAttrSec, elf.le);
+        if (attrs.has(4)) fpAbiCode = attrs.get(4)!; // Tag_GNU_MIPS_ABI_FP = 4 (note: numeric in GNU MIPS)
+        // Also scan directly for Tag_GNU_MIPS_ABI_FP (0x04 <val>) in small .gnu.attributes sections
+        if (fpAbiCode === null && gnuAttrSec.offset >= 0 && gnuAttrSec.offset + gnuAttrSec.size <= buf.length) {
+          const sl = buf.subarray(gnuAttrSec.offset, gnuAttrSec.offset + gnuAttrSec.size);
+          const gnuIdx = sl.indexOf(Buffer.from("gnu\0", "ascii"));
+          if (gnuIdx >= 0 && gnuIdx + 11 <= sl.length && sl[gnuIdx + 4] === 1 && sl[gnuIdx + 9] === 4) {
+            fpAbiCode = sl[gnuIdx + 10] ?? null;
+          }
+        }
+      }
+    }
+    const fpMap: Record<number, ElfGhidraProfile["float_abi"]> = { 1: "double", 2: "single", 3: "soft", 5: "double", 6: "double", 7: "double" };
+    const floatAbi = fpAbiCode !== null ? (fpMap[fpAbiCode] ?? "unknown") : "unknown";
+    const abi = isO32Flag || fpAbiCode !== null ? "o32" : "mips32";
+    return {
+      machine_name: "MIPS32",
+      processor: `MIPS:${endTag}:32:default`,
+      cspec: "default",
+      abi,
+      float_abi: floatAbi,
+      profile_key: `mips32-${endTag.toLowerCase()}-${abi}-${floatAbi}`,
+      admission_status: "admitted",
+    };
+  }
+
+  // Xtensa (EM_XTENSA = 94): require .xtensa.info declaring PC-relative literals + windowed or call0 ABI (#16940)
+  if (elf.machine === 94) {
+    const xSec = elf.sections.find((s) => s.name === ".xtensa.info" || s.name === ".xt.prop" || s.name === ".xt.lit");
+    const infoSec = elf.sections.find((s) => s.name === ".xtensa.info");
+    if (!infoSec || infoSec.offset < 0 || infoSec.offset + infoSec.size > buf.length || infoSec.size === 0) {
+      return {
+        machine_name: "Xtensa",
+        processor: `Xtensa:${endTag}:32:default`,
+        cspec: null,
+        abi: null,
+        float_abi: "unknown",
+        pc_relative_literals: false,
+        profile_key: `xtensa-${endTag.toLowerCase()}-unadmitted`,
+        admission_status: "rejected",
+        admission_reason: `Xtensa ELF requires .xtensa.info declaring PC-relative literals and windowed/call0 ABI${xSec ? "" : " (.xtensa.info missing)"}`,
+      };
+    }
+    const rawInfo = buf.subarray(infoSec.offset, infoSec.offset + Math.min(infoSec.size, 4096));
+    const txt = rawInfo.toString("latin1");
+    // Check both textual property records and binary Xtensa property flags (XCHAL_HAVE_CONST16 / ABI call0 vs windowed)
+    const hasPcRel = /pc[-_]?rel|pcrel|const16=0|literals=pc_rel/i.test(txt) || (rawInfo.length >= 4 && (rawInfo[0]! & 0x01) !== 0);
+    const isCall0 = /\bcall0\b|abi=call0/i.test(txt) || (rawInfo.length >= 4 && (rawInfo[0]! & 0x04) !== 0);
+    const isWindowed = /\bwindowed\b|abi=windowed/i.test(txt) || (rawInfo.length >= 4 && (rawInfo[0]! & 0x02) !== 0);
+    if (!hasPcRel || (!isCall0 && !isWindowed)) {
+      return {
+        machine_name: "Xtensa",
+        processor: `Xtensa:${endTag}:32:default`,
+        cspec: null,
+        abi: null,
+        float_abi: "unknown",
+        pc_relative_literals: hasPcRel,
+        profile_key: `xtensa-${endTag.toLowerCase()}-incomplete`,
+        admission_status: "rejected",
+        admission_reason: "Xtensa .xtensa.info must declare both PC-relative literals and windowed or call0 ABI",
+      };
+    }
+    const abi = isCall0 ? "call0" : "windowed";
+    return {
+      machine_name: "Xtensa",
+      processor: `Xtensa:${endTag}:32:default`,
+      cspec: isCall0 ? "call0" : "default",
+      abi,
+      float_abi: "unknown",
+      calling_convention: isCall0 ? "__call0" : "__windowed",
+      pc_relative_literals: true,
+      profile_key: `xtensa-${endTag.toLowerCase()}-${abi}-v2`,
+      admission_status: "admitted",
+    };
+  }
+
+  const mNames: Record<number, { name: string; proc: string }> = {
+    3: { name: "x86", proc: "x86:LE:32:default" },
+    62: { name: "x86_64", proc: "x86:LE:64:default" },
+    183: { name: "AArch64", proc: `AARCH64:${endTag}:64:v8A` },
+    243: { name: "RISC-V", proc: `RISCV:${endTag}:${elf.is64 ? 64 : 32}:default` },
+    20: { name: "PowerPC", proc: `PowerPC:${endTag}:32:default` },
+    21: { name: "PowerPC64", proc: `PowerPC:${endTag}:64:default` },
+  };
+  const mapped = mNames[elf.machine];
+  return {
+    machine_name: mapped?.name ?? `EM_${elf.machine}`,
+    processor: mapped?.proc ?? null,
+    cspec: "default",
+    abi: elf.is64 ? "sysv64" : "sysv32",
+    float_abi: "unknown",
+    profile_key: `${(mapped?.name ?? `em${elf.machine}`).toLowerCase()}-${endTag.toLowerCase()}-${elf.is64 ? 64 : 32}`,
+    admission_status: "admitted",
+  };
+}
+
+function elfVaddrToOffset(elf: ParsedElf, vaddr: bigint): number | null {
+  for (const p of elf.phdrs) {
+    if (p.type !== 1 || p.filesz <= 0) continue; // PT_LOAD
+    const end = p.vaddr + BigInt(p.filesz);
+    if (vaddr >= p.vaddr && vaddr < end) {
+      return p.offset + Number(vaddr - p.vaddr);
+    }
+  }
+  return null;
+}
+
+export interface ElfDynSymbol {
+  name: string;
+  value: string;
+  size: number;
+  bind: string;
+  type: string;
+  imported: boolean;
+}
+
+/**
+ * List dynamic symbols from SHT_DYNSYM or directly from PT_DYNAMIC tables
+ * (works even on completely section-header-stripped ELFs, #17026).
+ */
+export function extractElfDynamicSymbols(buf: Buffer, elf: ParsedElf, maxSymbols = 256): {
+  source: "sht_dynsym" | "pt_dynamic" | "none";
+  soname: string | null;
+  needed: string[];
+  symbols: ElfDynSymbol[];
+  total_scanned: number;
+  truncated: boolean;
+} {
+  const bindNames = ["LOCAL", "GLOBAL", "WEAK"];
+  const typeNames = ["NOTYPE", "OBJECT", "FUNC", "SECTION", "FILE", "COMMON", "TLS"];
+  const needed: string[] = [];
+  let soname: string | null = null;
+
+  // Parse PT_DYNAMIC entries first (works even with stripped section headers)
+  let dtSymtab: bigint | null = null;
+  let dtStrtab: bigint | null = null;
+  let dtStrsz = 0;
+  let dtSyment = elf.is64 ? 24 : 16;
+  let dtHash: bigint | null = null;
+  let dtGnuHash: bigint | null = null;
+  const neededOffs: number[] = [];
+  let sonameOff: number | null = null;
+
+  const dynPh = elf.phdrs.find((p) => p.type === 2);
+  if (dynPh && dynPh.offset >= 0 && dynPh.offset + dynPh.filesz <= buf.length) {
+    const entSz = elf.is64 ? 16 : 8;
+    const count = Math.min(Math.floor(dynPh.filesz / entSz), 4096);
+    for (let i = 0; i < count; i++) {
+      const o = dynPh.offset + i * entSz;
+      const tag = Number(elf.is64 ? u64(buf, o, elf.le) : BigInt(u32(buf, o, elf.le)));
+      const val = elf.is64 ? u64(buf, o + 8, elf.le) : BigInt(u32(buf, o + 4, elf.le));
+      if (tag === 0) break;
+      if (tag === 1) neededOffs.push(Number(val)); // DT_NEEDED
+      else if (tag === 14) sonameOff = Number(val); // DT_SONAME
+      else if (tag === 4) dtHash = val; // DT_HASH
+      else if (tag === 0x6ffffef5) dtGnuHash = val; // DT_GNU_HASH
+      else if (tag === 5) dtStrtab = val; // DT_STRTAB
+      else if (tag === 6) dtSymtab = val; // DT_SYMTAB
+      else if (tag === 10) dtStrsz = Number(val); // DT_STRSZ
+      else if (tag === 11 && Number(val) >= (elf.is64 ? 24 : 16)) dtSyment = Number(val); // DT_SYMENT
+    }
+  }
+
+  // Resolve DT_NEEDED / DT_SONAME strings via section or PT_LOAD vaddr mapping
+  const dynStrSec = elf.sections.find((s) => s.name === ".dynstr" || (s.type === 3 && s.name.includes("dyn")));
+  const strOff = dynStrSec?.offset ?? (dtStrtab !== null ? elfVaddrToOffset(elf, dtStrtab) : null);
+  const strSize = dynStrSec?.size ?? (dtStrsz > 0 ? dtStrsz : (strOff !== null ? Math.min(buf.length - strOff, 1024 * 1024) : 0));
+
+  const readDynStr = (idx: number): string => {
+    if (strOff === null || idx < 0 || idx >= strSize || strOff + idx >= buf.length) return "";
+    const start = strOff + idx;
+    const limit = Math.min(buf.length, strOff + strSize);
+    const end = buf.indexOf(0, start);
+    if (end < start || end > limit) return "";
+    return buf.subarray(start, end).toString("utf8");
+  };
+
+  for (const no of neededOffs) {
+    const s = readDynStr(no);
+    if (s && !needed.includes(s)) needed.push(s);
+  }
+  if (sonameOff !== null) soname = readDynStr(sonameOff) || null;
+
+  const symbols: ElfDynSymbol[] = [];
+  const parseSymTable = (symOff: number, symCount: number, entsize: number) => {
+    const safeCount = Math.min(symCount, 65536);
+    for (let i = 1; i < safeCount && symbols.length < maxSymbols; i++) {
+      const o = symOff + i * entsize;
+      if (o + (elf.is64 ? 24 : 16) > buf.length) break;
+      const stName = u32(buf, o, elf.le);
+      const stInfo = elf.is64 ? buf[o + 4]! : buf[o + 12]!;
+      const stShndx = elf.is64 ? u16(buf, o + 6, elf.le) : u16(buf, o + 14, elf.le);
+      const stValue = elf.is64 ? u64(buf, o + 8, elf.le) : BigInt(u32(buf, o + 4, elf.le));
+      const stSize = elf.is64 ? Number(u64(buf, o + 16, elf.le)) : u32(buf, o + 8, elf.le);
+      const name = readDynStr(stName);
+      if (!name) continue;
+      const bind = bindNames[(stInfo >>> 4) & 0xf] ?? `BIND_${(stInfo >>> 4) & 0xf}`;
+      const type = typeNames[stInfo & 0xf] ?? `TYPE_${stInfo & 0xf}`;
+      symbols.push({
+        name,
+        value: `0x${stValue.toString(16)}`,
+        size: stSize,
+        bind,
+        type,
+        imported: stShndx === 0,
+      });
+    }
+    return safeCount;
+  };
+
+  // Prefer SHT_DYNSYM if present
+  const dynsymSec = elf.sections.find((s) => s.type === 11); // SHT_DYNSYM
+  if (dynsymSec && dynsymSec.offset >= 0 && dynsymSec.size > 0 && dynsymSec.offset + dynsymSec.size <= buf.length) {
+    const esz = dynsymSec.entsize >= (elf.is64 ? 24 : 16) ? dynsymSec.entsize : (elf.is64 ? 24 : 16);
+    const total = Math.floor(dynsymSec.size / esz);
+    parseSymTable(dynsymSec.offset, total, esz);
+    return { source: "sht_dynsym", soname, needed, symbols, total_scanned: total, truncated: total > maxSymbols };
+  }
+
+  // Fallback to PT_DYNAMIC DT_SYMTAB + DT_HASH / DT_GNU_HASH (stripped section headers!)
+  if (dtSymtab !== null && strOff !== null) {
+    const symOff = elfVaddrToOffset(elf, dtSymtab);
+    if (symOff !== null && symOff >= 0 && symOff < buf.length) {
+      let symCount = 0;
+      if (dtHash !== null) {
+        const hOff = elfVaddrToOffset(elf, dtHash);
+        if (hOff !== null && hOff + 8 <= buf.length) {
+          symCount = u32(buf, hOff + 4, elf.le); // nchain
+        }
+      }
+      if (symCount === 0 && dtGnuHash !== null) {
+        const gOff = elfVaddrToOffset(elf, dtGnuHash);
+        if (gOff !== null && gOff + 16 <= buf.length) {
+          const nbuckets = u32(buf, gOff, elf.le);
+          const symoffset = u32(buf, gOff + 4, elf.le);
+          const bloomSize = u32(buf, gOff + 8, elf.le);
+          const bloomWord = elf.is64 ? 8 : 4;
+          const bucketsOff = gOff + 16 + bloomSize * bloomWord;
+          if (nbuckets > 0 && nbuckets < 65536 && bucketsOff + nbuckets * 4 <= buf.length) {
+            let maxSym = symoffset;
+            for (let b = 0; b < nbuckets; b++) {
+              const idx = u32(buf, bucketsOff + b * 4, elf.le);
+              if (idx > maxSym) maxSym = idx;
+            }
+            if (maxSym >= symoffset) {
+              const chainOff = bucketsOff + nbuckets * 4;
+              let cur = maxSym;
+              for (let step = 0; step < 65536; step++) {
+                const cOff = chainOff + (cur - symoffset) * 4;
+                if (cOff + 4 > buf.length) break;
+                const val = u32(buf, cOff, elf.le);
+                cur++;
+                if ((val & 1) !== 0) break;
+              }
+              symCount = cur;
+            }
+          }
+        }
+      }
+      // If neither hash table was available, derive safe upper bound up to strOff
+      if (symCount === 0 && strOff > symOff) {
+        symCount = Math.min(Math.floor((strOff - symOff) / dtSyment), 4096);
+      }
+      if (symCount > 0) {
+        const scanned = parseSymTable(symOff, symCount, dtSyment);
+        return { source: "pt_dynamic", soname, needed, symbols, total_scanned: scanned, truncated: scanned > maxSymbols };
+      }
+    }
+  }
+
+  return { source: "none", soname, needed, symbols: [], total_scanned: 0, truncated: false };
+}
+
+/** Derive ranked candidate load bases from PT_LOAD, e_entry and ELF type (#17026). */
+export function deriveElfLoadBases(elf: ParsedElf): Array<{ address: string; confidence: "high" | "medium" | "low"; source: string }> {
+  const candidates: Array<{ address: string; confidence: "high" | "medium" | "low"; source: string }> = [];
+  const seen = new Set<string>();
+  const add = (addr: bigint, confidence: "high" | "medium" | "low", source: string) => {
+    const hex = `0x${(addr < 0n ? 0n : addr).toString(16)}`;
+    if (!seen.has(hex)) {
+      seen.add(hex);
+      candidates.push({ address: hex, confidence, source });
+    }
+  };
+
+  const loads = elf.phdrs.filter((p) => p.type === 1).sort((a, b) => (a.vaddr < b.vaddr ? -1 : a.vaddr > b.vaddr ? 1 : 0));
+  if (loads.length > 0) {
+    const first = loads[0]!;
+    const derived = first.vaddr - BigInt(first.offset);
+    if (elf.type === 2 && derived > 0n) {
+      add(derived, "high", "PT_LOAD[0] (ET_EXEC fixed image base)");
+    } else if (elf.type === 3) {
+      if (derived === 0n) {
+        add(elf.is64 ? 0x00100000n : 0x00010000n, "medium", "PIE/ET_DYN default relocatable base");
+        add(0n, "high", "PT_LOAD[0] (relocatable base 0x0)");
+      } else {
+        add(derived, "high", "PT_LOAD[0] non-zero ET_DYN base");
+      }
+    } else {
+      add(derived, "medium", "PT_LOAD[0] vaddr - offset");
+    }
+  }
+
+  if (elf.entry > 0n) {
+    const pageAligned = elf.entry & ~0xfffn;
+    add(pageAligned, "low", "e_entry 4KiB page-aligned base");
+  }
+  return candidates;
+}
+
+/** Linux kernel module (.ko) & vmlinux inspection: .modinfo, __versions (incl. extended records), __ksymtab_strings (#14394). */
+export function parseLinuxKernelModule(buf: Buffer, elf: ParsedElf): Record<string, unknown> | null {
+  const modinfoSec = elf.sections.find((s) => s.name === ".modinfo");
+  const versionsSec = elf.sections.find((s) => s.name === "__versions");
+  const versionsExtSec = elf.sections.find((s) => s.name === "__versions_ext" || s.name === ".modversion_ext");
+  const ksymStrSec = elf.sections.find((s) => s.name === "__ksymtab_strings" || s.name === "__ksymtab_gpl");
+
+  if (!modinfoSec && !versionsSec && !versionsExtSec && !ksymStrSec) return null;
+
+  const modinfo: Record<string, string[]> = {};
+  if (modinfoSec && modinfoSec.offset >= 0 && modinfoSec.offset + modinfoSec.size <= buf.length) {
+    const raw = buf.subarray(modinfoSec.offset, Math.min(modinfoSec.offset + modinfoSec.size, modinfoSec.offset + 65536)).toString("utf8");
+    for (const part of raw.split("\0")) {
+      const eq = part.indexOf("=");
+      if (eq > 0) {
+        const k = part.slice(0, eq).trim();
+        const v = part.slice(eq + 1).trim();
+        if (k) (modinfo[k] ??= []).push(v);
+      }
+    }
+  }
+
+  // Standard __versions: array of 64-byte struct modversion_info { u32/u64 crc; char name[56|60]; }
+  const modVersions: Array<{ symbol: string; crc: string; record_kind: "standard" | "extended" }> = [];
+  if (versionsSec && versionsSec.offset >= 0 && versionsSec.offset + versionsSec.size <= buf.length) {
+    const entrySize = 64;
+    const crcSize = elf.is64 ? 8 : 4;
+    const count = Math.min(Math.floor(versionsSec.size / entrySize), 512);
+    for (let i = 0; i < count; i++) {
+      const o = versionsSec.offset + i * entrySize;
+      const crcVal = crcSize === 8 ? u64(buf, o, elf.le) : BigInt(u32(buf, o, elf.le));
+      const nameSlice = buf.subarray(o + crcSize, o + entrySize);
+      const nul = nameSlice.indexOf(0);
+      const sym = (nul >= 0 ? nameSlice.subarray(0, nul) : nameSlice).toString("utf8").trim();
+      if (sym && /^[A-Za-z0-9_.$@]+$/.test(sym)) {
+        modVersions.push({ symbol: sym, crc: `0x${(crcVal & 0xffffffffn).toString(16).padStart(8, "0")}`, record_kind: "standard" });
+      }
+    }
+  }
+
+  // Extended module version records (null-terminated symbol + 4-byte CRC or vice-versa, Linux 6.13+ extended modversions)
+  if (versionsExtSec && versionsExtSec.offset >= 0 && versionsExtSec.offset + versionsExtSec.size <= buf.length) {
+    const slice = buf.subarray(versionsExtSec.offset, Math.min(versionsExtSec.offset + versionsExtSec.size, versionsExtSec.offset + 65536));
+    let p = 0;
+    while (p + 6 <= slice.length && modVersions.length < 512) {
+      const crc = u32(slice, p, elf.le);
+      const nul = slice.indexOf(0, p + 4);
+      if (nul <= p + 4) break;
+      const sym = slice.subarray(p + 4, nul).toString("utf8").trim();
+      if (sym && /^[A-Za-z0-9_.$@]+$/.test(sym)) {
+        modVersions.push({ symbol: sym, crc: `0x${crc.toString(16).padStart(8, "0")}`, record_kind: "extended" });
+      }
+      p = (nul + 4) & ~3;
+    }
+  }
+
+  // __ksymtab_strings exported kernel symbol strings
+  const ksymStrings: string[] = [];
+  if (ksymStrSec && ksymStrSec.name === "__ksymtab_strings" && ksymStrSec.offset >= 0 && ksymStrSec.offset + ksymStrSec.size <= buf.length) {
+    const raw = buf.subarray(ksymStrSec.offset, Math.min(ksymStrSec.offset + ksymStrSec.size, ksymStrSec.offset + 65536)).toString("utf8");
+    for (const s of raw.split("\0")) {
+      const t = s.trim();
+      if (t && ksymStrings.length < 256) ksymStrings.push(t);
+    }
+  }
+
+  return {
+    is_kernel_module: true,
+    vermagic: modinfo.vermagic?.[0] ?? null,
+    license: modinfo.license?.[0] ?? null,
+    depends: modinfo.depends?.[0] ? modinfo.depends[0].split(",").filter(Boolean) : [],
+    srcversion: modinfo.srcversion?.[0] ?? null,
+    modinfo,
+    module_versions_count: modVersions.length,
+    module_versions: modVersions.slice(0, 128),
+    ksymtab_strings_count: ksymStrings.length,
+    ksymtab_strings: ksymStrings.slice(0, 128),
+  };
+}
+
+export interface ElfDeepOpts {
+  candidate_path?: string;
+  max_candidate_bytes?: number;
+  max_symbols?: number;
+}
+
+export function rea_elf_deep(yol: string, opts: ElfDeepOpts = {}) {
+  if (opts.max_candidate_bytes !== undefined && !opts.candidate_path) {
+    return {
+      ok: false as const,
+      code: "invalid_argument" as const,
+      reason: "max_candidate_bytes requires candidate_path",
+    };
+  }
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -1382,6 +1974,10 @@ export function rea_elf_deep(yol: string) {
   if (!elf) return engel("ELF dosyası değil");
 
   const notes = parseElfNotes(buf, elf);
+  const ghidraProfile = detectElfGhidraProfile(buf);
+  const dynSyms = extractElfDynamicSymbols(buf, elf, Math.min(opts.max_symbols ?? 200, 1000));
+  const loadBases = deriveElfLoadBases(elf);
+  const kernelModule = parseLinuxKernelModule(buf, elf);
 
   // .gnu_debuglink: NUL-terminated filename, 4-byte aligned, followed by 4-byte CRC32
   let debugLink: { filename: string; crc32: string } | null = null;
@@ -1395,6 +1991,42 @@ export function rea_elf_deep(yol: string) {
       const crc = crcOff + 4 <= slice.length ? u32(slice, crcOff, elf.le).toString(16).padStart(8, "0") : "";
       debugLink = { filename, crc32: crc };
     }
+  }
+
+  // Optional debuglink candidate verification with max_candidate_bytes budget (#14863)
+  let debugCandidate: Record<string, unknown> | null = null;
+  if (opts.candidate_path) {
+    const maxCand = opts.max_candidate_bytes ?? 64 * 1024 * 1024;
+    if (!Number.isSafeInteger(maxCand) || maxCand < 1) {
+      return { ok: false as const, code: "invalid_argument" as const, reason: "max_candidate_bytes pozitif safe integer olmalı" };
+    }
+    if (!existsSync(opts.candidate_path)) {
+      return { ok: false as const, code: "capability_unsupported" as const, reason: `candidate_path yok: ${opts.candidate_path}` };
+    }
+    const cst = statSync(opts.candidate_path);
+    if (cst.size > maxCand) {
+      return {
+        ok: false as const,
+        code: "resource_constraint" as const,
+        refusal_kind: "adjustable_budget" as const,
+        reason: `Debug candidate (${cst.size} B) exceeds max_candidate_bytes (${maxCand} B)`,
+        details: {
+          limit: maxCand,
+          candidate: { path: opts.candidate_path, bytes: cst.size },
+          image_linkage: { build_id: notes.build_id, debug_link: debugLink },
+        },
+      };
+    }
+    const candOku = okuSinirli(opts.candidate_path, maxCand);
+    if ("ok" in candOku) return candOku;
+    const actualCrc = crc32Buffer(candOku.buf).toString(16).padStart(8, "0");
+    debugCandidate = {
+      path: opts.candidate_path,
+      bytes: cst.size,
+      actual_crc32: actualCrc,
+      expected_crc32: debugLink?.crc32 ?? null,
+      crc_matches: debugLink ? actualCrc === debugLink.crc32 : null,
+    };
   }
 
   // .gnu_debugaltlink: NUL-terminated filename + build-id bytes
@@ -1432,7 +2064,7 @@ export function rea_elf_deep(yol: string) {
   return {
     ok: true as const,
     tool: "rea_elf_deep" as const,
-    summary: `ELF${elf.is64 ? "64" : "32"} build_id=${notes.build_id ?? "none"} notes=${notes.notes.length} debuglink=${debugLink?.filename ?? "none"}`,
+    summary: `ELF${elf.is64 ? "64" : "32"} ${ghidraProfile?.machine_name ?? ""} build_id=${notes.build_id ?? "none"} dynsyms=${dynSyms.symbols.length}(${dynSyms.source}) load_bases=${loadBases.length}${kernelModule ? " [kernel_module]" : ""}`,
     details: {
       format: elf.is64 ? "ELF64" : "ELF32",
       endian: elf.le ? "little" : "big",
@@ -1444,6 +2076,11 @@ export function rea_elf_deep(yol: string) {
       notes: notes.notes,
       debug_link: debugLink,
       debug_alt_link: debugAltLink,
+      ...(debugCandidate ? { debug_candidate: debugCandidate } : {}),
+      ghidra_profile: ghidraProfile,
+      candidate_load_bases: loadBases,
+      dynamic_symbols: dynSyms,
+      ...(kernelModule ? { kernel_module: kernelModule } : {}),
       comments: comments.slice(0, 32),
       has_eh_frame: hasEhFrame,
       section_count: elf.sections.length,

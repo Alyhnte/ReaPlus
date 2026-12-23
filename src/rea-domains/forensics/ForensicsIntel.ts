@@ -759,30 +759,52 @@ export function rea_wheel_inspect(yol: string) {
     const pyver = buf.readUInt32BE(meiIdx + 20);
     const cookieSize = meiIdx + 88 <= buf.length && buf[meiIdx + 24] !== 0 ? 88 : 24;
     const pkgStart = meiIdx + cookieSize - pkgLen;
-    const entries: Array<{ name: string; typecode: string; size: number }> = [];
+    const entries: Array<{ name: string; typecode: string; size: number; compressed_size: number; offset: number }> = [];
+    let accountedBytes = 0;
     if (pkgStart >= 0 && pkgStart + tocOffset + tocLen <= buf.length && tocLen <= 4 * 1024 * 1024) {
       let p = pkgStart + tocOffset;
       const end = p + tocLen;
+      const coveredSpans: Array<[number, number]> = [];
       while (p + 18 <= end && entries.length < 512) {
         const entryLen = buf.readUInt32BE(p);
         if (entryLen < 18 || p + entryLen > end) break;
+        const dpos = buf.readUInt32BE(p + 4);
+        const dlen = buf.readUInt32BE(p + 8);
         const ulen = buf.readUInt32BE(p + 12);
         const typecode = String.fromCharCode(buf[p + 17]!);
         const name = buf.subarray(p + 18, p + entryLen).toString("utf8").replace(/\0+$/, "");
-        entries.push({ name, typecode, size: ulen });
+        entries.push({ name, typecode, size: ulen, compressed_size: dlen, offset: dpos });
+        if (dlen > 0) coveredSpans.push([dpos, dpos + dlen]);
         p += entryLen;
       }
+      // Merge covered archive byte intervals to account for bytes omitted from PyInstaller TOC (#19732)
+      coveredSpans.sort((a, b) => a[0] - b[0]);
+      let curS = -1, curE = -1;
+      for (const [s, e] of coveredSpans) {
+        if (s > curE) {
+          if (curE > curS) accountedBytes += curE - curS;
+          curS = s; curE = e;
+        } else if (e > curE) {
+          curE = e;
+        }
+      }
+      if (curE > curS) accountedBytes += curE - curS;
     }
+    const dataRegionBytes = Math.max(0, pkgLen - tocLen - cookieSize);
+    const unaccountedArchiveBytes = Math.max(0, dataRegionBytes - accountedBytes);
     const hasPyz315 = pyver >= 315 || (buf.includes(Buffer.from("PYZ\0", "ascii")) && pyver >= 314);
     return {
       ok: true as const,
       tool: "rea_wheel_inspect" as const,
-      summary: `PyInstaller pyver=${pyver} entries=${entries.length}${hasPyz315 ? " pyz315_compat=yes" : ""}`,
+      summary: `PyInstaller pyver=${pyver} entries=${entries.length} unaccounted=${unaccountedArchiveBytes}B${hasPyz315 ? " pyz315_compat=yes" : ""}`,
       details: {
         format: "pyinstaller",
         python_version: pyver,
         pyz_315_detected: hasPyz315,
         archive_length: pkgLen,
+        toc_accounted_bytes: accountedBytes,
+        unaccounted_archive_bytes: unaccountedArchiveBytes,
+        coverage: unaccountedArchiveBytes === 0 ? "complete" : "partial_unaccounted",
         entries,
         truncated,
         file_size: size,
@@ -925,13 +947,117 @@ const SECURITY_EVENT_LABELS: Record<number, string> = {
   7045: "Service Installed (System)",
 };
 
+// Kubernetes audit.k8s.io/v1 Event JSONL/JSON inspector preserving exact source ranges & original timestamp text (#19309)
+export function parseK8sAuditLog(text: string, maxEvents = 100): Record<string, unknown> | null {
+  const lines = text.split(/\r?\n/);
+  const events: Array<{
+    audit_id: string | null;
+    stage: string | null;
+    verb: string | null;
+    user: string | null;
+    resource: string | null;
+    namespace: string | null;
+    status_code: number | null;
+    request_received_timestamp_raw: string | null;
+    stage_timestamp_raw: string | null;
+    source_range: { line: number; byte_start: number; byte_end: number };
+    security_flags: string[];
+  }> = [];
+
+  let byteCursor = 0;
+  let parsedK8s = 0;
+  const stageCounts: Record<string, number> = {};
+  const securityFindings: Array<{ audit_id: string | null; flag: string; line: number }> = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i]!;
+    const lineBytes = Buffer.byteLength(rawLine, "utf8");
+    const byteStart = byteCursor;
+    const byteEnd = byteStart + lineBytes;
+    byteCursor = byteEnd + 1; // +\n
+
+    const trimmed = rawLine.trim();
+    if (!trimmed.startsWith("{")) continue;
+    let obj: Record<string, unknown>;
+    try {
+      obj = JSON.parse(trimmed) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    const apiVer = typeof obj.apiVersion === "string" ? obj.apiVersion : "";
+    const kind = typeof obj.kind === "string" ? obj.kind : "";
+    if (!apiVer.startsWith("audit.k8s.io/") && !(kind === "Event" && typeof obj.stage === "string")) continue;
+
+    parsedK8s++;
+    const stage = typeof obj.stage === "string" ? obj.stage : null;
+    if (stage) stageCounts[stage] = (stageCounts[stage] ?? 0) + 1;
+    const auditId = typeof obj.auditID === "string" ? obj.auditID : null;
+    const verb = typeof obj.verb === "string" ? obj.verb : null;
+    const userObj = (obj.user && typeof obj.user === "object" ? obj.user : null) as Record<string, unknown> | null;
+    const username = typeof userObj?.username === "string" ? userObj.username : null;
+    const objRef = (obj.objectRef && typeof obj.objectRef === "object" ? obj.objectRef : null) as Record<string, unknown> | null;
+    const resource = typeof objRef?.resource === "string" ? objRef.resource : null;
+    const namespace = typeof objRef?.namespace === "string" ? objRef.namespace : null;
+    const respStatus = (obj.responseStatus && typeof obj.responseStatus === "object" ? obj.responseStatus : null) as Record<string, unknown> | null;
+    const statusCode = typeof respStatus?.code === "number" ? respStatus.code : null;
+    // Preserve original unnormalized timestamp text verbatim (#19309)
+    const reqTsRaw = typeof obj.requestReceivedTimestamp === "string" ? obj.requestReceivedTimestamp : null;
+    const stageTsRaw = typeof obj.stageTimestamp === "string" ? obj.stageTimestamp : null;
+
+    const flags: string[] = [];
+    if (resource === "secrets" && (verb === "get" || verb === "list" || verb === "watch")) flags.push("secret_access");
+    if (resource === "clusterrolebindings" || resource === "rolebindings") flags.push("rbac_modification");
+    if (objRef?.subresource === "exec" || objRef?.subresource === "attach") flags.push("pod_exec_or_attach");
+    if (username === "system:anonymous") flags.push("anonymous_user");
+    for (const f of flags) {
+      if (securityFindings.length < 64) securityFindings.push({ audit_id: auditId, flag: f, line: i + 1 });
+    }
+
+    if (events.length < maxEvents) {
+      events.push({
+        audit_id: auditId,
+        stage,
+        verb,
+        user: username,
+        resource,
+        namespace,
+        status_code: statusCode,
+        request_received_timestamp_raw: reqTsRaw,
+        stage_timestamp_raw: stageTsRaw,
+        source_range: { line: i + 1, byte_start: byteStart, byte_end: byteEnd },
+        security_flags: flags,
+      });
+    }
+  }
+
+  if (parsedK8s === 0) return null;
+  return {
+    format: "kubernetes_audit_log",
+    total_events: parsedK8s,
+    stage_counts: stageCounts,
+    security_findings: securityFindings,
+    events,
+  };
+}
+
 export function rea_evtx_inspect(yol: string, limit = 100) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
 
   if (buf.length < 4096 || !buf.subarray(0, 8).equals(EVTX_FILE_MAGIC)) {
-    return engel("geçerli Windows EVTX dosyası değil (ElfFile\\0 sihiri yok)");
+    // Also support Kubernetes audit.k8s.io/v1 JSONL logs (#19309)
+    const trimmed = buf.subarray(0, Math.min(buf.length, 4 * 1024 * 1024)).toString("utf8");
+    const k8s = parseK8sAuditLog(trimmed, Math.min(Math.max(1, Math.trunc(limit) || 100), 1000));
+    if (k8s) {
+      return {
+        ok: true as const,
+        tool: "rea_evtx_inspect" as const,
+        summary: `K8s Audit Log: ${k8s.total_events} event(s), ${(k8s.security_findings as unknown[]).length} security hit(s)`,
+        details: { ...k8s, truncated, file_size: size },
+      };
+    }
+    return engel("geçerli Windows EVTX veya Kubernetes audit log dosyası değil");
   }
 
   const firstChunkNum = Number(buf.readBigUInt64LE(8));

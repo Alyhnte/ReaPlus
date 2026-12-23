@@ -38,8 +38,8 @@ function temizle(kod: string): string {
   return kod.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 }
 
-// JS uzantıları: çalıştırılabilir kaynak + TS ESM/CJS kaynakları (.mts/.cts).
-const JS_UZANTI = new Set([".js", ".mjs", ".cjs", ".mts", ".cts"]);
+// JS uzantıları: çalıştırılabilir kaynak + TS ESM/CJS kaynakları + React Native .jsbundle (#15135).
+const JS_UZANTI = new Set([".js", ".mjs", ".cjs", ".mts", ".cts", ".jsbundle"]);
 
 // Recursive JS toplama: alt dizinlere iner, okunamayanı atlar.
 function jsTopla(cur: string, out: string[]): void {
@@ -53,8 +53,8 @@ function jsTopla(cur: string, out: string[]): void {
   }
 }
 
-// Spek sınıfı: relative | builtin | scoped | bare | url (sıra belirleyici).
-type JsSpekTur = "relative" | "builtin" | "scoped" | "bare" | "url";
+// Spek sınıfı: relative | builtin | subpath_import | scoped | bare | url (sıra belirleyici).
+type JsSpekTur = "relative" | "builtin" | "subpath_import" | "scoped" | "bare" | "url";
 // İstek kimliği: require() CommonJS, import/export-from ESM koşuludur.
 type JsKosul = "require" | "import";
 
@@ -76,10 +76,11 @@ function dosyaMı(yol: string): boolean {
   try { return existsSync(yol) && statSync(yol).isFile(); } catch { return false; }
 }
 
-// Spec sınıflaması: node: ve sabit liste builtin; şema url; ./ .. relative; @ scoped; kalan bare.
+// Spec sınıflaması: node: ve sabit liste builtin; şema url; # subpath_import; ./ .. relative; @ scoped; kalan bare.
 function sınıfla(spec: string): JsSpekTur {
   if (spec.startsWith("node:")) return "builtin";
   if (/^(?:https?:\/\/|data:)/.test(spec)) return "url";
+  if (spec.startsWith("#")) return "subpath_import";
   if (spec === "." || spec === ".." || spec.startsWith("./") || spec.startsWith("../")) return "relative";
   if (spec.startsWith("@")) return "scoped";
   if (BUILTINLER.has(spec)) return "builtin";
@@ -248,9 +249,65 @@ function paketÇöz(importerTam: string, spec: string, kosul: JsKosul): string |
   }
 }
 
+// package.json `imports` (#subpath) wildcard & koşullu çözüm (#2018).
+function subpathImportsÇöz(importerTam: string, spec: string, kosul: JsKosul): string | null {
+  if (!spec.startsWith("#")) return null;
+  let dizin = dirname(importerTam);
+  for (;;) {
+    const pkgYol = join(dizin, "package.json");
+    if (dosyaMı(pkgYol)) {
+      try {
+        const j = JSON.parse(readFileSync(pkgYol, "utf8")) as { imports?: unknown };
+        if (j.imports && typeof j.imports === "object" && !Array.isArray(j.imports)) {
+          const imp = j.imports as Record<string, unknown>;
+          let hedef: unknown = undefined;
+          let bulundu = false;
+          if (Object.prototype.hasOwnProperty.call(imp, spec)) {
+            hedef = imp[spec];
+            bulundu = true;
+          } else {
+            let enPre = -1;
+            let enPost = -1;
+            for (const [key, val] of Object.entries(imp)) {
+              if (!key.startsWith("#")) continue;
+              const i = key.indexOf("*");
+              if (i < 0 || key.indexOf("*", i + 1) >= 0) continue;
+              const pre = key.slice(0, i), post = key.slice(i + 1);
+              if (!spec.startsWith(pre) || !spec.endsWith(post) || spec.length <= pre.length + post.length) continue;
+              const mid = spec.slice(pre.length, spec.length - post.length);
+              if (!guvenliWildcardParcasi(mid)) continue;
+              if (pre.length > enPre || (pre.length === enPre && post.length > enPost)) {
+                enPre = pre.length;
+                enPost = post.length;
+                hedef = wildcardUygula(val, mid);
+                bulundu = true;
+              }
+            }
+          }
+          if (!bulundu || hedef === null || hedef === undefined) return null;
+          for (const rel of exportsAdayları(kosul, hedef)) {
+            if (rel.startsWith("./") || rel.startsWith("../")) {
+              const dosya = paketİçiDosya(dizin, rel);
+              if (dosya) return dosya;
+            } else {
+              const pkgHedef = paketÇöz(pkgYol, rel, kosul);
+              if (pkgHedef) return pkgHedef;
+            }
+          }
+        }
+      } catch { /* bozuk package.json */ }
+      return null;
+    }
+    const üst = dirname(dizin);
+    if (üst === dizin) return null;
+    dizin = üst;
+  }
+}
+
 // Graf: her JS dosyasının require/import bağımlılıkları (göreli yol->liste).
 // Ek alanlar: cozumleme (spec->tur/cozum) + eksik (yalnız çözülemeyen göreli spec'ler).
-export function rea_js_require(dizin: string): ReaJsDerinlikSonuç {
+// İsteğe bağlı importedNodeId filtresi (#19872): yalnızca bu modülü/hedefi ithal eden kenarları döndürür.
+export function rea_js_require(dizin: string, importedNodeId?: string): ReaJsDerinlikSonuç {
   if (!dizin) return { ok: false, code: "capability_unsupported", reason: "boş dizin" };
   if (!existsSync(dizin)) return { ok: false, code: "capability_unsupported", reason: `dizin yok: ${dizin}` };
   try {
@@ -282,6 +339,9 @@ export function rea_js_require(dizin: string): ReaJsDerinlikSonuç {
             const satır = `${göreli} -> ${spec}`;
             if (!eksik.includes(satır)) eksik.push(satır);
           }
+        } else if (tur === "subpath_import") {
+          const hedef = subpathImportsÇöz(tam, norm, kosul);
+          dosyaÇözüm[spec] = hedef ? { tur, cozum: relative(dizin, hedef).replace(/\\/g, "/") } : { tur };
         } else if (tur === "bare" || tur === "scoped") {
           const hedef = paketÇöz(tam, norm, kosul);
           dosyaÇözüm[spec] = hedef ? { tur, cozum: relative(dizin, hedef).replace(/\\/g, "/") } : { tur };
@@ -291,8 +351,34 @@ export function rea_js_require(dizin: string): ReaJsDerinlikSonuç {
       }
       cozumleme[göreli] = dosyaÇözüm;
     }
+    const filterTarget = importedNodeId?.trim().replace(/\\/g, "/").replace(/^\.\//, "");
+    let filteredReferences: Array<{ importer: string; specifier: string; resolved?: string }> | undefined;
+    if (filterTarget) {
+      filteredReferences = [];
+      for (const [importer, specs] of Object.entries(cozumleme)) {
+        for (const [spec, info] of Object.entries(specs)) {
+          const normSpec = spec.replace(/\\/g, "/").replace(/^\.\//, "");
+          const normRes = info.cozum?.replace(/\\/g, "/").replace(/^\.\//, "");
+          if (normRes === filterTarget || normSpec === filterTarget) {
+            filteredReferences.push({ importer, specifier: spec, ...(info.cozum ? { resolved: info.cozum } : {}) });
+          }
+        }
+      }
+    }
     const kenar = Object.values(graf).reduce((t, l) => t + l.length, 0);
-    return { ok: true, tool: "rea_js_require", summary: `${dosyalar.length} dosya, ${kenar} kenar`, details: { graf, cozumleme, eksik } };
+    return {
+      ok: true,
+      tool: "rea_js_require",
+      summary: filterTarget
+        ? `${dosyalar.length} dosya, ${filteredReferences!.length} referans -> ${filterTarget}`
+        : `${dosyalar.length} dosya, ${kenar} kenar`,
+      details: {
+        graf,
+        cozumleme,
+        eksik,
+        ...(filteredReferences !== undefined ? { imported_node_id: filterTarget, filtered_references: filteredReferences } : {}),
+      },
+    };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `tarama başarısız: ${(e as Error).message}` }; }
 }
 

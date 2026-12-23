@@ -51,6 +51,12 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
     case "eski":
     case "yeni":
     case "keylog":
+    case "old_path":
+    case "new_path":
+    case "compare_with":
+    case "pcap_path":
+    case "candidate_path":
+    case "binary_path":
       return "read";
     case "a":
     case "b":
@@ -60,6 +66,7 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
     case "projeDir":
       return "dir";
     case "out":
+    case "diff_image_path":
       return "write";
     default:
       return null;

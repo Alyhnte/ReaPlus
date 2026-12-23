@@ -587,9 +587,9 @@ describe("P2 Core Upgrades (SQLite node:sqlite, Ghidra Batch, EvidenceStore, Sup
     assert.ok(res.intelligence.recommended_tools.includes("rea_pe_deep"));
   });
 
-  it("CLI setup supports 14 AI/IDE clients including claude-code, cline, roo, zed, gemini, antigravity", () => {
-    assert.equal(ISTEMCI_IDLER.length, 14);
-    for (const id of ["cursor", "claude", "vscode", "codex", "windsurf", "claude-code", "cline", "roo", "zed", "continue", "opencode", "gemini", "antigravity", "amazonq"]) {
+  it("CLI setup supports 16 AI/IDE clients including claude-code, cline, roo, zed, gemini, antigravity, muse, pi", () => {
+    assert.equal(ISTEMCI_IDLER.length, 16);
+    for (const id of ["cursor", "claude", "vscode", "codex", "windsurf", "claude-code", "cline", "roo", "zed", "continue", "opencode", "gemini", "antigravity", "amazonq", "muse", "pi"]) {
       const def = istemciBul(id);
       assert.ok(def, `missing setup client: ${id}`);
     }

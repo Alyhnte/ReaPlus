@@ -29,6 +29,7 @@ const ELF_MAKINE: Readonly<Record<number, string>> = {
   40: "arm",
   43: "sparcv9",
   62: "x86-64",
+  94: "xtensa",
   164: "hexagon",
   183: "aarch64",
   243: "risc-v",

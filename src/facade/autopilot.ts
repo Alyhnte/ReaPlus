@@ -59,7 +59,9 @@ import { rea_wasm_sections, rea_wasm_imports } from "../rea-domains/wasm-evm/Was
 import { rea_evm_stats, rea_evm_selectors } from "../rea-domains/wasm-evm/EvmInfo.js";
 import { rea_macho_info, rea_macho_loads, rea_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
 import { rea_crypto_constants, rea_anti_analysis_scan } from "../rea-domains/re-workbench/CoreReIntel.js";
-import { rea_android_jni_map, rea_pcap_streams_ja3, rea_dotnet_cil_inspect } from "../rea-domains/re-workbench/DeepDomainUpgrades.js";
+import { rea_capability_matrix } from "../rea-domains/apex-re/CapabilityMatrix.js";
+import { computeBinaryFingerprint } from "../rea-domains/apex-re/HookYaraSynth.js";
+import { rea_android_jni_map, rea_pcap_streams_ja3, rea_dotnet_cil_inspect, rea_js_deobfuscate, isHermesBytecode } from "../rea-domains/re-workbench/DeepDomainUpgrades.js";
 import { rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
 import { rea_flutter_scan } from "../rea-domains/flutter/Flutter.js";
 import { rea_hap_liste, rea_hap_manifest } from "../rea-domains/harmony/Harmony.js";
@@ -492,6 +494,9 @@ function classifyScenario(target: string): {
   if (head.length >= 64 && head.subarray(0, 8).toString("ascii") === "ElfFile\0") {
     return { scenario: "windows_evtx", subtypes: ["evtx"], size, isDirectory: false };
   }
+  if (headAscii.includes('"audit.k8s.io/')) {
+    return { scenario: "windows_evtx", subtypes: ["k8s-audit"], size, isDirectory: false };
+  }
 
   // 5) ZIP-based containers (disambiguate APK / Wheel / PyTorch / VSIX / HAP / Generic ZIP)
   if (head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && (head[2] === 0x03 || head[2] === 0x05)) {
@@ -501,6 +506,7 @@ function classifyScenario(target: string): {
       const sub: string[] = ["apk"];
       if (has(/libflutter\.so|libapp\.so/i)) sub.push("flutter");
       if (has(/global-metadata\.dat|libil2cpp\.so/i)) sub.push("unity-il2cpp");
+      if (has(/index\.android\.bundle|libhermes\.so/i)) sub.push("react-native");
       if (has(/^lib\/[^/]+\/.+\.so$/i)) sub.push("native-jni");
       return { scenario: "android_apk", subtypes: sub, size, isDirectory: false, zipEntries: entries };
     }
@@ -563,7 +569,9 @@ function classifyScenario(target: string): {
     return { scenario: "package_deb_pkg_vsix_hap", subtypes: ["macos-pkg"], size, isDirectory: false };
   }
 
-  // 10) Firmware & Hardware containers
+  // 10) Firmware & Hardware containers (incl. Linux romfs & ISO 9660)
+  const hasRomfs = headAscii.startsWith("-rom1fs-");
+  const hasIso = ext === ".iso" || (head.length >= 32774 && head.subarray(32769, 32774).toString("ascii") === "CD001");
   const hasSquash = headAscii.startsWith("hsqs") || headAscii.startsWith("sqsh");
   const hasCpio = headAscii.startsWith("070701") || headAscii.startsWith("070702") || (head.length >= 2 && head[0] === 0x1f && head[1] === 0x8b && (ext === ".cpio" || baseName.includes("initramfs") || baseName.includes("initrd")));
   const hasIfd = (head.length >= 0x40 && head.readUInt32LE(0x10) === 0x0ff0a55a) || (head.length >= 0x30 && head.readUInt32LE(0x00) === 0x0ff0a55a);
@@ -573,8 +581,8 @@ function classifyScenario(target: string): {
   const hasFpga = head.includes(Buffer.from([0xaa, 0x99, 0x55, 0x66])) || head.includes(Buffer.from([0x7e, 0xaa, 0x99, 0x7e]));
   const hasChromiumPak = ext === ".pak" && head.length >= 16 && (head.readUInt32LE(0) === 4 || head.readUInt32LE(0) === 5);
 
-  if (hasSquash || hasCpio || hasIfd || hasCoreboot || hasTrx || hasOta || hasFpga || hasChromiumPak) {
-    return { scenario: "firmware_container", subtypes: ["firmware-container"], size, isDirectory: false };
+  if (hasRomfs || hasIso || hasSquash || hasCpio || hasIfd || hasCoreboot || hasTrx || hasOta || hasFpga || hasChromiumPak) {
+    return { scenario: "firmware_container", subtypes: [hasRomfs ? "linux-romfs" : hasIso ? "iso9660" : "firmware-container"], size, isDirectory: false };
   }
   if (head.includes(Buffer.from("_FVH", "ascii")) || ext === ".fd" || ext === ".fv" || ext === ".vars") {
     return { scenario: "uefi_firmware", subtypes: ["uefi"], size, isDirectory: false };
@@ -621,16 +629,21 @@ function classifyScenario(target: string): {
     }
   }
 
-  // 14) Plist / Auditd / Crash text / Squirrel RELEASES
+  // 14) Hermes HBC / React Native .jsbundle / Amiga Hunk / Plist / Auditd / Crash text / Squirrel RELEASES
+  if (isHermesBytecode(head) || ext === ".jsbundle" || ext === ".hbc" || (head.length >= 24 && head.readUInt32BE(0) === 0x000003f3)) {
+    const sub = isHermesBytecode(head) || ext === ".hbc" ? "hermes-bytecode" : ext === ".jsbundle" ? "react-native-jsbundle" : "amiga-hunk";
+    return { scenario: "plist_or_audit_or_crash_text", subtypes: [sub], size, isDirectory: false };
+  }
   if (
     headAscii.startsWith("bplist00") ||
     headAscii.includes("<plist") ||
     headAscii.includes("type=SYSCALL") ||
     headAscii.includes("type=EXECVE") ||
     /ExceptionCode|SIGSEGV|Access violation|Faulting application/i.test(headAscii) ||
-    baseName === "RELEASES"
+    baseName === "RELEASES" ||
+    baseName.endsWith(".deps.json")
   ) {
-    return { scenario: "plist_or_audit_or_crash_text", subtypes: ["structured-text-or-plist"], size, isDirectory: false };
+    return { scenario: "plist_or_audit_or_crash_text", subtypes: [baseName.endsWith(".deps.json") ? "dotnet-deps-json" : "structured-text-or-plist"], size, isDirectory: false };
   }
 
   // 15) Raw firmware extension fallback (.bin/.fw/.rom)
@@ -755,14 +768,20 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
       const cryptoScan = runTool("rea_crypto_constants", () => rea_crypto_constants(target, { max_hits: 30 }) as Record<string, unknown>);
       const antiScan = runTool("rea_anti_analysis_scan", () => rea_anti_analysis_scan(target) as Record<string, unknown>);
+      const capScan = runTool("rea_capability_matrix", () => rea_capability_matrix(target) as Record<string, unknown>);
+      const fpPe = computeBinaryFingerprint(target);
       const cryptoAlgos = ((cryptoScan?.details as { algorithms?: string[] } | undefined)?.algorithms) ?? [];
       const antiScore = Number((antiScan?.details as { anti_analysis_score?: number } | undefined)?.anti_analysis_score ?? 0);
+      const attackTechniques = ((capScan?.details as { attack_techniques?: string[] } | undefined)?.attack_techniques) ?? [];
+      const behaviorScore = Number((capScan?.details as { behavior_score?: number } | undefined)?.behavior_score ?? 0);
       const dotnetCil = (tcD.primary_toolchain === "dotnet-clr" || classification.subtypes.includes("dotnet"))
         ? runTool("rea_dotnet_cil_inspect", () => rea_dotnet_cil_inspect(target, { max_methods: 15, max_us_strings: 25 }) as Record<string, unknown>)
         : null;
 
       digest.pe = {
         format: deepD.format ?? (info as { bit?: number } | null)?.bit ?? "PE",
+        imphash: fpPe.imphash,
+        fuzzy_hash: fpPe.fuzzy_hash,
         cert_status: deepD.cert_status ?? "unknown",
         rich_header: deepD.rich_header
           ? {
@@ -777,6 +796,8 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         overall_entropy: packD.overall_entropy ?? null,
         crypto_algorithms: cryptoAlgos,
         anti_analysis_score: antiScore,
+        attack_techniques: attackTechniques,
+        behavior_score: behaviorScore,
         legacy_families: (legacy?.details as { families?: string[] } | undefined)?.families ?? [],
         section_count: Array.isArray((sections as { bolumler?: unknown[] } | null)?.bolumler)
           ? (sections as { bolumler: unknown[] }).bolumler.length
@@ -1270,7 +1291,16 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
     case "plist_or_audit_or_crash_text": {
       const base = path.basename(target);
-      if (base === "RELEASES") {
+      if (classification.subtypes[0] === "hermes-bytecode" || classification.subtypes[0] === "react-native-jsbundle") {
+        const js = runTool("rea_js_deobfuscate", () => rea_js_deobfuscate(target) as Record<string, unknown>);
+        const exp = runTool("rea_release_exposure", () => rea_release_exposure({ path: target, limit: 30 }) as Record<string, unknown>);
+        digest.javascript = js?.details ?? null;
+        digest.release_exposure = exp?.details ?? null;
+      } else if (classification.subtypes[0] === "amiga-hunk") {
+        digest.amiga_hunk = runTool("rea_legacy_native_inspect", () => rea_legacy_native_inspect(target) as Record<string, unknown>)?.details ?? null;
+      } else if (classification.subtypes[0] === "dotnet-deps-json") {
+        digest.release_exposure = runTool("rea_release_exposure", () => rea_release_exposure({ path: target, limit: 30 }) as Record<string, unknown>)?.details ?? null;
+      } else if (base === "RELEASES") {
         digest.squirrel = runTool("rea_legacy_native_inspect", () => rea_legacy_native_inspect(target) as Record<string, unknown>)?.details ?? null;
       } else {
         const pl = runTool("rea_apple_plist", () => rea_apple_plist(target) as Record<string, unknown>);
@@ -1323,7 +1353,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
       }
 
       // Discover highest-value artifacts inside the directory (bounded walk depth 3)
-      const highValueExts = new Set([".exe", ".dll", ".sys", ".so", ".dylib", ".apk", ".whl", ".dmp", ".evtx", ".onnx", ".pkl", ".pt", ".gguf", ".safetensors", ".sqsh", ".pak", ".ab", ".sqlite", ".db", ".wasm", ".beam", ".deb", ".pkg", ".vsix"]);
+      const highValueExts = new Set([".exe", ".dll", ".sys", ".so", ".dylib", ".apk", ".whl", ".dmp", ".evtx", ".onnx", ".pkl", ".pt", ".gguf", ".safetensors", ".sqsh", ".pak", ".ab", ".sqlite", ".db", ".wasm", ".beam", ".deb", ".pkg", ".vsix", ".hbc", ".jsbundle", ".iso", ".romfs"]);
       const candidates: string[] = [];
       const walk = (dir: string, depth: number) => {
         if (depth > 3 || candidates.length >= 60) return;

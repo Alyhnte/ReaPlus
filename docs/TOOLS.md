@@ -6,12 +6,12 @@
 
 ## Summary
 
-- Server: `rea-plus` 0.23.0
-- Total tools: 283
+- Server: `rea-plus` 0.25.0
+- Total tools: 288
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 280
-- Tools with annotations: 283
+- Tools with outputSchema: 285
+- Tools with annotations: 288
 
 ## Tools
 
@@ -509,6 +509,19 @@ Swift dispatch izleri.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_api_hash_emu`
+
+[FAST OFFLINE] 180+ Win32/NTAPI hash resolver (ROR13/ROR7/DJB2/FNV1a/CRC32/SDBM) + isolated gas-limited pure-TS x86/x64 decryptor micro-emulator.
+
+- Input fields:
+  - `hex_code` (string, optional)
+  - `max_steps` (integer, optional)
+  - `mode` (enum, optional)
+  - `offset` (integer, optional)
+  - `path` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_apk_signature`
 
 Inspect APK Signature Schemes v1 (JAR), v2, v3, and v3.1, extract signer X.509 certificates, and detect Janus/signing anomalies.
@@ -622,11 +635,13 @@ Info.plist anahtar okuma.
 
 ### `rea_artifact_query`
 
-[ZERO-LOSS MEMORY] Filter, grep, or paginate any large tool output stored as an artifact_id without re-running the source tool or losing any data.
+[ZERO-LOSS MEMORY] Filter, grep, paginate, or cluster ('cluster') SHA-256 verified retained artifacts.
 
 - Input fields:
   - `artifact_id` (string, required)
+  - `artifact_ids` (string[], optional)
   - `grep` (string, optional)
+  - `imported_node_id` (string, optional)
   - `key` (string, optional)
   - `limit` (integer, optional)
   - `offset` (integer, optional)
@@ -696,9 +711,10 @@ Best engine for a target type (scored).
 
 ### `rea_binary_hardening`
 
-Cross-format (PE/ELF/Mach-O) security mitigations, 0-100 hardening score, grade, and exploitability risks.
+Cross-format (PE/ELF/Mach-O) mitigations, 0-100 score, risks, adjustable table budget.
 
 - Input fields:
+  - `max_table_entries` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
@@ -741,13 +757,16 @@ Click + post-click state.
 
 ### `rea_browser_compare`
 
-Compare two offline HAR captures by method+URL.
+Compare offline HAR captures or PNG screenshots (region diff + optional diff image).
 
 - Input fields:
   - `a` (string, required)
   - `b` (string, required)
+  - `diff_image_path` (string, optional)
   - `limit` (integer, optional)
   - `offset` (integer, optional)
+  - `regions` (object[], optional)
+  - `threshold` (integer, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -808,6 +827,16 @@ Sliding-window Shannon entropy, chi-square randomness, per-section entropy, and 
   - `threshold` (number, optional)
   - `window_size` (integer, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_capability_matrix`
+
+[FAST OFFLINE] CAPA-Lite behavioral & MITRE ATT&CK engine: correlates PE/ELF/Mach-O/APK APIs, permissions, crypto & anti-analysis into 35+ multi-indicator techniques.
+
+- Input fields:
+  - `max_bytes` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `rea_config_suggest`
@@ -1104,9 +1133,12 @@ Classify BrowserWindow constructor option keys. Does not open a window.
 
 ### `rea_elf_deep`
 
-Deep ELF inspection: ELF Notes (build-id, ABI, Intel CET/ARM BTI+PAC properties), debuglink/altlink, and compiler comments.
+Deep ELF inspection: Notes, PT_DYNAMIC symbols, load bases, Linux .ko, ABI profile, debuglink CRC32.
 
 - Input fields:
+  - `candidate_path` (string, optional)
+  - `max_candidate_bytes` (integer, optional)
+  - `max_symbols` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
@@ -1188,7 +1220,7 @@ Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE str
 
 ### `rea_expert_gate`
 
-[MOE GATE] Activate Top-K domain experts (out of 14 covering all 283 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.
+[MOE GATE] Activate Top-K domain experts (out of 14 covering all 288 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.
 
 - Input fields:
   - `experts` (string[], optional)
@@ -1251,9 +1283,10 @@ Firmware extraction.
 
 ### `rea_firmware_fs_inspect`
 
-Inspect firmware/container formats offline: SquashFS 4.0, cpio/initramfs, Intel SPI IFD (with ME write-lock audit), Coreboot FMAP/CBFS, Broadcom TRX, Zigbee/Matter OTA, Xilinx/iCE40 FPGA bitstreams, and Chromium .pak.
+Inspect firmware/containers offline: romfs, ISO9660+RockRidge, SquashFS, cpio, Intel IFD, Coreboot, TRX, OTA, FPGA, Chromium .pak.
 
 - Input fields:
+  - `extract_path` (string, optional)
   - `limit` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
@@ -1614,6 +1647,18 @@ HAP manifest (bundle/version).
 - outputSchema: present (fields: `arac`, `bundleName`, `dosya`, `kaynak`, `ok`, `version`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_hook_yara_synth`
+
+[FAST OFFLINE] Canonical ImpHash/RichHash/256-bit fuzzy similarity fingerprinter + self-verified YARA-X rule, Frida trace JS & x64dbg script synthesizer.
+
+- Input fields:
+  - `compare_with` (string, optional)
+  - `outputs` (enum[], optional)
+  - `path` (string, required)
+  - `rule_name` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_hopper_istek`
 
 Hopper request-file generation.
@@ -1671,9 +1716,13 @@ Dump via Il2CppDumper (honest error if missing).
 
 ### `rea_il2cpp_metadata`
 
-IL2CPP global-metadata class/method counts.
+IL2CPP global-metadata counts with per-call adjustable budgets.
 
 - Input fields:
+  - `binary_path` (string, optional)
+  - `max_file_bytes` (integer, optional)
+  - `max_native_link_bytes` (integer, optional)
+  - `max_structures` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `assemblySayisi`, `dosya`, `goruntuSayisi`, `metodSayisi`, `not`, `ok`, `ozet`, `sinifSayisi`, `surum`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
@@ -1833,7 +1882,7 @@ Bundle summary.
 
 ### `rea_js_deobfuscate`
 
-[FAST OFFLINE] Pure-TS JS deobfuscator (hex/unicode escapes, concat folding, string arrays, obfuscator.io/CFF), VLQ Base64 SourceMap decoder, and Electron ASAR + IPC channel mapper.
+[FAST OFFLINE] Pure-TS JS deobfuscator, Hermes HBC bytecode & RN .jsbundle extractor, Webpack chunks, VLQ SourceMap, Electron ASAR/IPC.
 
 - Input fields:
   - `path` (string, required)
@@ -1852,9 +1901,10 @@ Export shape.
 
 ### `rea_js_require`
 
-Require/import graph.
+Require/import graph (#imports/exports wildcards + imported_node_id filter).
 
 - Input fields:
+  - `imported_node_id` (string, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
@@ -2163,6 +2213,17 @@ Identify 20+ PE/ELF packers, protectors and installers offline (UPX, Themida, VM
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `rea_patch_diff`
+
+[FAST OFFLINE] Zero-Ghidra opcode-normalized N-day & security patch differ (relocation-invariant function matching, branch/bounds delta, hardening & string diff).
+
+- Input fields:
+  - `max_candidates` (integer, optional)
+  - `new_path` (string, required)
+  - `old_path` (string, required)
+- outputSchema: present (fields: `details`, `new_path`, `ok`, `old_path`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `rea_pcap_oku`
 
 PCAP stream reassembly + TLS keylog decrypt.
@@ -2327,6 +2388,18 @@ Inspect, prune, or clear persistent SHA-256 Ghidra and JADX analysis project cac
   - `input` (string, required)
   - `length` (integer, optional)
   - `offset` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_protocol_infer`
+
+[FAST OFFLINE] Multi-sample unknown binary protocol/TLV/CRC32/length/sequence auto-inferencer generating Kaitai Struct (.ksy) & Wireshark Lua dissectors.
+
+- Input fields:
+  - `encoding` (enum, optional)
+  - `pcap_path` (string, optional)
+  - `protocol_name` (string, optional)
+  - `samples` (string[], optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 

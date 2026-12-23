@@ -1,5 +1,6 @@
 // rea-domains/apple: Mach-O + bundle + plist taraması (offline)
 // Mach-O sihirleri ve Info.plist anahtarları saf TS ile okunur, xar açıcı yok.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 export type ReaAppleResult =
@@ -99,7 +100,36 @@ const PLIST_ANAHTARLARI = [
   "CFBundleIdentifier", "CFBundleExecutable", "CFBundleName",
   "CFBundleVersion", "CFBundleShortVersionString", "MinimumOSVersion",
 ] as const;
-// Info.plist: CFBundleIdentifier + Executable çıkarır.
+// CarPlay sahneleri & yetkileri (video kabiliyetleri dahil, #19381)
+function detectCarPlay(txt: string): {
+  detected: boolean;
+  scenes: string[];
+  entitlements: string[];
+  video_capable: boolean;
+} {
+  const scenes: string[] = [];
+  for (const m of txt.matchAll(/<(?:key|string)>(CPTemplateApplication(?:Dashboard)?SceneSessionRoleApplication|CPSessionConfiguration|UISceneClassName|CPApplicationDelegate|CarPlay[A-Za-z0-9_.-]*)<\/(?:key|string)>/g)) {
+    const val = m[1]!;
+    if (!scenes.includes(val)) scenes.push(val);
+  }
+  const entitlements: string[] = [];
+  for (const m of txt.matchAll(/<key>(com\.apple\.developer\.carplay-[a-z0-9.-]+)<\/key>/g)) {
+    const ent = m[1]!;
+    if (!entitlements.includes(ent)) entitlements.push(ent);
+  }
+  const videoCapable =
+    entitlements.some((e) => /video|media|driving-task|entertainment|playback/i.test(e)) ||
+    /<key>CPCarPlayVideoPlayback<\/key>\s*<true\s*\/>/i.test(txt) ||
+    /carplay-video/i.test(txt);
+  return {
+    detected: scenes.length > 0 || entitlements.length > 0 || videoCapable,
+    scenes,
+    entitlements,
+    video_capable: videoCapable,
+  };
+}
+
+// Info.plist / Entitlements plist: CFBundleIdentifier + Executable + subject SHA-256 (#15134) + CarPlay (#19381).
 export function rea_apple_plist(yol: string): ReaAppleResult {
   const buf = hamOku(yol);
   // Plist dosyası yoksa kapı dışıdır.
@@ -107,17 +137,34 @@ export function rea_apple_plist(yol: string): ReaAppleResult {
   const txt = buf.toString("utf8");
   // <plist> kökü yoksa Apple plist değildir.
   if (!txt.includes("<plist")) return { ok: false, code: "capability_unsupported", reason: "plist kökü yok" };
+  const subjectSha256 = createHash("sha256").update(buf).digest("hex");
   const bundleId = plistKey(txt, "CFBundleIdentifier");
   const exec = plistKey(txt, "CFBundleExecutable") ?? plistKey(txt, "CFBundleName");
-  // İki kritik anahtar da yoksa bozuk sayılır.
-  if (!bundleId && !exec) return { ok: false, code: "capability_unsupported", reason: "CFBundle anahtarı yok" };
+  const carplay = detectCarPlay(txt);
+  // Entitlements plist'leri CFBundle anahtarı içermeyebilir ama CarPlay/developer yetkisi taşıyabilir.
+  if (!bundleId && !exec && !carplay.detected) return { ok: false, code: "capability_unsupported", reason: "CFBundle anahtarı yok" };
   // Katkı alan: tip görünümü. Eski alanlar (bundleId/executable) yukarıdaki gibi birebir kalır.
   const anahtarTipleri: Record<string, PlistDeger> = {};
   for (const anahtar of PLIST_ANAHTARLARI) {
     const deger = plistTipDeger(txt, anahtar);
     if (deger) anahtarTipleri[anahtar] = deger;
   }
-  return { ok: true, tool: "rea_apple_plist", summary: `bundle=${bundleId ?? "?"}`, details: { bundleId, executable: exec, anahtarTipleri } };
+  const suFeedUrl = plistKey(txt, "SUFeedURL");
+  const hasSparkleKey = /<key>SUPublic(?:ED|DSA)Key<\/key>/.test(txt);
+  return {
+    ok: true,
+    tool: "rea_apple_plist",
+    summary: `bundle=${bundleId ?? "?"}${carplay.detected ? ` carplay(video=${carplay.video_capable})` : ""}`,
+    details: {
+      subject: { path: yol, sha256: subjectSha256, bytes: buf.length },
+      subject_sha256: subjectSha256,
+      bundleId,
+      executable: exec,
+      anahtarTipleri,
+      ...(carplay.detected ? { carplay } : {}),
+      ...(suFeedUrl ? { sparkle_updater: { feed_url: suFeedUrl, has_signature_key: hasSparkleKey, insecure_http: suFeedUrl.startsWith("http://") } } : {}),
+    },
+  };
 }
 // Bundle anatomisi: Contents/MacOS + Frameworks sayımı + Info.plist.
 export function rea_apple_bundle(dizin: string): ReaAppleResult {

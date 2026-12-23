@@ -3,6 +3,13 @@
 // anahtar adi) + redakte edilmis excerpt. Tarama sinirli ve truncated aciktir.
 import { closeSync, existsSync, openSync, readdirSync, readSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import {
+  analyzeSupabaseAndBaas,
+  detectShippedDesktopServices,
+  parseDotnetDepsJson,
+  parseGradleMetadata,
+  type ShippedServiceFinding,
+} from "../re-workbench/AppEcosystemIntel.js";
 
 export const RELEASE_EXPOSURE_TOOLS = ["rea_release_exposure"] as const;
 
@@ -33,6 +40,9 @@ type Sonuc =
         truncated_scan: boolean;
         scanned_files: number;
         no_exposure_observed_in_assessed_checks: boolean | null;
+        baas_intel?: Record<string, unknown>;
+        shipped_services?: ShippedServiceFinding[];
+        package_metadata?: Array<Record<string, unknown>>;
         page: { items: ReleaseExposureBulgu[]; offset: number; limit: number; total: number; next_offset: number | null };
       };
     }
@@ -135,6 +145,37 @@ export function rea_release_exposure(
   const findings: ReleaseExposureBulgu[] = [];
   let truncatedScan = false;
   let scannedFiles = 0;
+  const allServices: ShippedServiceFinding[] = [];
+  const packageMetadata: Array<Record<string, unknown>> = [];
+  let combinedBaasText = "";
+
+  const enrichChunk = (metin: string, label: string | null) => {
+    bulgulariTara(metin, label, findings);
+    if (combinedBaasText.length < 2 * 1024 * 1024) {
+      combinedBaasText += (combinedBaasText ? "\n" : "") + metin.slice(0, 512 * 1024);
+    }
+    const svcs = detectShippedDesktopServices(metin);
+    for (const s of svcs) {
+      allServices.push(s);
+      if (s.security_risk) {
+        findings.push({
+          kind: "insecure_updater",
+          name: s.vendor,
+          file: label,
+          line: 1,
+          offset: 0,
+          redacted: kirp(`${s.vendor}: ${s.security_risk}`),
+        });
+      }
+    }
+    if (label && /\.deps\.json$/i.test(label)) {
+      const parsed = parseDotnetDepsJson(metin);
+      if (parsed && packageMetadata.length < 16) packageMetadata.push({ file: label, ...parsed });
+    } else if (label && (/\.(?:module|gradle|gradle\.kts)$/i.test(label))) {
+      const parsed = parseGradleMetadata(metin, label);
+      if (parsed && packageMetadata.length < 16) packageMetadata.push({ file: label, ...parsed });
+    }
+  };
 
   if (hasText) {
     let metin = girdi.text as string;
@@ -142,7 +183,7 @@ export function rea_release_exposure(
       metin = Buffer.from(metin, "utf8").subarray(0, MAX_TEXT_BYTES).toString("utf8");
       truncatedScan = true;
     }
-    bulgulariTara(metin, null, findings);
+    enrichChunk(metin, null);
   } else {
     const yol = girdi.path as string;
     if (!existsSync(yol)) {
@@ -181,7 +222,23 @@ export function rea_release_exposure(
       scannedFiles++;
       if (truncatedFile) truncatedScan = true;
       const label = st.isDirectory() ? relative(yol, f) : f;
-      bulgulariTara(buf.toString("utf8"), label, findings);
+      enrichChunk(buf.toString("utf8"), label);
+    }
+  }
+
+  const baasIntel = combinedBaasText ? analyzeSupabaseAndBaas(combinedBaasText) : null;
+  if (baasIntel) {
+    for (const jwt of baasIntel.jwt_audits) {
+      if (jwt.severity === "critical") {
+        findings.push({
+          kind: "supabase_service_role_jwt",
+          name: jwt.role,
+          file: null,
+          line: 1,
+          offset: 0,
+          redacted: kirp(jwt.warning ?? "CRITICAL: Supabase service_role JWT detected"),
+        });
+      }
     }
   }
 
@@ -193,16 +250,20 @@ export function rea_release_exposure(
   const assessedChecks = hasText ? 1 : scannedFiles;
   // #15133: sıfır kontrol değerlendirildiyse null (sahte "temiz" iddiası yok).
   const noExposureObserved = assessedChecks === 0 ? null : total === 0;
+  const hasBaas = Boolean(baasIntel && (baasIntel.supabase_detected || baasIntel.other_baas.length > 0 || baasIntel.jwt_audits.length > 0));
   return {
     ok: true,
     tool: "rea_release_exposure",
-    summary: `${total} bulgu (taranan dosya: ${scannedFiles})`,
+    summary: `${total} bulgu (taranan dosya: ${scannedFiles}${allServices.length ? `, ${allServices.length} servis` : ""}${baasIntel?.supabase_detected ? ", Supabase" : ""})`,
     details: {
       findings: dilim,
       counts,
       truncated_scan: truncatedScan,
       scanned_files: scannedFiles,
       no_exposure_observed_in_assessed_checks: noExposureObserved,
+      ...(hasBaas && baasIntel ? { baas_intel: baasIntel } : {}),
+      ...(allServices.length > 0 ? { shipped_services: allServices.slice(0, 64) } : {}),
+      ...(packageMetadata.length > 0 ? { package_metadata: packageMetadata } : {}),
       page: { items: dilim, offset, limit, total, next_offset: offset + limit < total ? offset + limit : null },
     },
   };

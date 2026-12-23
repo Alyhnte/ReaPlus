@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import zlib from "node:zlib";
 
@@ -499,7 +500,245 @@ function parseChromiumPak(buf: Buffer, limit: number): Record<string, unknown> |
   };
 }
 
-export function reaFirmwareFsInspect(yol: string, limit = 100): NextgenToolResult {
+// Linux romfs ("-rom1fs-") offline browser & bounded file extractor (#15138)
+const ROMFS_MAGIC = Buffer.from("-rom1fs-", "ascii");
+const ROMFS_TYPES = ["hardlink", "directory", "regular", "symlink", "blockdev", "chardev", "socket", "fifo"] as const;
+
+export function parseRomfs(buf: Buffer, limit: number, extractPath?: string): Record<string, unknown> | null {
+  if (buf.length < 32 || !buf.subarray(0, 8).equals(ROMFS_MAGIC)) return null;
+  const fullSize = buf.readUInt32BE(8);
+  const checksum = buf.readUInt32BE(12);
+  if (fullSize < 32 || fullSize > 1024 * 1024 * 1024) return null;
+
+  // Verify big-endian 32-bit additive checksum over first min(512, fullSize) bytes
+  const chkLen = Math.min(512, fullSize, buf.length) & ~3;
+  let sum = 0;
+  for (let i = 0; i < chkLen; i += 4) sum = (sum + buf.readUInt32BE(i)) >>> 0;
+  const checksumValid = sum === 0;
+
+  const volNul = buf.indexOf(0, 16);
+  if (volNul < 16 || volNul > 256) return null;
+  const volumeName = buf.subarray(16, volNul).toString("utf8");
+  const rootOff = ((volNul + 16) & ~15);
+
+  const entries: Array<{ path: string; type: string; size: number; offset: number; executable: boolean; link_target?: string }> = [];
+  const visited = new Set<number>();
+  let extracted: Record<string, unknown> | null = null;
+  const normExtract = extractPath ? extractPath.replace(/^\/+/, "") : null;
+
+  const walk = (startOff: number, prefix: string, depth: number) => {
+    if (depth > 16 || entries.length >= limit * 2) return;
+    let off = startOff;
+    let steps = 0;
+    while (off >= rootOff && off + 16 <= buf.length && steps < 4096) {
+      steps++;
+      if (visited.has(off)) break;
+      visited.add(off);
+      const nextWord = buf.readUInt32BE(off);
+      const nextOff = nextWord & ~0x0f;
+      const typeId = nextWord & 0x07;
+      const executable = (nextWord & 0x08) !== 0;
+      const specInfo = buf.readUInt32BE(off + 4);
+      const fileSize = buf.readUInt32BE(off + 8);
+      const nameNul = buf.indexOf(0, off + 16);
+      if (nameNul < off + 16 || nameNul - (off + 16) > 256) break;
+      const name = buf.subarray(off + 16, nameNul).toString("utf8");
+      const dataOff = ((nameNul + 16) & ~15);
+      const typeName = ROMFS_TYPES[typeId] ?? `type_${typeId}`;
+
+      if (name !== "." && name !== "..") {
+        const rel = prefix ? `${prefix}/${name}` : name;
+        let linkTarget: string | undefined;
+        if (typeId === 3 && fileSize > 0 && fileSize <= 1024 && dataOff + fileSize <= buf.length) {
+          linkTarget = buf.subarray(dataOff, dataOff + fileSize).toString("utf8").replace(/\0+$/, "");
+        }
+        if (entries.length < limit) {
+          entries.push({ path: rel, type: typeName, size: fileSize, offset: dataOff, executable, ...(linkTarget ? { link_target: linkTarget } : {}) });
+        }
+        if (normExtract && rel === normExtract && typeId === 2) {
+          const readLen = Math.min(fileSize, 256 * 1024);
+          const slice = dataOff + readLen <= buf.length ? buf.subarray(dataOff, dataOff + readLen) : Buffer.alloc(0);
+          extracted = {
+            path: rel,
+            size: fileSize,
+            truncated: fileSize > readLen,
+            sha256: crypto.createHash("sha256").update(slice).digest("hex"),
+            base64: slice.toString("base64"),
+            utf8_preview: slice.subarray(0, 1024).toString("utf8").replace(/[\x00-\x08\x0b-\x1f]/g, "."),
+          };
+        }
+        if (typeId === 1 && specInfo >= rootOff && specInfo < buf.length) {
+          walk(specInfo, rel, depth + 1);
+        }
+      }
+      if (nextOff === 0 || nextOff === off) break;
+      off = nextOff;
+    }
+  };
+
+  walk(rootOff, "", 0);
+
+  return {
+    format: "linux_romfs",
+    volume_name: volumeName,
+    declared_size: fullSize,
+    checksum: `0x${checksum.toString(16).padStart(8, "0")}`,
+    checksum_valid: checksumValid,
+    entry_count: entries.length,
+    entries,
+    ...(extracted ? { extracted_member: extracted } : {}),
+  };
+}
+
+// ISO 9660 + inline Rock Ridge SUSP (NM alternate names, PX POSIX mode, SL symlinks) (#15848)
+export function parseIso9660(buf: Buffer, limit: number): Record<string, unknown> | null {
+  const SECTOR = 2048;
+  const PVD_OFF = 16 * SECTOR;
+  if (buf.length < PVD_OFF + SECTOR) return null;
+  if (buf[PVD_OFF] !== 1 || buf.subarray(PVD_OFF + 1, PVD_OFF + 6).toString("ascii") !== "CD001") return null;
+
+  const systemId = buf.subarray(PVD_OFF + 8, PVD_OFF + 40).toString("ascii").trim();
+  const volumeId = buf.subarray(PVD_OFF + 40, PVD_OFF + 72).toString("ascii").trim();
+  const volumeSpaceBlocks = buf.readUInt32LE(PVD_OFF + 80);
+  const logicalBlockSize = buf.readUInt16LE(PVD_OFF + 128) || SECTOR;
+  const rootRecOff = PVD_OFF + 156;
+  const rootExtent = buf.readUInt32LE(rootRecOff + 2);
+  const rootLen = buf.readUInt32LE(rootRecOff + 10);
+
+  // Check for Joliet Supplementary Volume Descriptor
+  let hasJoliet = false;
+  for (let sec = 17; sec < 32 && (sec + 1) * SECTOR <= buf.length; sec++) {
+    const o = sec * SECTOR;
+    if (buf.subarray(o + 1, o + 6).toString("ascii") !== "CD001") break;
+    if (buf[o] === 255) break;
+    if (buf[o] === 2) {
+      const esc = buf.subarray(o + 88, o + 91).toString("latin1");
+      if (esc === "%/@" || esc === "%/C" || esc === "%/E") hasJoliet = true;
+    }
+  }
+
+  let rockRidgeDetected = false;
+  const entries: Array<{
+    path: string;
+    iso_name: string;
+    rock_ridge_name?: string;
+    is_dir: boolean;
+    size: number;
+    lba: number;
+    posix_mode?: string;
+    symlink_target?: string;
+  }> = [];
+
+  const parseSusp = (su: Buffer) => {
+    let nmParts = "";
+    let posixMode: string | undefined;
+    let symlink: string | undefined;
+    let p = 0;
+    while (p + 4 <= su.length) {
+      const sig = su.subarray(p, p + 2).toString("ascii");
+      const len = su[p + 2]!;
+      if (len < 4 || p + len > su.length) break;
+      if (sig === "NM" && len >= 5) {
+        rockRidgeDetected = true;
+        const nmFlags = su[p + 4]!;
+        if ((nmFlags & 0x02) !== 0) nmParts += ".";
+        else if ((nmFlags & 0x04) !== 0) nmParts += "..";
+        else nmParts += su.subarray(p + 5, p + len).toString("utf8");
+      } else if (sig === "PX" && len >= 12) {
+        rockRidgeDetected = true;
+        const mode = su.readUInt32LE(p + 4);
+        posixMode = `0${(mode & 0o7777).toString(8)}`;
+      } else if (sig === "SL" && len >= 7) {
+        rockRidgeDetected = true;
+        let sp = p + 5;
+        const segs: string[] = [];
+        while (sp + 2 <= p + len) {
+          const cf = su[sp]!;
+          const cl = su[sp + 1]!;
+          if (sp + 2 + cl > p + len) break;
+          if (cf & 0x08) segs.push("");
+          else if (cf & 0x04) segs.push("..");
+          else if (cf & 0x02) segs.push(".");
+          else segs.push(su.subarray(sp + 2, sp + 2 + cl).toString("utf8"));
+          sp += 2 + cl;
+        }
+        symlink = segs.join("/") || "/";
+      } else if (sig === "RR" || sig === "SP") {
+        rockRidgeDetected = true;
+      }
+      p += len;
+    }
+    return { rockRidgeName: nmParts || undefined, posixMode, symlink };
+  };
+
+  const visitedLba = new Set<number>();
+  const walkDir = (lba: number, dirLen: number, prefix: string, depth: number) => {
+    if (depth > 8 || entries.length >= limit || visitedLba.has(lba)) return;
+    visitedLba.add(lba);
+    const start = lba * logicalBlockSize;
+    const end = Math.min(buf.length, start + dirLen);
+    if (start < 0 || start >= buf.length) return;
+    let pos = start;
+    while (pos < end && entries.length < limit) {
+      const recLen = buf[pos]!;
+      if (recLen === 0) {
+        const nextBlock = Math.floor((pos - start) / logicalBlockSize + 1) * logicalBlockSize + start;
+        if (nextBlock <= pos || nextBlock >= end) break;
+        pos = nextBlock;
+        continue;
+      }
+      if (recLen < 34 || pos + recLen > end) break;
+      const extentLba = buf.readUInt32LE(pos + 2);
+      const dataLen = buf.readUInt32LE(pos + 10);
+      const fileFlags = buf[pos + 25]!;
+      const idLen = buf[pos + 32]!;
+      const isDir = (fileFlags & 0x02) !== 0;
+      if (pos + 33 + idLen > pos + recLen) break;
+      const rawId = buf.subarray(pos + 33, pos + 33 + idLen);
+      const isDot = idLen === 1 && (rawId[0] === 0x00 || rawId[0] === 0x01);
+      if (!isDot) {
+        const isoName = rawId.toString("latin1").replace(/;1$/, "");
+        const suOff = pos + 33 + idLen + (idLen % 2 === 0 ? 1 : 0);
+        const su = suOff < pos + recLen ? buf.subarray(suOff, pos + recLen) : Buffer.alloc(0);
+        const susp = parseSusp(su);
+        const effectiveName = susp.rockRidgeName ?? isoName;
+        const fullPath = prefix ? `${prefix}/${effectiveName}` : effectiveName;
+        entries.push({
+          path: fullPath,
+          iso_name: isoName,
+          ...(susp.rockRidgeName ? { rock_ridge_name: susp.rockRidgeName } : {}),
+          is_dir: isDir,
+          size: dataLen,
+          lba: extentLba,
+          ...(susp.posixMode ? { posix_mode: susp.posixMode } : {}),
+          ...(susp.symlink ? { symlink_target: susp.symlink } : {}),
+        });
+        if (isDir && extentLba > 0 && dataLen > 0) {
+          walkDir(extentLba, dataLen, fullPath, depth + 1);
+        }
+      }
+      pos += recLen;
+    }
+  };
+
+  if (rootExtent > 0 && rootLen > 0) {
+    walkDir(rootExtent, rootLen, "", 0);
+  }
+
+  return {
+    format: "iso9660",
+    system_id: systemId,
+    volume_id: volumeId,
+    logical_block_size: logicalBlockSize,
+    volume_space_blocks: volumeSpaceBlocks,
+    has_joliet: hasJoliet,
+    rock_ridge_detected: rockRidgeDetected,
+    entry_count: entries.length,
+    entries,
+  };
+}
+
+export function reaFirmwareFsInspect(yol: string, limit = 100, extractPath?: string): NextgenToolResult {
   if (!yol || typeof yol !== "string") return engel("dosya yolu boş");
   let readRes: { buf: Buffer; fileSize: number; truncated: boolean };
   try {
@@ -513,6 +752,12 @@ export function reaFirmwareFsInspect(yol: string, limit = 100): NextgenToolResul
   const detected: Array<Record<string, unknown>> = [];
 
   // Check exact-header formats first
+  const romfs = parseRomfs(buf, maxEntries, extractPath);
+  if (romfs) detected.push(romfs);
+
+  const iso = parseIso9660(buf, maxEntries);
+  if (iso) detected.push(iso);
+
   const trx = parseBroadcomTrx(buf);
   if (trx) detected.push(trx);
 

@@ -74,22 +74,41 @@ export function keylogOku(metin: string): Map<string, string> {
   return harita;
 }
 
-// tshark PATH'te mi? Yoksa saf okuma + dürüst kapı.
+// tshark / capinfos sürüm yoklama (Wireshark 4.x ve 5.x uyumlu, #16699).
+export function parseWiresharkVersion(banner: string): { major: number; minor: number; patch: number; raw: string } | null {
+  const m = /\b(?:TShark|Capinfos|Wireshark)\b[^0-9]*(\d+)\.(\d+)(?:\.(\d+))?/i.exec(banner);
+  if (!m) return null;
+  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3] ?? 0), raw: m[0].trim() };
+}
+
 export function tsharkKontrol(): boolean {
   try {
-    const r = spawnSync("tshark", ["-v"], { stdio: "ignore", timeout: 8000 });
+    const r = spawnSync("tshark", ["-v"], { encoding: "utf8", timeout: 8000 });
     return !r.error && r.status === 0;
   } catch {
     return false;
   }
 }
 
-// tshark ile paket sayımı (yoksa dürüst kapı, throw yok).
+export function capinfosKontrol(): { available: boolean; version: ReturnType<typeof parseWiresharkVersion> } {
+  try {
+    const r = spawnSync("capinfos", ["-v"], { encoding: "utf8", timeout: 8000 });
+    if (r.error || r.status !== 0) return { available: false, version: null };
+    return { available: true, version: parseWiresharkVersion(`${r.stdout ?? ""} ${r.stderr ?? ""}`) };
+  } catch {
+    return { available: false, version: null };
+  }
+}
+
+// tshark / capinfos ile paket sayımı (Wireshark 4.x & 5.x uyumlu, yoksa dürüst kapı).
 export async function tsharkIleOku(pcapYol: string): Promise<TsharkSonuc> {
   if (!tsharkKontrol()) {
     return { ok: false, code: "sınırlı", reason: "tshark PATH'te yok — saf TS okuma etkin (sınırlı: gerçek TLS AES-GCM çözülmez)" };
   }
   try {
+    const verR = spawnSync("tshark", ["-v"], { encoding: "utf8", timeout: 8000 });
+    const wsVer = parseWiresharkVersion(`${verR.stdout ?? ""} ${verR.stderr ?? ""}`);
+    // Wireshark 5.x still supports `-r <file> -T fields -e frame.number` and `capinfos -M -c`
     const r = spawnSync("tshark", ["-r", pcapYol, "-T", "fields", "-e", "frame.number"], {
       encoding: "utf8",
       timeout: 15000,
@@ -97,7 +116,8 @@ export async function tsharkIleOku(pcapYol: string): Promise<TsharkSonuc> {
     });
     if (r.error || r.status !== 0) return { ok: false, code: "sınırlı", reason: "tshark okuyamadı" };
     const n = String(r.stdout ?? "").split("\n").filter((s) => s.trim()).length;
-    return { ok: true, tool: "rea_pcap_oku", summary: `${pcapYol}: ${n} paket (tshark)`, details: { paketSayisi: n, tshark: true } };
+    const verLabel = wsVer ? `tshark ${wsVer.major}.${wsVer.minor}` : "tshark";
+    return { ok: true, tool: "rea_pcap_oku", summary: `${pcapYol}: ${n} paket (${verLabel})`, details: { paketSayisi: n, tshark: true } };
   } catch {
     return { ok: false, code: "sınırlı", reason: "tshark çalıştırılamadı" };
   }

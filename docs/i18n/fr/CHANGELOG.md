@@ -3,6 +3,12 @@
 Tous les changements notables sont consignés dans ce fichier. Format : Keep a Changelog + SemVer.
 All notable changes are documented here (résumé en français + détail en anglais).
 
+## [0.25.0] - 2026-12-24
+
+### Ajouté
+- **Apex RE Engine (5 nouveaux outils RE actifs — 283 → 288) :** `rea_capability_matrix` (CAPA-Lite ATT&CK), `rea_patch_diff` (Patch Diff N-Day sans Ghidra), `rea_api_hash_emu` (400+ hash API + micro-émulateur x86/x64 Pure-TS), `rea_hook_yara_synth` (ImpHash/FuzzyHash + YARA-X/Frida/x64dbg auto-vérifié) et `rea_protocol_infer` (Kaitai `.ksy` + Wireshark `.lua`).
+- **Parité complète `morluto/rea` `v7.2.0` + évolutions :** Hermes HBC (v74–v96+) Pure-TS, ELF stripped `PT_DYNAMIC` + `.ko`, `romfs`/ISO9660/Amiga Hunk, audit JWT Supabase/BaaS, diff PNG Pure-TS, `setup` 16 clients, 175 tests Node + 43 Rust PASS (`542.2 o/outil`).
+
 ## [0.23.0] - 2026-12-17
 
 - RE Workbench (4 pillars, 11 new tools -> 283 total): crypto constants, anti-analysis, string deobfuscator, Protobuf wire decoder, persistent SHA-256 Ghidra/JADX cache, RE Knowledge Base + Ghidra/IDA/x64dbg/r2 export, Pure-TS .NET CIL, JS/ASAR/VLQ, Android JNI map, PCAP/PCAPNG TCP streams + JA3.

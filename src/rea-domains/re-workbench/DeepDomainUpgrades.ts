@@ -473,6 +473,193 @@ function parseElectronAsar(buf: Buffer) {
   }
 }
 
+// Hermes Bytecode (HBC) magic: LE uint64 0x1f1903c103bc1fc6
+const HERMES_MAGIC = Buffer.from([0xc6, 0x1f, 0xbc, 0x03, 0xc1, 0x03, 0x19, 0x1f]);
+
+export interface HermesParseResult {
+  artifact_format: "hermes-bytecode";
+  version: number;
+  source_hash_sha1: string;
+  declared_file_length: number;
+  actual_file_length: number;
+  global_code_index: number;
+  function_count: number;
+  string_kind_count: number;
+  identifier_count: number;
+  string_count: number;
+  overflow_string_count: number;
+  string_storage_size: number;
+  cjs_module_count: number | null;
+  flags: {
+    static_builtins: boolean;
+    cjs_modules_statically_resolved: boolean;
+    has_async: boolean;
+  };
+  extracted_strings: string[];
+  function_names: string[];
+  recovered_urls: string[];
+  baas_signals: string[];
+  coverage: "strings_and_functions_extracted" | "header_only";
+}
+
+function align4(n: number): number {
+  return (n + 3) & ~3;
+}
+
+export function isHermesBytecode(buf: Buffer): boolean {
+  return buf.length >= 64 && buf.subarray(0, 8).equals(HERMES_MAGIC);
+}
+
+/**
+ * Pure-TS Hermes Bytecode (HBC v74-v96+) deep parser.
+ * Unlike shallow inventory-only scanners, parses HBC header, FunctionHeaderTable,
+ * SmallStringTableEntry/OverflowStringTableEntry and UTF-8/UTF-16LE StringStorage
+ * to recover function names, string literals, API URLs, and BaaS signals offline.
+ */
+export function parseHermesBytecode(buf: Buffer, maxStrings = 300, maxFuncs = 150): HermesParseResult | null {
+  if (!isHermesBytecode(buf)) return null;
+  const version = buf.readUInt32LE(8);
+  const sourceHash = buf.subarray(12, 32).toString("hex");
+  const fileLength = buf.readUInt32LE(32);
+  const globalCodeIndex = buf.readUInt32LE(36);
+  const functionCount = buf.readUInt32LE(40);
+  const stringKindCount = buf.readUInt32LE(44);
+  const identifierCount = buf.readUInt32LE(48);
+  const stringCount = buf.readUInt32LE(52);
+  const overflowStringCount = buf.readUInt32LE(56);
+  const stringStorageSize = buf.readUInt32LE(60);
+
+  let cjsModuleCount: number | null = null;
+  let optionsByte = 0;
+  let headerSize = 128;
+  if (version >= 95 && buf.length >= 128) {
+    // v95+ adds objShapeTableCount (4B) after objValueBufferSize while keeping 128B header
+    cjsModuleCount = buf.readUInt32LE(100);
+    optionsByte = buf[112] ?? 0;
+    headerSize = 128;
+  } else if (version >= 87 && buf.length >= 128) {
+    cjsModuleCount = buf.readUInt32LE(96);
+    optionsByte = buf[108] ?? 0;
+    headerSize = 128;
+  } else if (version >= 84 && buf.length >= 120) {
+    cjsModuleCount = buf.readUInt32LE(88);
+    optionsByte = buf[100] ?? 0;
+    headerSize = 120;
+  } else if (buf.length >= 112) {
+    cjsModuleCount = buf.readUInt32LE(88);
+    optionsByte = buf[96] ?? 0;
+    headerSize = 112;
+  }
+
+  const flags = {
+    static_builtins: Boolean(optionsByte & 0x01),
+    cjs_modules_statically_resolved: Boolean(optionsByte & 0x02),
+    has_async: Boolean(optionsByte & 0x04),
+  };
+
+  const extractedStrings: string[] = [];
+  const allStringsById = new Map<number, string>();
+  const functionNames: string[] = [];
+  let coverage: "strings_and_functions_extracted" | "header_only" = "header_only";
+
+  // Try canonical header sizes starting with expected one for this version
+  const candidateHeaders = [...new Set([headerSize, 128, 120, 112, 108, 100])];
+  for (const hdr of candidateHeaders) {
+    if (functionCount > 2_000_000 || stringCount > 5_000_000 || overflowStringCount > 1_000_000) break;
+    const funcTableOff = align4(hdr);
+    const funcTableBytes = functionCount * 16;
+    const kindTableOff = align4(funcTableOff + funcTableBytes);
+    const kindTableBytes = stringKindCount * 4;
+    const identHashOff = align4(kindTableOff + kindTableBytes);
+    const identHashBytes = identifierCount * 4;
+    const smallStrOff = align4(identHashOff + identHashBytes);
+    const smallStrBytes = stringCount * 4;
+    const overflowStrOff = align4(smallStrOff + smallStrBytes);
+    const overflowStrBytes = overflowStringCount * 8;
+    const storageOff = align4(overflowStrOff + overflowStrBytes);
+    const storageEnd = storageOff + stringStorageSize;
+
+    if (storageOff < hdr || storageEnd > buf.length) continue;
+
+    // Decode string table entries (bounded)
+    const decodeCount = Math.min(stringCount, Math.max(maxStrings * 4, 2000));
+    let validPrintable = 0;
+    let sampled = 0;
+    const tempStrings = new Map<number, string>();
+
+    for (let i = 0; i < decodeCount; i++) {
+      const entry = buf.readUInt32LE(smallStrOff + i * 4);
+      const isUtf16 = (entry & 1) === 1;
+      let strOffset = (entry >>> 1) & 0x7fffff;
+      let strLen = (entry >>> 24) & 0xff;
+      if (strLen === 0xff) {
+        if (strOffset >= overflowStringCount) continue;
+        const ovOff = overflowStrOff + strOffset * 8;
+        strOffset = buf.readUInt32LE(ovOff);
+        strLen = buf.readUInt32LE(ovOff + 4);
+      }
+      const byteLen = isUtf16 ? strLen * 2 : strLen;
+      if (strLen === 0 || byteLen > 65536 || storageOff + strOffset + byteLen > storageEnd) continue;
+      const slice = buf.subarray(storageOff + strOffset, storageOff + strOffset + byteLen);
+      const decoded = isUtf16 ? slice.toString("utf16le") : slice.toString("utf8");
+      sampled++;
+      if (/^[\x20-\x7e\t\r\n]+$/.test(decoded.slice(0, 64))) validPrintable++;
+      tempStrings.set(i, decoded);
+    }
+
+    if (sampled === 0 || validPrintable / sampled >= 0.45) {
+      for (const [id, s] of tempStrings) {
+        allStringsById.set(id, s);
+        if (extractedStrings.length < maxStrings && s.length >= 2) {
+          extractedStrings.push(s.length > 240 ? `${s.slice(0, 240)}…` : s);
+        }
+      }
+      // Decode SmallFuncHeader function names (word1 bits 15..31 = 17-bit functionName stringID)
+      const fnLimit = Math.min(functionCount, maxFuncs * 2);
+      for (let f = 0; f < fnLimit && functionNames.length < maxFuncs; f++) {
+        const w1 = buf.readUInt32LE(funcTableOff + f * 16 + 4);
+        const nameId = (w1 >>> 15) & 0x1ffff;
+        const name = allStringsById.get(nameId);
+        if (name && name.trim() && !functionNames.includes(name)) {
+          functionNames.push(name);
+        }
+      }
+      coverage = "strings_and_functions_extracted";
+      break;
+    }
+  }
+
+  const allText = extractedStrings.join("\n");
+  const recoveredUrls = [...new Set([...allText.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,180}/g)].map((m) => m[0]))].slice(0, 60);
+  const baasSignals: string[] = [];
+  if (/supabase\.co|\/rest\/v1\/|createClient/i.test(allText)) baasSignals.push("supabase");
+  if (/firebaseio\.com|firestore\.googleapis\.com|firebaseapp\.com/i.test(allText)) baasSignals.push("firebase");
+  if (/sentry\.io|ingest\.sentry\.io/i.test(allText)) baasSignals.push("sentry");
+  if (/api\.mixpanel\.com|api\.amplitude\.com|posthog\.com/i.test(allText)) baasSignals.push("analytics");
+
+  return {
+    artifact_format: "hermes-bytecode",
+    version,
+    source_hash_sha1: sourceHash,
+    declared_file_length: fileLength,
+    actual_file_length: buf.length,
+    global_code_index: globalCodeIndex,
+    function_count: functionCount,
+    string_kind_count: stringKindCount,
+    identifier_count: identifierCount,
+    string_count: stringCount,
+    overflow_string_count: overflowStringCount,
+    string_storage_size: stringStorageSize,
+    cjs_module_count: cjsModuleCount,
+    flags,
+    extracted_strings: extractedStrings,
+    function_names: functionNames,
+    recovered_urls: recoveredUrls,
+    baas_signals: baasSignals,
+    coverage,
+  };
+}
+
 export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number; sourcemap_path?: string } = {}) {
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
   const cap = Math.min(opts.max_bytes ?? 4 * 1024 * 1024, 16 * 1024 * 1024);
@@ -489,6 +676,20 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
       summary: `Electron ASAR archive parsed: ${asar.total_entries} file entries (${asar.header_bytes} B header).`,
       details: { kind: "electron_asar", ...asar },
     };
+  }
+
+  // Branch A2: Hermes Bytecode (React Native compiled HBC .hbc / .bundle / .jsbundle)
+  if (isHermesBytecode(rawBuf)) {
+    const hbc = parseHermesBytecode(rawBuf);
+    if (hbc) {
+      return {
+        ok: true as const,
+        tool: "rea_js_deobfuscate",
+        path: path.resolve(inputPath),
+        summary: `Hermes HBC v${hbc.version}: ${hbc.function_count} funcs, ${hbc.string_count} strings (${hbc.extracted_strings.length} extracted), ${hbc.recovered_urls.length} URL(s).`,
+        details: { kind: "hermes_bytecode", ...hbc },
+      };
+    }
   }
 
   const text = rawBuf.toString("utf8");
@@ -510,7 +711,7 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
     }
   }
 
-  // Branch C: JS Deobfuscation + Electron IPC + Inline/External SourceMap
+  // Branch C: JS Deobfuscation + React Native .jsbundle Metro + Webpack Split-Chunk + Electron IPC + SourceMap
   let transformed = text;
   let hexEscapesDecoded = 0;
   let unicodeEscapesDecoded = 0;
@@ -565,11 +766,40 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
     stringArrays.push({ name: am[1]!, count: vals.length, sample: vals.slice(0, 15) });
   }
 
-  // 5. Dynamic sinks & recovered URLs
-  const dynamicSinks = [...new Set([...transformed.matchAll(/\b(eval|Function|atob|fromCharCode|child_process|execSync|spawn|WebAssembly\.instantiate)\b/g)].map((m) => m[1]!))];
-  const urls = [...new Set([...transformed.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,160}/g)].map((m) => m[0]))].slice(0, 50);
+  // 4b. React Native Metro .jsbundle module recovery (__d(fn, moduleId, [deps])) & Webpack split-chunk startup entries (#15135, #19383)
+  const metroModules: Array<{ id: number | string; deps: number[] }> = [];
+  for (const mm of transformed.matchAll(/\b__d\s*\(\s*function\b[\s\S]{0,120}?,\s*(\d+|"[^"]+"|'[^']+')\s*,\s*\[([0-9,\s]*)\]/g)) {
+    if (metroModules.length >= 200) break;
+    const rawId = mm[1]!.replace(/^["']|["']$/g, "");
+    const id = /^\d+$/.test(rawId) ? Number(rawId) : rawId;
+    const deps = mm[2]!.split(",").map((s) => s.trim()).filter(Boolean).map(Number).filter(Number.isFinite);
+    metroModules.push({ id, deps });
+  }
+  const isReactNativeBundle = inputPath.toLowerCase().endsWith(".jsbundle") || metroModules.length > 0 || /__BUNDLE_START_TIME__|__metroRequire/.test(text);
 
-  // 6. Electron IPC channel graph
+  const webpackStartupEntries: Array<{ chunk_ids: string[]; entry_module: string }> = [];
+  for (const wm of transformed.matchAll(/__webpack_require__\.O\s*\([^,]*,\s*\[([^\]]*)\]\s*,\s*(?:function\s*\(\)\s*\{[^}]*?|\(\)\s*=>\s*)__webpack_require__\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+    if (webpackStartupEntries.length >= 64) break;
+    const chunks = wm[1]!.split(",").map((s) => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+    webpackStartupEntries.push({ chunk_ids: chunks, entry_module: wm[2]!.trim() });
+  }
+  for (const wm of transformed.matchAll(/webpackChunk[\w$]*\.push\s*\(\s*\[\s*\[([^\]]+)\]\s*,\s*\{[\s\S]{0,400}?\}\s*,\s*function\s*\([^)]*\)\s*\{[^}]{0,240}?__webpack_require__\.(?:s|O)\s*\([^)]*?(\d+|"[^"]+")/g)) {
+    if (webpackStartupEntries.length >= 64) break;
+    const chunks = wm[1]!.split(",").map((s) => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+    webpackStartupEntries.push({ chunk_ids: chunks, entry_module: wm[2]!.replace(/^["']|["']$/g, "") });
+  }
+
+  // 5. Dynamic sinks & recovered URLs (credentials redacted)
+  const dynamicSinks = [...new Set([...transformed.matchAll(/\b(eval|Function|atob|fromCharCode|child_process|execSync|spawn|WebAssembly\.instantiate)\b/g)].map((m) => m[1]!))];
+  const urls = [...new Set([...transformed.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,160}/g)].map((m) => {
+    try {
+      const u = new URL(m[0]);
+      if (u.username || u.password) { u.username = ""; u.password = ""; return u.toString(); }
+      return m[0];
+    } catch { return m[0]; }
+  }))].slice(0, 50);
+
+  // 6. Electron IPC channel graph (redact renderer URL credentials)
   const ipcHandlers = [...new Set([...transformed.matchAll(/ipcMain\.(?:handle|on|once)\s*\(\s*["']([^"']+)["']/g)].map((m) => m[1]!))];
   const ipcInvokers = [...new Set([...transformed.matchAll(/ipcRenderer\.(?:invoke|send|sendSync|on)\s*\(\s*["']([^"']+)["']/g)].map((m) => m[1]!))];
   const bridgeApis = [...new Set([...transformed.matchAll(/contextBridge\.exposeInMainWorld\s*\(\s*["']([^"']+)["']/g)].map((m) => m[1]!))];
@@ -596,15 +826,17 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
     ok: true as const,
     tool: "rea_js_deobfuscate",
     path: path.resolve(inputPath),
-    summary: `Deobfuscated JS (${hexEscapesDecoded + unicodeEscapesDecoded} escapes, ${concatFolded} concats, ${propsNormalized} props): ${obfuscationSignals.length} obfuscation signal(s), ${urls.length} URL(s), ${ipcHandlers.length + ipcInvokers.length} Electron IPC channel(s).`,
+    summary: `Deobfuscated JS (${hexEscapesDecoded + unicodeEscapesDecoded} escapes, ${concatFolded} concats, ${propsNormalized} props): ${obfuscationSignals.length} obfuscation signal(s), ${urls.length} URL(s), ${ipcHandlers.length + ipcInvokers.length} Electron IPC channel(s)${isReactNativeBundle ? `, RN bundle (${metroModules.length} Metro modules)` : ""}${webpackStartupEntries.length ? `, ${webpackStartupEntries.length} Webpack startup entry` : ""}.`,
     details: {
-      kind: "javascript_deobfuscate",
+      kind: isReactNativeBundle ? "react_native_jsbundle" : "javascript_deobfuscate",
       stats: { hex_escapes_decoded: hexEscapesDecoded, unicode_escapes_decoded: unicodeEscapesDecoded, concats_folded: concatFolded, props_normalized: propsNormalized },
       obfuscation_signals: obfuscationSignals,
       string_arrays: stringArrays,
       dynamic_sinks: dynamicSinks,
       recovered_urls: urls,
       electron_ipc: { ipc_main_handlers: ipcHandlers, ipc_renderer_calls: ipcInvokers, context_bridge_apis: bridgeApis },
+      ...(isReactNativeBundle ? { react_native: { is_jsbundle: true, metro_module_count: metroModules.length, metro_modules: metroModules.slice(0, 50) } } : {}),
+      ...(webpackStartupEntries.length > 0 ? { webpack_startup_entries: webpackStartupEntries } : {}),
       ...(sourcemapSummary ? { sourcemap: sourcemapSummary } : {}),
       deobfuscated_preview: transformed.slice(0, 3500),
     },

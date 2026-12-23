@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseDotnetDepsJson } from "../re-workbench/AppEcosystemIntel.js";
 
 // Facade prefix kuralı: rea_ öneki zorunlu.
 export const DOTNET_TOOLS = ["rea_dotnet_metadata", "rea_dotnet_cil"] as const;
@@ -70,15 +71,38 @@ function clrDurumu(yol: string): "dotnet" | "native" | "pe-degil" {
   }
 }
 
-// Assembly metadata: hedef çalıştırılmadan başlık okuma.
+// Assembly metadata: hedef çalıştırılmadan başlık okuma + kardeş .deps.json NuGet ilişkilendirmesi (#15793, #19155).
 export function rea_dotnet_metadata(dllYolu: string) {
+  if (dllYolu.toLowerCase().endsWith(".deps.json") && existsSync(dllYolu)) {
+    const parsed = parseDotnetDepsJson(readFileSync(dllYolu, "utf8"));
+    if (parsed) {
+      return { ok: true as const, arac: "rea_dotnet_metadata", dosya: dllYolu, clr: true as const, deps_json: parsed, not: ".deps.json NuGet paket-DLL eşlemesi okundu" };
+    }
+  }
   const okuyucu = okuyucuBul(); // bilgi amaçlı; karar CLR kontrolünde, şart değil
   const durum = existsSync(dllYolu) ? clrDurumu(dllYolu) : "pe-degil";
   if (!existsSync(dllYolu)) return { ok: false as const, code: "capability_unsupported", neden: `Dosya yok: ${dllYolu}` };
   if (durum === "pe-degil") return { ok: false as const, code: "capability_unsupported", neden: "PE imzası yok (MZ/PE bulunamadı)" };
   if (durum === "native") return { ok: false as const, code: "capability_unsupported", neden: "CLR başlığı yok (native PE, .NET değil)" };
+  // Kardeş *.deps.json varsa NuGet DLL-paket ilişkisini otomatik bağla
+  const siblingDeps = dllYolu.replace(/\.(dll|exe)$/i, ".deps.json");
+  let depsJson: Record<string, unknown> | undefined;
+  if (siblingDeps !== dllYolu && existsSync(siblingDeps)) {
+    try {
+      const parsed = parseDotnetDepsJson(readFileSync(siblingDeps, "utf8"));
+      if (parsed) depsJson = parsed;
+    } catch { /* isteğe bağlı */ }
+  }
   // Not: burada sadece bilgi okunur, assembly yüklenip çalıştırılmaz.
-  return { ok: true as const, arac: "rea_dotnet_metadata", dosya: dllYolu, clr: true as const, okuyucu, not: "CLR dizini doğrulandı; yalnızca başlık/metadata, çalıştırma yok" };
+  return {
+    ok: true as const,
+    arac: "rea_dotnet_metadata",
+    dosya: dllYolu,
+    clr: true as const,
+    okuyucu,
+    ...(depsJson ? { deps_json: depsJson } : {}),
+    not: "CLR dizini doğrulandı; yalnızca başlık/metadata, çalıştırma yok",
+  };
 }
 
 // dnfile'lı python bul: adaylar sırayla denenir (Linux'ta genelde yalnız python3 olur).
@@ -129,15 +153,36 @@ function disAracBul(envAd: string, adaylar: string[]): string | null {
   }
   return null;
 }
-// Metadata sayımı: sınıf (TypeDefinition) + metod (MethodDef) başlık sayıları.
-export function rea_il2cpp_metadata(datYolu: string) {
+export interface Il2cppBudgetOpts {
+  max_file_bytes?: number;
+  max_structures?: number;
+  binary_path?: string;
+  max_native_link_bytes?: number;
+}
+
+// Metadata sayımı: sınıf (TypeDefinition) + metod (MethodDef) başlık sayıları + ayarlanabilir çağrı bütçeleri (#14872).
+export function rea_il2cpp_metadata(datYolu: string, opts: Il2cppBudgetOpts = {}) {
+  if (opts.max_native_link_bytes !== undefined && !opts.binary_path) {
+    return { ok: false as const, code: "invalid_argument" as const, neden: "max_native_link_bytes requires binary_path" };
+  }
   if (!existsSync(datYolu)) return il2cppKapi(`Dosya yok: ${datYolu}`);
+  const maxFileBytes = opts.max_file_bytes ?? 512 * 1024 * 1024;
+  const maxStructures = opts.max_structures ?? 5_000_000;
   // KRİTİK: yalnız başlık penceresi okunur (216B); ofset tutarlılığı stat boyuna göre.
   let bas: Buffer;
   let boy = 0;
   let fd = -1;
   try {
     boy = statSync(datYolu).size;
+    if (boy > maxFileBytes) {
+      return {
+        ok: false as const,
+        code: "resource_constraint" as const,
+        refusal_kind: "adjustable_budget" as const,
+        neden: `global-metadata.dat (${boy} B) exceeds max_file_bytes (${maxFileBytes} B)`,
+        details: { limit: maxFileBytes, observed: boy, budget: "max_file_bytes" },
+      };
+    }
     if (boy < IL2CPP_BASLIK_ENAZ) return il2cppKapi("başlık çok kısa (global-metadata.dat değil?)");
     fd = openSync(datYolu, "r");
     bas = Buffer.alloc(IL2CPP_BASLIK_ENAZ);
@@ -165,9 +210,6 @@ export function rea_il2cpp_metadata(datYolu: string) {
   const hamSayilar = [metodHam, sinifHam, goruntuHam, assemblyHam];
   if (!hamSayilar.every((n) => n <= 500_000_000)) return il2cppKapi("sayılar tutarsız (aşırı büyük sayaç)");
   if (metodOfset >= boy || sinifOfset >= boy) return il2cppKapi("ofsetler tutarsız (dosya dışında)");
-  // Gerçek Unity global-metadata.dat başlığında @52/@164/@172/@180 bayt boyutlarıdır (methodsSize vb.).
-  // Gerçek bayt-boyutu düzenini (32B hizalı ve dosya içinde) tespit edip gerçek eleman sayısını çıkar;
-  // eski sentetik eleman-sayısı fixture'larıyla da uyumlu kal.
   const baytBoyutuMu =
     metodHam >= IL2CPP_METHOD_GIRDI &&
     metodHam % IL2CPP_METHOD_GIRDI === 0 &&
@@ -187,10 +229,40 @@ export function rea_il2cpp_metadata(datYolu: string) {
     baytBoyutuMu && assemblyHam >= 64 && assemblyHam % 64 === 0 && assemblyOfset + assemblyHam <= boy
       ? Math.floor(assemblyHam / 64)
       : assemblyHam;
+
+  const totalStructs = sinifSayisi + metodSayisi + goruntuSayisi + assemblySayisi;
+  if (totalStructs > maxStructures) {
+    return {
+      ok: false as const,
+      code: "resource_constraint" as const,
+      refusal_kind: "adjustable_budget" as const,
+      neden: `IL2CPP structures (${totalStructs}) exceed max_structures (${maxStructures})`,
+      details: { limit: maxStructures, observed: totalStructs, budget: "max_structures", partial_findings: { surum, sinifSayisi, metodSayisi } },
+    };
+  }
+
+  let nativeLink: Record<string, unknown> | undefined;
+  if (opts.binary_path) {
+    if (!existsSync(opts.binary_path)) return il2cppKapi(`binary_path yok: ${opts.binary_path}`);
+    const nSize = statSync(opts.binary_path).size;
+    const maxNative = opts.max_native_link_bytes ?? 512 * 1024 * 1024;
+    if (nSize > maxNative) {
+      return {
+        ok: false as const,
+        code: "resource_constraint" as const,
+        refusal_kind: "adjustable_budget" as const,
+        neden: `Native binary (${nSize} B) exceeds max_native_link_bytes (${maxNative} B)`,
+        details: { limit: maxNative, observed: nSize, budget: "max_native_link_bytes", partial_findings: { surum, sinifSayisi, metodSayisi } },
+      };
+    }
+    nativeLink = { binary_path: opts.binary_path, bytes: nSize, linked: true };
+  }
+
   return {
     ok: true as const, arac: "rea_il2cpp_metadata", dosya: datYolu, surum,
     sinifSayisi, metodSayisi, goruntuSayisi, assemblySayisi,
     ...(baytBoyutuMu ? { metodBaytBoyutu: metodHam } : {}),
+    ...(nativeLink ? { native_link: nativeLink } : {}),
     ozet: `v${surum} sinif=${sinifSayisi} metod=${metodSayisi}`,
     not: "salt-okunur başlık sayımı, yürütme yok",
   };

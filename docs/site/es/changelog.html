@@ -18,14 +18,17 @@
 <button id="tema-toggle" type="button" aria-pressed="false">Tema oscuro</button>
 </header>
 <section class="ozet reveal" aria-label="Resumen de superficie">
-<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 283 herramientas · 280 outputSchema · 283 annotations · 2 recursos · 7 prompts</p>
-<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="283">283</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="280">280</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="283">283</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
+<p class="ozet-metin">Resumen de superficie (ejecución real, TOOLS.md): 288 herramientas · 285 outputSchema · 288 annotations · 2 recursos · 7 prompts</p>
+<dl class="istatistik"><div><dt>herramientas</dt><dd><span class="sayi" data-sayi="288">288</span></dd></div><div><dt>outputSchema</dt><dd><span class="sayi" data-sayi="285">285</span></dd></div><div><dt>annotations</dt><dd><span class="sayi" data-sayi="288">288</span></dd></div><div><dt>recursos</dt><dd><span class="sayi" data-sayi="2">2</span></dd></div><div><dt>prompts</dt><dd><span class="sayi" data-sayi="7">7</span></dd></div></dl>
 </section>
 <main id="icerik"><div class="reveal">
 <h1>Cambios</h1>
 <h1 id="changelog--rea-plus">Changelog — rea-plus</h1>
 <p>Todos los cambios notables se guardan en este archivo. Formato: Keep a Changelog + SemVer.
 All notable changes are documented here (resumen en español + English detail).</p>
+<h2 id="0250---2026-12-24">[0.25.0] - 2026-12-24</h2>
+<h3 id="añadido">Añadido</h3>
+<ul><li><strong>Apex RE Engine (5 nuevas herramientas RE activas — 283 → 288):</strong> <code>rea_capability_matrix</code> (CAPA-Lite ATT&amp;CK), <code>rea_patch_diff</code> (Patch Diff N-Day sin Ghidra), <code>rea_api_hash_emu</code> (400+ hashes API + micro-emulador x86/x64 Pure-TS), <code>rea_hook_yara_synth</code> (ImpHash/FuzzyHash + YARA-X/Frida/x64dbg autoverificado) y <code>rea_protocol_infer</code> (Kaitai <code>.ksy</code> + Wireshark <code>.lua</code>).</li><li><strong>Paridad completa <code>morluto/rea</code> <code>v7.2.0</code> + mejoras:</strong> Hermes HBC (v74–v96+) Pure-TS, ELF stripped <code>PT_DYNAMIC</code> + <code>.ko</code>, <code>romfs</code>/ISO9660/Amiga Hunk, auditoría JWT Supabase/BaaS, diff PNG Pure-TS, <code>setup</code> 16 clientes, 175 tests Node + 43 Rust PASS (<code>542.2 B/herramienta</code>).</li></ul>
 <h2 id="0230---2026-12-17">[0.23.0] - 2026-12-17</h2>
 <ul><li>RE Workbench (4 pillars, 11 new tools -&gt; 283 total): crypto constants, anti-analysis, string deobfuscator, Protobuf wire decoder, persistent SHA-256 Ghidra/JADX cache, RE Knowledge Base + Ghidra/IDA/x64dbg/r2 export, Pure-TS .NET CIL, JS/ASAR/VLQ, Android JNI map, PCAP/PCAPNG TCP streams + JA3.</li></ul>
 <h2 id="0221---2026-12-17">[0.22.1] - 2026-12-17</h2>
@@ -63,31 +66,31 @@ All notable changes are documented here (resumen en español + English detail).<
 <h3 id="actualizado">Actualizado</h3>
 <ul><li><code>rea_aot_profile</code> lee una cabecera COR20 cuando el PE la tiene. <code>rea_mips_psp_profile</code> lee una cabecera ELF32 MIPS. <code>iskelet</code> sigue en true (<code>94c721033953033f0d0221ec8ce380fdc605f04f</code>).</li></ul>
 <h2 id="0170--2026-11-25">[0.17.0] — 2026-11-25</h2>
-<h3 id="añadido">Añadido</h3>
+<h3 id="añadido-1">Añadido</h3>
 <ul><li><code>rea_angr_explore</code>, <code>rea_afl_fuzz</code>, <code>rea_lldb_script</code> y <code>rea_ttd_info</code> analizan la stdout del programa externo. Un programa ausente devuelve <code>capability_unsupported</code> (<code>3ab174f64ea1ba3f10ad050bedadc31a4d3a542a</code>).</li></ul>
 <h3 id="actualizado-1">Actualizado</h3>
 <ul><li>Las cuatro sondas están solo en el perfil <code>all</code>. La superficie es de 200 herramientas y 197 outputSchema (<code>3ab174f64ea1ba3f10ad050bedadc31a4d3a542a</code>).</li></ul>
 <h2 id="0160--2026-11-25">[0.16.0] — 2026-11-25</h2>
-<h3 id="añadido-1">Añadido</h3>
+<h3 id="añadido-2">Añadido</h3>
 <ul><li><code>rea_electron_fuses</code> lee el sentinel de fuse de Electron y el wire. <code>rea_electron_window</code> clasifica las claves de opciones de BrowserWindow. <code>rea_apk_splits</code> separa los APK base y los split. <code>rea_adb_pull</code> ejecuta adb pull. <code>rea_sqlite_snapshot</code> lee la cabecera de la base y los nombres de tablas del esquema (<code>90701d6e6d5496a9b0d9bf3f2a61b3f27c9f8b3f</code>).</li></ul>
 <h3 id="actualizado-2">Actualizado</h3>
 <ul><li>Las cinco herramientas están solo en el perfil <code>all</code>. La superficie es de 196 herramientas y 193 outputSchema (<code>90701d6e6d5496a9b0d9bf3f2a61b3f27c9f8b3f</code>).</li></ul>
 <h2 id="0150--2026-11-25">[0.15.0] — 2026-11-25</h2>
-<h3 id="añadido-2">Añadido</h3>
+<h3 id="añadido-3">Añadido</h3>
 <ul><li>El recorrido JS incluye <code>.mts</code> y <code>.cts</code>. La resolución de paquetes lee <code>exports</code> antes de <code>main</code> (<code>1be78a491a3a4b961f74ad7762b977c0c15acbe2</code>).</li></ul>
 <h3 id="corregido-1">Corregido</h3>
 <ul><li><code>src/native-windows/addon.ts</code> lee el nombre del proceso Win32 en vivo, la integridad del token y una instantánea de directorio. Ya no devuelve un éxito iskelet (<code>1be78a491a3a4b961f74ad7762b977c0c15acbe2</code>).</li></ul>
 <h3 id="actualizado-3">Actualizado</h3>
 <ul><li><code>rea_aot_profile</code> y <code>rea_mips_psp_profile</code> declaran <code>details.iskelet: true</code>. La superficie sigue en 191 herramientas y 188 outputSchema (<code>1be78a491a3a4b961f74ad7762b977c0c15acbe2</code>).</li></ul>
 <h2 id="0140--2026-11-25">[0.14.0] — 2026-11-25</h2>
-<h3 id="añadido-3">Añadido</h3>
+<h3 id="añadido-4">Añadido</h3>
 <ul><li><code>rea_pwn_elf_layout</code> lee las cabeceras de programa ELF e informa PIE, NX y RELRO. <code>rea_pwn_gadgets</code> conserva secuencias de 1 a 5 instrucciones que terminan en <code>ret</code>, <code>retn</code> o <code>retf</code> (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li></ul>
 <h3 id="corregido-2">Corregido</h3>
 <ul><li><code>rea_frida_api</code> ya no llama a <code>GetTickCount</code>, <code>CreateFileW</code> ni <code>CloseHandle</code> dentro del objetivo. El script solo engancha hooks y espera (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li><li><code>sniff.test.mjs</code> corre en el carril de pruebas por defecto. Los archivos Frida y Ghidra en vivo siguen excluidos (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li></ul>
 <h3 id="actualizado-4">Actualizado</h3>
 <ul><li><code>rea_pwn_elf_layout</code> ahora tiene un outputSchema. La superficie es de 191 herramientas, 188 outputSchema y 3 herramientas sin esquema (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li></ul>
 <h2 id="0131--2026-11-25">[0.13.1] — 2026-11-25</h2>
-<h3 id="añadido-4">Añadido</h3>
+<h3 id="añadido-5">Añadido</h3>
 <ul><li><code>tests/docs-english.test.mjs</code> rechaza la prosa turca en la allowlist de markdown orientada a GitHub (<code>e68f61beb643b2fa20440c55cf0ef93a985d67a9</code>).</li></ul>
 <h3 id="actualizado-5">Actualizado</h3>
 <ul><li>La documentación orientada a GitHub está en inglés, incluida la hoja de ruta, las lagunas de cobertura y la comparación morluto (<code>e68f61beb643b2fa20440c55cf0ef93a985d67a9</code>).</li><li>La tabla de la hoja de ruta registra el paso de CI del presupuesto de esquema, el workflow de despliegue de Pages, 7 prompts y la procedencia npm (<code>e68f61beb643b2fa20440c55cf0ef93a985d67a9</code>).</li></ul>

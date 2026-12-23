@@ -2,6 +2,23 @@
 
 All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
+## [0.25.0] - 2026-12-24
+
+### Added
+- **Apex RE Engine (`src/rea-domains/apex-re/`, 5 new zero-dependency active RE tools — `283 → 288`):**
+  - `rea_capability_matrix` (`CapabilityMatrix.ts`): Pure-TS CAPA-Lite behavioral rule engine mapping multi-indicator API/string/crypto/anti-analysis signals to 45+ techniques and MITRE ATT&CK IDs (`T1055`, `T1486`, `T1622`, `T1547.001`, etc.) with 0–100 behavior risk scoring.
+  - `rea_patch_diff` (`PatchDiff.ts`): Zero-Ghidra opcode-normalized N-day patch differ masking `rel32`/`imm32` displacements (`relocated_identical` matching), ranking new bounds-check / security patch candidates, and reporting mitigation/hardening deltas.
+  - `rea_api_hash_emu` (`ApiHashEmu.ts`): 400+ API hash resolver (`ROR13`, Metasploit `ROR13-ModFunc`, `ROR7`, `DJB2`, `FNV-1a`, `SDBM`, `CRC32`) + isolated gas-limited pure-TS x86/x64 micro-emulator (`PUSH imm32`/`imm8`, `MOV`, stack-strings, XOR/ADD/ROL decryptors) recovering plaintext strings without touching the host OS.
+  - `rea_hook_yara_synth` (`HookYaraSynth.ts`): Canonical Mandiant-compatible ImpHash, RichHash, and pure-TS 256-bit rolling Fuzzy Similarity Hash (`0–100%`) + auto-synthesized **self-verified YARA-X rules**, **Frida JS observation scripts**, and **x64dbg breakpoint/label scripts**.
+  - `rea_protocol_infer` (`ProtocolInfer.ts`): Multi-sample unknown binary protocol inferencer (fixed magic, LE/BE length fields, incrementing sequence counters, TLV framing, IEEE CRC32 trailers) generating ready-to-use **Kaitai Struct (`.ksy`)** and **Wireshark Lua dissector (`.lua`)** files.
+- **Full `morluto/rea` `v7.2.0` Parity + Leapfrog Upgrades (0 extra tools / 0 extra MoE tokens):**
+  - **Pure-TS Hermes Bytecode (HBC v74–v96+)** parser (`FunctionHeaderTable`, UTF-8/UTF-16LE `StringTable`, URLs, BaaS signals), React Native Metro `.jsbundle`, Webpack split-chunk startup entries, `package.json` `#imports` wildcard resolution, and SHA-256 JS source cache.
+  - **ELF Depth + Linux `.ko` + Ghidra ABI Auto-Detect:** Stripped ELF (`shnum == 0`) `PT_DYNAMIC` dynamic import/export recovery, `.ko` `.modinfo`/`__versions`/`.modversion_ext`/`__ksymtab_strings`, `.gnu_debuglink` CRC32 validation, ARMv7-A hard-float / MIPS32 o32 / Xtensa ABI detection, Universal Mach-O slice selection, and `DumpFuncs.py`/`DumpXrefs.py` thunk & param-provenance tracking.
+  - **Firmware, Archive & Retro Formats:** Offline Linux `romfs` traversal & extraction, ISO 9660 + Rock Ridge SUSP (`NM`/`PX`/`SL`) + Joliet, Amiga Hunk (`0x000003F3`), PyInstaller `unaccounted_archive_bytes`, and Kubernetes `audit.k8s.io/v1`.
+  - **App Ecosystem & Pure-TS PNG Diff:** Supabase SDK/PostgREST + offline JWT `service_role` CRITICAL audit, Firebase/Appwrite/PocketBase, desktop crash/updater service discovery (Sentry/Sparkle/Electron MITM check), `.NET .deps.json` + Gradle `.module`, zero-dep pure-TS PNG region diff, Apple CarPlay + `subject_sha256`, SQLite UTF-16LE/BE + fast `rea_sqlite_diff`, Wireshark 5.x support.
+  - **Artifact Integrity & 16-Client CLI:** SHA-256 spillover integrity + atomic writes + multi-artifact Jaccard IOC clustering (`artifact_id="cluster"`), 16 AI clients in `setup.ts` (incl. MS Store `Claude-Data`, Muse Code, Pi), and `doctor.ts` PATH shadowing detection.
+- **Verification & Surface:** Expanded to **288 tools** (`285` `outputSchema`, `288` annotations, `191` readOnly, **`542.2 B/tool`** average — lower than v0.23.0; default MoE-MCP stays at `8` Shared Experts / `7.3 KB`). Added `tests/rea-7.2-parity-plus.test.mjs` and `tests/apex-re-engine.test.mjs` (**175/175 Node + 43/43 Rust tests PASS**).
+
 ## [0.23.0] - 2026-12-17
 
 ### Added

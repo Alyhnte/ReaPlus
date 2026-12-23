@@ -1,11 +1,12 @@
 // Ghidra headless köprüsü: hedef çalıştırılmaz, salt-okunur analiz dökümleri.
 // Kapı deseni GhidraProvider.ghidraDurumu'ndan gelir (aynen korunur).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { GHIDRA_TOOLS, ghidraDurumu } from "./GhidraProvider.js";
 import { getCacheSlot, markCacheReady, touchCacheHit } from "../re-workbench/ProjectCache.js";
+import { detectElfGhidraProfile, type ElfGhidraProfile } from "../binary-intel/BinaryIntel.js";
 // Yeni araçlar Provider dosyasına dokunulmadan çalışırken listeye eklenir.
 for (const ad of ["rea_ghidra_vt", "rea_ghidra_trace"] as const) {
   if (!(GHIDRA_TOOLS as readonly string[]).includes(ad)) {
@@ -67,51 +68,186 @@ function giris(hedef: string): { bin: string; dizin: string } | Engel {
   if (!existsSync(hedef)) return { ok: false, code: "capability_unsupported", neden: `hedef yok: ${hedef}` };
   return { bin: headlessYolu(durum.dizin), dizin: durum.dizin };
 }
-// Hata zarfı: headless/parse hatası capability_unsupported olur.
-function hata(neden: string, e: unknown): Engel {
-  return { ok: false, code: "capability_unsupported", neden: `${neden}: ${e instanceof Error ? e.message : String(e)}` };
+// Parse REA_GHIDRA_DISABLED_ANALYZERS supporting analyzer names with parentheses (#16074)
+export function parseDisabledGhidraAnalyzers(raw: string | undefined = process.env["REA_GHIDRA_DISABLED_ANALYZERS"]): string[] {
+  if (!raw || !raw.trim()) return [];
+  const out: string[] = [];
+  let cur = "";
+  let depth = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]!;
+    if (ch === "(") { depth++; cur += ch; }
+    else if (ch === ")") { depth = Math.max(0, depth - 1); cur += ch; }
+    else if ((ch === "," || ch === ";") && depth === 0) {
+      const t = cur.trim();
+      if (t && !out.includes(t)) out.push(t);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  const last = cur.trim();
+  if (last && !out.includes(last)) out.push(last);
+  // Allow alphanumerics, spaces, dots, commas, hyphens, underscores, slashes, and parentheses
+  return out.filter((name) => /^[A-Za-z0-9 .,_\/\-()]{1,120}$/.test(name));
+}
+
+// Extract selected universal Mach-O slice while preserving original container offset metadata (#6392, #10768)
+export function extractMachoSliceIfUniversal(
+  hedef: string,
+  preferredArch?: string,
+): { targetPath: string; cleanupDir?: string; sliceInfo?: { arch: string; container_offset: number; size: number } } {
+  let fd = -1;
+  try {
+    fd = openSync(hedef, "r");
+    const hdr = Buffer.alloc(4096);
+    const n = readSync(fd, hdr, 0, hdr.length, 0);
+    if (n < 28) return { targetPath: hedef };
+    const magic = hdr.readUInt32BE(0);
+    const isFat32 = magic === 0xcafebabe || magic === 0xbebafeca;
+    const isFat64 = magic === 0xcafebabf || magic === 0xbfbafeca;
+    if (!isFat32 && !isFat64) return { targetPath: hedef };
+    const le = magic === 0xbebafeca || magic === 0xbfbafeca;
+    const nfat = le ? hdr.readUInt32LE(4) : hdr.readUInt32BE(4);
+    // Avoid misidentifying Java class files (0xcafebabe + major 45..70)
+    if (magic === 0xcafebabe && nfat > 32) return { targetPath: hedef };
+    const step = isFat64 ? 32 : 20;
+    if (nfat === 0 || 8 + nfat * step > n) return { targetPath: hedef };
+    const cpuMap: Record<number, string> = { 0x0100000c: "arm64", 0x01000007: "x86_64", 12: "arm", 7: "x86" };
+    const slices: Array<{ arch: string; offset: number; size: number }> = [];
+    for (let i = 0; i < nfat; i++) {
+      const o = 8 + i * step;
+      const cputype = le ? hdr.readUInt32LE(o) : hdr.readUInt32BE(o);
+      const off = isFat64 ? Number(le ? hdr.readBigUInt64LE(o + 8) : hdr.readBigUInt64BE(o + 8)) : (le ? hdr.readUInt32LE(o + 8) : hdr.readUInt32BE(o + 8));
+      const sz = isFat64 ? Number(le ? hdr.readBigUInt64LE(o + 16) : hdr.readBigUInt64BE(o + 16)) : (le ? hdr.readUInt32LE(o + 12) : hdr.readUInt32BE(o + 12));
+      slices.push({ arch: cpuMap[cputype] ?? `cpu_0x${cputype.toString(16)}`, offset: off, size: sz });
+    }
+    const picked = (preferredArch ? slices.find((s) => s.arch === preferredArch) : undefined) ?? slices.find((s) => s.arch === "arm64") ?? slices[0];
+    if (!picked || picked.size <= 0 || picked.size > 128 * 1024 * 1024) return { targetPath: hedef };
+    const sliceBuf = Buffer.alloc(picked.size);
+    let readTotal = 0;
+    while (readTotal < picked.size) {
+      const k = readSync(fd, sliceBuf, readTotal, picked.size - readTotal, picked.offset + readTotal);
+      if (k <= 0) break;
+      readTotal += k;
+    }
+    if (readTotal !== picked.size) return { targetPath: hedef };
+    const dir = mkdtempSync(join(tmpdir(), "rea-macho-slice-"));
+    const sliceFile = join(dir, `${basename(hedef)}.${picked.arch}`);
+    writeFileSync(sliceFile, sliceBuf);
+    return { targetPath: sliceFile, cleanupDir: dir, sliceInfo: { arch: picked.arch, container_offset: picked.offset, size: picked.size } };
+  } catch {
+    return { targetPath: hedef };
+  } finally {
+    if (fd >= 0) { try { closeSync(fd); } catch { /* ok */ } }
+  }
+}
+
+// Inspect target binary header (first 256 KiB) to derive ELF ABI/processor profile before Ghidra runs
+export function inspectGhidraTargetProfile(hedef: string): ElfGhidraProfile | null {
+  let fd = -1;
+  try {
+    fd = openSync(hedef, "r");
+    const buf = Buffer.alloc(262144);
+    const n = readSync(fd, buf, 0, buf.length, 0);
+    if (n < 52) return null;
+    return detectElfGhidraProfile(buf.subarray(0, n));
+  } catch {
+    return null;
+  } finally {
+    if (fd >= 0) { try { closeSync(fd); } catch { /* ok */ } }
+  }
+}
+
+// Hata zarfı: headless/parse hatası + startup süresi + host-specific (WSL2) kurtarma rehberi (#6142, #19533, #19390)
+function hata(neden: string, e: unknown, elapsedMs?: number, isElf?: boolean): Engel & { diagnostics?: Record<string, unknown> } {
+  const msg = e instanceof Error ? e.message : String(e);
+  const timedOut = /ETIMEDOUT|timed out|timeout/i.test(msg);
+  const guidance: string[] = [];
+  if (timedOut) {
+    guidance.push(`Ghidra headless timed out after ${elapsedMs ?? ZAMAN_ASIMI} ms; set REA_GHIDRA_DISABLED_ANALYZERS or use rea_project_cache.`);
+  }
+  if (process.platform === "win32" && isElf) {
+    guidance.push("Windows Ghidra ELF issue detected: consider running ELF analysis under WSL2 or passing explicit -processor.");
+  }
+  return {
+    ok: false,
+    code: "capability_unsupported",
+    neden: `${neden}: ${msg}${guidance.length ? ` | ${guidance.join(" ")}` : ""}`,
+    ...(elapsedMs !== undefined || guidance.length > 0 ? { diagnostics: { elapsed_ms: elapsedMs ?? null, timed_out: timedOut, host_platform: process.platform, recovery_guidance: guidance } } : {}),
+  };
 }
 // Çekirdek koşucu: kalıcı SHA-256 proje önbelleği (REA_PROJECT_CACHE!=0) varsa
 // ilk çağrıda import+analiz eder ve önbellekte saklar; sonraki çağrılar -process -noanalysis
 // ile yeniden import/analiz yapmadan 10-30x hızlı koşar. Önbellek kapalıysa izole geçici
 // proje açılıp -deleteProject ile temizlenir.
-export function runHeadless(hedef: string, betik: string, betikArgumanlari: string[] = [], processor?: string): string {
+export function runHeadless(hedef: string, betik: string, betikArgumanlari: string[] = [], processor?: string, sliceArch?: string): string {
   const g = giris(hedef);
   if ("neden" in g) throw new Error(`capability_unsupported: ${g.neden}`);
   if (processor !== undefined && !GUVENLI_PROCESSOR.test(processor)) {
     throw new Error(`capability_unsupported: geçersiz processor dil kimliği: ${processor}`);
   }
-  const gercekBetik = betikDosyasi(betik);
-  const procArgs = processor ? ["-processor", processor] : [];
-  const runCmd = (argv: string[]) =>
-    /\.py$/i.test(gercekBetik) ? calistir(pyghidraYolu(g.dizin), ["--headless", ...argv]) : calistir(g.bin, argv);
+  const elfProfile = inspectGhidraTargetProfile(hedef);
+  if (elfProfile && elfProfile.admission_status === "rejected" && !processor) {
+    throw new Error(`capability_unsupported: ${elfProfile.admission_reason ?? "ELF ABI profile rejected"}`);
+  }
+  const effectiveProcessor = processor ?? (elfProfile && ["ARM", "MIPS32", "Xtensa"].includes(elfProfile.machine_name) ? elfProfile.processor ?? undefined : undefined);
+  const effectiveCspec = elfProfile?.cspec && effectiveProcessor ? elfProfile.cspec : undefined;
+  const disabledAnalyzers = parseDisabledGhidraAnalyzers();
+  const slicePrep = extractMachoSliceIfUniversal(hedef, sliceArch);
+  const actualTarget = slicePrep.targetPath;
 
-  const slot = getCacheSlot("ghidra", hedef, `${g.bin}:${processor ?? ""}`);
-  if (slot.enabled) {
-    const cachedProj = "rea_cached";
-    const gprFile = join(slot.dir, `${cachedProj}.gpr`);
-    const progName = slot.meta?.programName ?? basename(hedef);
-    if (slot.ready && existsSync(gprFile)) {
-      const hitArgv = [slot.dir, cachedProj, "-process", progName, "-noanalysis", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini()];
-      const out = runCmd(hitArgv);
-      touchCacheHit(slot);
+  const gercekBetik = betikDosyasi(betik);
+  const procArgs: string[] = [];
+  if (effectiveProcessor) procArgs.push("-processor", effectiveProcessor);
+  if (effectiveCspec && effectiveCspec !== "default") procArgs.push("-cspec", effectiveCspec);
+
+  const runCmd = (argv: string[]) => {
+    const prevEnv = process.env["REA_GHIDRA_DISABLED_ANALYZERS_JSON"];
+    if (disabledAnalyzers.length > 0) {
+      process.env["REA_GHIDRA_DISABLED_ANALYZERS_JSON"] = JSON.stringify(disabledAnalyzers);
+    }
+    try {
+      return /\.py$/i.test(gercekBetik) ? calistir(pyghidraYolu(g.dizin), ["--headless", ...argv]) : calistir(g.bin, argv);
+    } finally {
+      if (prevEnv === undefined) delete process.env["REA_GHIDRA_DISABLED_ANALYZERS_JSON"];
+      else process.env["REA_GHIDRA_DISABLED_ANALYZERS_JSON"] = prevEnv;
+    }
+  };
+
+  try {
+    const cacheExtra = `${g.bin}:${effectiveProcessor ?? ""}:${effectiveCspec ?? ""}:${elfProfile?.profile_key ?? ""}:${disabledAnalyzers.join("|")}:${slicePrep.sliceInfo?.arch ?? ""}`;
+    const slot = getCacheSlot("ghidra", actualTarget, cacheExtra);
+    if (slot.enabled) {
+      const cachedProj = "rea_cached";
+      const gprFile = join(slot.dir, `${cachedProj}.gpr`);
+      const progName = slot.meta?.programName ?? basename(actualTarget);
+      if (slot.ready && existsSync(gprFile)) {
+        const hitArgv = [slot.dir, cachedProj, "-process", progName, "-noanalysis", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini()];
+        const out = runCmd(hitArgv);
+        touchCacheHit(slot);
+        return out;
+      }
+      mkdirSync(slot.dir, { recursive: true });
+      const missArgv = [slot.dir, cachedProj, "-import", actualTarget, ...procArgs, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini()];
+      const out = runCmd(missArgv);
+      if (existsSync(gprFile)) {
+        markCacheReady(slot, actualTarget, { extraKey: cacheExtra, programName: basename(actualTarget) });
+      }
       return out;
     }
-    mkdirSync(slot.dir, { recursive: true });
-    const missArgv = [slot.dir, cachedProj, "-import", hedef, ...procArgs, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini()];
-    const out = runCmd(missArgv);
-    if (existsSync(gprFile)) {
-      markCacheReady(slot, hedef, { extraKey: processor, programName: basename(hedef) });
-    }
-    return out;
-  }
 
-  const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
-  try {
-    const argv = [projeDizin, PROJE_ADI, "-import", hedef, ...procArgs, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini(), "-deleteProject"];
-    return runCmd(argv);
+    const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
+    try {
+      const argv = [projeDizin, PROJE_ADI, "-import", actualTarget, ...procArgs, "-overwrite", "-postScript", gercekBetik, ...betikArgumanlari, "-scriptPath", betikDizini(), "-deleteProject"];
+      return runCmd(argv);
+    } finally {
+      try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ }
+    }
   } finally {
-    try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ }
+    if (slicePrep.cleanupDir) {
+      try { rmSync(slicePrep.cleanupDir, { recursive: true, force: true }); } catch { /* temizlik */ }
+    }
   }
 }
 // Geçici çıktı: proje dizininden bağımsız klasörde tutulur, okunup silinir.
@@ -129,18 +265,32 @@ function geciciGirdi(): string {
 function ciktiOku(yol: string): string {
   try { return readFileSync(yol, "utf8"); } finally { try { rmSync(yol, { force: true }); } catch { /* kalıntı sorun değil */ } }
 }
-// Analiz: betiksiz import (varsayılan analizörler çalışır; isteğe bağlı -processor dil geçersiz kılma), proje silinir.
+// Analiz: betiksiz import (varsayılan analizörler çalışır; ELF ABI oto-algılama + isteğe bağlı -processor), proje silinir.
 export function rea_ghidra_analyze(hedef: string, processor?: string) {
   if (processor !== undefined && !GUVENLI_PROCESSOR.test(processor)) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `geçersiz processor dil kimliği: ${processor}` };
   }
   const g = giris(hedef); if ("neden" in g) return g;
+  const elfProfile = inspectGhidraTargetProfile(hedef);
+  if (elfProfile && elfProfile.admission_status === "rejected" && !processor) {
+    return { ok: false as const, code: "capability_unsupported" as const, neden: elfProfile.admission_reason ?? "ELF ABI profile rejected" };
+  }
+  const effectiveProc = processor ?? (elfProfile && ["ARM", "MIPS32", "Xtensa"].includes(elfProfile.machine_name) ? elfProfile.processor ?? undefined : undefined);
   const projeDizin = mkdtempSync(join(tmpdir(), "rea-ghidra-proj-"));
+  const startedAt = Date.now();
   try {
-    const procArgs = processor ? ["-processor", processor] : [];
+    const procArgs = effectiveProc ? ["-processor", effectiveProc] : [];
     const log = calistir(g.bin, [projeDizin, PROJE_ADI, "-import", hedef, ...procArgs, "-overwrite", "-deleteProject"]);
-    return { ok: true as const, arac: "rea_ghidra_analyze", hedef, ...(processor ? { processor } : {}), log: log.slice(-2000) };
-  } catch (e) { return hata("analyzeHeadless hatası", e); }
+    return {
+      ok: true as const,
+      arac: "rea_ghidra_analyze",
+      hedef,
+      ...(effectiveProc ? { processor: effectiveProc } : {}),
+      ...(elfProfile ? { abi_profile: elfProfile } : {}),
+      elapsed_ms: Date.now() - startedAt,
+      log: log.slice(-2000),
+    };
+  } catch (e) { return hata("analyzeHeadless hatası", e, Date.now() - startedAt, Boolean(elfProfile)); }
   finally { try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ } }
 }
 // Fonksiyon listesi: DumpFuncs.py JSON'unu parse eder.

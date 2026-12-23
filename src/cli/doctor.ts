@@ -184,6 +184,32 @@ export function doctorKesfet(): DoctorSatir[] {
   return satirlar;
 }
 
+// PATH shadowing kontrolü (#19684): PATH'te birden fazla rea-plus / rea-plus-cli ikilisi var mı?
+export function detectPathShadowing(cmdName = "rea-plus"): { shadowed: boolean; matches: string[] } {
+  const probe = process.platform === "win32" ? "where" : "which";
+  const args = process.platform === "win32" ? [cmdName] : ["-a", cmdName];
+  try {
+    const r = spawnSync(probe, args, { encoding: "utf8", timeout: 5000, windowsHide: true });
+    if (r.status !== 0) return { shadowed: false, matches: [] };
+    const matches = String(r.stdout ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const unique = [...new Set(matches)];
+    return { shadowed: unique.length > 1, matches: unique };
+  } catch {
+    return { shadowed: false, matches: [] };
+  }
+}
+
+// Yapılandırılmış iş akışı özeti (#7004): aktif toolset, response mode, cache ve workspace sınırları.
+export function configuredWorkflowSummary(env: NodeJS.ProcessEnv = process.env): Record<string, unknown> {
+  return {
+    toolsets: (env["REA_TOOLSETS"] ?? "moe (default)").trim() || "moe (default)",
+    response_mode: (env["REA_RESPONSE_MODE"] ?? "compact").trim() || "compact",
+    project_cache: (env["REA_PROJECT_CACHE"] ?? "1").trim() !== "0",
+    artifact_spillover: (env["REA_ARTIFACT_SPILLOVER"] ?? "auto").trim() || "auto",
+    workspace_root: env["REA_WORKSPACE_ROOT"] ? "<configured>" : "<unrestricted>",
+  };
+}
+
 // Yedi aracı yokla: node sürümü process'ten, gerisi PATH'ten.
 // fix=true: eksik araçlara kurulum komutu ÖNERİR (çalıştırmaz; çalıştırma
 // yalnız yes + koşucu ile fixUygula kapısından geçer).
@@ -192,9 +218,15 @@ export function runDoctorCommand(
   opts?: { fix?: boolean; yes?: boolean; platform?: string; kosucu?: (komut: string) => void },
 ): void {
   const satirlar = doctorKesfet();
+  const workflow = configuredWorkflowSummary();
+  const pathShadow = detectPathShadowing("rea-plus");
   if (!opts?.fix) {
-    if (json) console.log(JSON.stringify({ ok: true, araclar: satirlar }, null, 2));
-    else for (const s of satirlar) console.log(`${s.durum === "var" ? "[+]" : "[-]"} ${s.ad}: ${s.surum ?? "yok"} ${s.durum === "yok" && s.indir ? `-> ${s.indir}` : ""}`);
+    if (json) console.log(JSON.stringify({ ok: true, araclar: satirlar, workflow, path_shadowing: pathShadow }, null, 2));
+    else {
+      for (const s of satirlar) console.log(`${s.durum === "var" ? "[+]" : "[-]"} ${s.ad}: ${s.surum ?? "yok"} ${s.durum === "yok" && s.indir ? `-> ${s.indir}` : ""}`);
+      console.log(`[*] Workflow: toolsets=${workflow.toolsets} response_mode=${workflow.response_mode} cache=${workflow.project_cache ? "on" : "off"}`);
+      if (pathShadow.shadowed) console.log(`[!] PATH shadowing detected for rea-plus: ${pathShadow.matches.join(" | ")}`);
+    }
     return;
   }
   const platform = opts.platform ?? process.platform;
@@ -203,9 +235,11 @@ export function runDoctorCommand(
   const not = opts.yes
     ? "onay verildi: önerilen komutlar koşucuya verildi"
     : "onay yok: komutlar ÇALIŞTIRILMADI, yalnız listelendi (--fix --yes ile onayla)";
-  if (json) console.log(JSON.stringify({ ok: true, araclar: satirlar, duzeltme: { oneriler, calistirildi, not } }, null, 2));
+  if (json) console.log(JSON.stringify({ ok: true, araclar: satirlar, workflow, path_shadowing: pathShadow, duzeltme: { oneriler, calistirildi, not } }, null, 2));
   else {
     for (const s of satirlar) console.log(`${s.durum === "var" ? "[+]" : "[-]"} ${s.ad}: ${s.surum ?? "yok"} ${s.durum === "yok" && s.indir ? `-> ${s.indir}` : ""}`);
+    console.log(`[*] Workflow: toolsets=${workflow.toolsets} response_mode=${workflow.response_mode} cache=${workflow.project_cache ? "on" : "off"}`);
+    if (pathShadow.shadowed) console.log(`[!] PATH shadowing detected for rea-plus: ${pathShadow.matches.join(" | ")}`);
     for (const o of oneriler) console.log(o.komut ? `[*] ${o.ad}: ${o.komut}` : `[*] ${o.ad}: kurulum komutu bilinmiyor${o.kaynak ? ` -> ${o.kaynak}` : ""}`);
     console.log(`not: ${not}`);
   }

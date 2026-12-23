@@ -72,18 +72,35 @@ function pruneArtifacts(): void {
   }
 }
 
-export function storeArtifact(toolName: string, payload: unknown): { id: string; bytes: number } | null {
+export function storeArtifact(toolName: string, payload: unknown): { id: string; bytes: number; sha256: string } | null {
   try {
     const serialized = JSON.stringify(payload);
     const bytes = Buffer.byteLength(serialized, "utf8");
     if (bytes > MAX_STORED_BYTES) return null;
     ensureArtifactDir();
-    const hash = crypto.createHash("sha256").update(`${toolName}:${Date.now()}:${Math.random()}`).digest("hex").slice(0, 12);
+    const payloadSha256 = crypto.createHash("sha256").update(serialized, "utf8").digest("hex");
+    const hash = crypto.createHash("sha256").update(`${toolName}:${Date.now()}:${Math.random()}:${payloadSha256}`).digest("hex").slice(0, 12);
     const id = `art_${hash}`;
-    const envelope = JSON.stringify({ id, tool: toolName, stored_at: new Date().toISOString(), bytes, payload });
-    fs.writeFileSync(path.join(ARTIFACT_DIR, `${id}.json`), envelope, "utf8");
+    const dest = path.join(ARTIFACT_DIR, `${id}.json`);
+    // Refuse hard-linked destination paths (#19508)
+    if (fs.existsSync(dest)) {
+      const st = fs.lstatSync(dest);
+      if (st.nlink > 1 || st.isSymbolicLink()) return null;
+    }
+    const envelope = JSON.stringify({
+      id,
+      tool: toolName,
+      stored_at: new Date().toISOString(),
+      bytes,
+      payload_sha256: payloadSha256,
+      payload,
+    });
+    // Atomic publication via temp + rename so concurrent readers never observe partial JSON (#19410)
+    const tmpFile = path.join(ARTIFACT_DIR, `.${id}.${process.pid}.${Date.now()}.tmp`);
+    fs.writeFileSync(tmpFile, envelope, { encoding: "utf8", mode: 0o600 });
+    fs.renameSync(tmpFile, dest);
     pruneArtifacts();
-    return { id, bytes };
+    return { id, bytes, sha256: payloadSha256 };
   } catch {
     return null;
   }
@@ -335,15 +352,169 @@ export interface ArtifactQueryOpts {
   path_prefix?: string;
   offset?: number;
   limit?: number;
+  artifact_ids?: string[];
+  imported_node_id?: string;
+}
+
+function extractEvidenceFeatures(payload: unknown): {
+  urls: string[];
+  domains: string[];
+  ips: string[];
+  sha256s: string[];
+  ja3s: string[];
+  modules: string[];
+} {
+  const text = JSON.stringify(payload).slice(0, 512 * 1024);
+  const urls = [...new Set([...text.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,140}/g)].map((m) => m[0]))].slice(0, 40);
+  const domains = [...new Set(urls.map((u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return ""; } }).filter(Boolean))].slice(0, 40);
+  const ips = [...new Set([...text.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)].map((m) => m[0]).filter((ip) => ip !== "0.0.0.0" && ip !== "127.0.0.1"))].slice(0, 30);
+  const sha256s = [...new Set([...text.matchAll(/\b[a-f0-9]{64}\b/gi)].map((m) => m[0].toLowerCase()))].slice(0, 20);
+  const ja3s = [...new Set([...text.matchAll(/"ja3_hash"\s*:\s*"([a-f0-9]{32})"/gi)].map((m) => m[1]!.toLowerCase()))].slice(0, 15);
+  const modules = [...new Set([...text.matchAll(/"(?:cozum|resolved|specifier|module)"\s*:\s*"([^"]{2,120})"/g)].map((m) => m[1]!))].slice(0, 40);
+  return { urls, domains, ips, sha256s, ja3s, modules };
+}
+
+/**
+ * Cross-artifact Evidence clustering & IOC correlation (#4589, #19872).
+ * Verifies SHA-256 digests of retained artifacts, computes Jaccard similarity on shared IOCs
+ * (domains, URLs, IPs, SHA-256s, JA3, modules), and groups related artifacts into clusters.
+ */
+export function clusterArtifacts(opts: { artifact_ids?: string[]; imported_node_id?: string } = {}) {
+  if (!fs.existsSync(ARTIFACT_DIR)) {
+    return { ok: true as const, tool: "rea_artifact_query" as const, summary: "No retained artifacts to cluster.", details: { artifact_count: 0, clusters: [], shared_iocs: {} } };
+  }
+  const ids = opts.artifact_ids && opts.artifact_ids.length > 0
+    ? opts.artifact_ids.filter((id) => SAFE_ID_RE.test(id))
+    : fs.readdirSync(ARTIFACT_DIR)
+        .filter((f) => f.endsWith(".json") && SAFE_ID_RE.test(f.slice(0, -5)))
+        .map((f) => f.slice(0, -5))
+        .slice(0, 32);
+
+  const items: Array<{ id: string; tool: string; bytes: number; integrity_verified: boolean; features: Set<string>; summary_counts: Record<string, number> }> = [];
+  const iocToArtifacts = new Map<string, string[]>();
+  const moduleMatches: Array<{ artifact_id: string; tool: string; module: string }> = [];
+
+  for (const id of ids) {
+    const fp = path.join(ARTIFACT_DIR, `${id}.json`);
+    if (!fs.existsSync(fp)) continue;
+    try {
+      const env = JSON.parse(fs.readFileSync(fp, "utf8")) as { id: string; tool: string; bytes: number; payload_sha256?: string; payload: unknown };
+      const integrityVerified = env.payload_sha256
+        ? crypto.createHash("sha256").update(JSON.stringify(env.payload), "utf8").digest("hex") === env.payload_sha256
+        : true;
+      if (!integrityVerified) continue;
+      const feats = extractEvidenceFeatures(env.payload);
+      const tokenSet = new Set<string>([
+        ...feats.domains.map((d) => `domain:${d}`),
+        ...feats.ips.map((i) => `ip:${i}`),
+        ...feats.sha256s.map((h) => `sha256:${h}`),
+        ...feats.ja3s.map((j) => `ja3:${j}`),
+        ...feats.modules.map((m) => `module:${m}`),
+      ]);
+      if (opts.imported_node_id) {
+        const needle = opts.imported_node_id.trim().replace(/\\/g, "/");
+        for (const m of feats.modules) {
+          if (m.replace(/\\/g, "/") === needle || m.includes(needle)) {
+            moduleMatches.push({ artifact_id: id, tool: env.tool, module: m });
+          }
+        }
+      }
+      for (const tok of tokenSet) {
+        (iocToArtifacts.get(tok) ?? iocToArtifacts.set(tok, []).get(tok)!).push(id);
+      }
+      items.push({
+        id,
+        tool: env.tool,
+        bytes: env.bytes,
+        integrity_verified: integrityVerified,
+        features: tokenSet,
+        summary_counts: {
+          domains: feats.domains.length,
+          ips: feats.ips.length,
+          sha256s: feats.sha256s.length,
+          ja3s: feats.ja3s.length,
+          modules: feats.modules.length,
+        },
+      });
+    } catch { /* skip unreadable */ }
+  }
+
+  const parent = new Map<string, string>(items.map((x) => [x.id, x.id]));
+  const find = (x: string): string => {
+    let r = x;
+    while (parent.get(r) !== r) r = parent.get(r)!;
+    return r;
+  };
+  const union = (a: string, b: string) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  };
+
+  const links: Array<{ a: string; b: string; jaccard: number; shared_features: string[] }> = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const A = items[i]!, B = items[j]!;
+      const shared: string[] = [];
+      for (const f of A.features) if (B.features.has(f)) shared.push(f);
+      if (shared.length > 0) {
+        union(A.id, B.id);
+        const unionSz = A.features.size + B.features.size - shared.length;
+        links.push({
+          a: A.id,
+          b: B.id,
+          jaccard: unionSz > 0 ? Math.round((shared.length / unionSz) * 1000) / 1000 : 0,
+          shared_features: shared.slice(0, 20),
+        });
+      }
+    }
+  }
+
+  const clusterMap = new Map<string, Array<{ id: string; tool: string; bytes: number; summary_counts: Record<string, number> }>>();
+  for (const it of items) {
+    const root = find(it.id);
+    (clusterMap.get(root) ?? clusterMap.set(root, []).get(root)!).push({
+      id: it.id,
+      tool: it.tool,
+      bytes: it.bytes,
+      summary_counts: it.summary_counts,
+    });
+  }
+  const clusters = [...clusterMap.values()].map((members, idx) => ({
+    cluster_id: `cluster_${idx + 1}`,
+    size: members.length,
+    members,
+  })).sort((a, b) => b.size - a.size);
+
+  const sharedIocs: Record<string, string[]> = {};
+  for (const [ioc, artList] of iocToArtifacts.entries()) {
+    if (artList.length > 1) sharedIocs[ioc] = artList;
+  }
+
+  return {
+    ok: true as const,
+    tool: "rea_artifact_query" as const,
+    summary: `Clustered ${items.length} retained artifact(s) into ${clusters.length} cluster(s) (${Object.keys(sharedIocs).length} shared IOC(s), ${links.length} correlation edge(s)).`,
+    details: {
+      mode: "cluster",
+      artifact_count: items.length,
+      clusters,
+      correlation_edges: links.slice(0, 64),
+      shared_iocs: sharedIocs,
+      ...(opts.imported_node_id ? { imported_node_id: opts.imported_node_id, module_matches: moduleMatches } : {}),
+    },
+  };
 }
 
 export function rea_artifact_query(opts: ArtifactQueryOpts) {
   const id = opts.artifact_id?.trim();
+  if (id === "cluster") {
+    return clusterArtifacts({ artifact_ids: opts.artifact_ids, imported_node_id: opts.imported_node_id });
+  }
   if (!id || !SAFE_ID_RE.test(id)) {
     return {
       ok: false as const,
       code: "invalid_argument" as const,
-      reason: `Invalid artifact_id '${String(id)}'. Expected format art_<12 hex chars>.`,
+      reason: `Invalid artifact_id '${String(id)}'. Expected format art_<12 hex chars> or 'cluster'.`,
     };
   }
   const filePath = path.join(ARTIFACT_DIR, `${id}.json`);
@@ -355,11 +526,23 @@ export function rea_artifact_query(opts: ArtifactQueryOpts) {
     };
   }
 
-  let stored: { id: string; tool: string; bytes: number; payload: unknown };
+  let stored: { id: string; tool: string; bytes: number; payload_sha256?: string; payload: unknown };
   try {
-    stored = JSON.parse(fs.readFileSync(filePath, "utf8")) as { id: string; tool: string; bytes: number; payload: unknown };
+    stored = JSON.parse(fs.readFileSync(filePath, "utf8")) as { id: string; tool: string; bytes: number; payload_sha256?: string; payload: unknown };
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported" as const, reason: `Artifact unreadable: ${(e as Error).message}` };
+  }
+
+  // Verify retained Evidence SHA-256 digest before reuse (#19323)
+  if (stored.payload_sha256) {
+    const actualSha = crypto.createHash("sha256").update(JSON.stringify(stored.payload), "utf8").digest("hex");
+    if (actualSha !== stored.payload_sha256) {
+      return {
+        ok: false as const,
+        code: "integrity_error" as const,
+        reason: `Artifact '${id}' SHA-256 digest mismatch (expected ${stored.payload_sha256.slice(0, 12)}…, got ${actualSha.slice(0, 12)}…). Refusing tampered Evidence.`,
+      };
+    }
   }
 
   const offset = Math.max(0, Math.trunc(opts.offset ?? 0));

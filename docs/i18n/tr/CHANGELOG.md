@@ -3,6 +3,12 @@
 Tüm önemli değişiklikler bu dosyada tutulur. Format: Keep a Changelog + SemVer.
 All notable changes are documented here (Türkçe özet + English detail).
 
+## [0.25.0] - 2026-12-24
+
+### Eklendi
+- **Apex RE Engine (5 yeni aktif RE aracı — 283 → 288):** `rea_capability_matrix` (CAPA-Lite ATT&CK), `rea_patch_diff` (sıfır-Ghidra opcode-normalized N-day patch diff), `rea_api_hash_emu` (400+ API hash + saf-TS x86/x64 mikro-emülatör), `rea_hook_yara_synth` (ImpHash/RichHash/256-bit FuzzyHash + self-test doğrulamalı YARA-X/Frida/x64dbg sentezleyici) ve `rea_protocol_infer` (bilinmeyen ikili protokol çıkarıcı -> Kaitai `.ksy` + Wireshark `.lua`).
+- **Tam `morluto/rea` `v7.2.0` Parity + Sıçrama:** Saf-TS Hermes HBC (v74–v96+), stripped ELF `PT_DYNAMIC` + Linux `.ko`, `romfs`/ISO9660/Amiga Hunk, Supabase/BaaS JWT denetimi, saf-TS PNG diff, 16 istemcili `setup`, 175 Node + 43 Rust testi PASS (`542.2 B/araç`).
+
 ## [0.23.0] - 2026-12-17
 
 - RE Workbench (4 pillars, 11 new tools -> 283 total): crypto constants, anti-analysis, string deobfuscator, Protobuf wire decoder, persistent SHA-256 Ghidra/JADX cache, RE Knowledge Base + Ghidra/IDA/x64dbg/r2 export, Pure-TS .NET CIL, JS/ASAR/VLQ, Android JNI map, PCAP/PCAPNG TCP streams + JA3.

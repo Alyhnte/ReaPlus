@@ -34,6 +34,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "rea_binary_hardening", "rea_packer_identify", "rea_toolchain_identify", "rea_legacy_native_inspect",
       "rea_pdb_yolu", "rea_file_strings", "rea_raw_bytes_inspect",
       "rea_crypto_constants", "rea_anti_analysis_scan", "rea_string_deobfuscate",
+      "rea_capability_matrix", "rea_patch_diff", "rea_api_hash_emu", "rea_hook_yara_synth",
     ],
   },
   {
@@ -47,6 +48,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "rea_toolchain_identify", "rea_dwarf_ozet", "rea_go_buildinfo", "rea_go_funclines",
       "rea_go_goresym", "rea_file_strings",
       "rea_crypto_constants", "rea_anti_analysis_scan", "rea_string_deobfuscate",
+      "rea_capability_matrix", "rea_patch_diff", "rea_hook_yara_synth",
     ],
   },
   {
@@ -73,7 +75,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "rea_jadx_xrefs", "rea_jadx_class_view", "rea_jadx_method_view", "rea_jadx_read",
       "rea_android_jni", "rea_apktool_decode", "rea_apktool_resources",
       "rea_flutter_scan", "rea_flutter_snapshot", "rea_android_forensics_inspect",
-      "rea_anti_analysis_scan", "rea_project_cache",
+      "rea_anti_analysis_scan", "rea_capability_matrix", "rea_hook_yara_synth", "rea_project_cache",
     ],
   },
   {
@@ -97,7 +99,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "rea_ghidra_analyze", "rea_ghidra_funcs", "rea_ghidra_decompile", "rea_ghidra_xrefs",
       "rea_ghidra_disasm", "rea_ghidra_vt", "rea_ghidra_batch_decompile",
       "rea_cutter_funcs", "rea_cutter_decompile", "rea_cutter_disasm", "rea_cutter_xrefs",
-      "rea_bindiff_fonksiyonlar", "rea_bindiff_karsilastir", "rea_pro_bridges_caps",
+      "rea_bindiff_fonksiyonlar", "rea_bindiff_karsilastir", "rea_patch_diff", "rea_pro_bridges_caps",
       "rea_kb_annotate", "rea_kb_export", "rea_project_cache",
     ],
   },
@@ -171,16 +173,17 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "rea_js_deobfuscate", "rea_electron_fuses", "rea_electron_ipc", "rea_electron_window",
       "rea_js_bundle", "rea_js_sourcemap", "rea_js_require", "rea_js_export_shape",
       "rea_sqlite_snapshot", "rea_sqlite_query", "rea_pcap_streams_ja3", "rea_pcap_packets",
-      "rea_protobuf_wire_decode", "rea_browser_har_import", "rea_browser_caps",
+      "rea_protobuf_wire_decode", "rea_protocol_infer", "rea_browser_har_import", "rea_browser_caps",
     ],
   },
   {
     id: "unpack-malware",
     title: "Packer, Entropy, Unpack & Malware Triage Expert",
     summary: "20+ static packers/protectors, sliding-window entropy, UPX unpack, OEP hunt, YARA-X/YARA-Lite scanning, IOC strings, FLOSS.",
-    keywords: ["packer", "packed", "upx", "themida", "vmprotect", "vmp", "entropy", "entropi", "unpack", "oep", "malware", "zararli", "yara", "ioc", "strings", "obfuscated", "findcrypt", "crypto", "aes", "chacha", "sbox", "anti-debug", "anti-vm", "anti-frida", "xor", "stack string", "deobfuscate"],
+    keywords: ["packer", "packed", "upx", "themida", "vmprotect", "vmp", "entropy", "entropi", "unpack", "oep", "malware", "zararli", "yara", "imphash", "fuzzy", "capa", "att&ck", "mitre", "api hash", "ror13", "emulate", "ioc", "strings", "obfuscated", "findcrypt", "crypto", "aes", "chacha", "sbox", "anti-debug", "anti-vm", "anti-frida", "xor", "stack string", "deobfuscate"],
     formats: ["pe", "elf"],
     tools: [
+      "rea_capability_matrix", "rea_api_hash_emu", "rea_hook_yara_synth",
       "rea_packer_identify", "rea_crypto_constants", "rea_anti_analysis_scan", "rea_string_deobfuscate",
       "rea_byte_entropy", "rea_upx_info", "rea_upx_unpack",
       "rea_unpack_try", "rea_unpack_hunt", "rea_yara_scan", "rea_file_strings",

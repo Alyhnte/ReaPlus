@@ -68,10 +68,12 @@ function metin(buf: Buffer, o: number, len: number, enc: number): string | null 
   if (o + len > buf.length) return null;
   const parca = buf.subarray(o, o + len);
   if (enc === 1) return parca.toString("utf8");
-  if (enc === 2) return parca.toString("utf16le");
+  // Preserve large UTF-16LE/BE cells with even byte alignment (#19764)
+  const evenLen = parca.length & ~1;
+  if (enc === 2) return parca.subarray(0, evenLen).toString("utf16le");
   if (enc === 3) {
-    const cevrilmis = Buffer.alloc(parca.length);
-    for (let i = 0; i + 1 < parca.length; i += 2) {
+    const cevrilmis = Buffer.allocUnsafe(evenLen);
+    for (let i = 0; i < evenLen; i += 2) {
       cevrilmis[i] = parca[i + 1] ?? 0;
       cevrilmis[i + 1] = parca[i] ?? 0;
     }
@@ -225,6 +227,7 @@ export function rea_sqlite_snapshot(yol: string) {
     engine: "node:sqlite" | "pure-ts-btree";
     journal_mode: string | null;
     indexes: string[];
+    index_owners: Record<string, string>;
     views: string[];
     triggers: string[];
     schemas: Record<string, Array<{ name: string; type: string; pk: boolean }>>;
@@ -233,6 +236,7 @@ export function rea_sqlite_snapshot(yol: string) {
     engine: "pure-ts-btree",
     journal_mode: null,
     indexes: [],
+    index_owners: {},
     views: [],
     triggers: [],
     schemas: {},
@@ -244,8 +248,9 @@ export function rea_sqlite_snapshot(yol: string) {
     let db: ReturnType<NodeSqliteModule["DatabaseSync"]["prototype"]["prepare"]> extends never ? never : InstanceType<NodeSqliteModule["DatabaseSync"]> | null = null;
     try {
       db = new sqlite.DatabaseSync(yol, { readOnly: true });
-      const master = db.prepare("SELECT type, name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name LIMIT 500").all();
+      const master = db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name LIMIT 500").all();
       const indexes: string[] = [];
+      const indexOwners: Record<string, string> = {};
       const views: string[] = [];
       const triggers: string[] = [];
       const schemas: Record<string, Array<{ name: string; type: string; pk: boolean }>> = {};
@@ -253,8 +258,13 @@ export function rea_sqlite_snapshot(yol: string) {
       for (const row of master) {
         const typ = String(row.type ?? "");
         const name = String(row.name ?? "");
+        const tblName = String(row.tbl_name ?? "");
         if (!name) continue;
-        if (typ === "index") indexes.push(name);
+        if (typ === "index") {
+          indexes.push(name);
+          // Retain canonical index-owner table name (#19103)
+          if (tblName) indexOwners[name] = tblName;
+        }
         else if (typ === "view") views.push(name);
         else if (typ === "trigger") triggers.push(name);
       }
@@ -282,6 +292,7 @@ export function rea_sqlite_snapshot(yol: string) {
         engine: "node:sqlite",
         journal_mode: journalMode,
         indexes,
+        index_owners: indexOwners,
         views,
         triggers,
         schemas,
@@ -351,5 +362,72 @@ export function rea_sqlite_query(yol: string, sql: string, limit = 100) {
     return engel(`SQLite sorgusu başarısız: ${(e as Error).message}`);
   } finally {
     if (db) { try { db.close(); } catch { /* kapalı */ } }
+  }
+}
+
+// Fast O(N) wide-table SQLite state diff using single-pass composite-key hashing (#19846)
+export function rea_sqlite_diff(yolA: string, yolB: string, maxRowsPerTable = 2000) {
+  const snapA = rea_sqlite_snapshot(yolA);
+  if (!snapA.ok) return snapA;
+  const snapB = rea_sqlite_snapshot(yolB);
+  if (!snapB.ok) return snapB;
+  const sqlite = loadNodeSqlite();
+  if (!sqlite) return engel("node:sqlite bu Node çalışma zamanında kullanılamıyor");
+
+  const tablesA = new Set(snapA.tablolar);
+  const tablesB = new Set(snapB.tablolar);
+  const addedTables = snapB.tablolar.filter((t) => !tablesA.has(t));
+  const removedTables = snapA.tablolar.filter((t) => !tablesB.has(t));
+  const commonTables = snapA.tablolar.filter((t) => tablesB.has(t));
+
+  let dbA: InstanceType<NodeSqliteModule["DatabaseSync"]> | null = null;
+  let dbB: InstanceType<NodeSqliteModule["DatabaseSync"]> | null = null;
+  const tableDiffs: Array<{ table: string; added: number; removed: number; modified: number; key_columns: string[] }> = [];
+  try {
+    dbA = new sqlite.DatabaseSync(yolA, { readOnly: true });
+    dbB = new sqlite.DatabaseSync(yolB, { readOnly: true });
+    const lim = Math.min(Math.max(1, maxRowsPerTable), 10000);
+    for (const tbl of commonTables.slice(0, 64)) {
+      const q = `"${tbl.replace(/"/g, '""')}"`;
+      const cols = snapA.details.schemas[tbl] ?? [];
+      const pkCols = cols.filter((c) => c.pk).map((c) => c.name);
+      const keyCols = pkCols.length > 0 ? pkCols : cols.slice(0, 2).map((c) => c.name);
+      const makeKey = (row: Record<string, unknown>, idx: number) =>
+        keyCols.length > 0 ? keyCols.map((k) => JSON.stringify(row[k] ?? null)).join("\u001f") : String(idx);
+      const serializeRow = (row: Record<string, unknown>) =>
+        JSON.stringify(row, (_, v) => (v instanceof Uint8Array ? Buffer.from(v).toString("hex") : typeof v === "bigint" ? v.toString() : v));
+
+      const rowsA = dbA.prepare(`SELECT * FROM ${q} LIMIT ${lim}`).all();
+      const rowsB = dbB.prepare(`SELECT * FROM ${q} LIMIT ${lim}`).all();
+      const mapA = new Map<string, string>();
+      for (let i = 0; i < rowsA.length; i++) mapA.set(makeKey(rowsA[i]!, i), serializeRow(rowsA[i]!));
+
+      let added = 0, modified = 0;
+      const seenB = new Set<string>();
+      for (let i = 0; i < rowsB.length; i++) {
+        const k = makeKey(rowsB[i]!, i);
+        seenB.add(k);
+        const sB = serializeRow(rowsB[i]!);
+        const sA = mapA.get(k);
+        if (sA === undefined) added++;
+        else if (sA !== sB) modified++;
+      }
+      let removed = 0;
+      for (const k of mapA.keys()) if (!seenB.has(k)) removed++;
+      if (added > 0 || removed > 0 || modified > 0) {
+        tableDiffs.push({ table: tbl, added, removed, modified, key_columns: keyCols });
+      }
+    }
+    return {
+      ok: true as const,
+      tool: "rea_sqlite_diff" as const,
+      summary: `+${addedTables.length} -${removedTables.length} tables, ${tableDiffs.length} changed table(s)`,
+      details: { added_tables: addedTables, removed_tables: removedTables, changed_tables: tableDiffs },
+    };
+  } catch (e) {
+    return engel(`SQLite diff başarısız: ${(e as Error).message}`);
+  } finally {
+    if (dbA) { try { dbA.close(); } catch { /* ok */ } }
+    if (dbB) { try { dbB.close(); } catch { /* ok */ } }
   }
 }

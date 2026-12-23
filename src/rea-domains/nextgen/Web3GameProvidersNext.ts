@@ -347,6 +347,8 @@ function parseUnityAsset(buf: Buffer, limit: number): Record<string, unknown> | 
       flags = buf.readUInt32BE(pos + 16);
     }
     const compNames = ["none", "lzma", "lz4", "lz4hc", "lzham"];
+    const unaccountedBytes = totalSize > 0 ? Math.max(0, buf.length - totalSize) : buf.length;
+    const coverage = totalSize > 0 && unaccountedBytes === 0 && totalSize <= buf.length ? "complete" : "unknown";
     return {
       format: "unity_bundle",
       signature,
@@ -354,6 +356,9 @@ function parseUnityAsset(buf: Buffer, limit: number): Record<string, unknown> | 
       unity_version: unityVersion,
       unity_revision: unityRevision,
       bundle_size: totalSize,
+      actual_file_size: buf.length,
+      unaccounted_bytes: unaccountedBytes,
+      coverage,
       compressed_blocks_info_size: compBlocksSize,
       uncompressed_blocks_info_size: uncompBlocksSize,
       compression: compNames[flags & 0x3f] ?? `unknown(${flags & 0x3f})`,

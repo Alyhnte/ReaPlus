@@ -1,6 +1,7 @@
 // rea-domains/javascript: JS bundle + source-map iskeleti
 // Offline çalışır, harici source-map lib yoksa capability döner.
 // WP-32-C: mevcut bağımlılık ayrıştırıcısı (JsDepth) paket modül envanteri için kullanılır.
+import { createHash } from "node:crypto";
 import { jsSpecler } from "./JsDepth.js";
 export type ReaJsResult =
   | { ok: true; tool: string; summary: string; details?: unknown }
@@ -215,6 +216,25 @@ export function redakteUrl(ham: string): string {
   return ham;
 }
 
+// Per-source in-memory analysis cache (bounded LRU 32 entries, #19315/#19822)
+const JS_OBS_CACHE = new Map<string, {
+  gozlemler: Gozlem[];
+  unknown: { kind: string; ifade: string; offset: number; reason: string }[];
+  shadowed: Array<{ symbol: string; offset: number }>;
+}>();
+
+// Detect locally shadowed fetch/XMLHttpRequest identifiers so shadowed calls are excluded from endpoint candidates (#19539/#19871)
+function detectShadowedNetworkNames(kod: string): Set<string> {
+  const shadowed = new Set<string>();
+  if (/\b(?:function\s+fetch\b|(?:const|let|var)\s+fetch\s*=|\(\s*(?:[^)]*,\s*)?fetch\s*(?:=|,|\)))/.test(kod)) {
+    shadowed.add("fetch");
+  }
+  if (/\b(?:function\s+XMLHttpRequest\b|class\s+XMLHttpRequest\b|(?:const|let|var)\s+XMLHttpRequest\s*=)/.test(kod)) {
+    shadowed.add("XMLHttpRequest");
+  }
+  return shadowed;
+}
+
 // Supplied bundle text üzerinde SALT statik gözlem: kod çalıştırılmaz, ağa çıkılmaz.
 export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions = {}): ReaJsResult {
   const env = needNode(); if (env) return env;
@@ -224,21 +244,44 @@ export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions
   if (detay !== "summary" && detay !== "complete") return { ok: false, code: "capability_unsupported", reason: `geçersiz detail: ${detay}` };
   const sayfaSec = jsSinir(secenek, OBS_DEFAULT);
   if (!sayfaSec) return { ok: false, code: "capability_unsupported", reason: "geçersiz offset/limit" };
-  const kod = jsYorumMask(kaynak);
-  const gozlemler: Gozlem[] = [];
-  const unknown: { kind: string; ifade: string; offset: number; reason: string }[] = [];
-  for (const m of kod.matchAll(KAYIT_RE)) {
-    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "registerTool", value: m[2] as string, offset: m.index ?? 0 });
+
+  const sourceHash = createHash("sha256").update(kaynak).digest("hex");
+  let cached = JS_OBS_CACHE.get(sourceHash);
+  if (!cached) {
+    const kod = jsYorumMask(kaynak);
+    const shadowedNames = detectShadowedNetworkNames(kod);
+    const gozlemler: Gozlem[] = [];
+    const unknown: { kind: string; ifade: string; offset: number; reason: string }[] = [];
+    const shadowed: Array<{ symbol: string; offset: number }> = [];
+
+    for (const m of kod.matchAll(KAYIT_RE)) {
+      if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "registerTool", value: m[2] as string, offset: m.index ?? 0 });
+    }
+    for (const m of kod.matchAll(FETCH_RE)) {
+      const idx = m.index ?? 0;
+      // Ignore property calls like obj.fetch(...) unless globalThis.fetch/window.fetch, and exclude shadowed fetch (#19539)
+      const prevChar = idx > 0 ? kod[idx - 1] : "";
+      if (shadowedNames.has("fetch") && prevChar !== ".") {
+        shadowed.push({ symbol: "fetch", offset: idx });
+        unknown.push({ kind: "fetch", ifade: redakteUrl(m[2] as string).slice(0, 120), offset: idx, reason: "yerel olarak gölgelenmiş fetch çağrısı (shadowed)" });
+        continue;
+      }
+      if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "fetch", value: redakteUrl(m[2] as string), offset: idx });
+    }
+    for (const m of kod.matchAll(FETCH_DINAMIK_RE)) {
+      unknown.push({ kind: "fetch", ifade: (m[1] as string).slice(0, 120), offset: m.index ?? 0, reason: "dinamik uç ifadesi" });
+    }
+    for (const m of kod.matchAll(XHR_RE)) {
+      if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "xhr", value: redakteUrl(m[3] as string), offset: m.index ?? 0 });
+    }
+    if (JS_OBS_CACHE.size >= 32) {
+      const oldest = JS_OBS_CACHE.keys().next().value;
+      if (oldest) JS_OBS_CACHE.delete(oldest);
+    }
+    cached = { gozlemler, unknown, shadowed };
+    JS_OBS_CACHE.set(sourceHash, cached);
   }
-  for (const m of kod.matchAll(FETCH_RE)) {
-    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "fetch", value: redakteUrl(m[2] as string), offset: m.index ?? 0 });
-  }
-  for (const m of kod.matchAll(FETCH_DINAMIK_RE)) {
-    unknown.push({ kind: "fetch", ifade: (m[1] as string).slice(0, 120), offset: m.index ?? 0, reason: "dinamik uç ifadesi" });
-  }
-  for (const m of kod.matchAll(XHR_RE)) {
-    if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "xhr", value: redakteUrl(m[3] as string), offset: m.index ?? 0 });
-  }
+  const { gozlemler, unknown, shadowed } = cached;
   const counts_by_kind: Record<string, number> = { tool: 0, fetch: 0, xhr: 0 };
   for (const g of gozlemler) counts_by_kind[g.kind === "registerTool" ? "tool" : g.kind]++;
   const gorunen = gozlemler.map((g) => detay === "complete" ? g : { kind: g.kind, value: g.value });
@@ -247,6 +290,8 @@ export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions
     summary: `${gozlemler.length} gözlem, ${unknown.length} bilinmeyen`,
     details: {
       detail: detay,
+      source_sha256: sourceHash,
+      shadowed_network_calls: shadowed.length,
       retained: {
         tool_registrations: gozlemler.filter((g) => g.kind === "registerTool").map((g) => g.value),
         endpoints: gozlemler.filter((g) => g.kind !== "registerTool").map((g) => g.value),

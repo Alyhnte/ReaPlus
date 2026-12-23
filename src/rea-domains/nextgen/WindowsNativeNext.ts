@@ -4,6 +4,7 @@
 //   - rea_packer_identify: 20+ static PE/ELF packers/protectors/installers + EP/section entropy scoring
 //   - rea_legacy_native_inspect: AutoIt, AutoHotkey, Delphi/C++Builder DFM, VB5/VB6, Nuitka, Squirrel.Windows
 //   - rea_raw_bytes_inspect: Bounded file-offset hex+ASCII dump, window entropy & wildcard byte search
+import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { peBaslikOku } from "../winpe/PeReader.js";
 
@@ -362,6 +363,116 @@ export function rea_packer_identify(yol: string) {
 // 3. rea_legacy_native_inspect: AutoIt/AHK, Delphi DFM, VB5/VB6, Nuitka, Squirrel
 // ---------------------------------------------------------------------------
 
+// Amiga Hunk executable (0x000003F3) parser & code-hunk extractor (#14932)
+export function parseAmigaHunk(buf: Buffer): Record<string, unknown> | null {
+  if (buf.length < 24 || buf.readUInt32BE(0) !== 0x000003f3) return null;
+  let pos = 4;
+  const residentLibs: string[] = [];
+  while (pos + 4 <= buf.length) {
+    const nameLongs = buf.readUInt32BE(pos);
+    pos += 4;
+    if (nameLongs === 0) break;
+    const byteLen = nameLongs * 4;
+    if (byteLen > 1024 || pos + byteLen > buf.length) return null;
+    residentLibs.push(buf.subarray(pos, pos + byteLen).toString("latin1").replace(/\0+$/, ""));
+    pos += byteLen;
+  }
+  if (pos + 12 > buf.length) return null;
+  const numHunks = buf.readUInt32BE(pos);
+  const firstHunk = buf.readUInt32BE(pos + 4);
+  const lastHunk = buf.readUInt32BE(pos + 8);
+  pos += 12;
+  const tableCount = lastHunk >= firstHunk ? lastHunk - firstHunk + 1 : 0;
+  if (numHunks === 0 || numHunks > 4096 || tableCount > 4096 || pos + tableCount * 4 > buf.length) return null;
+
+  const memFlagName = (raw: number) => {
+    const flags = (raw >>> 30) & 3;
+    return flags === 1 ? "CHIP" : flags === 2 ? "FAST" : flags === 3 ? "EXT" : "ANY";
+  };
+  const declaredHunks: Array<{ index: number; size_bytes: number; mem_type: string }> = [];
+  for (let i = 0; i < tableCount; i++) {
+    const w = buf.readUInt32BE(pos + i * 4);
+    declaredHunks.push({ index: firstHunk + i, size_bytes: (w & 0x3fffffff) * 4, mem_type: memFlagName(w) });
+  }
+  pos += tableCount * 4;
+
+  const hunks: Array<{ index: number; kind: string; size_bytes: number; offset: number; sha256?: string; code_hex_preview?: string; reloc_count?: number }> = [];
+  const symbols: Array<{ hunk: number; name: string; offset: string }> = [];
+  let curHunkIdx = firstHunk;
+  let safety = 0;
+
+  while (pos + 4 <= buf.length && safety++ < 4096) {
+    const hunkType = buf.readUInt32BE(pos) & 0x3fffffff;
+    pos += 4;
+    if (hunkType === 0x3e9 || hunkType === 0x3ea) { // HUNK_CODE or HUNK_DATA
+      if (pos + 4 > buf.length) break;
+      const longs = buf.readUInt32BE(pos);
+      pos += 4;
+      const bytes = longs * 4;
+      if (pos + bytes > buf.length) break;
+      const payload = buf.subarray(pos, pos + bytes);
+      const isCode = hunkType === 0x3e9;
+      hunks.push({
+        index: curHunkIdx,
+        kind: isCode ? "HUNK_CODE" : "HUNK_DATA",
+        size_bytes: bytes,
+        offset: pos,
+        sha256: createHash("sha256").update(payload).digest("hex"),
+        ...(isCode ? { code_hex_preview: payload.subarray(0, 64).toString("hex") } : {}),
+      });
+      pos += bytes;
+    } else if (hunkType === 0x3eb) { // HUNK_BSS
+      if (pos + 4 > buf.length) break;
+      const bytes = buf.readUInt32BE(pos) * 4;
+      pos += 4;
+      hunks.push({ index: curHunkIdx, kind: "HUNK_BSS", size_bytes: bytes, offset: pos });
+    } else if (hunkType === 0x3ec || hunkType === 0x3fc) { // HUNK_RELOC32 / HUNK_RELOC32SHORT
+      let totalRelocs = 0;
+      while (pos + 4 <= buf.length) {
+        const count = buf.readUInt32BE(pos);
+        pos += 4;
+        if (count === 0) break;
+        const skip = 4 + count * 4;
+        if (pos + skip > buf.length) { pos = buf.length; break; }
+        totalRelocs += count;
+        pos += skip;
+      }
+      const last = hunks[hunks.length - 1];
+      if (last) last.reloc_count = (last.reloc_count ?? 0) + totalRelocs;
+    } else if (hunkType === 0x3f0) { // HUNK_SYMBOL
+      while (pos + 4 <= buf.length && symbols.length < 256) {
+        const nameLongs = buf.readUInt32BE(pos);
+        pos += 4;
+        if (nameLongs === 0) break;
+        const byteLen = nameLongs * 4;
+        if (byteLen > 512 || pos + byteLen + 4 > buf.length) { pos = buf.length; break; }
+        const name = buf.subarray(pos, pos + byteLen).toString("latin1").replace(/\0+$/, "");
+        const symOff = buf.readUInt32BE(pos + byteLen);
+        symbols.push({ hunk: curHunkIdx, name, offset: `0x${symOff.toString(16)}` });
+        pos += byteLen + 4;
+      }
+    } else if (hunkType === 0x3f1) { // HUNK_DEBUG
+      if (pos + 4 > buf.length) break;
+      const bytes = buf.readUInt32BE(pos) * 4;
+      pos += 4 + bytes;
+    } else if (hunkType === 0x3f2) { // HUNK_END
+      curHunkIdx++;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    format: "amiga_hunk",
+    resident_libs: residentLibs,
+    declared_hunk_count: numHunks,
+    declared_hunks: declaredHunks,
+    hunks,
+    code_hunk_count: hunks.filter((h) => h.kind === "HUNK_CODE").length,
+    symbols,
+  };
+}
+
 export function rea_legacy_native_inspect(yol: string) {
   const oku = okuSinirli(yol, 24 * 1024 * 1024);
   if ("ok" in oku) return oku;
@@ -370,6 +481,13 @@ export function rea_legacy_native_inspect(yol: string) {
 
   const families: string[] = [];
   const findings: Record<string, unknown> = {};
+
+  // 0. Amiga Hunk executable (0x000003F3)
+  const amiga = parseAmigaHunk(buf);
+  if (amiga) {
+    families.push("amiga-hunk");
+    findings.amiga_hunk = amiga;
+  }
 
   // 1. AutoIt / AutoHotkey
   const au3Off = txt.indexOf("AU3!EA06") >= 0 ? txt.indexOf("AU3!EA06") : txt.indexOf("AU3!EA05");

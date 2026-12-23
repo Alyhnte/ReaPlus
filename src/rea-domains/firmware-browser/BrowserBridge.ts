@@ -2,8 +2,10 @@
 // REA_CDP_URL yoksa `npx playwright --version` ile kurulum doğrulanır.
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { comparePngScreenshots, type ScreenshotDiffOptions } from "../re-workbench/AppEcosystemIntel.js";
 // Playwright opsiyonel bağımlılık: paket kurulumunda yoksa sunucu yine açılır,
 // tarayıcı araçları kapıdan döner. Bu yüzden statik import yerine tembel shim.
 type Chromium = (typeof import("playwright"))["chromium"];
@@ -67,12 +69,27 @@ const PAGE_DEFAULT = 25, PAGE_MAX = 1000, COMPARE_DEFAULT = 200, CDP_MAX = 200;
 function kap(reason: string): ReaBrResult {
   return { ok: false, code: "capability_unsupported", reason };
 }
+const ACCEPTED_CDP_FORMS = "Accepted loopback endpoint forms: http://127.0.0.1:<port>, http://localhost:<port>, http://[::1]:<port>, ws://127.0.0.1:<port>/devtools/browser/<id>, ws://[::1]:<port>/devtools/browser/<id>";
+
+function isLoopbackHost(host: string): boolean {
+  const h = host.replace(/^\[|\]$/g, "").toLowerCase();
+  return h === "127.0.0.1" || h === "localhost" || h === "::1" || h === "0:0:0:0:0:0:0:1";
+}
+
+// Redact WebSocket devtools/inspector socket identifiers (#19909)
+export function redactSocketUrl(raw: string): string {
+  return raw
+    .replace(/(\/devtools\/(?:browser|page|worker)\/)([A-Za-z0-9_-]{6,})/gi, "$1<redacted-socket-id>")
+    .replace(/(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi, "/<redacted-uuid>");
+}
+
 function cdpDiscovery(ham: string): string | null {
   try {
     const u = new URL(ham.trim());
     if (u.protocol === "ws:") u.protocol = "http:";
     else if (u.protocol === "wss:") u.protocol = "https:";
     if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (!isLoopbackHost(u.hostname)) return null;
     return `${u.origin}/json/list`;
   } catch { return null; }
 }
@@ -158,12 +175,12 @@ function sayfaSec(sec: { offset?: number; limit?: number }, varsayilan: number):
   return { offset, limit };
 }
 
-// Gerçek CDP endpoint'inden /json/list okur; endpoint yoksa dürüst kapı.
+// Gerçek CDP endpoint'inden /json/list okur (Electron loopback ws:// dahil, socket ID sansürlü, #19909/#19397).
 export async function rea_browser_targets(): Promise<ReaBrResult> {
   const raw = process.env.REA_CDP_URL;
-  if (!raw || !raw.trim()) return kap("REA_CDP_URL tanımlı değil; CDP hedef listesi alınamaz");
+  if (!raw || !raw.trim()) return kap(`REA_CDP_URL tanımlı değil; CDP hedef listesi alınamaz. ${ACCEPTED_CDP_FORMS}`);
   const endpoint = cdpDiscovery(raw);
-  if (!endpoint) return kap(`geçersiz REA_CDP_URL: ${raw}`);
+  if (!endpoint) return kap(`geçersiz veya loopback dışı REA_CDP_URL: ${redactSocketUrl(raw)}. ${ACCEPTED_CDP_FORMS}`);
   try {
     const res = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return kap(`CDP /json/list HTTP ${res.status}`);
@@ -175,7 +192,8 @@ export async function rea_browser_targets(): Promise<ReaBrResult> {
         id: typeof t.id === "string" ? t.id : "",
         type: typeof t.type === "string" ? t.type : "unknown",
         title: typeof t.title === "string" ? t.title : "",
-        url: typeof t.url === "string" ? t.url : "",
+        url: typeof t.url === "string" ? urlKimlikGizle(t.url) : "",
+        ...(typeof t.webSocketDebuggerUrl === "string" ? { webSocketDebuggerUrl: redactSocketUrl(t.webSocketDebuggerUrl) } : {}),
       };
     }).filter((t) => t.id !== "");
     return {
@@ -356,7 +374,11 @@ export function rea_browser_har_import(harPath: string, secenek: BrowserHarImpor
 }
 
 // İki HAR'ı çevrimdışı karşılaştırır: method+URL anahtarı, yalnız başlık ADLARI.
-export function rea_browser_compare(a: string, b: string, secenek: BrowserCompareOptions = {}): ReaBrResult {
+// HAR veya PNG ekran görüntüsü karşılaştırması (#2988, #17033): iki PNG verilirse saf-TS piksel/bölge diff koşar.
+export function rea_browser_compare(a: string, b: string, secenek: BrowserCompareOptions & ScreenshotDiffOptions = {}): ReaBrResult {
+  if ((a.toLowerCase().endsWith(".png") && b.toLowerCase().endsWith(".png"))) {
+    return comparePngScreenshots(a, b, secenek);
+  }
   const A = harEntries(a), B = harEntries(b);
   if (typeof A === "object" && "hata" in A) return kap(A.hata);
   if (typeof B === "object" && "hata" in B) return kap(B.hata);
@@ -407,12 +429,29 @@ export function rea_browser_caps(): ReaBrResult {
 // Tüm goto/click işlemleri için üst sınır (30sn); ağ yok, data: URL hızlı döner.
 const BROWSER_ZAMAN_ASIMI = 30_000;
 
-// URL kapısı: yalnızca data/http/https kabul edilir, gerisi unsupported döner.
-function gecerliUrl(url: string): boolean {
+export function rea_browser_screenshot_diff(a: string, b: string, opts: ScreenshotDiffOptions = {}): ReaBrResult {
+  return comparePngScreenshots(a, b, opts);
+}
+
+// URL kapısı: data/http/https ve yalnızca caller-allowed kökler içindeki file:// kabul edilir (#17041).
+export function gecerliUrl(url: string, allowedRoots?: string[]): boolean {
   if (!url || typeof url !== "string") return false;
   try {
     const u = new URL(url);
-    return u.protocol === "data:" || u.protocol === "http:" || u.protocol === "https:";
+    if (u.protocol === "data:" || u.protocol === "http:" || u.protocol === "https:") return true;
+    if (u.protocol === "file:") {
+      const roots = allowedRoots && allowedRoots.length > 0
+        ? allowedRoots
+        : (process.env["REA_WORKSPACE_ROOT"] ? [process.env["REA_WORKSPACE_ROOT"]] : []);
+      if (roots.length === 0) return false;
+      const target = resolve(fileURLToPath(u));
+      return roots.some((r) => {
+        const base = resolve(r);
+        const rel = relative(base, target);
+        return rel === "" || (!rel.startsWith("..") && !/^[A-Za-z]:/.test(rel));
+      });
+    }
+    return false;
   } catch { return false; }
 }
 

@@ -43,8 +43,8 @@ describe("şema bütçeleri (saf, InMemory tools/list)", () => {
   });
 
   it("(a) tools/list yanıt baytı bütçe altında", () => {
-    assert.equal(olcum.aracSayisi, 283, "araç sayısı 283 olmalı (gerçek değer)");
-    assert.equal(olcum.semaSayisi, 280, "şemalı araç 280 olmalı (gerçek değer)");
+    assert.equal(olcum.aracSayisi, 288, "araç sayısı 288 olmalı (gerçek değer)");
+    assert.equal(olcum.semaSayisi, 285, "şemalı araç 285 olmalı (gerçek değer)");
     assert.ok(
       olcum.listeBayt < BUTCE.listeBayt,
       `tools/list ${olcum.listeBayt}B bütçe ${BUTCE.listeBayt}B üstünde`,

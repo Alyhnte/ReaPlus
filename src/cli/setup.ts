@@ -4,12 +4,12 @@
 // REA_PLUS_SETUP_HOME ile geçici HOME kullanılır, gerçek config'e dokunulmaz).
 // Kurallar: birleştime yıkımsızdır (--force olmadan başka blok silinmez),
 // --dry-run yazmaz, bozuk JSON .bak'e alınıp tazelenir (yedek alınamazsa DURUR).
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 
-// Desteklenen istemci kimlikleri (sabit sıra: ilk 5 klasik + 9 modern AI/IDE istemcisi).
+// Desteklenen istemci kimlikleri (sabit sıra: ilk 5 klasik + 11 modern AI/IDE istemcisi).
 export const ISTEMCI_IDLER = [
   "cursor",
   "claude",
@@ -25,6 +25,8 @@ export const ISTEMCI_IDLER = [
   "gemini",
   "antigravity",
   "amazonq",
+  "muse",
+  "pi",
 ] as const;
 export type IstemciId = (typeof ISTEMCI_IDLER)[number];
 
@@ -65,9 +67,23 @@ export function reaPlusTomlBlok(updateCheck = false): string {
   return updateCheck ? `${base}\n[mcp_servers.rea-plus.env]\nREA_UPDATE_CHECK = "1"\n` : base;
 }
 
-// Claude Desktop config yolu platforma göre değişir, hep HOME-görelidir.
+// Claude Desktop config yolu: Claude-Data ve Microsoft Store (MSIX) dahil (#19245).
 function claudeYolu(home: string): string {
-  if (process.platform === "win32") return join(home, "AppData", "Roaming", "Claude", "claude_desktop_config.json");
+  if (process.platform === "win32") {
+    const claudeData = join(home, "AppData", "Roaming", "Claude-Data", "claude_desktop_config.json");
+    if (existsSync(claudeData) || existsSync(dirname(claudeData))) return claudeData;
+    const pkgsDir = join(home, "AppData", "Local", "Packages");
+    if (existsSync(pkgsDir)) {
+      try {
+        const claudePkg = readdirSync(pkgsDir).find((d) => /^Claude_/i.test(d));
+        if (claudePkg) {
+          const storeCfg = join(pkgsDir, claudePkg, "LocalCache", "Roaming", "Claude", "claude_desktop_config.json");
+          if (existsSync(storeCfg) || existsSync(dirname(storeCfg))) return storeCfg;
+        }
+      } catch { /* fallback classic */ }
+    }
+    return join(home, "AppData", "Roaming", "Claude", "claude_desktop_config.json");
+  }
   if (process.platform === "darwin") return join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json");
   return join(home, ".config", "Claude", "claude_desktop_config.json");
 }
@@ -190,7 +206,31 @@ export const ISTEMCILER: IstemciTanim[] = [
     yol: (home) => join(home, ".aws", "amazonq", "mcp.json"),
     izler: (home) => [join(home, ".aws", "amazonq", "mcp.json"), join(home, ".aws", "amazonq")],
   },
+  {
+    id: "muse",
+    ad: "Muse Code",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".muse", "settings.json"),
+    izler: (home) => [join(home, ".muse", "settings.json"), join(home, ".muse")],
+  },
+  {
+    id: "pi",
+    ad: "Pi",
+    tur: "json",
+    ustAnahtar: "mcpServers",
+    yol: (home) => join(home, ".pi", "agent", "mcp.json"),
+    izler: (home) => [join(home, ".pi", "agent", "mcp.json"), join(home, ".pi")],
+  },
 ];
+
+// Properly quoted manual setup command when no interactive terminal is available (#19579)
+export function quotedManualSetupCommand(clientId?: string): string {
+  const base = process.platform === "win32" ? "npx -y rea-plus-cli setup --yes" : "npx -y rea-plus-cli setup --yes";
+  if (!clientId) return base;
+  const safe = /^[A-Za-z0-9._-]+$/.test(clientId) ? clientId : `"${clientId.replace(/"/g, '\\"')}"`;
+  return `${base} --client ${safe}`;
+}
 
 // Kimliği tanıma çevir, bilinmeyende undefined döner (çağıran raporlar).
 export function istemciBul(id: string): IstemciTanim | undefined {
@@ -301,7 +341,13 @@ function jsonPlanla(ham: string | null, ust: string, force: boolean, updateCheck
       throw new SetupHatasi(`üst anahtar "${ust}" beklenen tipte değil; --force ile sıfırlayabilirsiniz`);
     }
     const birlesik: Record<string, unknown> = { ...((ustHam ?? {}) as Record<string, unknown>) };
-    birlesik["rea-plus"] = reaPlusJsonBlok(updateCheck);
+    // Preserve existing `enabled` toggle on refresh (e.g. Pi client #19237)
+    const mevcutBlok = birlesik["rea-plus"];
+    const yeniBlok: Record<string, unknown> = { ...reaPlusJsonBlok(updateCheck) };
+    if (mevcutBlok && typeof mevcutBlok === "object" && !Array.isArray(mevcutBlok) && typeof (mevcutBlok as Record<string, unknown>).enabled === "boolean") {
+      yeniBlok.enabled = (mevcutBlok as Record<string, unknown>).enabled;
+    }
+    birlesik["rea-plus"] = yeniBlok;
     son = { ...taban, [ust]: birlesik };
   }
   return { icerik: `${JSON.stringify(son, null, 2)}\n`, bozuk };
@@ -385,9 +431,23 @@ export function planla(tanim: IstemciTanim, home: string, force: boolean, update
   };
 }
 
-// Planı uygula: gerekirse .bak al (başarısızsa DUR, yazma yok), sonra yaz.
+// Planı uygula: Windows symlink sahiplik kontrolü (#19502) + gerekirse .bak al, sonra yaz.
 // Yazılamayan dizin/dosya açık hatayla raporlanır.
 export function uygula(plan: YazmaPlani): { yedek: string | null } {
+  if (existsSync(plan.yol)) {
+    try {
+      const lst = lstatSync(plan.yol);
+      if (lst.nlink > 1) {
+        throw new SetupHatasi(`hard-link hedef reddedildi: ${plan.yol} (nlink=${lst.nlink})`);
+      }
+      // On POSIX check symlink uid ownership; on Windows user-owned symlinks are allowed when target is writable (#19502)
+      if (lst.isSymbolicLink() && process.platform !== "win32" && typeof process.getuid === "function" && lst.uid !== process.getuid()) {
+        throw new SetupHatasi(`farklı kullanıcıya ait symlink reddedildi: ${plan.yol}`);
+      }
+    } catch (e) {
+      if (e instanceof SetupHatasi) throw e;
+    }
+  }
   let yedek: string | null = null;
   if (plan.yedekAlinacak) {
     try {
