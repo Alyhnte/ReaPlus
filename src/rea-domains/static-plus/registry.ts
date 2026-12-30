@@ -1,6 +1,7 @@
 // Statik analiz ek araçları: kayıt satırı ve metadata tek yerde; paylaşılan
 // dosyalar (registerReaTools.ts, toolMetadata.ts) yalnız bu tabloyu yayar.
 import * as z from "zod/v4";
+import { reaplus_pyinstaller_extract } from "./PyInstaller.js";
 import { reaplus_binary_gadgets } from "../wasm-evm/Gadget.js";
 import { reaplus_ghidra_rename_comment } from "../ghidra/GhidraBridge.js";
 import { reaplus_authenticode_verify, reaplus_pdb_symbols, reaplus_pe_exports, reaplus_pe_functions, reaplus_pe_resources_extract } from "./PeAraclari.js";
@@ -62,6 +63,14 @@ export const STATIC_PLUS: readonly StaticPlusTool[] = [
     calistir: (a) => reaplus_authenticode_verify(a.path),
     cikti: z.looseObject({ ...govde, gecerli: z.boolean(), status: z.string(), signature_type: z.string() }),
     tur: "external",
+  },
+  {
+    ad: "reaplus_pyinstaller_extract",
+    aciklama: "List a PyInstaller executable's CArchive/PYZ entries and, with out, extract them as files and .pyc (inspect with reaplus_pyc_inspect). Python is not run.",
+    sema: z.object({ path: yol, out: yol.optional(), filter: z.string().optional(), offset, limit }),
+    calistir: (a) => reaplus_pyinstaller_extract(a.path, a),
+    cikti: z.looseObject({ ...govde, ...sayfali, python: z.string(), yazilan: z.number(), girdiler: z.array(z.looseObject({ ad: z.string(), tur: z.string(), boyut: z.number(), dosya: z.string().nullable() })), uyarilar: z.array(z.string()) }),
+    tur: "write",
   },
   {
     ad: "reaplus_binary_gadgets",
