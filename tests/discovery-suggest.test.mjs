@@ -69,7 +69,7 @@ describe("WP-29-D discover_tools registration", () => {
   it("hot-cold profile registers discover_tools with schema and read-only annotation", async () => {
     await withServer({ REA_MCP_TOOL_CATALOG_PROFILE: "hot-cold" }, async ({ send }) => {
       const list = await tools(send);
-      assert.equal(list.length, 305);
+      assert.equal(list.length, 313);
       const tool = list.find((t) => t.name === "discover_tools");
       assert.ok(tool);
       assert.ok(tool.inputSchema);

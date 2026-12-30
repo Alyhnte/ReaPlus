@@ -609,7 +609,7 @@ export function reaplus_jadx_method_view(ciktiDir: string, sinif: string, yontem
 const JNI_TABLO = /\bJNINativeMethod\s+([A-Za-z_$][\w$]*)\s*\[\s*\]\s*=\s*\{([\s\S]*?)\};/g;
 const JNI_GIRIS = /\{\s*"([^"]+)"\s*,\s*"([^"]+)"(?:\s*,\s*[^}]*)?\}/g;
 // C (`(*env)->RegisterNatives(env, clazz, tablo, n)`) ve C++ (`env->RegisterNatives(clazz, tablo, n)`).
-const JNI_CAGRI = /\bRegisterNatives\s*\(\s*(?:[^,;()]+,\s*){1,2}?([A-Za-z_$][\w$]*)\s*,\s*(?:\d|sizeof|[A-Za-z_(])/g;
+const JNI_CAGRI = /\bRegisterNatives\s*\(\s*(?:[^,;()]+,\s*){1,2}([A-Za-z_$][\w$]*)\s*,\s*(?:\d|sizeof|[A-Za-z_(])/g;
 const JNI_SIMGE = /\b(Java_[A-Za-z0-9_$]+)\s*\(/g;
 const LOAD_STATIC = /System\.loadLibrary\s*\(\s*(["'])([^"']+)\1\s*\)/g;
 const LOAD_DINAMIK = /System\.loadLibrary\s*\(\s*([A-Za-z_$][\w$]*)\s*\)/g;
