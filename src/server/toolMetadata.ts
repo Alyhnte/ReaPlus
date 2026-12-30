@@ -1468,10 +1468,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   // Unpack avi (UnpackHunt.ts): karar uc literaldan biri, adimlar sirali
   // recetedir (sira/eylem/tool/neden her adimda dolu).
-  reaplus_unpack_hunt: z.object({
-    ok: z.literal(true), arac: z.string(), karar: z.enum(["upx", "dotnet", "dump"]),
-    adimlar: z.array(z.object({ sira: z.number(), eylem: z.string(), tool: z.string(), neden: z.string() })),
-  }),
+  reaplus_unpack_hunt: z.looseObject({ ok: z.literal(true), arac: z.string(), karar: z.enum(["upx", "dotnet", "dump", "pyinstaller", "bundler", "installer"]), paketleyiciler: z.array(z.string()).optional(), adimlar: z.array(z.object({ sira: z.number(), eylem: z.string(), tool: z.string(), neden: z.string() })) }),
   reaplus_electron_ipc: z.object({
     ok: z.literal(true),
     tool: z.string(),

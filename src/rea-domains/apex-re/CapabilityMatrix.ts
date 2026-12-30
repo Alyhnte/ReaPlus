@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { reaplus_pe_imports } from "../winpe/PeReader.js";
+import { machoSymbols } from "../apple/MachoSymbols.js";
 import { reaplus_elf_deep, reaplus_byte_entropy } from "../binary-intel/BinaryIntel.js";
 import { reaplus_crypto_constants, reaplus_anti_analysis_scan } from "../re-workbench/CoreReIntel.js";
 import { reaplus_android_axml_inspect } from "../nextgen/AndroidMobileNext.js";
@@ -542,7 +543,7 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
 
   // 1. Format-specific real symbol/import/permission extraction
   if (format === "pe") {
-    const imp = reaplus_pe_imports(targetPath);
+    const imp = reaplus_pe_imports(targetPath, { limit: 50_000 });
     if (imp.ok && Array.isArray(imp.fonksiyonlar)) {
       for (const rawFn of imp.fonksiyonlar) {
         const bare = rawFn.includes("!") ? rawFn.split("!").pop()! : rawFn;
@@ -555,6 +556,8 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
       for (const s of ed.details.dynamic_symbols.symbols) addApi(s.name);
     }
   }
+
+  if (format === "macho") for (const s of machoSymbols(buf)) addApi(s);
 
   const permissions = new Set<string>();
   if (format === "apk") {
@@ -603,7 +606,8 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
   }
 
   const ent = reaplus_byte_entropy(targetPath);
-  const highEntropyPacked = Boolean(ent.ok && (ent.details as { likely_packed?: boolean }).likely_packed);
+  const verdict = ent.ok ? (ent.details as { verdict?: string }).verdict : undefined;
+  const highEntropyPacked = verdict === "packed_upx" || verdict === "likely_packed_or_encrypted";
 
   return { apis, apisRaw, textLower, cryptoAlgos, antiCategories, antiHits, permissions, highEntropyPacked, format };
 }
