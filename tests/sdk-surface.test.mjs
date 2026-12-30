@@ -97,7 +97,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
   before(async () => {
     const env = { ...process.env };
     delete env.REA_WORKSPACE_ROOT; // yol korumasi bu testin konusu degil
-    env.REA_TOOLSETS = "all"; // tam 304 arac yuzeyi bu testin konusu
+    env.REA_TOOLSETS = "all"; // tam 312 arac yuzeyi bu testin konusu
     cocuk = spawn(process.execPath, [join(kok, "dist", "server.js")], {
       cwd: kok,
       env,
@@ -135,9 +135,9 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     }
   });
 
-  it("tools/list 304 arac dondurur", () => {
-    assert.equal(araclar.length, 304, `beklenen 304, gelen ${araclar.length}`);
-    assert.equal(new Set(araclar.map((a) => a.name)).size, 304, "arac adlari benzersiz olmali");
+  it("tools/list 312 arac dondurur", () => {
+    assert.equal(araclar.length, 312, `beklenen 312, gelen ${araclar.length}`);
+    assert.equal(new Set(araclar.map((a) => a.name)).size, 312, "arac adlari benzersiz olmali");
   });
 
   it("pilot araclar outputSchema ve readOnly annotations tasir", () => {
@@ -204,10 +204,10 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(a.annotations?.openWorldHint, false, `${ad} openWorldHint false olmali`);
     }
     // Toplamlar dalga E/1 sonrasi degerlerdir; ayrinti dalga-4, dalga-D/2 ve dalga-E/1 testlerinde.
-    assert.equal(araclar.filter((a) => a.outputSchema).length, 302, "toplam outputSchema 302 olmali (269 rea + 33 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations?.readOnlyHint === true).length, 190, "toplam readOnly 190 olmali (186 rea + 4 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations?.destructiveHint === true).length, 55, "toplam destructive 55 olmali (40 rea + 15 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations?.openWorldHint === true).length, 111, "toplam openWorld 111 olmali (82 rea + 29 conduit)");
+    assert.equal(araclar.filter((a) => a.outputSchema).length, 310, "toplam outputSchema 310 olmali (277 rea + 33 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations?.readOnlyHint === true).length, 195, "toplam readOnly 195 olmali (191 rea + 4 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations?.destructiveHint === true).length, 57, "toplam destructive 57 olmali (42 rea + 15 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations?.openWorldHint === true).length, 112, "toplam openWorld 112 olmali (83 rea + 29 conduit)");
   });
 
   it("dalga-3 araclari outputSchema tasir; annotations kumeleri ayriktir", () => {
@@ -259,7 +259,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     // annotations'siz arac kalmamistir (sema disi 2 rea araci da isaretlidir).
     const isaretsiz = araclar.filter((a) => a.name.startsWith("reaplus_") && !a.annotations).map((a) => a.name).sort();
     assert.deepEqual(isaretsiz, []);
-    assert.equal(araclar.filter((a) => a.annotations).length, 304, "annotations tasiyan toplam 304 olmali (271 rea + 33 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations).length, 312, "annotations tasiyan toplam 312 olmali (279 rea + 33 conduit)");
     {
       const a = araclar.find((t) => t.name === "reaplus_pwn_elf_layout");
       assert.equal(a.annotations?.readOnlyHint, true, "reaplus_pwn_elf_layout dosya okur, readOnly olmali");
@@ -291,8 +291,8 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(a.annotations?.readOnlyHint, false, `${ad} harici arac/surec, readOnly olmamali`);
       assert.equal(a.annotations?.openWorldHint, true, `${ad} openWorld olmali`);
     }
-    assert.equal(araclar.filter((a) => a.outputSchema).length, 302, "toplam outputSchema 302 olmali (269 rea + 33 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations).length, 304, "annotations toplami 304 olmali");
+    assert.equal(araclar.filter((a) => a.outputSchema).length, 310, "toplam outputSchema 310 olmali (277 rea + 33 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations).length, 312, "annotations toplami 312 olmali");
   });
 
   it("dalga-D/2 kopru araclari outputSchema tasir; annotations kumeleri degismez", () => {
@@ -343,8 +343,8 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(araclar.find((t) => t.name === ad)?.outputSchema, undefined, `${ad} outputSchema almamali`);
     }
     assert.equal(araclar.find((t) => t.name === "reaplus_pwn_elf_layout")?.outputSchema?.type, "object");
-    assert.equal(araclar.filter((a) => a.outputSchema).length, 302, "toplam outputSchema 302 olmali (269 rea + 33 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations).length, 304, "annotations toplami 304 olmali");
+    assert.equal(araclar.filter((a) => a.outputSchema).length, 310, "toplam outputSchema 310 olmali (277 rea + 33 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations).length, 312, "annotations toplami 312 olmali");
   });
 
   it("dalga-E/1 conduit motor araclari outputSchema tasir; toplam 240 olur", () => {
@@ -413,8 +413,8 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(araclar.find((t) => t.name === ad)?.outputSchema, undefined, `${ad} outputSchema almamali`);
     }
     assert.equal(araclar.find((t) => t.name === "reaplus_pwn_elf_layout")?.outputSchema?.type, "object");
-    assert.equal(araclar.filter((a) => a.outputSchema).length, 302, "toplam outputSchema 302 olmali (269 rea + 33 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations).length, 304, "annotations toplami 304 olmali (271 rea + 33 conduit)");
+    assert.equal(araclar.filter((a) => a.outputSchema).length, 310, "toplam outputSchema 310 olmali (277 rea + 33 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations).length, 312, "annotations toplami 312 olmali (279 rea + 33 conduit)");
   });
 
   it("yazanlar destructive, ag/cihaz/surec/harici araclar openWorld isaretli", () => {

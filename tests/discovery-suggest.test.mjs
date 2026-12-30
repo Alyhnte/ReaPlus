@@ -58,10 +58,10 @@ async function tools(send) {
 }
 
 describe("WP-29-D discover_tools registration", () => {
-  it("default full profile keeps the 304-tool surface unchanged", async () => {
+  it("default full profile keeps the 312-tool surface unchanged", async () => {
     await withServer({}, async ({ send }) => {
       const list = await tools(send);
-      assert.equal(list.length, 304);
+      assert.equal(list.length, 312);
       assert.ok(!list.some((t) => t.name === "discover_tools"));
     });
   });

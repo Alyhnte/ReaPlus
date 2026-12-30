@@ -1,8 +1,8 @@
 // rea-plus toolset profilleri (REA_TOOLSETS): kayit aninda arac altkumesi secimi.
 // Kurallar:
-// - REA_TOOLSETS tanimsiz/bos ise varsayilan profil "moe" (8 Shared Expert = ~7.3 KB; tum 304 arac
+// - REA_TOOLSETS tanimsiz/bos ise varsayilan profil "moe" (8 Shared Expert = ~7.3 KB; tum 312 arac
 //   reaplus_expert_gate + reaplus_expert_run ile istege bagli erisilebilir).
-// - REA_TOOLSETS="all" ise filtre YOKTUR: tum 304 arac dogrudan kaydolur.
+// - REA_TOOLSETS="all" ise filtre YOKTUR: tum 312 arac dogrudan kaydolur.
 // - Virgulle birden cok profil yazilabilir; sonuc profillerin birlesimidir (all varsa baskindir).
 // - Bilinmeyen/bos profil parcasi sessizce all'a DUSMEZ; parseToolsets acik hata firlatir ve
 //   sunucu kurulumu (createReaPlusMcpServer / main) bu hatayla durur.
@@ -58,7 +58,7 @@ export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = 
   ],
 
   // moe: Qwen-style Mixture-of-Experts MCP surface (ONLY 8 Shared Expert tools, ~9KB / ~2.2K tok/turn!).
-  // Gives 100% access to ALL 304 domain tools on demand via reaplus_expert_gate + reaplus_expert_run,
+  // Gives 100% access to ALL 312 domain tools on demand via reaplus_expert_gate + reaplus_expert_run,
   // with zero-loss artifact spillover via reaplus_artifact_query.
   moe: [
     "health",
