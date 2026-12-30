@@ -1,6 +1,7 @@
 // rea-domains/forensics: Offline APK signature (v1/v2/v3/v3.1), ML model/safe Pickle auditor,
 // Python wheel (.whl RECORD SHA-256) & PyInstaller, Windows EVTX parser, and hybrid YARA-X/YARA-Lite scanner.
 import { spawnSync } from "node:child_process";
+import { parseYara, scanYara } from "./yaraLite.js";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
@@ -1147,153 +1148,6 @@ export function reaplus_evtx_inspect(yol: string, limit = 100) {
 // 5. reaplus_yara_scan: Native YARA-X (yr) / YARA + Pure-TS YARA-Lite Fallback
 // ---------------------------------------------------------------------------
 
-interface YaraLiteRule {
-  name: string;
-  strings: Array<{ id: string; matcher: (buf: Buffer) => number[] }>;
-  condition: string;
-}
-
-function compileHexPattern(hexBody: string): (buf: Buffer) => number[] {
-  const tokens = hexBody.trim().split(/\s+/).filter(Boolean);
-  const bytes: Array<number | null> = [];
-  for (const t of tokens) {
-    if (t === "??" || t === "?") bytes.push(null);
-    else if (/^[0-9a-fA-F]{2}$/.test(t)) bytes.push(parseInt(t, 16));
-    else throw new Error(`unsupported hex token: ${t}`);
-  }
-  if (bytes.length === 0) return () => [];
-  return (buf: Buffer) => {
-    const hits: number[] = [];
-    const first = bytes[0];
-    for (let i = 0; i + bytes.length <= buf.length && hits.length < 32; i++) {
-      if (first !== null && buf[i] !== first) continue;
-      let ok = true;
-      for (let j = 1; j < bytes.length; j++) {
-        if (bytes[j] !== null && buf[i + j] !== bytes[j]) { ok = false; break; }
-      }
-      if (ok) hits.push(i);
-    }
-    return hits;
-  };
-}
-
-function compileTextPattern(text: string, nocase: boolean, wide: boolean, ascii: boolean): (buf: Buffer) => number[] {
-  const needles: Buffer[] = [];
-  if (ascii || !wide) needles.push(Buffer.from(nocase ? text.toLowerCase() : text, "latin1"));
-  if (wide) needles.push(Buffer.from(nocase ? text.toLowerCase() : text, "utf16le"));
-  return (buf: Buffer) => {
-    const target = nocase ? Buffer.from(buf.toString("latin1").toLowerCase(), "latin1") : buf;
-    const hits: number[] = [];
-    for (const needle of needles) {
-      if (needle.length === 0) continue;
-      let from = 0;
-      while (from < target.length && hits.length < 32) {
-        const idx = target.indexOf(needle, from);
-        if (idx < 0) break;
-        hits.push(idx);
-        from = idx + 1;
-      }
-    }
-    return [...new Set(hits)].sort((a, b) => a - b);
-  };
-}
-
-function parseYaraLiteRules(ruleText: string): YaraLiteRule[] {
-  const rules: YaraLiteRule[] = [];
-  const headRe = /\brule\s+([A-Za-z_][A-Za-z0-9_]*)[^{]*\{/g;
-  let m: RegExpExecArray | null;
-  while ((m = headRe.exec(ruleText)) !== null) {
-    const name = m[1]!;
-    let idx = headRe.lastIndex;
-    let depth = 1;
-    let inStr = false;
-    while (idx < ruleText.length && depth > 0) {
-      const ch = ruleText[idx]!;
-      if (ch === "\\" && inStr) { idx += 2; continue; }
-      if (ch === '"') { inStr = !inStr; idx++; continue; }
-      if (!inStr) {
-        if (ch === "{") depth++;
-        else if (ch === "}") depth--;
-      }
-      idx++;
-    }
-    if (depth !== 0) break;
-    const body = ruleText.slice(headRe.lastIndex, idx - 1);
-    headRe.lastIndex = idx;
-    const condMatch = body.match(/condition\s*:\s*([\s\S]+)$/);
-    if (!condMatch) continue;
-    const condition = condMatch[1]!.trim();
-    const stringsSection = body.match(/strings\s*:([\s\S]*?)condition\s*:/)?.[1] ?? "";
-    const strings: YaraLiteRule["strings"] = [];
-    for (const rawLine of stringsSection.split(/\r?\n/)) {
-      const line = rawLine.trim();
-      if (!line || line.startsWith("//")) continue;
-      const sm = line.match(/^(\$[A-Za-z0-9_]*)\s*=\s*(?:"((?:[^"\\]|\\.)*)"(.*)|\{([^}]+)\})$/);
-      if (!sm) continue;
-      const id = sm[1]!;
-      if (sm[4] !== undefined) {
-        strings.push({ id, matcher: compileHexPattern(sm[4]) });
-      } else {
-        const unescaped = (sm[2] ?? "").replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\t/g, "\t").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-        const mods = (sm[3] ?? "").toLowerCase();
-        strings.push({
-          id,
-          matcher: compileTextPattern(unescaped, /\bnocase\b/.test(mods), /\bwide\b/.test(mods), /\bascii\b/.test(mods)),
-        });
-      }
-    }
-    rules.push({ name, strings, condition });
-  }
-  return rules;
-}
-
-function evalYaraLiteCondition(cond: string, matchedIds: Set<string>, allIds: string[]): boolean {
-  const c = cond.trim();
-  if (c === "true") return true;
-  if (c === "false") return false;
-  if (/^all\s+of\s+them$/i.test(c)) return allIds.length > 0 && allIds.every((id) => matchedIds.has(id));
-  if (/^any\s+of\s+them$/i.test(c)) return allIds.some((id) => matchedIds.has(id));
-  const nOf = c.match(/^(\d+)\s+of\s+them$/i);
-  if (nOf) return matchedIds.size >= Number(nOf[1]);
-  // Simple boolean expression over $id with and/or/not/parentheses
-  const tokens = c.match(/\(|\)|\b(?:and|or|not)\b|\$[A-Za-z0-9_]+/gi);
-  if (!tokens || tokens.length === 0) return false;
-  let pos = 0;
-  const parseOr = (): boolean => {
-    let left = parseAnd();
-    while (pos < tokens.length && tokens[pos]!.toLowerCase() === "or") {
-      pos++;
-      const right = parseAnd();
-      left = left || right;
-    }
-    return left;
-  };
-  const parseAnd = (): boolean => {
-    let left = parseNot();
-    while (pos < tokens.length && tokens[pos]!.toLowerCase() === "and") {
-      pos++;
-      const right = parseNot();
-      left = left && right;
-    }
-    return left;
-  };
-  const parseNot = (): boolean => {
-    if (pos < tokens.length && tokens[pos]!.toLowerCase() === "not") {
-      pos++;
-      return !parseNot();
-    }
-    if (pos < tokens.length && tokens[pos] === "(") {
-      pos++;
-      const v = parseOr();
-      if (tokens[pos] === ")") pos++;
-      return v;
-    }
-    const tok = tokens[pos++] ?? "";
-    return matchedIds.has(tok);
-  };
-  return parseOr();
-}
-
 function findNativeYara(): { bin: string; engine: "yara-x" | "yara" } | null {
   const custom = (process.env.REA_YARA_BIN ?? "").trim();
   const candidates: Array<{ bin: string; engine: "yara-x" | "yara" }> = custom
@@ -1352,38 +1206,25 @@ export function reaplus_yara_scan(yol: string, ruleTextOrPath: string) {
     ruleText = rOku.buf.toString("utf8");
   }
 
-  let rules: YaraLiteRule[];
+  let ruleCount: number;
+  let matches: Array<{ rule: string; strings: Record<string, number[]> }>;
   try {
-    rules = parseYaraLiteRules(ruleText);
+    const rules = parseYara(ruleText);
+    ruleCount = rules.length;
+    matches = scanYara(rules, oku.buf, oku.size);
   } catch (e) {
-    return engel(`YARA kuralı ayrıştırılamadı: ${(e as Error).message}`);
-  }
-  if (rules.length === 0) return engel("geçerli YARA kuralı bulunamadı");
-
-  const matches: Array<{ rule: string; strings: Record<string, number[]> }> = [];
-  for (const rule of rules) {
-    const matchedIds = new Set<string>();
-    const stringHits: Record<string, number[]> = {};
-    for (const s of rule.strings) {
-      const offs = s.matcher(oku.buf);
-      if (offs.length > 0) {
-        matchedIds.add(s.id);
-        stringHits[s.id] = offs;
-      }
-    }
-    if (evalYaraLiteCondition(rule.condition, matchedIds, rule.strings.map((s) => s.id))) {
-      matches.push({ rule: rule.name, strings: stringHits });
-    }
+    // A rule the engine cannot evaluate is an error, never an empty result.
+    return engel(`YARA kuralı değerlendirilemedi: ${(e as Error).message}`);
   }
 
   return {
     ok: true as const,
     tool: "reaplus_yara_scan" as const,
-    summary: `yara-lite: ${matches.length}/${rules.length} rule match(es)`,
+    summary: `yara-lite: ${matches.length}/${ruleCount} rule match(es)${oku.truncated ? " (only the first part of the file was scanned)" : ""}`,
     details: {
       engine: "yara-lite-ts" as const,
       matches,
-      rule_count: rules.length,
+      rule_count: ruleCount,
       fallback: true,
       truncated: oku.truncated,
       file_size: oku.size,
