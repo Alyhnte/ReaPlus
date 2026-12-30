@@ -1,5 +1,5 @@
 [package]
-name = "rea-mem"
+name = "reaplus-mem"
 version = "0.1.0"
 edition = "2021"
 description = "Process memory and dump reading for ReaPlus (one JSON request on stdin, one JSON reply on stdout)."

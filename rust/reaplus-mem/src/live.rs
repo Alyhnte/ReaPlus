@@ -65,6 +65,13 @@ pub fn run(cmd: &str, req: &Value) -> Reply {
             }
             let mut buf = vec![0u8; length as usize];
             let n = Process::open(pid, false)?.read(address, &mut buf)?;
+            if req.get("as").and_then(Value::as_str) == Some("strings") {
+                let min_len = proto::u64_field(req, "min_len", 4, 256)?.max(2) as usize;
+                let (list, truncated) = capped(proto::strings(&buf[..n], min_len, 10_000).into_iter().map(|(at, encoding, text)| {
+                    json!({ "address": proto::addr(address + at as u64), "encoding": encoding, "text": text })
+                }));
+                return Ok(json!({ "address": proto::addr(address), "strings": list, "truncated": truncated, "length": n }));
+            }
             Ok(json!({ "address": proto::addr(address), "hex": proto::to_hex(&buf[..n]), "length": n }))
         }
         other => Err(Fail::bad(format!("unknown command: {other}"))),

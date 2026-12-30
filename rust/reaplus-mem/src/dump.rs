@@ -1,7 +1,7 @@
 //! Windows minidump (MDMP) reader: `dump-info` and `dump-scan`.
 //! The file is untrusted: every offset and size is checked against the file
 //! length, and memory contents are read in chunks, never all at once.
-use crate::proto::{addr, parse_pattern, str_field, u64_field, Fail, Reply};
+use crate::proto::{addr, str_field, u64_field, Fail, Reply};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -26,7 +26,7 @@ pub fn run(cmd: &str, req: &Value) -> Reply {
         "dump-info" => info(&mut Dump::open(path)?),
         "dump-scan" => {
             // Validate the request before touching the file.
-            let pattern = parse_pattern(str_field(req, "pattern")?)?;
+            let pattern = crate::proto::pattern_of(req)?;
             let limit = u64_field(req, "limit", 100, 10_000)? as usize;
             scan(&mut Dump::open(path)?, &pattern, limit)
         }

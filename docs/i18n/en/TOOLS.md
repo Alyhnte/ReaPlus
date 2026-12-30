@@ -2097,7 +2097,7 @@ Native dependency verification.
 
 ### `rea_mem_dump_info`
 
-Summarize a Windows minidump of any size via rea-mem: modules, thread and region counts, architecture.
+Summarize a Windows minidump of any size via reaplus-mem: modules, thread and region counts, architecture.
 
 - Input fields:
   - `path` (string, required)
@@ -2117,7 +2117,7 @@ Search the memory saved in a Windows minidump for a byte pattern with ?? wildcar
 
 ### `rea_mem_modules`
 
-List the loaded modules of a live process (name, base, size, path) via rea-mem.
+List the loaded modules of a live process (name, base, size, path) via reaplus-mem.
 
 - Input fields:
   - `pid` (integer, required)
@@ -2139,7 +2139,7 @@ Find pointer chains leading to an address in a live process.
 
 ### `rea_mem_read`
 
-Read up to 64 KiB of a live process as hex via rea-mem.
+Read up to 64 KiB of a live process as hex via reaplus-mem.
 
 - Input fields:
   - `address` (string, required)
@@ -2150,7 +2150,7 @@ Read up to 64 KiB of a live process as hex via rea-mem.
 
 ### `rea_mem_regions`
 
-List the committed memory regions of a live process (base, size, protection, type) via rea-mem.
+List the committed memory regions of a live process (base, size, protection, type) via reaplus-mem.
 
 - Input fields:
   - `pid` (integer, required)

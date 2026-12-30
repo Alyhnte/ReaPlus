@@ -229,7 +229,7 @@ export function rea_minidump_inspect(yol: string, moduleLimit = 64) {
 }
 
 /**
- * The inspector above reads at most 32 MiB. When the rea-mem binary is present,
+ * The inspector above reads at most 32 MiB. When the reaplus-mem binary is present,
  * its whole-file view of modules, threads and regions is added as `details.rust`
  * (or `details.rust_error`). Without the binary the result is unchanged.
  */

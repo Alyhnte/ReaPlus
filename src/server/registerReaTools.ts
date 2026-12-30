@@ -416,11 +416,13 @@ type H = (a: any, ctx?: ServerContext) => Promise<unknown> | unknown;
 // Progress/cancel pilotu + Dalga E/2'de baglanan uzun araclar: SDK ctx
 // (AbortSignal + paced progress) yalniz PILOT_CTX uyelerine ulasir; pilot satiri degismez.
 const PILOT_CTX = new Set(["rea_process_run", "rea_scan_repo", "rea_jadx_full", "rea_mem_scan", "rea_mem_pointers", "rea_mem_dump_scan"]);
-// rea-mem girdileri (Rust bellek programi); sinirlar rust/rea-mem ile aynidir.
+// reaplus-mem girdileri (Rust bellek programi); sinirlar rust/reaplus-mem ile aynidir.
 const PID = z.number().int().min(1).max(0xffffffff);
 const HEX_ADRES = z.string().regex(/^0x[0-9a-fA-F]{1,16}$/, "address must look like 0x1a2b");
 const KALIP = z.string().min(1).max(1024);
 const SINIR = z.number().int().min(1).max(10_000).optional();
+const DEGER = z.union([z.number(), z.string().min(1).max(256)]).optional();
+const TUR = z.enum(["i32", "u32", "i64", "u64", "f32", "f64", "utf8", "utf16"]).optional();
 // Tarama komutlari buyuk hedefte 30 sn varsayilanini asabilir.
 const taramaSecenegi = (ctx?: ServerContext) => ({ timeoutMs: 120_000, ...(ctx?.mcpReq?.signal ? { signal: ctx.mcpReq.signal } : {}) });
 const R: Array<[string, string, any, H]> = [
@@ -761,15 +763,15 @@ const R: Array<[string, string, any, H]> = [
   ["rea_api_hash_emu", "[FAST OFFLINE] 180+ Win32/NTAPI hash resolver (ROR13/ROR7/DJB2/FNV1a/CRC32/SDBM) + isolated gas-limited pure-TS x86/x64 decryptor micro-emulator.", z.object({ path: z.string().optional(), mode: z.enum(["both", "hashes", "emulate"]).optional(), offset: z.number().int().min(0).optional(), max_steps: z.number().int().min(16).max(4096).optional(), hex_code: z.string().optional() }), (a) => rea_api_hash_emu(a.path ?? "", { mode: a.mode, offset: a.offset, max_steps: a.max_steps, hex_code: a.hex_code })],
   ["rea_hook_yara_synth", "[FAST OFFLINE] Canonical ImpHash/RichHash/256-bit fuzzy similarity fingerprinter + self-verified YARA-X rule, Frida trace JS & x64dbg script synthesizer.", z.object({ path: z.string().min(1), outputs: z.array(z.enum(["fingerprint", "yara", "frida", "x64dbg"])).optional(), compare_with: z.string().optional(), rule_name: z.string().max(80).optional() }), (a) => rea_hook_yara_synth(a.path, { outputs: a.outputs, compare_with: a.compare_with, rule_name: a.rule_name })],
   ["rea_protocol_infer", "[FAST OFFLINE] Multi-sample unknown binary protocol/TLV/CRC32/length/sequence auto-inferencer generating Kaitai Struct (.ksy) & Wireshark Lua dissectors.", z.object({ samples: z.array(z.string().min(2)).max(64).optional(), pcap_path: z.string().optional(), encoding: z.enum(["auto", "hex", "base64"]).optional(), protocol_name: z.string().max(64).optional() }), (a) => rea_protocol_infer({ samples: a.samples, pcap_path: a.pcap_path, encoding: a.encoding, protocol_name: a.protocol_name })],
-  // Rust memory engine (rea-mem): live process memory and minidumps. Windows.
-  ["rea_mem_regions", "List the committed memory regions of a live process (base, size, protection, type) via rea-mem.", z.object({ pid: PID }), (a) => rustMem.regions(a)],
-  ["rea_mem_modules", "List the loaded modules of a live process (name, base, size, path) via rea-mem.", z.object({ pid: PID }), (a) => rustMem.modules(a)],
-  ["rea_mem_read", "Read up to 64 KiB of a live process as hex via rea-mem.", z.object({ pid: PID, address: HEX_ADRES, length: z.number().int().min(1).max(65536) }), (a) => rustMem.read(a)],
-  ["rea_mem_scan", "Search a live process for a byte pattern with ?? wildcards; 'protect' keeps regions having those r/w/x rights.", z.object({ pid: PID, pattern: KALIP, protect: z.string().regex(/^[rwx]*$/).optional(), limit: SINIR }), (a, ctx) => rustMem.scan(a, taramaSecenegi(ctx))],
+  // Rust memory engine (reaplus-mem): live process memory and minidumps. Windows.
+  ["rea_mem_regions", "List the committed memory regions of a live process (base, size, protection, type) via reaplus-mem.", z.object({ pid: PID }), (a) => rustMem.regions(a)],
+  ["rea_mem_modules", "List the loaded modules of a live process (name, base, size, path) via reaplus-mem.", z.object({ pid: PID }), (a) => rustMem.modules(a)],
+  ["rea_mem_read", "Read up to 64 KiB of a live process via reaplus-mem, as hex or (as: strings) as its ASCII/UTF-16 strings.", z.object({ pid: PID, address: HEX_ADRES, length: z.number().int().min(1).max(65536), as: z.enum(["hex", "strings"]).optional(), min_len: z.number().int().min(2).max(256).optional() }), (a) => rustMem.read(a)],
+  ["rea_mem_scan", "Search a live process for a byte pattern with ?? wildcards, or a typed value (value + type). 'protect' keeps regions with those r/w/x rights, 'module' searches one module, 'addresses' re-checks earlier hits.", z.object({ pid: PID, pattern: KALIP.optional(), value: DEGER, type: TUR, module: z.string().min(1).max(260).optional(), addresses: z.array(HEX_ADRES).min(1).max(10_000).optional(), protect: z.string().regex(/^[rwx]*$/).optional(), limit: SINIR }), (a, ctx) => rustMem.scan(a, taramaSecenegi(ctx))],
   ["rea_mem_pointers", "Find pointer chains leading to an address in a live process.", z.object({ pid: PID, address: HEX_ADRES, depth: z.number().int().min(1).max(5).optional(), max_offset: z.number().int().min(0).max(0x10000).optional(), limit: SINIR }), (a, ctx) => rustMem.pointers(a, taramaSecenegi(ctx))],
   ["rea_mem_write", "WARNING: changes the memory of a live process. Writes up to 4096 hex bytes and returns the old ones. Needs onay: true (ask the user first). Refuses system processes and this server.", z.object({ pid: PID, address: HEX_ADRES, hex: z.string().min(2).max(16384), onay: z.literal(true) }), (a) => rustMem.write(a)],
-  ["rea_mem_dump_info", "Summarize a Windows minidump of any size via rea-mem: modules, thread and region counts, architecture.", z.object({ path: z.string().min(1) }), (a) => rustMem.dumpInfo({ path: a.path })],
-  ["rea_mem_dump_scan", "Search the memory saved in a Windows minidump for a byte pattern with ?? wildcards.", z.object({ path: z.string().min(1), pattern: KALIP, limit: SINIR }), (a, ctx) => rustMem.dumpScan(a, taramaSecenegi(ctx))],
+  ["rea_mem_dump_info", "Summarize a Windows minidump of any size via reaplus-mem: modules, thread and region counts, architecture.", z.object({ path: z.string().min(1) }), (a) => rustMem.dumpInfo({ path: a.path })],
+  ["rea_mem_dump_scan", "Search the memory saved in a Windows minidump for a byte pattern with ?? wildcards, or a typed value (value + type).", z.object({ path: z.string().min(1), pattern: KALIP.optional(), value: DEGER, type: TUR, limit: SINIR }), (a, ctx) => rustMem.dumpScan(a, taramaSecenegi(ctx))],
 ];
 
 /** Public rea tool names, descriptions, and expected top-level input keys. */

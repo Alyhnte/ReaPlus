@@ -8,7 +8,7 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str, bytes: &[u8]) -> Temp {
-        let path = std::env::temp_dir().join(format!("rea-mem-{}-{name}.dmp", std::process::id()));
+        let path = std::env::temp_dir().join(format!("reaplus-mem-{}-{name}.dmp", std::process::id()));
         std::fs::write(&path, bytes).unwrap();
         Temp(path)
     }
@@ -21,7 +21,7 @@ impl Drop for Temp {
 }
 
 fn call(cmd: &str, req: Value) -> Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rea-mem"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_reaplus-mem"))
         .arg(cmd)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

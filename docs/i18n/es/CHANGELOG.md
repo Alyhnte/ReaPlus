@@ -6,10 +6,10 @@ All notable changes are documented here (resumen en español + English detail).
 ## [Unreleased]
 
 ### Añadido
-- Ocho herramientas de memoria basadas en el programa Rust `rea-mem` (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
+- Ocho herramientas de memoria basadas en el programa Rust `reaplus-mem` (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
 - `rea_mem_write` es destructiva, exige `onay: true` y rechaza los procesos del sistema y el propio servidor; sin token, HTTP no ofrece ninguna herramienta de memoria.
 - Si el binario está presente, `rea_minidump_inspect` añade módulos, hilos y regiones del archivo completo en `details.rust`.
-- El binario aún no va en el paquete: compílelo con `cargo build --release` en `rust/rea-mem` o defina `REA_MEM_PATH`.
+- El binario aún no va en el paquete: compílelo con `cargo build --release` en `rust/reaplus-mem` o defina `REA_MEM_PATH`.
 
 ## [0.25.1] - 2026-12-30
 

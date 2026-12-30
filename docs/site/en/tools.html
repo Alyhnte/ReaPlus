@@ -652,22 +652,22 @@ surface of the compiled server (<code>dist/server.js</code>). To regenerate:
 <p>Native dependency verification.</p>
 <ul><li>Input fields:</li><li><code>beklenen</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>detay</code>, <code>ok</code>, <code>ozet</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_mem_dump_info"><code>rea_mem_dump_info</code></h3>
-<p>Summarize a Windows minidump of any size via rea-mem: modules, thread and region counts, architecture.</p>
+<p>Summarize a Windows minidump of any size via reaplus-mem: modules, thread and region counts, architecture.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arch</code>, <code>bytes</code>, <code>modules</code>, <code>ok</code>, <code>regions</code>, <code>threads</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_mem_dump_scan"><code>rea_mem_dump_scan</code></h3>
 <p>Search the memory saved in a Windows minidump for a byte pattern with ?? wildcards.</p>
 <ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>pattern</code> (string, required)</li><li>outputSchema: present (fields: <code>matches</code>, <code>ok</code>, <code>truncated</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
 <h3 id="rea_mem_modules"><code>rea_mem_modules</code></h3>
-<p>List the loaded modules of a live process (name, base, size, path) via rea-mem.</p>
+<p>List the loaded modules of a live process (name, base, size, path) via reaplus-mem.</p>
 <ul><li>Input fields:</li><li><code>pid</code> (integer, required)</li><li>outputSchema: present (fields: <code>modules</code>, <code>ok</code>, <code>truncated</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_mem_pointers"><code>rea_mem_pointers</code></h3>
 <p>Find pointer chains leading to an address in a live process.</p>
 <ul><li>Input fields:</li><li><code>address</code> (string, required)</li><li><code>depth</code> (integer, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>max_offset</code> (integer, optional)</li><li><code>pid</code> (integer, required)</li><li>outputSchema: present (fields: <code>chains</code>, <code>ok</code>, <code>truncated</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_mem_read"><code>rea_mem_read</code></h3>
-<p>Read up to 64 KiB of a live process as hex via rea-mem.</p>
+<p>Read up to 64 KiB of a live process as hex via reaplus-mem.</p>
 <ul><li>Input fields:</li><li><code>address</code> (string, required)</li><li><code>length</code> (integer, required)</li><li><code>pid</code> (integer, required)</li><li>outputSchema: present (fields: <code>address</code>, <code>hex</code>, <code>length</code>, <code>ok</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_mem_regions"><code>rea_mem_regions</code></h3>
-<p>List the committed memory regions of a live process (base, size, protection, type) via rea-mem.</p>
+<p>List the committed memory regions of a live process (base, size, protection, type) via reaplus-mem.</p>
 <ul><li>Input fields:</li><li><code>pid</code> (integer, required)</li><li>outputSchema: present (fields: <code>ok</code>, <code>regions</code>, <code>truncated</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="rea_mem_scan"><code>rea_mem_scan</code></h3>
 <p>Search a live process for a byte pattern with ?? wildcards; 'protect' keeps regions having those r/w/x rights.</p>

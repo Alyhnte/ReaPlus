@@ -4,7 +4,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn call(cmd: &str, req: &str) -> serde_json::Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rea-mem"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_reaplus-mem"))
         .arg(cmd)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

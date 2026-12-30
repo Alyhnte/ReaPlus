@@ -6,10 +6,10 @@ Alle nennenswerten Änderungen sind hier dokumentiert (deutsche Zusammenfassung 
 ## [Unreleased]
 
 ### Hinzugefügt
-- Acht Speicherwerkzeuge auf Basis des Rust-Programms `rea-mem` (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
+- Acht Speicherwerkzeuge auf Basis des Rust-Programms `reaplus-mem` (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
 - `rea_mem_write` ist destruktiv, verlangt `onay: true` und lehnt Systemprozesse sowie den Server selbst ab; ohne Token bietet HTTP kein Speicherwerkzeug an.
 - Ist das Programm vorhanden, ergänzt `rea_minidump_inspect` Module, Threads und Regionen der ganzen Datei als `details.rust`.
-- Das Programm ist noch nicht im Paket: mit `cargo build --release` in `rust/rea-mem` bauen oder `REA_MEM_PATH` setzen.
+- Das Programm ist noch nicht im Paket: mit `cargo build --release` in `rust/reaplus-mem` bauen oder `REA_MEM_PATH` setzen.
 
 ## [0.25.1] - 2026-12-30
 

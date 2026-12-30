@@ -1850,7 +1850,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   rea_js_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   rea_android_jni_map: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   rea_pcap_streams_ja3: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  // Rust memory engine (rea-mem). looseObject: spillover and compact mode add keys.
+  // Rust memory engine (reaplus-mem). looseObject: spillover and compact mode add keys.
   rea_mem_regions: z.looseObject({
     ok: z.literal(true),
     regions: z.array(z.object({ base: z.string(), size: z.number(), protect: z.string(), type: z.string(), guard: z.boolean().optional() })),
@@ -1861,7 +1861,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     modules: z.array(z.object({ name: z.string(), base: z.string(), size: z.number(), path: z.string() })),
     truncated: z.boolean(),
   }),
-  rea_mem_read: z.looseObject({ ok: z.literal(true), address: z.string(), hex: z.string(), length: z.number() }),
+  rea_mem_read: z.looseObject({ ok: z.literal(true), address: z.string(), hex: z.string().optional(), strings: z.array(z.looseObject({ address: z.string(), encoding: z.string(), text: z.string() })).optional(), length: z.number() }),
   rea_mem_scan: z.looseObject({
     ok: z.literal(true), matches: z.array(z.string()), truncated: z.boolean(), scanned_bytes: z.number(), skipped_bytes: z.number(),
   }),
@@ -2262,7 +2262,7 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "rea_flutter_blutter",
   "rea_pro_bridges_caps",
   "rea_expert_run",
-  // Canli surec bellegi (rea-mem)
+  // Canli surec bellegi (reaplus-mem)
   "rea_mem_regions",
   "rea_mem_modules",
   "rea_mem_read",

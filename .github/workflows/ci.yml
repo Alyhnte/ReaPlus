@@ -64,8 +64,8 @@ jobs:
       - name: Rust (Windows)
         shell: bash
         run: |
-          cargo test --manifest-path rust/rea-mem/Cargo.toml
-          cargo build --release --manifest-path rust/rea-mem/Cargo.toml
+          cargo test --manifest-path rust/reaplus-mem/Cargo.toml
+          cargo build --release --manifest-path rust/reaplus-mem/Cargo.toml
       - run: npm ci
       - run: npm run build
       - run: npm test

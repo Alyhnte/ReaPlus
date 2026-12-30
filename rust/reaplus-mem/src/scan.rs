@@ -28,9 +28,17 @@ pub fn run(cmd: &str, req: &Value) -> Reply {
     let limit = proto::u64_field(req, "limit", 100, MAX_LIMIT)? as usize;
     match cmd {
         "scan" => {
-            let pattern = proto::parse_pattern(proto::str_field(req, "pattern")?)?;
+            let pattern = proto::pattern_of(req)?;
             let protect = protect_filter(req)?;
-            scan(&Process::open(pid, false)?, &pattern, protect, limit)
+            let process = Process::open(pid, false)?;
+            if let Some(list) = req.get("addresses") {
+                return refine(&process, &pattern, list, limit);
+            }
+            let mut regions = process.regions()?;
+            if let Some(name) = req.get("module").and_then(Value::as_str) {
+                regions = within_module(&process.modules()?, regions, name)?;
+            }
+            scan(&process, &regions, &pattern, protect, limit)
         }
         "pointers" => {
             let target = proto::parse_addr(proto::str_field(req, "address")?)?;
@@ -43,6 +51,53 @@ pub fn run(cmd: &str, req: &Value) -> Reply {
         }
         other => Err(Fail::bad(format!("unknown command: {other}"))),
     }
+}
+
+/// Keeps only the parts of regions that lie inside the named module.
+fn within_module(modules: &[Module], regions: Vec<Region>, name: &str) -> Result<Vec<Region>, Fail> {
+    let module = modules
+        .iter()
+        .find(|m| m.name.eq_ignore_ascii_case(name))
+        .ok_or_else(|| Fail { code: "not_found", reason: format!("module not loaded: {name}") })?;
+    let end = module.base + module.size;
+    Ok(regions
+        .into_iter()
+        .filter(|r| r.base < end && r.base + r.size > module.base)
+        .map(|mut r| {
+            let stop = (r.base + r.size).min(end);
+            r.base = r.base.max(module.base);
+            r.size = stop - r.base;
+            r
+        })
+        .collect())
+}
+
+/// Next scan: which of the earlier addresses hold the pattern now.
+fn refine(process: &Process, pattern: &[Option<u8>], list: &Value, limit: usize) -> Reply {
+    let list = list
+        .as_array()
+        .filter(|a| !a.is_empty() && a.len() <= MAX_LIMIT as usize)
+        .ok_or_else(|| Fail::bad("addresses must be a list of 1..=10000 entries"))?;
+    let mut buf = vec![0u8; pattern.len()];
+    let mut matches = Vec::new();
+    let (mut scanned, mut skipped, mut truncated) = (0u64, 0u64, false);
+    for entry in list {
+        let address = proto::parse_addr(entry.as_str().ok_or_else(|| Fail::bad("addresses must be strings"))?)?;
+        match process.read(address, &mut buf) {
+            Ok(n) if n == pattern.len() => {
+                scanned += n as u64;
+                if pattern.iter().zip(&buf).all(|(p, &b)| p.is_none_or(|p| p == b)) {
+                    if matches.len() == limit {
+                        truncated = true;
+                        break;
+                    }
+                    matches.push(proto::addr(address));
+                }
+            }
+            _ => skipped += pattern.len() as u64,
+        }
+    }
+    Ok(json!({ "matches": matches, "truncated": truncated, "scanned_bytes": scanned, "skipped_bytes": skipped }))
 }
 
 /// Letters a region's protection must all contain.
@@ -147,7 +202,7 @@ fn find_byte(hay: &[u8], byte: u8) -> Option<usize> {
     hay[clear..].iter().position(|&x| x == byte).map(|i| clear + i)
 }
 
-fn scan(process: &Process, pattern: &[Option<u8>], protect: &str, limit: usize) -> Reply {
+fn scan(process: &Process, regions: &[Region], pattern: &[Option<u8>], protect: &str, limit: usize) -> Reply {
     // Search for one fixed byte first, preferably one that is rare in memory.
     let fixed = || pattern.iter().enumerate().filter_map(|(i, b)| b.map(|b| (i, b)));
     let (skip, lead) = fixed()
@@ -155,7 +210,7 @@ fn scan(process: &Process, pattern: &[Option<u8>], protect: &str, limit: usize) 
         .or_else(|| fixed().next())
         .ok_or_else(|| Fail::bad("pattern has no fixed byte"))?;
     let keep = pattern.len() - 1;
-    let (runs, unreadable) = runs(&process.regions()?, protect);
+    let (runs, unreadable) = runs(regions, protect);
     let found = AtomicUsize::new(0);
     let matches = Mutex::new(Vec::new());
 

@@ -1,4 +1,4 @@
-//! rea-mem <command>: one JSON request on stdin, one JSON reply on stdout.
+//! reaplus-mem <command>: one JSON request on stdin, one JSON reply on stdout.
 use std::io::{Read, Write};
 
 mod dump;

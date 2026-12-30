@@ -83,6 +83,69 @@ pub fn parse_pattern(s: &str) -> Result<Vec<Option<u8>>, Fail> {
     Ok(out)
 }
 
+/// The bytes to search for: either `pattern`, or `value` with `type`.
+pub fn pattern_of(req: &Value) -> Result<Vec<Option<u8>>, Fail> {
+    let kind = req.get("type").and_then(Value::as_str);
+    match (req.get("pattern").and_then(Value::as_str), req.get("value"), kind) {
+        (Some(p), None, None) => parse_pattern(p),
+        (None, Some(v), Some(kind)) => {
+            let bytes = encode(v, kind)?;
+            if bytes.is_empty() || bytes.len() > 256 {
+                return Err(Fail::bad("value must encode to 1..256 bytes"));
+            }
+            Ok(bytes.into_iter().map(Some).collect())
+        }
+        _ => Err(Fail::bad("give either pattern, or value together with type")),
+    }
+}
+
+/// Little-endian bytes of a typed value. Numbers may also come as strings,
+/// which keeps 64-bit integers exact.
+pub fn encode(value: &Value, kind: &str) -> Result<Vec<u8>, Fail> {
+    let text = match value {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.to_string(),
+        _ => return Err(Fail::bad("value must be a number or a string")),
+    };
+    let bad = || Fail::bad(format!("value {text} is not a valid {kind}"));
+    Ok(match kind {
+        "i32" => text.parse::<i32>().map_err(|_| bad())?.to_le_bytes().to_vec(),
+        "u32" => text.parse::<u32>().map_err(|_| bad())?.to_le_bytes().to_vec(),
+        "i64" => text.parse::<i64>().map_err(|_| bad())?.to_le_bytes().to_vec(),
+        "u64" => text.parse::<u64>().map_err(|_| bad())?.to_le_bytes().to_vec(),
+        "f32" => text.parse::<f32>().map_err(|_| bad())?.to_le_bytes().to_vec(),
+        "f64" => text.parse::<f64>().map_err(|_| bad())?.to_le_bytes().to_vec(),
+        "utf8" => text.into_bytes(),
+        "utf16" => text.encode_utf16().flat_map(u16::to_le_bytes).collect(),
+        _ => return Err(Fail::bad("type must be one of i32 u32 i64 u64 f32 f64 utf8 utf16")),
+    })
+}
+
+/// Printable ASCII runs, stored as single bytes or as UTF-16LE. Returns (offset, encoding, text).
+pub fn strings(data: &[u8], min_len: usize, limit: usize) -> Vec<(usize, &'static str, String)> {
+    let printable = |b: u8| (0x20..0x7f).contains(&b);
+    let mut out = Vec::new();
+    for (width, name) in [(1usize, "ascii"), (2, "utf16")] {
+        let mut at = 0;
+        while at + width <= data.len() && out.len() < limit {
+            let mut end = at;
+            let mut text = String::new();
+            while end + width <= data.len() && printable(data[end]) && (width == 1 || data[end + 1] == 0) {
+                text.push(data[end] as char);
+                end += width;
+            }
+            if text.len() >= min_len {
+                out.push((at, name, text));
+                at = end;
+            } else {
+                at += 1;
+            }
+        }
+    }
+    out.sort_by_key(|s| s.0);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,5 +158,11 @@ mod tests {
         assert!(from_hex("abc").is_err());
         assert_eq!(parse_pattern("48 ?? 05").unwrap(), vec![Some(0x48), None, Some(5)]);
         assert!(parse_pattern("??").is_err());
+        let v = serde_json::json!({ "value": 1337, "type": "i32" });
+        assert_eq!(pattern_of(&v).unwrap(), vec![Some(0x39), Some(5), Some(0), Some(0)]);
+        assert!(pattern_of(&serde_json::json!({ "value": 1 })).is_err());
+        assert_eq!(encode(&Value::from("Hi"), "utf16").unwrap(), vec![72, 0, 105, 0]);
+        let found = strings(b"\x01abcd\x02w\x00x\x00y\x00z\x00", 4, 10);
+        assert_eq!(found, vec![(1, "ascii", "abcd".to_string()), (6, "utf16", "wxyz".to_string())]);
     }
 }

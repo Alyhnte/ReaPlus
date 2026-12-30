@@ -6,10 +6,10 @@ All notable changes are documented here (Türkçe özet + English detail).
 ## [Unreleased]
 
 ### Eklenenler
-- `rea-mem` Rust programına dayanan sekiz bellek aracı (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
+- `reaplus-mem` Rust programına dayanan sekiz bellek aracı (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
 - `rea_mem_write` yıkıcıdır, `onay: true` ister; sistem süreçlerini ve sunucunun kendisini reddeder. Token'sız HTTP'de hiçbir bellek aracı sunulmaz.
 - İkili varsa `rea_minidump_inspect` dosyanın tamamından modül, iş parçacığı ve bölge bilgisini `details.rust` olarak ekler.
-- İkili henüz pakette değil: `rust/rea-mem` içinde `cargo build --release` ile derleyin ya da `REA_MEM_PATH` verin.
+- İkili henüz pakette değil: `rust/reaplus-mem` içinde `cargo build --release` ile derleyin ya da `REA_MEM_PATH` verin.
 
 ## [0.25.1] - 2026-12-30
 

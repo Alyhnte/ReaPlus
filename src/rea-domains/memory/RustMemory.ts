@@ -1,5 +1,5 @@
 /**
- * Bridge to the `rea-mem` Rust program: `rea-mem <command>`, one JSON request on
+ * Bridge to the `reaplus-mem` Rust program: `reaplus-mem <command>`, one JSON request on
  * stdin, one JSON reply on stdout. See docs/RUST-BELLEK-PLANI.md.
  * A missing binary or a broken reply is reported as a failure, never as success.
  */
@@ -34,7 +34,7 @@ const MAX_OUTPUT = 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 30_000;
 /** The same depth from src/ and dist/: rea-domains/memory is two levels below. */
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const BUILD_HINT = "build it with `cargo build --release` in rust/rea-mem, or set REA_MEM_PATH";
+const BUILD_HINT = "build it with `cargo build --release` in rust/reaplus-mem, or set REA_MEM_PATH";
 
 function fail(code: RustMemCode, reason: string): RustMemFailure {
   return { ok: false, code, reason };
@@ -55,8 +55,8 @@ function isFile(path: string): boolean {
 export function findRustMem(): string | null {
   const override = process.env.REA_MEM_PATH;
   if (override) return isFile(override) ? override : null;
-  const name = process.platform === "win32" ? "rea-mem.exe" : "rea-mem";
-  const candidates = [join(PACKAGE_ROOT, "rust", "rea-mem", "target", "release", name), join(PACKAGE_ROOT, "bin", name)];
+  const name = process.platform === "win32" ? "reaplus-mem.exe" : "reaplus-mem";
+  const candidates = [join(PACKAGE_ROOT, "rust", "reaplus-mem", "target", "release", name), join(PACKAGE_ROOT, "bin", name)];
   return candidates.find(isFile) ?? null;
 }
 
@@ -75,19 +75,19 @@ function parseReply<T>(text: string, exitCode: number | null, stderr: string): R
     if (r.ok === true && exitCode === 0) return reply as { ok: true } & T;
   }
   const detail = stderr.trim().slice(0, 500);
-  return fail("os_error", `rea-mem gave no valid reply (exit code ${exitCode})${detail ? `: ${detail}` : ""}`);
+  return fail("os_error", `reaplus-mem gave no valid reply (exit code ${exitCode})${detail ? `: ${detail}` : ""}`);
 }
 
 function call<T>(command: string, request: object, options: RustMemOptions = {}): Promise<RustMemResult<T>> {
   const { signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
-  if (signal?.aborted) return Promise.resolve(fail("os_error", "aborted before rea-mem started"));
+  if (signal?.aborted) return Promise.resolve(fail("os_error", "aborted before reaplus-mem started"));
 
   const input = JSON.stringify(request);
   if (Buffer.byteLength(input) > MAX_OUTPUT) return Promise.resolve(fail("invalid_argument", "request exceeds 1 MiB"));
 
   const binary = findRustMem();
   if (!binary) {
-    const where = process.env.REA_MEM_PATH ? `REA_MEM_PATH is not a file: ${process.env.REA_MEM_PATH}` : "rea-mem binary not found";
+    const where = process.env.REA_MEM_PATH ? `REA_MEM_PATH is not a file: ${process.env.REA_MEM_PATH}` : "reaplus-mem binary not found";
     return Promise.resolve(fail("capability_unsupported", `${where}; ${BUILD_HINT}`));
   }
   // A JavaScript stand-in (REA_MEM_PATH) runs under this Node; Windows cannot spawn it directly.
@@ -97,7 +97,7 @@ function call<T>(command: string, request: object, options: RustMemOptions = {})
 
   const spawnFailure = (e: NodeJS.ErrnoException) => {
     const code = e.code === "ENOENT" ? "capability_unsupported" : e.code === "EACCES" || e.code === "EPERM" ? "access_denied" : "os_error";
-    return fail(code, `cannot run rea-mem: ${e.message}; ${BUILD_HINT}`);
+    return fail(code, `cannot run reaplus-mem: ${e.message}; ${BUILD_HINT}`);
   };
 
   return new Promise((resolve) => {
@@ -126,14 +126,14 @@ function call<T>(command: string, request: object, options: RustMemOptions = {})
       child.stderr.destroy();
       done(fail("os_error", reason));
     };
-    const onAbort = () => stop("aborted; rea-mem was killed");
-    const timer = setTimeout(() => stop(`rea-mem timed out after ${timeoutMs} ms and was killed`), timeoutMs);
+    const onAbort = () => stop("aborted; reaplus-mem was killed");
+    const timer = setTimeout(() => stop(`reaplus-mem timed out after ${timeoutMs} ms and was killed`), timeoutMs);
     signal?.addEventListener("abort", onAbort, { once: true });
 
     child.stdout.on("data", (chunk: Buffer) => {
       size += chunk.length;
-      // +2: the newline rea-mem prints after a reply of exactly 1 MiB.
-      if (size > MAX_OUTPUT + 2) stop("rea-mem output exceeds 1 MiB");
+      // +2: the newline reaplus-mem prints after a reply of exactly 1 MiB.
+      if (size > MAX_OUTPUT + 2) stop("reaplus-mem output exceeds 1 MiB");
       else chunks.push(chunk);
     });
     child.stderr.on("data", (chunk: Buffer) => {
@@ -200,11 +200,25 @@ export function modules(args: { pid: number }, options?: RustMemOptions) {
 }
 
 /** `length` is at most 64 KiB; the reply is shorter when the range runs into unreadable memory. */
-export function read(args: { pid: number; address: string; length: number }, options?: RustMemOptions) {
-  return call<{ address: string; hex: string; length: number }>("read", args, options);
+export function read(
+  args: { pid: number; address: string; length: number; as?: "hex" | "strings"; min_len?: number },
+  options?: RustMemOptions,
+) {
+  return call<{ address: string; hex?: string; strings?: { address: string; encoding: string; text: string }[]; length: number }>("read", args, options);
 }
 
-export function scan(args: { pid: number; pattern: string; protect?: string; limit?: number }, options?: RustMemOptions) {
+/** Bytes to look for: `pattern`, or `value` with `type`. */
+export interface Needle {
+  pattern?: string;
+  value?: number | string;
+  type?: "i32" | "u32" | "i64" | "u64" | "f32" | "f64" | "utf8" | "utf16";
+}
+
+/** `addresses` narrows an earlier result instead of sweeping memory again. */
+export function scan(
+  args: Needle & { pid: number; protect?: string; module?: string; addresses?: string[]; limit?: number },
+  options?: RustMemOptions,
+) {
   return call<ScanMatches>("scan", args, options);
 }
 
@@ -216,7 +230,7 @@ export function dumpInfo(args: { path: string }, options?: RustMemOptions) {
   return call<DumpInfo>("dump-info", args, options);
 }
 
-export function dumpScan(args: { path: string; pattern: string; limit?: number }, options?: RustMemOptions) {
+export function dumpScan(args: Needle & { path: string; limit?: number }, options?: RustMemOptions) {
   return call<Matches>("dump-scan", args, options);
 }
 
@@ -229,7 +243,7 @@ function isOwnProcess(pid: number): boolean {
   return key(pid) === key(process.pid) || key(pid) === key(process.ppid);
 }
 
-/** Nothing is sent to rea-mem unless `onay` is exactly `true`. */
+/** Nothing is sent to reaplus-mem unless `onay` is exactly `true`. */
 export function write(
   args: { pid: number; address: string; hex: string; onay?: boolean },
   options?: RustMemOptions,

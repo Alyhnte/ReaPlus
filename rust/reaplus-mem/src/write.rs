@@ -21,7 +21,7 @@ pub fn run(req: &Value) -> Reply {
     }
     let pid = pid_field(req)?;
     if pid <= 4 || pid == std::process::id() {
-        return Err(Fail { code: "access_denied", reason: "refusing to write into a system process or into rea-mem".into() });
+        return Err(Fail { code: "access_denied", reason: "refusing to write into a system process or into reaplus-mem".into() });
     }
     let address = parse_addr(str_field(req, "address")?)?;
     let bytes = from_hex(str_field(req, "hex")?)?;

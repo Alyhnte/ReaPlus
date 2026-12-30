@@ -1,4 +1,4 @@
-// rust-memory.test.mjs: TypeScript bridge to rea-mem. A Node script stands in for the binary.
+// rust-memory.test.mjs: TypeScript bridge to reaplus-mem. A Node script stands in for the binary.
 // Run: node --test tests/rust-memory.test.mjs
 import { after, afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -12,10 +12,10 @@ import { reaToolMetadata } from "../dist/server/toolMetadata.js";
 import { applyWorkspaceRoot } from "../dist/server/workspaceRoot.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const REAL = join(ROOT, "rust", "rea-mem", "target", "release", process.platform === "win32" ? "rea-mem.exe" : "rea-mem");
+const REAL = join(ROOT, "rust", "reaplus-mem", "target", "release", process.platform === "win32" ? "reaplus-mem.exe" : "reaplus-mem");
 const DIR = mkdtempSync(join(tmpdir(), "rust-memory-"));
 const LOG = join(DIR, "calls.json");
-const FAKE = join(DIR, "fake-rea-mem.mjs");
+const FAKE = join(DIR, "fake-reaplus-mem.mjs");
 
 // The behaviour is picked through FAKE_MODE; every run records what it received.
 writeFileSync(FAKE, `
@@ -178,7 +178,7 @@ describe("RustMemory without a binary", () => {
   });
 });
 
-/** Smallest dump rea-mem accepts: a header and one SystemInfo stream saying x64. */
+/** Smallest dump reaplus-mem accepts: a header and one SystemInfo stream saying x64. */
 function minimalDump() {
   const buf = Buffer.alloc(32 + 12 + 56);
   buf.write("MDMP", 0);
@@ -191,7 +191,7 @@ function minimalDump() {
   return buf;
 }
 
-describe("RustMemory with the real binary", { skip: existsSync(REAL) ? false : "rea-mem is not built (release)" }, () => {
+describe("RustMemory with the real binary", { skip: existsSync(REAL) ? false : "reaplus-mem is not built (release)" }, () => {
   beforeEach(() => (process.env.REA_MEM_PATH = REAL));
   afterEach(() => delete process.env.REA_MEM_PATH);
 
