@@ -150,6 +150,39 @@ def threads():
     return rows, active
 
 
+class _Breakpoint(C.Structure):
+    """BRIDGEBP from bridgemain.h."""
+    _fields_ = [("type", C.c_int), ("addr", duint), ("enabled", C.c_bool), ("singleshoot", C.c_bool),
+                ("active", C.c_bool), ("name", C.c_char * 256), ("mod", C.c_char * 256), ("slot", C.c_ushort),
+                ("typeEx", C.c_ubyte), ("hwSize", C.c_ubyte), ("hitCount", C.c_uint), ("fastResume", C.c_bool),
+                ("silent", C.c_bool), ("breakCondition", C.c_char * 256), ("logText", C.c_char * 256),
+                ("logCondition", C.c_char * 256), ("commandText", C.c_char * 256),
+                ("commandCondition", C.c_char * 256)]
+
+
+class _BreakpointList(C.Structure):
+    _fields_ = [("count", C.c_int), ("bp", C.POINTER(_Breakpoint))]
+
+
+DbgGetBpList = _fn(_bridge, "DbgGetBpList", C.c_int, C.c_int, C.POINTER(_BreakpointList))
+
+
+def breakpoints():
+    """Every breakpoint x64dbg holds for this target, the user's saved ones included."""
+    rows = []
+    for kind, bpx_type in (("software", 1), ("hardware", 2), ("memory", 4)):
+        listing = _BreakpointList()
+        DbgGetBpList(bpx_type, C.byref(listing))
+        for i in range(listing.count):
+            item = listing.bp[i]
+            rows.append({"kind": kind, "address": item.addr, "enabled": bool(item.enabled),
+                         "singleshot": bool(item.singleshoot),
+                         "name": item.name.decode("utf-8", "replace")})
+        if listing.count > 0 and listing.bp:
+            BridgeFree(listing.bp)
+    return rows
+
+
 class _ModuleEntry(C.Structure):
     _fields_ = [("dwSize", W.DWORD), ("th32ModuleID", W.DWORD), ("th32ProcessID", W.DWORD),
                 ("GlblcntUsage", W.DWORD), ("ProccntUsage", W.DWORD), ("modBaseAddr", C.c_void_p),

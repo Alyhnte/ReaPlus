@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { alive, compileTarget, ROOT, sleep, startServer, startTarget } from "./helpers/live-target.mjs";
@@ -85,6 +85,57 @@ describe("live x64dbg", { skip: built ? false : "needs X64DBG_DIR, Windows x64 a
     const running = await server.call("debug_continue", { ...S, timeout_ms: 1000 });
     assert.equal(running.reason, "running", JSON.stringify(running));
     await server.call("debug_close", S);
+  });
+});
+
+describe("x64dbg breakpoints saved by the user", { skip: built ? false : "needs X64DBG_DIR, Windows x64 and gcc" }, () => {
+  it("survive a session, and only the session's own are removed", async () => {
+    const mine = compileTarget();
+    // A private file name, so the database written here is never a real one.
+    const exe = join(mine.dir, `userbp-${process.pid}.exe`);
+    copyFileSync(mine.exe, exe);
+    const name = `userbp-${process.pid}.exe`;
+    const db = join([join(dir, "release"), dir].find((d) => existsSync(join(d, "x64"))), "x64", "db");
+    const server = await startServer();
+    const T = await startTarget(exe);
+    try {
+      const probe = { session_id: (await server.call("session_open", { engine: "x64dbg" })).session_id };
+      const attached = await server.call("debug_attach", { ...probe, pid: T.info.pid });
+      const rva = `0x${(BigInt(T.info.tick) - BigInt(attached.module_base)).toString(16)}`;
+      // x64dbg disables a saved breakpoint whose original bytes no longer match.
+      const head = await server.call("debug_memory", { ...probe, confirm: true, action: "read", address: T.info.tick, size: 2 });
+      const oldbytes = `0x${Buffer.from(head.hex, "hex").readUInt16LE(0).toString(16)}`;
+      await server.call("debug_close", probe);
+      mkdirSync(db, { recursive: true });
+      writeFileSync(join(db, `${name}.dd64`), JSON.stringify({ breakpoints: [{ address: rva, enabled: true, type: 0, titantype: "0x0", name: "kept-by-user", module: name, oldbytes }] }));
+
+      const open = async () => {
+        const S = { session_id: (await server.call("session_open", { engine: "x64dbg" })).session_id };
+        const opened = await server.call("debug_open", { ...S, path: exe });
+        assert.equal(opened.opened, true, JSON.stringify(opened));
+        const rows = (await server.call("debug_breakpoint", { ...S, action: "list" })).breakpoints;
+        return { S, rows, at: `0x${(BigInt(opened.module_base) + BigInt(rva)).toString(16)}` };
+      };
+      for (let round = 0; round < 2; round += 1) {
+        const { S, rows, at } = await open();
+        assert.deepEqual(rows.map((r) => [r.name, r.owner]), [["kept-by-user", "user"]], `round ${round}`);
+        const set = await server.call("debug_breakpoint", { ...S, action: "set", address: at });
+        assert.equal(set.owner, "user", JSON.stringify(set));
+        const removed = await server.call("debug_breakpoint", { ...S, action: "remove", address: at });
+        assert.equal(removed.status, "kept_user_breakpoint", JSON.stringify(removed));
+        await server.call("debug_breakpoint", { ...S, action: "set", address: "kernel32!Sleep", name: "session" });
+        const after = (await server.call("debug_breakpoint", { ...S, action: "list" })).breakpoints;
+        assert.deepEqual(after.map((r) => r.name).sort(), ["kept-by-user", "session"]);
+        await server.call("debug_close", S);
+        await sleep(500);
+      }
+    } finally {
+      server.stop();
+      T.proc.kill();
+      await sleep(500);
+      if (existsSync(db)) for (const file of readdirSync(db)) if (file.startsWith(name)) rmSync(join(db, file), { force: true });
+      mine.remove();
+    }
   });
 });
 

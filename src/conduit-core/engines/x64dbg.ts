@@ -1603,7 +1603,10 @@ export class X64dbgEngine implements DebugEngine {
     }
   }
 
-  async setBreakpoint(sessionId: string, opts: SetBreakpointOptions): Promise<{ address: string; resolved: boolean }> {
+  async setBreakpoint(
+    sessionId: string,
+    opts: SetBreakpointOptions,
+  ): Promise<{ address: string; resolved: boolean; owner?: "user" }> {
     const entry = this.requireSession(sessionId);
     const address = normalizeAddress(opts.address, "address");
     const type = opts.type ?? "software";
@@ -1628,7 +1631,11 @@ export class X64dbgEngine implements DebugEngine {
     }
     try {
       const res = await this.bridge<Record<string, unknown>>(entry, "debug.setBreakpoint", params);
-      return { address: asString(res.address, address), resolved: res.resolved !== false };
+      return {
+        address: asString(res.address, address),
+        resolved: res.resolved !== false,
+        ...(res.owner === "user" ? { owner: "user" as const } : {}),
+      };
     } catch (error) {
       this.bridgeError(error, "debug.setBreakpoint", sessionId);
     }

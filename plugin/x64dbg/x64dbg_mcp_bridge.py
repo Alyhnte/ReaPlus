@@ -264,10 +264,35 @@ def quoted(text):
     return '"' + text.replace('"', '\\"') + '"'
 
 
-def clear_breakpoints():
-    """x64dbg keeps breakpoints in a per-target database; a session starts and ends with none."""
-    for name in ("bc", "bphc", "bpmc"):
-        dbg.command(name)
+# x64dbg keeps breakpoints in a per-target database that the user shares with this
+# bridge. Everything the bridge sets carries OWN in its name, so that only those are
+# ever removed -- including leftovers that an earlier session's database still holds.
+OWN = "rea:"
+DELETE = {"software": "bc", "hardware": "bphc", "memory": "bpmc"}
+NAME = {"software": "SetBreakpointName", "hardware": "SetHardwareBreakpointName",
+        "memory": "SetMemoryBreakpointName"}
+
+
+def own(row):
+    return row["name"].startswith(OWN)
+
+
+def user_breakpoint(kind, address):
+    for row in dbg.breakpoints():
+        if row["kind"] == kind and row["address"] == address and not own(row) and not row["singleshot"]:
+            return row
+    return None
+
+
+def mark_own(kind, address, label=""):
+    return dbg.command("%s %s, %s" % (NAME[kind], hexa(address), quoted(OWN + label)))
+
+
+def remove_own_breakpoints():
+    """Delete what the bridge set; the user's breakpoints are left as they are."""
+    for row in dbg.breakpoints():
+        if own(row):
+            dbg.command("%s %s" % (DELETE[row["kind"]], hexa(row["address"])))
     T.breakpoints.clear()
 
 
@@ -300,7 +325,7 @@ def load(params):
         time.sleep(0.05)
     if not dbg.DbgIsDebugging():
         raise Failure("x64dbg could not start the target (see the x64dbg log)")
-    clear_breakpoints()
+    remove_own_breakpoints()
     if params.get("autoAnalyze"):
         dbg.command("analyse")
     return target_info()
@@ -321,7 +346,7 @@ def attach(params):
         raise Failure("x64dbg could not attach to pid %s" % params["pid"])
     # An attach does not necessarily stop: give it a moment, then settle the requested state.
     T.wait(before, 1.5)
-    clear_breakpoints()
+    remove_own_breakpoints()
     if params.get("breakOnEntry", True):
         if dbg.DbgIsRunning():
             resume_and_wait("pause", 10)
@@ -334,7 +359,7 @@ def attach(params):
 
 def leave(command):
     if dbg.DbgIsDebugging():
-        clear_breakpoints()
+        remove_own_breakpoints()
         dbg.queue(command)
         deadline = time.monotonic() + 10
         while dbg.DbgIsDebugging() and time.monotonic() < deadline:
@@ -375,6 +400,14 @@ def set_breakpoint(params):
     wanted = params.get("type", "software")
     if address in T.breakpoints:
         remove_breakpoint({"address": hexa(address)})
+    group = "software" if wanted in SOFTWARE else "hardware" if wanted in HARDWARE else "memory"
+    theirs = user_breakpoint(group, address) if wanted in SOFTWARE or wanted in HARDWARE or wanted in MEMORY else None
+    if theirs:
+        # The user's own breakpoint already stops here; rewriting it would lose their settings.
+        if theirs["enabled"] and not any(params.get(key) for key in ("condition", "logText", "name")):
+            return {"address": hexa(address), "resolved": True, "owner": "user"}
+        raise Failure("the user already has a %s%s breakpoint at %s; it is not changed"
+                      % ("" if theirs["enabled"] else "disabled ", group, hexa(address)))
     if wanted in SOFTWARE:
         kind, ok = "software", dbg.command("bp " + hexa(address))
     elif wanted in HARDWARE:
@@ -388,7 +421,11 @@ def set_breakpoint(params):
         raise Failure("x64dbg could not set a %s breakpoint at %s" % (wanted, hexa(address)))
     T.breakpoints[address] = {"address": hexa(address), "type": wanted, "kind": kind}
     try:
-        for key, verb in (("condition", "Condition"), ("logText", "Log"), ("name", "Name")):
+        if not mark_own(kind, address, str(params.get("name") or "")[:200]):
+            raise Failure("x64dbg could not tag the breakpoint at " + hexa(address))
+        if params.get("name"):
+            T.breakpoints[address]["name"] = params["name"]
+        for key, verb in (("condition", "Condition"), ("logText", "Log")):
             if params.get(key):
                 breakpoint_text(kind, verb, address, params[key])
                 T.breakpoints[address][key] = params[key]
@@ -402,16 +439,27 @@ def remove_breakpoint(params):
     require_target()
     address = address_of(params["address"])
     row = T.breakpoints.pop(address, None)
-    commands = {"software": ["bc"], "hardware": ["bphc"], "memory": ["bpmc"]}
-    names = commands[row["kind"]] if row else ["bc", "bphc", "bpmc"]
-    removed = [dbg.command("%s %s" % (name, hexa(address))) for name in names]
-    if row is None and not any(removed):
-        raise Failure("no breakpoint at " + hexa(address))
-    return {"status": "removed"}
+    if row is not None:
+        dbg.command("%s %s" % (DELETE[row["kind"]], hexa(address)))
+        return {"status": "removed"}
+    mine = [r for r in dbg.breakpoints() if r["address"] == address and own(r)]
+    for found in mine:
+        dbg.command("%s %s" % (DELETE[found["kind"]], hexa(address)))
+    if mine:
+        return {"status": "removed"}
+    if any(user_breakpoint(kind, address) for kind in DELETE):
+        return {"status": "kept_user_breakpoint"}
+    raise Failure("no breakpoint at " + hexa(address))
 
 
 def list_breakpoints(_):
-    return {"breakpoints": [{k: v for k, v in row.items() if k != "kind"} for row in T.breakpoints.values()]}
+    rows = [{k: v for k, v in row.items() if k != "kind"} for row in T.breakpoints.values()]
+    if dbg.DbgIsDebugging():
+        for row in dbg.breakpoints():
+            if not own(row) and not row["singleshot"]:
+                rows.append({"address": hexa(row["address"]), "type": row["kind"], "owner": "user",
+                             "enabled": row["enabled"], **({"name": row["name"]} if row["name"] else {})})
+    return {"breakpoints": rows}
 
 
 def continue_(params):
@@ -458,12 +506,19 @@ def step(command, params):
 def run_to(params):
     require_paused()
     address = address_of(params["address"])
-    temporary = address not in T.breakpoints
-    if temporary and not dbg.command("bp " + hexa(address)):
-        raise Failure("x64dbg could not set a breakpoint at " + hexa(address))
+    theirs = None if address in T.breakpoints else user_breakpoint("software", address)
+    temporary = address not in T.breakpoints and theirs is None
+    if temporary:
+        if not dbg.command("bp " + hexa(address)):
+            raise Failure("x64dbg could not set a breakpoint at " + hexa(address))
+        mark_own("software", address)
+    enabled_here = bool(theirs and not theirs["enabled"] and dbg.command("bpe " + hexa(address)))
     report = resume_and_wait("run", float(params.get("timeoutMs", 25000)) / 1000)
-    if temporary and dbg.DbgIsDebugging():
-        dbg.command("bc " + hexa(address))
+    if dbg.DbgIsDebugging():
+        if temporary:
+            dbg.command("bc " + hexa(address))
+        if enabled_here:
+            dbg.command("bpd " + hexa(address))
     reached = report["reason"] not in ("running", "exited") and register(IP) == address
     return {"stopAddress": report["address"], "reason": report["reason"], "reached": reached}
 
