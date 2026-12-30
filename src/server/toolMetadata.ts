@@ -1768,10 +1768,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({
       volumes: z.array(z.object({
         signature: z.string(), offset: z.number(), header_length: z.number(), fv_length: z.number(),
+        filesystem_guid: z.string(), depth: z.number(), container: z.string(),
       })),
       files: z.array(z.object({
-        name: z.string(), guid: z.string(), type: z.number(), size: z.number(), offset: z.number(), data_offset: z.number(),
+        name: z.string(), guid: z.string(), type: z.number(), type_name: z.string(), size: z.number(), offset: z.number(), data_offset: z.number(),
+        ui_name: z.string().nullable(), sections: z.array(z.object({ type: z.number(), type_name: z.string(), size: z.number(), depth: z.number() })),
+        depth: z.number(), container: z.string(),
       })),
+      notes: z.array(z.string()),
     }),
   }),
   reaplus_uefi_extract: z.object({
@@ -1781,8 +1785,11 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({
       extracted_bytes: z.number(),
       out: z.string(),
+      extracted_section: z.string(),
       file: z.object({
-        name: z.string(), guid: z.string(), type: z.number(), size: z.number(), offset: z.number(), data_offset: z.number(),
+        name: z.string(), guid: z.string(), type: z.number(), type_name: z.string(), size: z.number(), offset: z.number(), data_offset: z.number(),
+        ui_name: z.string().nullable(), sections: z.array(z.object({ type: z.number(), type_name: z.string(), size: z.number(), depth: z.number() })),
+        depth: z.number(), container: z.string(),
       }),
     }),
   }),
@@ -1792,11 +1799,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     dosya: z.string(),
     details: z.object({
       signature: z.string(),
-      size: z.number().nullable(),
-      format: z.number().nullable(),
-      state: z.number().nullable(),
+      store_type: z.enum(["standard", "authenticated"]),
+      store_offset: z.number(),
+      size: z.number(),
+      format: z.number(),
+      state: z.number(),
       variables: z.array(z.object({
-        name: z.string(), data_size: z.number(), attributes: z.number(), offset: z.number(),
+        name: z.string(), vendor_guid: z.string(), data_size: z.number(), attributes: z.number(), state: z.string(), offset: z.number(),
       })),
       truncated: z.boolean(),
       unknown_records: z.number(),
