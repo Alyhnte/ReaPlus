@@ -6,6 +6,7 @@ import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "
 import { inflateRawSync } from "node:zlib";
 import { extractX509Names } from "../binary-intel/BinaryIntel.js";
 import { pkcs7Certificates } from "../mobile/pkcs7.js";
+import { ggufCoz } from "./gguf.js";
 
 export const FORENSICS_INTEL_TOOLS = [
   "reaplus_apk_signature",
@@ -458,24 +459,7 @@ export function reaplus_model_inspect(yol: string) {
     const version = buf.readUInt32LE(4);
     const tensorCount = Number(buf.readBigUInt64LE(8));
     const kvCount = Number(buf.readBigUInt64LE(16));
-    const kvKeys: string[] = [];
-    let pos = 24;
-    for (let k = 0; k < Math.min(kvCount, 32) && pos + 12 <= buf.length; k++) {
-      const kLen = Number(buf.readBigUInt64LE(pos)); pos += 8;
-      if (kLen <= 0 || kLen > 256 || pos + kLen + 4 > buf.length) break;
-      const key = buf.subarray(pos, pos + kLen).toString("utf8"); pos += kLen;
-      const vType = buf.readUInt32LE(pos); pos += 4;
-      kvKeys.push(key);
-      // Advance over scalar or string value types
-      const scalarSizes: Record<number, number> = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
-      if (vType in scalarSizes) {
-        pos += scalarSizes[vType]!;
-      } else if (vType === 8 && pos + 8 <= buf.length) {
-        const sLen = Number(buf.readBigUInt64LE(pos)); pos += 8 + sLen;
-      } else {
-        break; // Stop walking after complex array type
-      }
-    }
+    const gguf = ggufCoz(buf, kvCount, tensorCount);
     return {
       ok: true as const,
       tool: "reaplus_model_inspect" as const,
@@ -485,7 +469,7 @@ export function reaplus_model_inspect(yol: string) {
         version,
         tensor_count: tensorCount,
         kv_count: kvCount,
-        metadata_keys: kvKeys,
+        ...gguf,
         risk: "clean" as const,
         findings: [] as string[],
         truncated,

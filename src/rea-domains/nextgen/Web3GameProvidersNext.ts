@@ -244,8 +244,9 @@ export function reaWeb3DeepInspect(input: string): NextgenToolResult {
   let buf: Buffer;
   let sourceKind: "hex" | "file" = "file";
 
-  if (/^0x[0-9a-fA-F]{4,}$/.test(trimmed) && trimmed.length % 2 === 0) {
-    buf = Buffer.from(trimmed.slice(2), "hex");
+  // Var olan dosya önceliklidir; aksi halde 0x önekli ya da öneksiz hex bytecode kabul edilir.
+  if (!(fs.existsSync(trimmed) && fs.statSync(trimmed).isFile()) && /^(?:0x)?[0-9a-fA-F]{8,}$/.test(trimmed) && trimmed.length % 2 === 0) {
+    buf = Buffer.from(trimmed.replace(/^0x/, ""), "hex");
     sourceKind = "hex";
   } else if (fs.existsSync(trimmed) && fs.statSync(trimmed).isFile()) {
     try {
@@ -259,7 +260,7 @@ export function reaWeb3DeepInspect(input: string): NextgenToolResult {
       buf = Buffer.from(maybeAscii.replace(/^0x/, ""), "hex");
     }
   } else {
-    return engel(`Input must be an existing file path or 0x-prefixed hex bytecode: ${trimmed.slice(0, 80)}`);
+    return engel(`Input must be an existing file path or hex bytecode: ${trimmed.slice(0, 80)}`);
   }
 
   const solana = inspectSolanaSbpf(buf);
