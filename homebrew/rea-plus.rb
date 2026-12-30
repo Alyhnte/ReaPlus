@@ -6,7 +6,7 @@ class ReaPlus < Formula
   homepage "https://github.com/Alyhnte/ReaPlus"
   url "https://registry.npmjs.org/rea-plus/-/rea-plus-1.0.0.tgz"
   version "1.0.0"
-  sha256 "bilinmiyor"
+  sha256 "348a34fc0292b7bfa259b08de09933c646a5f41411eddea8c68ccb1b807c4749"
   license "MIT"
 
   depends_on "node"
