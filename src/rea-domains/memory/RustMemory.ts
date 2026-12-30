@@ -171,6 +171,18 @@ export interface Matches {
   truncated: boolean;
 }
 
+export interface ScanMatches extends Matches {
+  scanned_bytes: number;
+  skipped_bytes: number;
+}
+
+export interface PointerChain {
+  /** Set when the chain starts inside a module (a static address). */
+  base: { module: string; offset: number } | null;
+  address: string;
+  offsets: number[];
+}
+
 export interface DumpInfo {
   modules: DumpModule[];
   threads: number;
@@ -193,11 +205,11 @@ export function read(args: { pid: number; address: string; length: number }, opt
 }
 
 export function scan(args: { pid: number; pattern: string; protect?: string; limit?: number }, options?: RustMemOptions) {
-  return call<Matches>("scan", args, options);
+  return call<ScanMatches>("scan", args, options);
 }
 
-export function pointers(args: { pid: number; address: string; depth?: number; max_offset?: number }, options?: RustMemOptions) {
-  return call<{ chains: unknown[]; truncated?: boolean }>("pointers", args, options);
+export function pointers(args: { pid: number; address: string; depth?: number; max_offset?: number; limit?: number }, options?: RustMemOptions) {
+  return call<{ chains: PointerChain[]; truncated: boolean }>("pointers", args, options);
 }
 
 export function dumpInfo(args: { path: string }, options?: RustMemOptions) {
@@ -208,11 +220,23 @@ export function dumpScan(args: { path: string; pattern: string; limit?: number }
   return call<Matches>("dump-scan", args, options);
 }
 
+/**
+ * True when `pid` opens this process or its parent. Windows ignores the two low
+ * bits of a process id in OpenProcess, so pid+1..pid+3 name the same process.
+ */
+function isOwnProcess(pid: number): boolean {
+  const key = (n: number) => (process.platform === "win32" ? n >>> 2 : n);
+  return key(pid) === key(process.pid) || key(pid) === key(process.ppid);
+}
+
 /** Nothing is sent to rea-mem unless `onay` is exactly `true`. */
 export function write(
   args: { pid: number; address: string; hex: string; onay?: boolean },
   options?: RustMemOptions,
 ): Promise<RustMemResult<{ address: string; old: string; new: string }>> {
   if (args.onay !== true) return Promise.resolve(fail("invalid_argument", "write requires onay:true"));
+  if (isOwnProcess(args.pid)) {
+    return Promise.resolve(fail("access_denied", "refusing to write into the MCP server process or its parent"));
+  }
   return call("write", { pid: args.pid, address: args.address, hex: args.hex, onay: true }, options);
 }

@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.25.1
-- Total tools: 288
+- Total tools: 296
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 285
-- Tools with annotations: 288
+- Tools with outputSchema: 293
+- Tools with annotations: 296
 
 ## Tools
 
@@ -369,12 +369,14 @@ Device screenshot.
 
 ### `rea_afl_fuzz`
 
-Run a deterministic single-byte mutation campaign against a REAFZ target. Returns the executions performed and the crashes observed. A file that is not REAFZ is capability_unsupported. Does not spawn afl-fuzz.
+Fuzz a program with AFL++. EXECUTES THE TARGET. Accepts a C/C++ source file (compiled with afl-cc) or a Linux ELF (QEMU mode); uses local afl-fuzz or the aflplusplus/aflplusplus Docker image. REAFZ test targets run in the built-in mutator.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `crashes`, `execs_done`, `ok`)
-- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+  - `seconds` (integer, optional)
+  - `seeds` (string, optional)
+- outputSchema: present (fields: `arac`, `crashes`, `engine`, `execs_done`, `hangs`, `ok`, `paths_found`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `rea_analysis_settings`
 
@@ -454,12 +456,15 @@ Dry-run validation of a recipe.
 
 ### `rea_angr_explore`
 
-Symbolically execute a REAVM program. A symbolic JZ forks both sides. Returns finished path and constraint counts from that run. A file that is not REAVM is capability_unsupported. Does not launch angr and does not invent a path count.
+Symbolically explore a program. Real binaries run through angr (needs Python with angr; set REA_ANGR_PYTHON to pick the interpreter) with optional find/avoid addresses; REAVM test programs run in the built-in interpreter.
 
 - Input fields:
+  - `avoid` (string, optional)
+  - `find` (string, optional)
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `constraints`, `ok`, `paths`)
-- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+  - `timeout_sec` (integer, optional)
+- outputSchema: present (fields: `arac`, `arch`, `constraints`, `engine`, `entry`, `found_stdin`, `ok`, `paths`, `stashes`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_anti_analysis_scan`
 
@@ -1220,7 +1225,7 @@ Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE str
 
 ### `rea_expert_gate`
 
-[MOE GATE] Activate Top-K domain experts (out of 14 covering all 288 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.
+[MOE GATE] Activate Top-K domain experts (out of 14 covering all 296 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.
 
 - Input fields:
   - `experts` (string[], optional)
@@ -1232,13 +1237,13 @@ Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE str
 
 ### `rea_expert_run`
 
-[MOE EXECUTOR] Execute any ReaPlus domain expert tool on demand (even when hidden in REA_TOOLSETS=moe) through the full security, arg-normalization, error-recovery, and zero-loss artifact spillover pipeline.
+[MOE EXECUTOR] WARNING: this runs the named tool, including tools that write files, start programs or touch live processes. Check the 'tool' argument before approving. Execute any ReaPlus domain expert tool on demand (even when hidden in REA_TOOLSETS=moe) through the full security, arg-normalization, error-recovery, and zero-loss artifact spillover pipeline.
 
 - Input fields:
   - `arguments` (object, optional)
   - `tool` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
-- annotations: present (openWorldHint=true, readOnlyHint=false)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `rea_fallback`
 
@@ -1999,13 +2004,13 @@ Inspect legacy/installer Windows binaries offline: AutoIt, AutoHotkey, Delphi/C+
 
 ### `rea_lldb_script`
 
-Step a REALDB memory image one byte at a time and stop at the breakpoint in the script file. Returns the stop reason and pc from that run. A missing breakpoint or a non-REALDB image is capability_unsupported. Does not attach to a process.
+Run an LLDB command script against a program. The script can EXECUTE THE TARGET. Needs lldb (REA_LLDB_PATH or PATH). REALDB test images are stepped by the built-in interpreter.
 
 - Input fields:
   - `path` (string, required)
   - `script` (string, required)
-- outputSchema: present (fields: `arac`, `ok`, `pc`, `stop_reason`)
-- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+- outputSchema: present (fields: `arac`, `engine`, `ok`, `output`, `pc`, `stop_reason`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `rea_macho_classdump`
 
@@ -2089,6 +2094,92 @@ Native dependency verification.
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `detay`, `ok`, `ozet`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_mem_dump_info`
+
+Summarize a Windows minidump of any size via rea-mem: modules, thread and region counts, architecture.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arch`, `bytes`, `modules`, `ok`, `regions`, `threads`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_mem_dump_scan`
+
+Search the memory saved in a Windows minidump for a byte pattern with ?? wildcards.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `path` (string, required)
+  - `pattern` (string, required)
+- outputSchema: present (fields: `matches`, `ok`, `truncated`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `rea_mem_modules`
+
+List the loaded modules of a live process (name, base, size, path) via rea-mem.
+
+- Input fields:
+  - `pid` (integer, required)
+- outputSchema: present (fields: `modules`, `ok`, `truncated`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_mem_pointers`
+
+Find pointer chains leading to an address in a live process.
+
+- Input fields:
+  - `address` (string, required)
+  - `depth` (integer, optional)
+  - `limit` (integer, optional)
+  - `max_offset` (integer, optional)
+  - `pid` (integer, required)
+- outputSchema: present (fields: `chains`, `ok`, `truncated`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_mem_read`
+
+Read up to 64 KiB of a live process as hex via rea-mem.
+
+- Input fields:
+  - `address` (string, required)
+  - `length` (integer, required)
+  - `pid` (integer, required)
+- outputSchema: present (fields: `address`, `hex`, `length`, `ok`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_mem_regions`
+
+List the committed memory regions of a live process (base, size, protection, type) via rea-mem.
+
+- Input fields:
+  - `pid` (integer, required)
+- outputSchema: present (fields: `ok`, `regions`, `truncated`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_mem_scan`
+
+Search a live process for a byte pattern with ?? wildcards; 'protect' keeps regions having those r/w/x rights.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `pattern` (string, required)
+  - `pid` (integer, required)
+  - `protect` (string, optional)
+- outputSchema: present (fields: `matches`, `ok`, `scanned_bytes`, `skipped_bytes`, `truncated`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `rea_mem_write`
+
+WARNING: changes the memory of a live process. Writes up to 4096 hex bytes and returns the old ones. Needs onay: true (ask the user first). Refuses system processes and this server.
+
+- Input fields:
+  - `address` (string, required)
+  - `hex` (string, required)
+  - `onay` (boolean, required)
+  - `pid` (integer, required)
+- outputSchema: present (fields: `address`, `new`, `ok`, `old`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `rea_minidump_inspect`
 
@@ -2226,7 +2317,7 @@ Identify 20+ PE/ELF packers, protectors and installers offline (UPX, Themida, VM
 
 ### `rea_pcap_oku`
 
-PCAP stream reassembly + TLS keylog decrypt.
+PCAP stream reassembly. With a keylog file, real TLS is decrypted through tshark (REA_TSHARK_PATH, PATH or the default Wireshark folder).
 
 - Input fields:
   - `keylog` (string, optional)
@@ -2643,12 +2734,12 @@ Identify 16+ native/managed toolchains (Rust+cargo-auditable+UniFFI, Go, Nim, Zi
 
 ### `rea_ttd_info`
 
-Read a REATD trace and return the module count and module names stored in that file. A truncated or non-REATD file is capability_unsupported. Does not open a time-travel debugger.
+Open a Windows time-travel trace (.run) or crash dump (.dmp) with cdb and list its modules. .run traces need the cdb that ships with WinDbg (set REA_CDB_PATH). REATD test files are parsed directly.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `module_count`, `modules`, `ok`)
-- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+- outputSchema: present (fields: `arac`, `engine`, `module_count`, `modules`, `ok`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `rea_typedef_oner`
 

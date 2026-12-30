@@ -2,6 +2,14 @@
 
 All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
+## [Unreleased]
+
+### Added
+- Eight memory tools backed by the `rea-mem` Rust program (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
+- `rea_mem_write` is destructive, needs `onay: true` and refuses system processes and the server itself; no memory tool is offered over HTTP without a token.
+- `rea_minidump_inspect` adds the whole-file modules, threads and regions as `details.rust` when the binary is present.
+- The binary is not packaged yet: build it with `cargo build --release` in `rust/rea-mem`, or set `REA_MEM_PATH`.
+
 ## [0.25.1] - 2026-12-30
 
 ### Fixed

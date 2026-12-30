@@ -6,6 +6,7 @@
 //   - rea_raw_bytes_inspect: Bounded file-offset hex+ASCII dump, window entropy & wildcard byte search
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
+import { dumpInfo, findRustMem } from "../memory/RustMemory.js";
 import { peBaslikOku } from "../winpe/PeReader.js";
 
 export const WINDOWS_NATIVE_NEXT_TOOLS = [
@@ -223,6 +224,32 @@ export function rea_minidump_inspect(yol: string, moduleLimit = 64) {
       modules: modules.map(({ name, base, size: s, timestamp: ts }) => ({ name, base, size: s, timestamp: ts })),
       truncated,
       file_size: size,
+    },
+  };
+}
+
+/**
+ * The inspector above reads at most 32 MiB. When the rea-mem binary is present,
+ * its whole-file view of modules, threads and regions is added as `details.rust`
+ * (or `details.rust_error`). Without the binary the result is unchanged.
+ */
+export async function rea_minidump_inspect_native(yol: string, moduleLimit = 64) {
+  const sonuc = rea_minidump_inspect(yol, moduleLimit);
+  if (!sonuc.ok || !findRustMem()) return sonuc;
+  const rust = await dumpInfo({ path: yol });
+  if (!rust.ok) return { ...sonuc, details: { ...sonuc.details, rust_error: { code: rust.code, reason: rust.reason } } };
+  return {
+    ...sonuc,
+    details: {
+      ...sonuc.details,
+      rust: {
+        arch: rust.arch,
+        threads: rust.threads,
+        regions: rust.regions,
+        bytes: rust.bytes,
+        module_count: rust.modules.length,
+        modules: rust.modules.slice(0, moduleLimit),
+      },
     },
   };
 }

@@ -2,7 +2,7 @@
 // Mixture-of-Experts (MoE-MCP) Gating Network for ReaPlus.
 // Mirrors Qwen-style Sparse MoE:
 //   - Shared Expert (always active in REA_TOOLSETS=moe): 8 core tools (~9 KB / ~2.2K tokens/turn)
-//   - 14 Domain Experts covering ALL 272 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
+//   - 14 Domain Experts covering ALL 296 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
 //     Android Device/ADB, Native Decompilers, .NET/IL2CPP, Firmware/Hardware, ML/Supply-Chain,
 //     Crash/Forensics, Web3/Game, Web/Electron/DB, Unpack/Malware, Live Debug/Session)
 //   - Top-K Gating (`rea_expert_gate`) returns ONLY the active expert tool schemas for the task,
@@ -149,6 +149,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "rea_minidump_inspect", "rea_evtx_inspect", "rea_auditlog_inspect",
       "rea_crash_kayit_parse", "rea_crash_ozet", "rea_crash_timeline", "rea_crash_hint",
       "rea_android_forensics_inspect", "rea_behavior_timeline", "rea_fs_snapshot",
+      "rea_mem_dump_info", "rea_mem_dump_scan",
     ],
   },
   {
@@ -193,11 +194,12 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
   {
     id: "live-debug-session",
     title: "Live Debugging, Frida & Radare2 Session Expert (VM/CI Only)",
-    summary: "Interactive Conduit radare2/x64dbg/LLDB/GDB sessions, Frida API/Stalker tracing, r2 ESIL/callgraph.",
-    keywords: ["frida", "stalker", "hook", "debug", "debugger", "breakpoint", "registers", "x64dbg", "lldb", "gdb", "radare2", "r2", "esil", "session"],
+    summary: "Interactive Conduit radare2/x64dbg/LLDB/GDB sessions, Frida API/Stalker tracing, r2 ESIL/callgraph, live process memory read/scan/write.",
+    keywords: ["frida", "stalker", "hook", "debug", "debugger", "breakpoint", "registers", "x64dbg", "lldb", "gdb", "radare2", "r2", "esil", "session", "memory", "bellek", "pointer scan"],
     tools: [
       "rea_frida_api", "rea_frida_stalker", "rea_frida_pause", "rea_frida_resume",
       "rea_r2_callgraph", "rea_r2_esil", "rea_r2_debug",
+      "rea_mem_regions", "rea_mem_modules", "rea_mem_read", "rea_mem_scan", "rea_mem_pointers", "rea_mem_write",
     ],
   },
 ];

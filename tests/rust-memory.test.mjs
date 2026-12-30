@@ -7,6 +7,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as mem from "../dist/rea-domains/memory/RustMemory.js";
+import { HTTP_READ_ONLY_TOOL_SET } from "../dist/server/httpPolicy.js";
+import { reaToolMetadata } from "../dist/server/toolMetadata.js";
+import { applyWorkspaceRoot } from "../dist/server/workspaceRoot.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const REAL = join(ROOT, "rust", "rea-mem", "target", "release", process.platform === "win32" ? "rea-mem.exe" : "rea-mem");
@@ -102,6 +105,16 @@ describe("RustMemory with a fake binary", () => {
     assert.deepEqual(lastCall().request, { pid: 7, address: "0x10", hex: "90", onay: true });
   });
 
+  it("write refuses the server process and its parent without spawning", async () => {
+    // On Windows OpenProcess ignores the two low bits, so pid+1 is the same process.
+    const own = [process.pid, process.ppid, ...(process.platform === "win32" ? [process.pid + 1] : [])];
+    for (const pid of own) {
+      const res = await mem.write({ pid, address: "0x10", hex: "90", onay: true });
+      assert.equal(res.code, "access_denied", String(pid));
+    }
+    assert.equal(existsSync(LOG), false);
+  });
+
   it("passes error codes through unchanged", async () => {
     for (const code of ["invalid_argument", "capability_unsupported", "not_found", "access_denied", "read_failed", "os_error"]) {
       process.env.FAKE_MODE = `fail:${code}`;
@@ -195,5 +208,34 @@ describe("RustMemory with the real binary", { skip: existsSync(REAL) ? false : "
     assert.equal(res.ok, false);
     assert.equal(res.code, "invalid_argument");
     assert.match(res.reason, /MDMP/);
+  });
+});
+
+describe("rea_mem_* registration", () => {
+  const LIVE = ["regions", "modules", "read", "scan", "pointers", "write"].map((n) => `rea_mem_${n}`);
+  const DUMP = ["dump_info", "dump_scan"].map((n) => `rea_mem_${n}`);
+
+  it("live tools reach outside, only write is destructive, dump tools only read files", () => {
+    for (const name of LIVE) {
+      const a = reaToolMetadata(name).annotations;
+      assert.equal(a.readOnlyHint, false, name);
+      assert.equal(a.openWorldHint, true, name);
+      assert.equal(a.destructiveHint, name === "rea_mem_write" ? true : undefined, name);
+    }
+    for (const name of DUMP) {
+      const a = reaToolMetadata(name).annotations;
+      assert.equal(a.readOnlyHint, true, name);
+      assert.equal(a.openWorldHint, false, name);
+    }
+  });
+
+  it("no memory tool is offered over HTTP without a token", () => {
+    for (const name of [...LIVE, ...DUMP]) assert.equal(HTTP_READ_ONLY_TOOL_SET.has(name), false, name);
+  });
+
+  it("the workspace root covers the dump path", () => {
+    for (const name of DUMP) {
+      assert.throws(() => applyWorkspaceRoot(name, { path: join(ROOT, "package.json") }, { REA_WORKSPACE_ROOT: DIR }), /workspace_root/);
+    }
   });
 });

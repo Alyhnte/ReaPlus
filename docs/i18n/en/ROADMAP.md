@@ -1,17 +1,17 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.25.1. 288 MCP tools (30 frozen conduit + 258 `rea_*`), 285 `outputSchema`s, 288 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`rea_artifact_query`), and 25+ scenario `rea_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.25.1. 296 MCP tools (30 frozen conduit + 266 `rea_*`), 293 `outputSchema`s, 296 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`rea_artifact_query`), and 25+ scenario `rea_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 
 ## Current surface
 
-- 288 tools: 30 frozen conduit names plus 258 `rea_*` tools. 285 `outputSchema`, 288 annotations, 2 resources, 7 prompts.
+- 296 tools: 30 frozen conduit names plus 266 `rea_*` tools. 293 `outputSchema`, 296 annotations, 2 resources, 7 prompts.
 - Three tools stay schema-less: `rea_best_motor`, `rea_fallback`, `rea_process_compare`.
-- `all` is 288. Named profiles: `minimal` 8, **`moe` 8** (Shared Expert spine with on-demand access to all 288 tools), **`autopilot` 16**, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50.
-- With the session queue enabled, the status tool makes the list 289; with opt-in async jobs enabled, 293.
-- Schema budget last measured on this surface: 293,015 list bytes, 156,158 schema bytes, **542.2 bytes per tool** (under 296,960 / 161,792 / 600 ceilings).
+- `all` is 296. Named profiles: `minimal` 8, **`moe` 8** (Shared Expert spine with on-demand access to all 296 tools), **`autopilot` 16**, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50.
+- With the session queue enabled, the status tool makes the list 297; with opt-in async jobs enabled, 301.
+- Schema budget last measured on this surface: 301,125 list bytes, 159,816 schema bytes, **539.9 bytes per tool** (under 307,200 / 161,792 / 600 ceilings).
 - `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, and `rea_ttd_info` execute REAVM, REAFZ, REALDB, and REATD in process.
 - 175 Node test files + 43 Rust crate tests (`rea-formats`, `rea-bounds`, `rea-supervise`) pass cleanly.
 
