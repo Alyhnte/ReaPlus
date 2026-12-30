@@ -51,6 +51,11 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
+      # Varsayilan TEMP 8.3 kisa ad tasir (RUNNER~1); yol karsilastiran testler icin duz yol.
+      - shell: pwsh
+        run: |
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
