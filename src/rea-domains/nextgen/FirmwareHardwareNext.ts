@@ -873,10 +873,17 @@ interface SvdRegister {
 
 function parseSvdXml(svdXml: string): SvdRegister[] {
   const regs: SvdRegister[] = [];
-  const periphRe = /<peripheral\b[^>]*>([\s\S]*?)<\/peripheral>/gi;
-  let pm: RegExpExecArray | null;
-  while ((pm = periphRe.exec(svdXml)) !== null) {
-    const block = pm[1];
+  const periphRe = /<peripheral\b([^>]*)>([\s\S]*?)<\/peripheral>/gi;
+  const bloklar = [...svdXml.matchAll(periphRe)].map((m) => ({ attrs: m[1]!, block: m[2]! }));
+  // derivedFrom: kendi <register> listesi olmayan çevre birimi kaynağınınkini devralır.
+  const adaGore = new Map(bloklar.map((b) => [/<name>\s*([^<]+?)\s*<\/name>/i.exec(b.block)?.[1]?.trim(), b]));
+  const registerKaynagi = (b: (typeof bloklar)[number], derinlik = 0): string => {
+    const ata = /\bderivedFrom\s*=\s*["']([^"']+)["']/i.exec(b.attrs)?.[1];
+    const kaynak = ata && !/<register\b/i.test(b.block) && derinlik < 8 ? adaGore.get(ata) : undefined;
+    return kaynak ? registerKaynagi(kaynak, derinlik + 1) : b.block;
+  };
+  for (const periph of bloklar) {
+    const block = periph.block;
     const pName = /<name>\s*([^<]+?)\s*<\/name>/i.exec(block)?.[1]?.trim();
     const baseStr = /<baseAddress>\s*([^<]+?)\s*<\/baseAddress>/i.exec(block)?.[1]?.trim();
     if (!pName || !baseStr) continue;
@@ -885,7 +892,8 @@ function parseSvdXml(svdXml: string): SvdRegister[] {
 
     const regRe = /<register\b[^>]*>([\s\S]*?)<\/register>/gi;
     let rm: RegExpExecArray | null;
-    while ((rm = regRe.exec(block)) !== null) {
+    const regBlock = registerKaynagi(periph);
+    while ((rm = regRe.exec(regBlock)) !== null) {
       const rBlock = rm[1];
       const rName = /<name>\s*([^<]+?)\s*<\/name>/i.exec(rBlock)?.[1]?.trim();
       const offStr = /<addressOffset>\s*([^<]+?)\s*<\/addressOffset>/i.exec(rBlock)?.[1]?.trim();

@@ -222,3 +222,22 @@ else if (a.includes("dumpsys package")) console.log(["Packages:", "  Package [co
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("firmware_mmio_scan: derivedFrom çevre birimi register'ları devralır", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rea-svd-"));
+  const mcp = await mcpBaglan();
+  try {
+    const fw = join(dir, "fw.bin");
+    const b = Buffer.alloc(16);
+    b.writeUInt32LE(0x40005004, 4);
+    writeFileSync(fw, b);
+    const svd = "<device><peripherals><peripheral><name>UART0</name><baseAddress>0x40004000</baseAddress><registers><register><name>DR</name><addressOffset>0x4</addressOffset></register></registers></peripheral>" +
+      '<peripheral derivedFrom="UART0"><name>UART1</name><baseAddress>0x40005000</baseAddress></peripheral></peripherals></device>';
+    const r = await mcp.cagir("reaplus_firmware_mmio_scan", { path: fw, svd_xml: svd });
+    assert.equal(r.isError, false, r.metin);
+    assert.match(JSON.stringify(r.govde.details.svd_matches), /"peripheral":"UART1","register":"DR"/);
+  } finally {
+    await mcp.kapat();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
