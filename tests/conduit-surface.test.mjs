@@ -1,8 +1,8 @@
-// conduit-surface.test.mjs: conduit 30 aracinin MCP sozlesmesinin gercek
+// conduit-surface.test.mjs: conduit 33 aracinin MCP sozlesmesinin gercek
 // protokol kaniti (InMemoryTransport). Kos: npm run build sonrasi
 // `node --test tests/conduit-surface.test.mjs`.
-// Kapsam: toplam 183 korunur; 30 conduit adinin tamami annotations tasir;
-// tehlikeli araclar readOnly degildir; outputSchema 30 conduit aracinin
+// Kapsam: toplam 304 korunur; 33 conduit adinin tamami annotations tasir;
+// tehlikeli araclar readOnly degildir; outputSchema 33 conduit aracinin
 // tamaminda (dalga E/1: motor cevabi paylasilan arayuzde sabit olan 20 arac
 // eklendi); tools/call'da structuredContent == text JSON (basari + isError).
 // Canli motor/hedef ACILMAZ: cagrilan conduit araclari yalniz surec-ici
@@ -19,25 +19,27 @@ import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { createReaPlusMcpServer } from "../dist/server.js";
 import { CONDUIT_TOOL_NAMES, conduitToolMetadata, registerWithConduitSurface } from "../dist/server/conduitMetadata.js";
 
-// Bagimsiz referans liste: src/conduit-core kayitlarindaki 30 donmus isim.
+// Bagimsiz referans liste: src/conduit-core kayitlarindaki 33 donmus isim.
 // CONDUIT_TOOL_NAMES bununla birebir ayni olmali; sapma testte patlar.
-const BEKLENEN_30 = [
+const BEKLENEN_33 = [
   "close_target", "debug_attach", "debug_breakpoint", "debug_callstack",
-  "debug_close", "debug_code", "debug_continue", "debug_memory", "debug_open",
+  "debug_close", "debug_code", "debug_continue", "debug_memory", "debug_modules",
+  "debug_open",
   "debug_pause", "debug_plugin", "debug_registers", "debug_state", "debug_step",
-  "debug_thread", "debug_time", "disassemble", "dump", "events_pull", "explain",
+  "debug_thread", "debug_time", "debug_wait", "debug_watch", "disassemble", "dump", "events_pull", "explain",
   "get_cfg", "health", "open_target", "prerequisites", "session_close",
   "session_list", "session_open", "static_info", "strings", "xrefs",
 ];
 
 const READ_ONLY_4 = ["health", "session_list", "events_pull", "prerequisites"];
-const DESTRUCTIVE_13 = [
+const DESTRUCTIVE_15 = [
   "session_close", "open_target", "close_target", "debug_open", "debug_attach",
   "debug_close", "debug_breakpoint", "debug_continue", "debug_step",
-  "debug_pause", "debug_code", "debug_thread", "debug_time",
+  "debug_pause", "debug_code", "debug_thread", "debug_time", "debug_plugin",
+  "debug_watch",
 ];
 const KAPALI_4 = ["health", "session_open", "session_list", "events_pull"]; // openWorld olmayanlar
-const SEMALI_30 = [
+const SEMALI_33 = [
   "health", "session_list", "session_open", "session_close", "close_target",
   "open_target", "debug_close", "events_pull", "prerequisites", "explain",
   // Dalga E/1: motor cevabi paylasilan arayuzde sabit 20 arac.
@@ -45,7 +47,7 @@ const SEMALI_30 = [
   "debug_open", "debug_attach", "debug_state", "debug_breakpoint",
   "debug_continue", "debug_step", "debug_pause", "debug_registers",
   "debug_callstack", "debug_memory", "debug_code", "debug_thread",
-  "debug_plugin", "debug_time",
+  "debug_plugin", "debug_time", "debug_modules", "debug_wait", "debug_watch",
 ];
 const BILINMEYEN_UUID = "00000000-0000-4000-8000-000000000000";
 
@@ -122,10 +124,10 @@ function ikiKanalAyni(sonuc, ad) {
 }
 
 describe("conduit metadata (birim)", () => {
-  it("isim listesi donmus 30 ile birebirdir, tekrarsizdir", () => {
-    assert.equal(BEKLENEN_30.length, 30);
-    assert.deepEqual([...CONDUIT_TOOL_NAMES].sort(), BEKLENEN_30);
-    assert.equal(new Set(CONDUIT_TOOL_NAMES).size, 30);
+  it("isim listesi donmus 33 ile birebirdir, tekrarsizdir", () => {
+    assert.equal(BEKLENEN_33.length, 33);
+    assert.deepEqual([...CONDUIT_TOOL_NAMES].sort(), BEKLENEN_33);
+    assert.equal(new Set(CONDUIT_TOOL_NAMES).size, 33);
   });
 
   it("bilinmeyen/yeni conduit adi ve rea adi metadata almaz", () => {
@@ -134,14 +136,14 @@ describe("conduit metadata (birim)", () => {
     }
   });
 
-  it("30 aracin tamami annotations tasir; sayilar sabittir; sema 30 aracta", () => {
-    const metal = BEKLENEN_30.map((ad) => [ad, conduitToolMetadata(ad)]);
+  it("33 aracin tamami annotations tasir; sayilar sabittir; sema 30 aracta", () => {
+    const metal = BEKLENEN_33.map((ad) => [ad, conduitToolMetadata(ad)]);
     for (const [ad, m] of metal) assert.ok(m?.annotations, `${ad} annotations tasimali`);
-    assert.deepEqual(metal.filter(([, m]) => m.outputSchema).map(([ad]) => ad).sort(), [...SEMALI_30].sort());
-    assert.equal(SEMALI_30.length, 30);
+    assert.deepEqual(metal.filter(([, m]) => m.outputSchema).map(([ad]) => ad).sort(), [...SEMALI_33].sort());
+    assert.equal(SEMALI_33.length, 33);
     assert.deepEqual(metal.filter(([, m]) => m.annotations.readOnlyHint === true).map(([ad]) => ad).sort(), [...READ_ONLY_4].sort());
-    assert.deepEqual(metal.filter(([, m]) => m.annotations.destructiveHint === true).map(([ad]) => ad).sort(), [...DESTRUCTIVE_13].sort());
-    assert.equal(metal.filter(([, m]) => m.annotations.openWorldHint === true).length, 26);
+    assert.deepEqual(metal.filter(([, m]) => m.annotations.destructiveHint === true).map(([ad]) => ad).sort(), [...DESTRUCTIVE_15].sort());
+    assert.equal(metal.filter(([, m]) => m.annotations.openWorldHint === true).length, 29);
   });
 
   it("zararsizlar readOnly, oturum acma kapali-yazan, bellek okuma yikici degil", () => {
@@ -231,31 +233,31 @@ describe("conduit yuzeyi (gercek protokol, InMemoryTransport)", () => {
   before(async () => {
     bag = await baglan();
     araclar = await bag.araclariListele();
-    conduitAraclar = araclar.filter((a) => BEKLENEN_30.includes(a.name));
+    conduitAraclar = araclar.filter((a) => BEKLENEN_33.includes(a.name));
   });
 
   after(async () => {
     await bag?.kapat();
   });
 
-  it("tools/list toplam 296 araci korur; conduit 30'un tamami vardir", () => {
-    assert.equal(araclar.length, 296, `beklenen 296, gelen ${araclar.length}`);
-    assert.equal(new Set(araclar.map((a) => a.name)).size, 296);
-    assert.deepEqual(conduitAraclar.map((a) => a.name).sort(), BEKLENEN_30);
+  it("tools/list toplam 304 araci korur; conduit 33'un tamami vardir", () => {
+    assert.equal(araclar.length, 304, `beklenen 304, gelen ${araclar.length}`);
+    assert.equal(new Set(araclar.map((a) => a.name)).size, 304);
+    assert.deepEqual(conduitAraclar.map((a) => a.name).sort(), BEKLENEN_33);
   });
 
-  it("30 conduit aracinin tamami annotations tasir; toplamlar conduit altkumesinde sabittir", () => {
+  it("33 conduit aracinin tamami annotations tasir; toplamlar conduit altkumesinde sabittir", () => {
     for (const a of conduitAraclar) {
       assert.ok(a.annotations, `${a.name} annotations tasimali`);
       assert.equal(typeof a.annotations.readOnlyHint, "boolean", `${a.name} readOnlyHint acik olmali`);
     }
     assert.deepEqual(conduitAraclar.filter((a) => a.annotations.readOnlyHint === true).map((a) => a.name).sort(), [...READ_ONLY_4].sort());
-    assert.deepEqual(conduitAraclar.filter((a) => a.annotations.destructiveHint === true).map((a) => a.name).sort(), [...DESTRUCTIVE_13].sort());
+    assert.deepEqual(conduitAraclar.filter((a) => a.annotations.destructiveHint === true).map((a) => a.name).sort(), [...DESTRUCTIVE_15].sort());
     assert.deepEqual(
       conduitAraclar.filter((a) => a.annotations.openWorldHint !== true).map((a) => a.name).sort(),
       [...KAPALI_4].sort(),
     );
-    assert.equal(conduitAraclar.filter((a) => a.annotations.openWorldHint === true).length, 26);
+    assert.equal(conduitAraclar.filter((a) => a.annotations.openWorldHint === true).length, 29);
   });
 
   it("tehlikeli ornekler readOnly degildir; yikici + dis dunya isaretlidir", () => {
@@ -278,9 +280,9 @@ describe("conduit yuzeyi (gercek protokol, InMemoryTransport)", () => {
     });
   });
 
-  it("outputSchema 30 conduit aracinin tamaminda; alan orneklemesi", () => {
-    assert.deepEqual(conduitAraclar.filter((a) => a.outputSchema).map((a) => a.name).sort(), [...SEMALI_30].sort());
-    for (const ad of SEMALI_30) {
+  it("outputSchema 33 conduit aracinin tamaminda; alan orneklemesi", () => {
+    assert.deepEqual(conduitAraclar.filter((a) => a.outputSchema).map((a) => a.name).sort(), [...SEMALI_33].sort());
+    for (const ad of SEMALI_33) {
       const s = araclar.find((t) => t.name === ad)?.outputSchema;
       const nesneMi = s?.type === "object" ||
         (Array.isArray(s?.anyOf) && s.anyOf.length > 0 && s.anyOf.every((m) => m?.type === "object"));

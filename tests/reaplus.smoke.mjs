@@ -31,8 +31,8 @@ try {
   const approve = reaplus_evm_selector("approve(address,uint256)");
   assert(approve.ok === true, "approve çağrısı ok dönmedi");
   assert(approve.details.selector === "0x095ea7b3", "approve seçici yanlış");
-  // Facade: dondurulmuş conduit araç listesi 30 olmalı.
-  assert(FROZEN_CONDUIT_TOOLS.length === 30, "frozen liste 30 olmalı");
+  // Facade: dondurulmuş conduit araç listesi 33 olmalı.
+  assert(FROZEN_CONDUIT_TOOLS.length === 33, "frozen liste 33 olmalı");
   // Katalog: 8 conduit + 16 rea girdisi toplam 24 olmalı.
   const katalog = mergedCatalog();
   assert(katalog.length === 24, "birleşik katalog 24 olmalı");

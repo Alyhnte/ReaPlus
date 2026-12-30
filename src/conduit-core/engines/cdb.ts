@@ -67,6 +67,7 @@ export type CdbErrorCode =
   | "invalid_argument"
   | "engine_timeout"
   | "engine_error"
+  | "target_running"
   | "capability_unsupported";
 
 export class CdbError extends Error {
@@ -330,7 +331,8 @@ export function parseCdbPid(text: string): number {
 
 /** First address column of the `lm` row whose module name matches the exe stem. */
 export function parseModuleBase(text: string, targetPath: string): string {
-  const stem = basename(targetPath).replace(/\.exe$/i, "").toLowerCase();
+  // cdb names a module after its file, with every other character turned into "_".
+  const stem = basename(targetPath).replace(/\.exe$/i, "").replace(/[^0-9A-Za-z_]/g, "_").toLowerCase();
   for (const line of text.split("\n")) {
     const match = /^\s*([0-9a-fA-F`]{8,17})\s+[0-9a-fA-F`]{8,17}\s+(\S+)/.exec(line);
     if (match?.[1] !== undefined && match[2]?.toLowerCase() === stem) {
@@ -409,12 +411,13 @@ class CdbPipe {
     });
   }
 
-  static launch(cdbExe: string, target: string): CdbPipe {
-    return CdbPipe.start(cdbExe, [target], target);
+  static launch(cdbExe: string, target: string, args: readonly string[] = []): CdbPipe {
+    return CdbPipe.start(cdbExe, [target, ...args], target);
   }
 
   static attachTo(cdbExe: string, pid: number): CdbPipe {
-    return CdbPipe.start(cdbExe, ["-p", String(pid)], `<attached-pid-${pid}>`);
+    // -pd: if cdb dies (crash, timeout kill) the attached process is detached, not terminated.
+    return CdbPipe.start(cdbExe, ["-pd", "-p", String(pid)], `<attached-pid-${pid}>`);
   }
 
   private static start(cdbExe: string, extra: string[], target: string): CdbPipe {
@@ -515,7 +518,7 @@ class CdbPipe {
   }
 
   command(command: string, timeoutMs: number): Promise<string> {
-    const run = this.tail.then(() => this.exec(command, timeoutMs));
+    const run = this.tail.then(() => this.exec([command], timeoutMs));
     this.tail = run.then(
       () => undefined,
       () => undefined,
@@ -523,11 +526,22 @@ class CdbPipe {
     return run;
   }
 
-  private exec(command: string, timeoutMs: number): Promise<string> {
+  /** Several input lines under one frame, for cdb's interactive `a` prompt. */
+  commandLines(lines: readonly string[], timeoutMs: number): Promise<string> {
+    const run = this.tail.then(() => this.exec(lines, timeoutMs));
+    this.tail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private exec(lines: readonly string[], timeoutMs: number): Promise<string> {
     if (this.dead) {
       return Promise.reject(new CdbError("engine_error", "cdb pipe is closed", { target: this.target }));
     }
-    if (/[\r\n]/.test(command)) {
+    const command = lines.join("\n");
+    if (lines.some((line) => /[\r\n]/.test(line))) {
       return Promise.reject(new CdbError("engine_error", "cdb command contains a newline"));
     }
     const nonce = `${process.pid.toString(16)}${(this.nonceSeq += 1).toString(16)}`;
@@ -699,6 +713,11 @@ interface CdbSession {
   openedAt: string;
   pushes: BridgePushHandler[];
   bpTypes: Map<string, BreakpointType>;
+  bpNames?: Map<string, string>;
+  /** The `g` in flight. Present while the debuggee is running. */
+  run?: Promise<ContinueResult> | null;
+  /** Stop of a finished run that nobody has collected yet. */
+  unclaimed?: ContinueResult | null;
 }
 
 /** Live debugger engine. One hidden cdb process per application session. */
@@ -714,24 +733,15 @@ export class CdbEngine implements DebugEngine {
     if (process.platform !== "win32") {
       throw new CdbError("engine_unavailable", `cdb requires Windows (platform: ${process.platform})`);
     }
-    if (opts.breakOnEntry === false) {
-      throw new CdbError(
-        "capability_unsupported",
-        "cdb open always stops at the initial loader breakpoint; break_on_entry=false is not implemented",
-      );
-    }
     if (opts.autoAnalyze === true) {
       throw new CdbError("capability_unsupported", "cdb does not implement auto_analyze");
-    }
-    if (opts.commandLineArgs !== undefined && opts.commandLineArgs !== "") {
-      throw new CdbError("capability_unsupported", "cdb does not implement command_line_args yet");
     }
     const absolute = resolvePath(target.trim());
     const arch = await detectPeArch(absolute);
     const cdbExe = await resolveCdbExe(arch);
     await this.close(sessionId);
 
-    const pipe = CdbPipe.launch(cdbExe, absolute);
+    const pipe = CdbPipe.launch(cdbExe, absolute, splitCommandLine(opts.commandLineArgs ?? ""));
     // Concurrent re-open race (launch->set below is synchronous): shut the
     // overwritten session's cdb down instead of orphaning it.
     const oncekiAcilis = this.sessions.get(sessionId);
@@ -762,7 +772,11 @@ export class CdbEngine implements DebugEngine {
       session.moduleBase = parseModuleBase(modules, absolute);
       session.entryPoint = parseExentry(entry);
       session.moduleEntry = session.entryPoint;
-      await this.plantEntryBreakpoint(session);
+      if (opts.breakOnEntry === false) {
+        this.startRun(session);
+      } else {
+        await this.plantEntryBreakpoint(session);
+      }
       return {
         pid: session.pid,
         architecture: arch,
@@ -792,6 +806,16 @@ export class CdbEngine implements DebugEngine {
     if (session === undefined) {
       return;
     }
+    if (session.run) {
+      // `q`/`qd` is not read while the debuggee runs, and killing cdb instead
+      // would take an attached process down with it: break in first.
+      try {
+        await session.pipe.requestBreak(session.pid);
+        await session.run;
+      } catch {
+        // Fall through to shutdown; it kills the debugger if it must.
+      }
+    }
     await session.pipe.shutdown(session.attached);
     this.sessions.delete(sessionId);
   }
@@ -810,7 +834,8 @@ export class CdbEngine implements DebugEngine {
 
   async state(sessionId: string): Promise<DebugState> {
     const session = this.requireSession(sessionId);
-    if (!session.exited) {
+    // While `g` is in flight the pipe cannot answer, so the state is what we know.
+    if (!session.exited && !this.isRunning(session)) {
       const listed = await session.pipe.command("|", cdbCmdTimeoutMs());
       if (/exited/i.test(listed)) {
         session.exited = true;
@@ -825,9 +850,6 @@ export class CdbEngine implements DebugEngine {
     }
     if (process.platform !== "win32") {
       throw new CdbError("engine_unavailable", `cdb requires Windows (platform: ${process.platform})`);
-    }
-    if (opts.breakOnEntry === false) {
-      throw new CdbError("capability_unsupported", "cdb attach always breaks in; break_on_entry=false is not implemented");
     }
     if (opts.autoAnalyze === true) {
       throw new CdbError("capability_unsupported", "cdb does not implement auto_analyze");
@@ -868,6 +890,9 @@ export class CdbEngine implements DebugEngine {
       session.moduleBase = parseModuleBase(modules, exePath);
       session.entryPoint = parseExentry(entry);
       session.moduleEntry = session.entryPoint;
+      if (opts.breakOnEntry === false) {
+        this.startRun(session);
+      }
       return {
         pid: session.pid,
         architecture: arch,
@@ -884,17 +909,15 @@ export class CdbEngine implements DebugEngine {
 
   async setBreakpoint(sessionId: string, opts: SetBreakpointOptions): Promise<{ address: string; resolved: boolean }> {
     const session = this.requireLive(sessionId);
-    if (opts.condition !== undefined || opts.logText !== undefined || opts.name !== undefined) {
-      throw new CdbError(
-        "capability_unsupported",
-        "cdb breakpoints do not implement condition, log_text, or name",
-      );
-    }
     const type = opts.type ?? "software";
     const canonical = await this.resolveAddress(session, opts.address);
-    const command = breakpointCommand(type, canonical);
+    const action = breakpointAction(opts);
+    const command = `${breakpointCommand(type, canonical, opts.size)}${action}`;
     assertCdbOk(await session.pipe.command(command, cdbCmdTimeoutMs()), command);
     session.bpTypes.set(canonical, type);
+    if (opts.name !== undefined) {
+      (session.bpNames ??= new Map()).set(canonical, opts.name);
+    }
     return { address: canonical, resolved: true };
   }
 
@@ -909,26 +932,104 @@ export class CdbEngine implements DebugEngine {
     const command = `bc ${hit.id}`;
     assertCdbOk(await session.pipe.command(command, cdbCmdTimeoutMs()), command);
     session.bpTypes.delete(canonical);
+    session.bpNames?.delete(canonical);
     return { status: "removed" };
   }
 
   async listBreakpoints(sessionId: string): Promise<{ breakpoints: unknown[] }> {
     const session = this.requireLive(sessionId);
     const body = await session.pipe.command("bl", cdbCmdTimeoutMs());
-    return { breakpoints: parseBreakpointList(body, session.bpTypes) };
+    return {
+      breakpoints: parseBreakpointList(body, session.bpTypes).map((row) => {
+        const name = session.bpNames?.get(row.address);
+        return name === undefined ? row : { ...row, name };
+      }),
+    };
   }
 
+  private isRunning(session: CdbSession): boolean {
+    return session.run !== undefined && session.run !== null;
+  }
+
+  /** Issue `g` with no pipe timeout; the returned promise is the next stop. */
+  private startRun(session: CdbSession, command = "g"): Promise<ContinueResult> {
+    session.unclaimed = null;
+    const run = session.pipe
+      .command(command, MAX_NODE_TIMER_DELAY_MS)
+      .then((body) => this.finishStop(session, body))
+      .then((result) => {
+        session.run = null;
+        session.unclaimed = result;
+        if (result.reason === "breakpoint") {
+          this.emitPush(session, "debugEvent", result);
+        }
+        return result;
+      })
+      .catch((error: unknown) => {
+        session.run = null;
+        throw error;
+      });
+    // A run nobody awaits must not surface as an unhandled rejection.
+    run.catch(() => undefined);
+    session.run = run;
+    session.pauseReason = null;
+    return run;
+  }
+
+  private async within(session: CdbSession, run: Promise<ContinueResult>, timeoutMs: number): Promise<ContinueResult> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const result = await Promise.race([
+        run,
+        new Promise<ContinueResult>((resolve) => {
+          timer = setTimeout(() => resolve({ reason: "running", address: "0x0" }), timeoutMs);
+        }),
+      ]);
+      if (result.reason !== "running") {
+        session.unclaimed = null;
+      }
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Resume and wait. A stop that does not come in time leaves the target running. */
   async continue_(sessionId: string, timeoutMs?: number): Promise<ContinueResult> {
     const session = this.requireSession(sessionId);
     if (session.exited) {
       return { reason: "exited", address: "0x0" };
     }
-    const body = await session.pipe.command("g", timeoutMs ?? cdbContinueTimeoutMs());
-    const result = await this.finishStop(session, body);
-    if (result.reason === "breakpoint") {
-      this.emitPush(session, "debugEvent", result);
+    const run = session.run ?? this.startRun(session);
+    return this.within(session, run, timeoutMs ?? cdbContinueTimeoutMs());
+  }
+
+  async continueNoWait(sessionId: string): Promise<ContinueResult> {
+    const session = this.requireSession(sessionId);
+    if (session.exited) {
+      return { reason: "exited", address: "0x0" };
     }
-    return result;
+    if (!session.run) {
+      this.startRun(session);
+    }
+    return { reason: "running", address: "0x0" };
+  }
+
+  /** Wait for the next stop of a running target without resuming a stopped one. */
+  async waitForStop(sessionId: string, timeoutMs: number): Promise<ContinueResult> {
+    const session = this.requireSession(sessionId);
+    if (session.run) {
+      return this.within(session, session.run, timeoutMs);
+    }
+    if (session.exited) {
+      return { reason: "exited", address: "0x0" };
+    }
+    const unclaimed = session.unclaimed;
+    if (unclaimed) {
+      session.unclaimed = null;
+      return unclaimed;
+    }
+    return { reason: session.pauseReason === "breakpoint" ? "breakpoint" : "paused", address: await this.readIp(session) };
   }
 
   async pause(sessionId: string): Promise<ContinueResult> {
@@ -939,12 +1040,16 @@ export class CdbEngine implements DebugEngine {
     if (session.pipe.hasPending()) {
       await session.pipe.requestBreak(session.pid);
     }
+    if (session.run) {
+      await session.run.catch(() => undefined);
+      session.unclaimed = null;
+    }
     const address = await this.readIp(session);
     const result: ContinueResult = { reason: session.exited ? "exited" : "paused", address };
     if (!session.exited) {
       session.pauseReason = "paused";
     }
-    this.emitPush(session, "debugEvent", result);
+    this.emitPush(session, "debugEvent", { ...result, foreground: true });
     return result;
   }
 
@@ -1004,11 +1109,12 @@ export class CdbEngine implements DebugEngine {
     if (!Number.isInteger(maxFrames) || maxFrames < 1 || maxFrames > 500) {
       throw new CdbError("invalid_argument", `"max_frames" must be an integer 1..500`);
     }
-    const body = await session.pipe.command("k", cdbCmdTimeoutMs());
+    const ip = await this.readIp(session);
+    const body = await session.pipe.command("k 0x200", cdbCmdTimeoutMs());
     const threadBody = await session.pipe.command("~", cdbCmdTimeoutMs());
     return {
       threadId: parseCurrentThread(threadBody),
-      frames: parseCallStack(body).slice(0, maxFrames),
+      frames: parseCallStack(body, ip).slice(0, maxFrames),
     };
   }
 
@@ -1065,6 +1171,10 @@ export class CdbEngine implements DebugEngine {
       session.exited = true;
       session.pauseReason = null;
     } else {
+      // A breakpoint that runs a command string prints no disassembly line.
+      if (result.address === "0x0") {
+        result = { ...result, address: await this.readIp(session) };
+      }
       session.pauseReason = result.reason;
     }
     return result;
@@ -1082,8 +1192,8 @@ export class CdbEngine implements DebugEngine {
       moduleBase: session.moduleBase,
       moduleEntry: session.moduleEntry,
       openedAt: session.openedAt,
-      state: session.exited ? "terminated" : "paused",
-      pauseReason: session.exited ? null : session.pauseReason,
+      state: session.exited ? "terminated" : this.isRunning(session) ? "running" : "paused",
+      pauseReason: session.exited || this.isRunning(session) ? null : session.pauseReason,
       terminationReason: session.exited ? "process_exit" : null,
     };
   }
@@ -1093,6 +1203,11 @@ export class CdbEngine implements DebugEngine {
     const session = this.requireSession(sessionId);
     if (session.exited) {
       throw new CdbError("engine_error", "debuggee has exited", { session_id: sessionId });
+    }
+    if (this.isRunning(session)) {
+      throw new CdbError("target_running", "the debuggee is running; call debug_wait or debug_pause first", {
+        session_id: sessionId,
+      });
     }
     return session;
   }
@@ -1108,12 +1223,43 @@ export class CdbEngine implements DebugEngine {
     return body;
   }
 
+  async entryPoint(sessionId: string): Promise<string> {
+    return this.requireLive(sessionId).entryPoint;
+  }
+
+  /** Base and size of the debugged executable's image, from `lm`. */
+  async moduleRange(sessionId: string): Promise<{ start: string; length: number }> {
+    const session = this.requireLive(sessionId);
+    const modules = await this.listModules(sessionId);
+    const main = modules.find((row) => BigInt(row.base) === BigInt(session.moduleBase));
+    if (main === undefined) {
+      throw new CdbError("engine_error", "cdb module list has no row for the debugged image");
+    }
+    return { start: main.base, length: main.size };
+  }
+
+  async listModules(sessionId: string): Promise<Array<{ name: string; base: string; size: number; path: string | null }>> {
+    const session = this.requireLive(sessionId);
+    return parseModuleList(await session.pipe.command("lm f", cdbCmdTimeoutMs()));
+  }
+
+  /** Assemble one instruction at `address` through cdb's `a` prompt. */
+  async assemble(sessionId: string, address: string, instruction: string): Promise<void> {
+    const session = this.requireLive(sessionId);
+    // The blank line leaves the prompt; `.echo` ends its unterminated line.
+    const body = await session.pipe.commandLines([`a ${address}`, instruction, "", ".echo"], cdbCmdTimeoutMs());
+    if (/\^|error|Bad |Ambiguous|Couldn't/i.test(body)) {
+      throw new CdbError("invalid_argument", `cdb could not assemble ${JSON.stringify(instruction)}`, {
+        excerpt: body.trim().slice(0, 400),
+      });
+    }
+  }
+
   /** `g <address>` until that address or the process exits. */
   async runTo(sessionId: string, address: string): Promise<ContinueResult> {
     const session = this.requireLive(sessionId);
     const canonical = normalizeBreakpointExpression(address);
-    const body = await session.pipe.command(`g ${canonical}`, cdbContinueTimeoutMs());
-    return this.finishStop(session, body);
+    return this.within(session, this.startRun(session, `g ${canonical}`), cdbContinueTimeoutMs());
   }
 
   private requireSession(sessionId: string): CdbSession {
@@ -1132,17 +1278,18 @@ export class CdbEngine implements DebugEngine {
   }
 }
 
-function breakpointCommand(type: BreakpointType, address: string): string {
+function breakpointCommand(type: BreakpointType, address: string, size = 1): string {
   switch (type) {
     case "software":
       return `bp ${address}`;
     case "hardware_execute":
       return `ba e 1 ${address}`;
     case "hardware_read":
-      return `ba r 1 ${address}`;
+      return `ba r ${size} ${address}`;
     case "hardware_write":
-      return `ba w 1 ${address}`;
+      return `ba w ${size} ${address}`;
     case "hardware_access":
+      return `ba r ${size} ${address}`;
     case "memory_read":
     case "memory_write":
     case "memory_access":
@@ -1152,6 +1299,61 @@ function breakpointCommand(type: BreakpointType, address: string): string {
       throw new CdbError("invalid_argument", `unsupported breakpoint type ${String(unreachable)}`);
     }
   }
+}
+
+/**
+ * Command string run on a hit, for name/condition/log_text. A breakpoint with a
+ * command string prints no "hit" line, so the string prints it itself.
+ */
+export function breakpointAction(opts: { condition?: string; logText?: string }): string {
+  if (opts.condition === undefined && opts.logText === undefined) {
+    return "";
+  }
+  const log = opts.logText;
+  if (log !== undefined && !/^[^"';\\\r\n]{1,200}$/.test(log)) {
+    throw new CdbError("invalid_argument", "log_text must be one line without quotes, semicolons or backslashes");
+  }
+  const say = `.echo Breakpoint 0 hit${log === undefined ? "" : `; .echo ${log}`}`;
+  if (opts.condition === undefined) {
+    return ` "${say}"`;
+  }
+  const condition = opts.condition.trim();
+  if (!/^[0-9A-Za-z_@$.+\-*/()<>=!&|^%~\[\]` ]{1,200}$/.test(condition)) {
+    throw new CdbError(
+      "invalid_argument",
+      "condition must be a cdb (MASM) expression such as @rcx==0x32 or poi(@rsp+8)>5",
+    );
+  }
+  return ` "j (${condition}) '${say}' ; 'gc'"`;
+}
+
+/** `lm f` rows: `start end module [path]`. */
+export function parseModuleList(body: string): Array<{ name: string; base: string; size: number; path: string | null }> {
+  const out: Array<{ name: string; base: string; size: number; path: string | null }> = [];
+  for (const line of body.split("\n")) {
+    const match = /^\s*([0-9a-fA-F`]{8,17})\s+([0-9a-fA-F`]{8,17})\s+(\S+)\s*(.*)$/.exec(stripPrompt(line));
+    if (match?.[1] === undefined || match[2] === undefined || match[3] === undefined) {
+      continue;
+    }
+    const base = normalizeDbgAddress(match[1]);
+    const rest = (match[4] ?? "").trim();
+    out.push({
+      name: match[3],
+      base,
+      size: Number(BigInt(normalizeDbgAddress(match[2])) - BigInt(base)),
+      path: rest === "" || rest.startsWith("(") ? null : rest,
+    });
+  }
+  return out;
+}
+
+/** Split a Windows-style command line: spaces separate, double quotes group. */
+function splitCommandLine(line: string): string[] {
+  const out: string[] = [];
+  for (const match of line.matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)) {
+    out.push(match[1] !== undefined ? match[1].replace(/\\"/g, '"') : (match[2] as string));
+  }
+  return out;
 }
 
 function assertCdbOk(body: string, command: string): void {
@@ -1170,7 +1372,7 @@ function normalizeBreakpointExpression(value: string | number): string {
     return `0x${value.toString(16)}`;
   }
   const trimmed = value.trim();
-  if (trimmed === "" || trimmed.length > 256 || !/^[0-9A-Za-z_$.+\-*/()]+$/.test(trimmed)) {
+  if (trimmed === "" || trimmed.length > 256 || !/^[0-9A-Za-z_$.+\-*/()!]+$/.test(trimmed)) {
     throw new CdbError(
       "invalid_argument",
       `"address" must be hex, decimal, or a cdb expression; got ${JSON.stringify(trimmed)}`,
@@ -1284,7 +1486,11 @@ function parseRegisterDump(body: string): {
   return { general, flags, segment };
 }
 
-function parseCallStack(body: string): CallFrame[] {
+/**
+ * `k` prints `Child-SP RetAddr CallSite`. The address of a call site is the
+ * instruction pointer for frame 0 and the previous row's RetAddr after that.
+ */
+export function parseCallStack(body: string, instructionPointer: string): CallFrame[] {
   const frames: CallFrame[] = [];
   for (const line of body.split("\n")) {
     const match = /^\s*([0-9a-fA-F`]{8,17})\s+([0-9a-fA-F`]{8,17})\s+(\S+)/.exec(stripPrompt(line));
@@ -1298,7 +1504,7 @@ function parseCallStack(body: string): CallFrame[] {
     const ret = normalizeDbgAddress(match[2]);
     frames.push({
       index: frames.length,
-      address: ret,
+      address: frames[frames.length - 1]?.returnAddress ?? instructionPointer,
       returnAddress: ret,
       module: moduleName,
       function: site,

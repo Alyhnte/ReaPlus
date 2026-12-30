@@ -43,6 +43,7 @@ export const CONDUIT_TOOL_NAMES: readonly string[] = [
   "debug_open", "debug_attach", "debug_close", "debug_state",
   "debug_breakpoint", "debug_continue", "debug_step", "debug_pause",
   "debug_registers", "debug_callstack",
+  "debug_wait", "debug_modules", "debug_watch",
   "debug_memory", "debug_code", "debug_thread", "debug_plugin", "debug_time",
   "explain", "prerequisites",
 ];
@@ -365,6 +366,52 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // debug_tools.ts debug_continue/debug_pause: uc motorda da ContinueResult.
   debug_continue: z.object({ session_id: z.string(), reason: z.string(), address: z.string() }),
   debug_pause: z.object({ session_id: z.string(), reason: z.string(), address: z.string() }),
+  debug_wait: z.object({ session_id: z.string(), reason: z.string(), address: z.string() }),
+  debug_modules: z.union([
+    z.object({
+      session_id: z.string(),
+      action: z.literal("list"),
+      total: z.number(),
+      modules: z.array(z.object({ name: z.string(), base: z.string(), size: z.number(), path: z.string().nullable() })),
+      truncated: z.boolean(),
+    }),
+    z.object({
+      session_id: z.string(),
+      action: z.literal("exports"),
+      module: z.string(),
+      total: z.number(),
+      exports: z.array(z.looseObject({ name: z.string(), address: z.string() })),
+      truncated: z.boolean(),
+    }),
+    z.object({ session_id: z.string(), action: z.literal("resolve"), symbol: z.string(), address: z.string() }),
+    z.object({
+      session_id: z.string(),
+      action: z.literal("symbol"),
+      address: z.string(),
+      module: z.string().nullable(),
+      offset: z.string().nullable(),
+      symbol: z.string().nullable(),
+    }),
+  ]),
+  debug_watch: z.object({
+    session_id: z.string(),
+    engine: z.enum(["x64dbg", "cdb", "frida"]),
+    address: z.string(),
+    size: z.number(),
+    access: z.string(),
+    hits: z.array(
+      z.object({
+        ip: z.string(),
+        symbol: z.string().nullable(),
+        thread_id: z.number().nullable(),
+        value_hex: z.string().nullable(),
+        frames: z.array(z.looseObject({ address: z.string() })),
+      }),
+    ),
+    total_hits: z.number(),
+    ended: z.string(),
+    target_state: z.string(),
+  }),
   // debug_tools.ts debug_step: kind girdiden (varsayilan "into"), gerisi
   // StepResult; disassembly/module/function/registers motorun doldurdugu
   // dalda vardir (frida count'u yoksayar ama sekil aynidir).
@@ -504,13 +551,12 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       ),
     }),
   ]),
-  // dynamic_tools.ts debug_plugin: basari yalniz x64dbg'de (cdb/frida
-  // capability hatasidir); status kurulu eklenti satirlarini (PluginRow),
-  // dump/hide dosya listesini tasir; pencere hic acilmaz.
+  // dynamic_tools.ts debug_plugin: status her motorda; dump ana modulu bellekten
+  // dosyaya yazar; hide PEB bayraklarini temizler (frida capability hatasi).
   debug_plugin: z.union([
     z.object({
       session_id: z.string(),
-      engine: z.literal("x64dbg"),
+      engine: z.enum(["x64dbg", "cdb", "frida"]),
       action: z.literal("status"),
       window_opened: z.literal(false),
       installs: z.array(
@@ -524,23 +570,28 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
           dump_plugins: z.array(z.string()),
         }),
       ),
+      features: z.object({ dump: z.boolean(), hide: z.boolean() }),
       limits: z.string(),
     }),
     z.object({
       session_id: z.string(),
-      engine: z.literal("x64dbg"),
+      engine: z.enum(["x64dbg", "cdb", "frida"]),
       action: z.literal("dump"),
       window_opened: z.literal(false),
-      plugins: z.array(z.string()),
-      detail: z.string(),
+      output_path: z.string(),
+      imports_rebuilt: z.literal(false),
+      module: z.string(),
+      base: z.string(),
+      size: z.number(),
+      sections: z.number(),
+      unreadable_pages: z.number(),
     }),
     z.object({
       session_id: z.string(),
-      engine: z.literal("x64dbg"),
+      engine: z.enum(["x64dbg", "cdb"]),
       action: z.literal("hide"),
       window_opened: z.literal(false),
-      present: z.literal(true),
-      plugins: z.array(z.string()),
+      patched: z.array(z.string()),
       detail: z.string(),
     }),
   ]),
@@ -573,6 +624,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
           ),
           memoryAddress: z.string(),
           memoryHex: z.string(),
+          regions: z.array(z.object({ label: z.string(), address: z.string(), hex: z.string() })),
           limits: z.string(),
         }),
       ),
@@ -599,6 +651,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
         ),
         memoryAddress: z.string(),
         memoryHex: z.string(),
+        regions: z.array(z.object({ label: z.string(), address: z.string(), hex: z.string() })),
         limits: z.string(),
       }),
     }),
@@ -611,6 +664,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       bytes_written: z.number(),
       registers_restored: z.boolean(),
       register_detail: z.string().nullable(),
+      skipped: z.array(z.string()),
       address: z.string(),
       limits: z.string(),
     }),
@@ -644,9 +698,8 @@ const READ_ONLY_CLOSED: ReadonlySet<string> = new Set([
 // - debug_code: assemble canli surece kod bayti yazar; run_to yurutur.
 // - debug_thread: select/freeze/thaw is parcacigi secimini ve zamanlamayi degistirir.
 // - debug_time: rewind checkpoint bellegini ve register'larini hedefe geri yazar (writeMemory).
-// Bilerek disarida: debug_memory (action yalniz read/search/dump; yazma yok) ve
-// debug_plugin (handler yalniz plugins dizinini tarar, dump/hide gercekte
-// uygulanmaz) -- isimlerine degil handler etkilerine gore yikici degillerdir.
+// debug_plugin: dump dosya yazar, hide hedef bellegini degistirir.
+// Bilerek disarida: debug_memory (action yalniz read/search/dump; yazma yok) -- isimlerine degil handler etkilerine gore yikici degillerdir.
 const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   "session_close",
   "open_target",
@@ -658,6 +711,8 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   "debug_continue",
   "debug_step",
   "debug_pause",
+  "debug_watch",
+  "debug_plugin",
   "debug_code",
   "debug_thread",
   "debug_time",
@@ -676,6 +731,7 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "open_target", "close_target", "disassemble", "get_cfg", "xrefs", "strings", "dump",
   "debug_open", "debug_attach", "debug_close", "debug_state", "debug_breakpoint",
   "debug_continue", "debug_step", "debug_pause", "debug_registers", "debug_callstack",
+  "debug_wait", "debug_modules", "debug_watch",
   "debug_memory", "debug_code", "debug_thread", "debug_plugin", "debug_time",
   "explain", // instructions verilirse saftir ama session_id dalinda radare2/canli debug okur
   "prerequisites", // PATH/homedir tarar, python alt sureciyle bit yoklamasi yapar

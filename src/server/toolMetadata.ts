@@ -613,6 +613,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       çıkış_kodu: z.number().nullable(),
       stdout_sha256_kısa: z.string(),
     }),
+    details: z.object({ platform: z.string(), pipe: z.boolean(), pty: z.boolean(), default_timeout_ms: z.number(), max_buffer_bytes: z.number(), max_reply_bytes_per_stream: z.number() }),
   }),
   // items/retained cagiran girdisinin yansisidir: eleman sekli sabitlenmez.
   reaplus_evidence_bundle: z.object({
@@ -1381,12 +1382,21 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     fonksiyonlar: z.array(z.object({ ad: z.string(), addr: z.number().optional(), cagrilar: z.array(z.string()) })),
   }),
   reaplus_r2_esil: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), adim: z.number(), regs: z.record(z.string(), z.number()) }),
-  reaplus_r2_debug: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), bpAddr: z.string(), cikti: z.string(), not: z.string() }),
+  reaplus_r2_debug: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), bpAddr: z.string(), cikti: z.string(), not: z.string(), motor: z.enum(["cdb", "r2"]), reached: z.literal(true), runtime_address: z.string(), registers: z.record(z.string(), z.string()) }),
   reaplus_wasm_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.object({ bin: z.string(), text: z.string() }) }),
   reaplus_wasm_validate: z.object({ ok: z.literal(true), arac: z.string(), ozet: z.string(), detay: z.object({ dosya: z.string(), gecerli: z.literal(true) }) }),
   reaplus_process_run: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
-    "kayıt": z.object({ komut: z.string(), args: z.array(z.string()), kanal: z.enum(["pty", "pipe"]), "süre_ms": z.number(), "çıkış_kodu": z.number().nullable(), stdout_sha256_kısa: z.string() }),
+    "kayıt": z.object({ komut: z.string(), args: z.array(z.string()), kanal: z.enum(["pty", "pipe"]), "süre_ms": z.number(), "çıkış_kodu": z.number().nullable(), stdout_sha256_kısa: z.string(), neden: z.enum(["timeout", "output_limit", "signal"]).optional(), stdout: z.string().optional(), stderr: z.string().optional(), stdout_truncated: z.boolean().optional(), stderr_truncated: z.boolean().optional() }),
+  }),
+  reaplus_process_compare: z.object({
+    ok: z.literal(true), tool: z.string(), summary: z.string(),
+    details: z.object({
+      pipe: z.object({ exit_code: z.number().nullable(), output: z.string(), truncated: z.boolean(), timed_out: z.boolean() }),
+      pty: z.object({ exit_code: z.number().nullable(), output: z.string(), truncated: z.boolean(), timed_out: z.boolean() }),
+      same_exit_code: z.boolean(),
+      same_text: z.boolean(),
+    }),
   }),
   // Dalga D/2: onceki dalgalarda semasiz kalan kopru araclarinin sabit basari
   // sekilleri. Sekiller yalniz handler govdelerindeki ok:true donuslerindeki
@@ -1437,20 +1447,30 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_frida_resume: z.object({ ok: z.literal(true), arac: z.string(), pid: z.number(), durum: z.literal("sürdürüldü") }),
   reaplus_frida_step: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
-    adres: z.string().optional(), sonraki: z.string().optional(), vurdu: z.boolean().optional(),
+    adres: z.string().optional(), komut: z.string().optional(), sonraki: z.string().optional(), vurdu: z.boolean().optional(),
+    sonraki_sembol: z.string().nullable().optional(), tid: z.number().optional(),
+    once: z.record(z.string(), z.string()).optional(), sonra: z.record(z.string(), z.string()).optional(),
   }),
   reaplus_frida_cond: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     adres: z.string(), tuttu: z.boolean(), hitSayisi: z.number(),
+    tid: z.number().nullable(), registers: z.record(z.string(), z.string()).nullable(),
   }),
   reaplus_frida_stalker: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     cagrilar: z.array(z.string()), sayi: z.number(),
+    tid: z.number().nullable(), kirpildi: z.boolean(),
+    ozet: z.array(z.object({ adres: z.string(), sembol: z.string().nullable(), sayi: z.number() })),
   }),
   reaplus_frida_api: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
-    cagrilar: z.array(z.object({ api: z.string(), tid: z.number(), args: z.array(z.string()), retval: z.string() })),
-    sayi: z.number(),
+    cagrilar: z.array(z.object({ api: z.string(), modul: z.string().optional(), tid: z.number(), args: z.array(z.string()), retval: z.string() })),
+    sayi: z.number(), eslesen_islev: z.number(), kancali_islev: z.number(), kirpildi: z.boolean(),
+  }),
+  reaplus_frida_hook: z.object({
+    ok: z.literal(true), arac: z.string(), pid: z.number(), target: z.string(), address: z.string(),
+    calls: z.array(z.looseObject({ tid: z.number(), args: z.array(z.unknown()), retval: z.unknown(), caller: z.string() })),
+    count: z.number(), truncated: z.boolean(),
   }),
   // Hopper istek dosyasi (HopperProvider.ts): kayit tek dalda uretilir,
   // adresler kayit katmaninda her zaman bos dizidir (handler varsayilani).
@@ -1874,6 +1894,19 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     })),
     truncated: z.boolean(),
   }),
+  reaplus_process_list: z.looseObject({
+    ok: z.literal(true),
+    processes: z.array(z.object({ pid: z.number(), parent_pid: z.number(), name: z.string(), threads: z.number(), path: z.string().nullable(), arch: z.enum(["x64", "x86"]).nullable() })),
+    total: z.number(),
+    truncated: z.boolean(),
+  }),
+  reaplus_mem_resolve: z.looseObject({ ok: z.literal(true), address: z.string(), module: z.object({ name: z.string(), base: z.string(), size: z.number() }).nullable(), steps: z.array(z.string()) }),
+  reaplus_mem_scan_diff: z.looseObject({
+    ok: z.literal(true), mode: z.string(), type: z.string(),
+    entries: z.array(z.object({ address: z.string(), value: z.string(), previous: z.string().optional() })),
+    unreadable: z.number(), truncated: z.boolean(),
+  }),
+  reaplus_mem_dump_create: z.looseObject({ ok: z.literal(true), path: z.string(), pid: z.number(), name: z.string(), bytes: z.number(), full: z.boolean() }),
   reaplus_mem_write: z.looseObject({ ok: z.literal(true), address: z.string(), old: z.string(), new: z.string() }),
   reaplus_mem_dump_info: z.looseObject({
     ok: z.literal(true),
@@ -1983,7 +2016,10 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_aot_profile",
   "reaplus_firmware_handoff", // yolu okumaz, yalniz devir notu uretir
   "reaplus_firmware_caps", // yalniz platform kontrolu
-  "reaplus_process_caps", // surec kosmaz, sabit yetenek kaydi doner
+  "reaplus_process_caps", // surec kosmaz, yetenek sorgusu
+  "reaplus_process_list",
+  "reaplus_mem_resolve",
+  "reaplus_mem_scan_diff",
   "reaplus_evidence_bundle",
   "reaplus_evidence_verify",
   "reaplus_evidence_markdown",
@@ -1993,9 +2029,7 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_managed_import", // path argumani JSON metnidir, dosya okunmaz
   "reaplus_fs_diff", // iki snapshot JSON'unu karsilastirir, fs'e cikmaz
   "reaplus_behavior_full",
-  // process_compare girdiyi yok sayar; dosya acmaz. ok:true uretmedigi icin
-  // outputSchema almaz. pwn_elf_layout artik dosya okur (FILE_READ_ONLY).
-  "reaplus_process_compare",
+  // pwn_elf_layout artik dosya okur (FILE_READ_ONLY).
 ]);
 
 // Salt dosya/dizin okuyan kume (dalga 3): handler yalniz readFile/readdir/
@@ -2162,7 +2196,10 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_frida_resume",
   "reaplus_frida_step",
   "reaplus_frida_cond",
+  "reaplus_frida_hook",
   "reaplus_process_run", // verilen komutu gercekten calistirir
+  "reaplus_process_compare", // verilen komutu iki kez calistirir
+  "reaplus_mem_dump_create", // dokum dosyasi yazar
   "reaplus_r2_debug", // hedefi r2 -d ile calistirir
   "reaplus_net_capture",
   "reaplus_pdb_indir", // önbelleğe PDB yazar
@@ -2209,6 +2246,7 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_frida_cond",
   "reaplus_frida_stalker",
   "reaplus_frida_api",
+  "reaplus_frida_hook",
   "reaplus_process_run",
   // Harici arac calistiran kopruler
   "reaplus_ghidra_analyze",
@@ -2269,6 +2307,11 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_mem_scan",
   "reaplus_mem_pointers",
   "reaplus_mem_write",
+  "reaplus_mem_dump_create",
+  "reaplus_process_compare",
+  "reaplus_process_list",
+  "reaplus_mem_resolve",
+  "reaplus_mem_scan_diff",
 ]);
 
 const READ_ONLY_ANNOTATIONS: ToolAnnotations = {

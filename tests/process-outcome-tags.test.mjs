@@ -32,11 +32,12 @@ describe("RP-PROC-02: sonuç etiketleri", () => {
     assert.equal(r.kayıt.neden, "output_limit");
   });
 
-  it("normal çıkış ve spawn hatası etiketsiz kalır", async () => {
+  it("normal çıkış etiketsizdir, spawn hatası ok:false döner", async () => {
     const iyi = await reaplus_process_run_async(process.execPath, { args: ["--version"] });
     assert.equal(iyi.kayıt.neden, undefined);
     const yok = await reaplus_process_run_async("kesinlikle-yok-12345.exe");
-    assert.equal(yok.ok, true);
+    assert.equal(yok.ok, false);
+    assert.equal(yok.code, "spawn_failed");
     assert.equal(yok.kayıt.çıkış_kodu, null);
     assert.equal(yok.kayıt.neden, undefined);
   });

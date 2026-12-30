@@ -1,8 +1,8 @@
 // rea-plus toolset profilleri (REA_TOOLSETS): kayit aninda arac altkumesi secimi.
 // Kurallar:
-// - REA_TOOLSETS tanimsiz/bos ise varsayilan profil "moe" (8 Shared Expert = ~7.3 KB; tum 296 arac
+// - REA_TOOLSETS tanimsiz/bos ise varsayilan profil "moe" (8 Shared Expert = ~7.3 KB; tum 304 arac
 //   reaplus_expert_gate + reaplus_expert_run ile istege bagli erisilebilir).
-// - REA_TOOLSETS="all" ise filtre YOKTUR: tum 296 arac dogrudan kaydolur.
+// - REA_TOOLSETS="all" ise filtre YOKTUR: tum 304 arac dogrudan kaydolur.
 // - Virgulle birden cok profil yazilabilir; sonuc profillerin birlesimidir (all varsa baskindir).
 // - Bilinmeyen/bos profil parcasi sessizce all'a DUSMEZ; parseToolsets acik hata firlatir ve
 //   sunucu kurulumu (createReaPlusMcpServer / main) bu hatayla durur.
@@ -58,7 +58,7 @@ export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = 
   ],
 
   // moe: Qwen-style Mixture-of-Experts MCP surface (ONLY 8 Shared Expert tools, ~9KB / ~2.2K tok/turn!).
-  // Gives 100% access to ALL 296 domain tools on demand via reaplus_expert_gate + reaplus_expert_run,
+  // Gives 100% access to ALL 304 domain tools on demand via reaplus_expert_gate + reaplus_expert_run,
   // with zero-loss artifact spillover via reaplus_artifact_query.
   moe: [
     "health",
@@ -170,12 +170,13 @@ export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = 
     "debug_open", "debug_attach", "debug_close", "debug_state", "debug_breakpoint",
     "debug_continue", "debug_step", "debug_pause", "debug_registers", "debug_callstack",
     "debug_memory", "debug_code", "debug_thread", "debug_plugin", "debug_time",
+    "debug_wait", "debug_modules", "debug_watch",
     "explain", // static'te de vardir; burada durmus hedefteki asm penceresini aciklamak icin
     // Frida: surec duraklatma/adimlama, kosullu kirilma, Stalker ve API izleme.
-    "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_step", "reaplus_frida_cond", "reaplus_frida_stalker", "reaplus_frida_api",
+    "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_step", "reaplus_frida_cond", "reaplus_frida_stalker", "reaplus_frida_api", "reaplus_frida_hook",
     "reaplus_r2_debug", // r2 uzerinden toplu canli bp+regs
     // Surec kosusu kaydi ve kosu oncesi/sonrasi dosya sistemi farki.
-    "reaplus_process_run", "reaplus_process_compare", "reaplus_process_caps", "reaplus_fs_snapshot", "reaplus_fs_diff",
+    "reaplus_process_run", "reaplus_process_compare", "reaplus_process_caps", "reaplus_process_list", "reaplus_fs_snapshot", "reaplus_fs_diff",
     // Calisma zamani davranis raporu: API olaylarindan dosya/registry/ag izleri.
     "reaplus_behavior_timeline", "reaplus_behavior_full", "reaplus_dosya_izi", "reaplus_registry_izi", "reaplus_net_capture",
     // Crash olaylarinin kaydi, zaman cizelgesi ve ipucu cikarimi.

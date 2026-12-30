@@ -8,6 +8,7 @@ export const FROZEN_CONDUIT_TOOLS: readonly string[] = [
   "debug_breakpoint", "debug_continue", "debug_step", "debug_pause",
   "debug_registers", "debug_callstack",
   "debug_memory", "debug_code", "debug_thread", "debug_plugin", "debug_time",
+  "debug_wait", "debug_modules", "debug_watch",
   "explain", "prerequisites",
 ];
 

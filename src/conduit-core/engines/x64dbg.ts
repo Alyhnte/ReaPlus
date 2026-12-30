@@ -33,7 +33,7 @@ export const x64dbgCapabilities: Capabilities = {
   writeMemory: true,
   breakpoints: true,
   registers: true,
-  modules: false,
+  modules: true,
   threads: true,
 };
 
@@ -322,9 +322,9 @@ export async function getProcessExePath(pid: number): Promise<string> {
 // Bridge files: vendored loader + Python (auto-install into x64dbg plugins/)
 // ---------------------------------------------------------------------------
 
-/** Package dir of the running build (`dist/` -> package root). */
+/** Package root, four levels above `dist/conduit-core/engines/x64dbg.js`. */
 export function packageRoot(): string {
-  return dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+  return dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url)))));
 }
 
 /** Vendored ouonet-pattern bridge sources shipped with Conduit. */
@@ -351,10 +351,11 @@ export function bridgeFileSet(arch: X64Arch): BridgeFileSet {
 }
 
 async function copyIfDifferent(source: string, dest: string): Promise<void> {
+  // Contents, not sizes: a rebuilt loader is often byte-for-byte as long as the old one.
   let copy = true;
   try {
-    const [a, b] = await Promise.all([stat(source), stat(dest)]);
-    copy = a.size !== b.size;
+    const [a, b] = await Promise.all([readFile(source), readFile(dest)]);
+    copy = !a.equals(b);
   } catch {
     copy = true;
   }
@@ -375,7 +376,7 @@ export async function ensureBridgeFiles(debuggerExe: string, arch: X64Arch): Pro
     throw new X64dbgError(
       "engine_unavailable",
       `prebuilt loader missing for ${arch} targets: ${files.loaderSource}. ` +
-        `Rebuild it per plugin/x64dbg/THIRD_PARTY_NOTICES.md (MinGW, no VS Build Tools needed).`,
+        `Reinstall the package or rebuild it with plugin/x64dbg/loader/build.sh.`,
       { arch, loader: files.loaderSource },
     );
   }
@@ -457,8 +458,7 @@ export interface X64dbgSetupResult {
 }
 
 const LOADER_KAYNAK =
-  "On derlemeli loader yoksa plugin/x64dbg/THIRD_PARTY_NOTICES.md adımlarıyla MinGW ile derlenir " +
-  "(VS Build Tools gerekmez). Duyuru: https://github.com/x64dbg/x64dbg/releases";
+  "Paketle gelir (plugin/x64dbg/prebuilt); yeniden derlemek için plugin/x64dbg/loader/build.sh (LLVM + MinGW başlıkları).";
 const VENDORED_KAYNAK =
   "Paket içi vendored kaynak: plugin/x64dbg/ (kurulumla gelir; ayrıca indirilmez)";
 
@@ -1138,6 +1138,8 @@ export interface SetBreakpointOptions {
   condition?: string;
   logText?: string;
   name?: string;
+  /** Watched bytes of a data breakpoint. */
+  size?: 1 | 2 | 4 | 8;
 }
 
 export interface ContinueResult {
@@ -1551,7 +1553,8 @@ export class X64dbgEngine implements DebugEngine {
     params: Record<string, unknown>,
     timeoutMs?: number,
   ): Promise<T> {
-    if (isLocklessMethod(method)) {
+    // debug.pause changes state (never retried) but must overtake a waiting continue.
+    if (isLocklessMethod(method) || method === "debug.pause") {
       return entry.client.call<T>(method, params, timeoutMs);
     }
     const run = entry.tail.then(() => entry.client.call<T>(method, params, timeoutMs));
@@ -1620,6 +1623,9 @@ export class X64dbgEngine implements DebugEngine {
     if (opts.name !== undefined) {
       params.name = opts.name;
     }
+    if (opts.size !== undefined) {
+      params.size = opts.size;
+    }
     try {
       const res = await this.bridge<Record<string, unknown>>(entry, "debug.setBreakpoint", params);
       return { address: asString(res.address, address), resolved: res.resolved !== false };
@@ -1654,20 +1660,26 @@ export class X64dbgEngine implements DebugEngine {
   }
 
   async continue_(sessionId: string, timeoutMs?: number): Promise<ContinueResult> {
+    return this.awaitStop(sessionId, "debug.continue", timeoutMs ?? x64dbgContinueTimeoutMs());
+  }
+
+  async continueNoWait(sessionId: string): Promise<ContinueResult> {
+    return this.awaitStop(sessionId, "debug.continue", 0);
+  }
+
+  async waitForStop(sessionId: string, timeoutMs: number): Promise<ContinueResult> {
+    return this.awaitStop(sessionId, "debug.wait", timeoutMs);
+  }
+
+  /** The bridge waits at most timeoutMs and answers reason=running otherwise. */
+  private async awaitStop(sessionId: string, method: string, timeoutMs: number): Promise<ContinueResult> {
     const entry = this.requireSession(sessionId);
     try {
-      const res = await this.bridge<Record<string, unknown>>(
-        entry,
-        "debug.continue",
-        {},
-        timeoutMs ?? x64dbgContinueTimeoutMs(),
-      );
-      return await this.withExitOverride(entry, {
-        reason: asString(res.reason, "paused"),
-        address: asString(res.address, "0x0"),
-      });
+      const res = await this.bridge<Record<string, unknown>>(entry, method, { timeoutMs }, timeoutMs + 15_000);
+      const result = { reason: asString(res.reason, "paused"), address: asString(res.address, "0x0") };
+      return result.reason === "running" ? result : await this.withExitOverride(entry, result);
     } catch (error) {
-      this.bridgeError(error, "debug.continue", sessionId);
+      this.bridgeError(error, method, sessionId);
     }
   }
 

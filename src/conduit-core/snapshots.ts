@@ -13,6 +13,12 @@ export interface CheckpointThread {
   entry: string | null;
 }
 
+export interface CheckpointRegion {
+  label: string;
+  address: string;
+  hex: string;
+}
+
 export interface Checkpoint {
   id: string;
   sessionId: string;
@@ -24,20 +30,26 @@ export interface Checkpoint {
   threads: CheckpointThread[];
   memoryAddress: string;
   memoryHex: string;
+  /** Stack window and caller-chosen data, written back by rewind. */
+  regions: CheckpointRegion[];
   limits: string;
 }
 
 export const CHECKPOINT_LIMITS =
-  "Each checkpoint stores the active thread's general registers, its instruction pointer, the thread list, and one memory window. " +
-  "Rewind writes that window back and, on cdb and x64dbg, those registers. The timeline lists these checkpoints.";
+  "Each checkpoint stores the active thread's general registers, its instruction pointer, the thread list, the code window, " +
+  "the stack window and the given regions; nothing else (heap, handles and other threads are not restored). " +
+  "Rewind writes those back and the registers (frida: only while stopped at a breakpoint). The timeline lists these checkpoints.";
 
 const bySession = new Map<string, Checkpoint[]>();
 let seq = 0;
 const MAX_PER_SESSION = 32;
 
-export function addCheckpoint(checkpoint: Omit<Checkpoint, "id" | "at" | "limits">): Checkpoint {
+export function addCheckpoint(
+  checkpoint: Omit<Checkpoint, "id" | "at" | "limits" | "regions"> & { regions?: CheckpointRegion[] },
+): Checkpoint {
   const stored: Checkpoint = {
     ...checkpoint,
+    regions: checkpoint.regions ?? [],
     id: `cp-${Date.now().toString(36)}-${(seq += 1)}`,
     at: new Date().toISOString(),
     limits: CHECKPOINT_LIMITS,

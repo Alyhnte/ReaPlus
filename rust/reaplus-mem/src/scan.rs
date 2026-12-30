@@ -28,6 +28,9 @@ pub fn run(cmd: &str, req: &Value) -> Reply {
     let limit = proto::u64_field(req, "limit", 100, MAX_LIMIT)? as usize;
     match cmd {
         "scan" => {
+            if req.get("tolerance").is_some_and(|t| !t.is_null()) {
+                return near(req, limit);
+            }
             let pattern = proto::pattern_of(req)?;
             let protect = protect_filter(req)?;
             let process = Process::open(pid, false)?;
@@ -51,6 +54,94 @@ pub fn run(cmd: &str, req: &Value) -> Reply {
         }
         other => Err(Fail::bad(format!("unknown command: {other}"))),
     }
+}
+
+/// f32/f64 values within `tolerance` of `value`, at naturally aligned addresses.
+fn near(req: &Value, limit: usize) -> Reply {
+    let kind = proto::str_field(req, "type")?;
+    let width = match kind {
+        "f32" => 4,
+        "f64" => 8,
+        _ => return Err(Fail::bad("tolerance applies to type f32 or f64")),
+    };
+    let target = match req.get("value") {
+        Some(Value::Number(n)) => n.as_f64(),
+        Some(Value::String(s)) => s.parse::<f64>().ok(),
+        _ => None,
+    }
+    .ok_or_else(|| Fail::bad("tolerance needs a numeric value"))?;
+    let tolerance = req.get("tolerance").and_then(Value::as_f64).filter(|t| *t >= 0.0).ok_or_else(|| Fail::bad("tolerance must be >= 0"))?;
+    let close = move |raw: &[u8]| {
+        let v = if raw.len() == 4 {
+            f64::from(f32::from_le_bytes(raw.try_into().unwrap()))
+        } else {
+            f64::from_le_bytes(raw.try_into().unwrap())
+        };
+        (v - target).abs() <= tolerance
+    };
+    let protect = protect_filter(req)?;
+    let process = Process::open(proto::pid_field(req)?, false)?;
+
+    if let Some(list) = req.get("addresses") {
+        let list = list
+            .as_array()
+            .filter(|a| !a.is_empty() && a.len() <= MAX_LIMIT as usize)
+            .ok_or_else(|| Fail::bad("addresses must be a list of 1..=10000 entries"))?;
+        let mut matches = Vec::new();
+        let (mut scanned, mut skipped) = (0u64, 0u64);
+        for entry in list {
+            let address = proto::parse_addr(entry.as_str().ok_or_else(|| Fail::bad("addresses must be strings"))?)?;
+            let mut buf = vec![0u8; width];
+            if process.read(address, &mut buf).unwrap_or(0) != width {
+                skipped += width as u64;
+                continue;
+            }
+            scanned += width as u64;
+            if close(&buf) && matches.len() < limit {
+                matches.push(proto::addr(address));
+            }
+        }
+        return Ok(json!({ "matches": matches, "truncated": false, "scanned_bytes": scanned, "skipped_bytes": skipped }));
+    }
+
+    let mut regions = process.regions()?;
+    if let Some(name) = req.get("module").and_then(Value::as_str) {
+        regions = within_module(&process.modules()?, regions, name)?;
+    }
+    let (runs, unreadable) = runs(&regions, protect);
+    let found = AtomicUsize::new(0);
+    let matches = Mutex::new(Vec::new());
+    let (scanned, skipped) = sweep(
+        &process,
+        &runs,
+        width - 1,
+        || found.load(Relaxed) > limit,
+        |piece| {
+            let first = (width - (piece.address as usize % width)) % width;
+            let mut local = Vec::new();
+            let mut at = first;
+            while at < piece.own && at + width <= piece.data.len() && local.len() <= limit {
+                if close(&piece.data[at..at + width]) {
+                    local.push(piece.address + at as u64);
+                }
+                at += width;
+            }
+            if !local.is_empty() {
+                found.fetch_add(local.len(), Relaxed);
+                matches.lock().unwrap().append(&mut local);
+            }
+        },
+    );
+    let mut matches = matches.into_inner().unwrap();
+    matches.sort_unstable();
+    let truncated = matches.len() > limit;
+    matches.truncate(limit);
+    Ok(json!({
+        "matches": matches.into_iter().map(proto::addr).collect::<Vec<_>>(),
+        "truncated": truncated,
+        "scanned_bytes": scanned,
+        "skipped_bytes": skipped + unreadable,
+    }))
 }
 
 /// Keeps only the parts of regions that lie inside the named module.

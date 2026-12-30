@@ -2,7 +2,7 @@
 // Mixture-of-Experts (MoE-MCP) Gating Network for ReaPlus.
 // Mirrors Qwen-style Sparse MoE:
 //   - Shared Expert (always active in REA_TOOLSETS=moe): 8 core tools (~9 KB / ~2.2K tokens/turn)
-//   - 14 Domain Experts covering ALL 296 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
+//   - 14 Domain Experts covering ALL 304 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
 //     Android Device/ADB, Native Decompilers, .NET/IL2CPP, Firmware/Hardware, ML/Supply-Chain,
 //     Crash/Forensics, Web3/Game, Web/Electron/DB, Unpack/Malware, Live Debug/Session)
 //   - Top-K Gating (`reaplus_expert_gate`) returns ONLY the active expert tool schemas for the task,
@@ -197,9 +197,10 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     summary: "Interactive Conduit radare2/x64dbg/LLDB/GDB sessions, Frida API/Stalker tracing, r2 ESIL/callgraph, live process memory read/scan/write.",
     keywords: ["frida", "stalker", "hook", "debug", "debugger", "breakpoint", "registers", "x64dbg", "lldb", "gdb", "radare2", "r2", "esil", "session", "memory", "bellek", "pointer scan"],
     tools: [
-      "reaplus_frida_api", "reaplus_frida_stalker", "reaplus_frida_pause", "reaplus_frida_resume",
+      "reaplus_frida_api", "reaplus_frida_stalker", "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_hook",
       "reaplus_r2_callgraph", "reaplus_r2_esil", "reaplus_r2_debug",
       "reaplus_mem_regions", "reaplus_mem_modules", "reaplus_mem_read", "reaplus_mem_scan", "reaplus_mem_pointers", "reaplus_mem_write",
+      "reaplus_process_list", "reaplus_mem_resolve", "reaplus_mem_scan_diff", "reaplus_mem_dump_create",
     ],
   },
 ];

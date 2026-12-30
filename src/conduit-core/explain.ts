@@ -169,6 +169,12 @@ function noticeName(insn: Parsed): string | null {
   return null;
 }
 
+/** A resolved symbol (given as comment) says more than the operand, which is often only a displacement. */
+function callTargetText(insn: Parsed, target: string | null): string {
+  if (insn.comment.includes("!")) return insn.comment;
+  return target ?? (insn.operands === "" ? "hedef" : insn.operands);
+}
+
 function lineMeaning(insn: Parsed, previous: Parsed | null): string {
   const cond = COND[insn.mnemonic];
   const target = jumpTarget(insn);
@@ -185,7 +191,7 @@ function lineMeaning(insn: Parsed, previous: Parsed | null): string {
   }
   if (insn.mnemonic === "call") {
     const notice = noticeName(insn);
-    const hedef = target ?? (insn.operands === "" ? "hedef" : insn.operands);
+    const hedef = callTargetText(insn, target);
     if (notice !== null) {
       return `${hedef} çağrılır. Bu bir bildirim veya kullanıcı mesajı. Dönüşten sonra alt satıra geçer.`;
     }
@@ -282,7 +288,7 @@ export function explainRegion(raw: ExplainInsn[]): ExplainResult {
         anlam,
       });
     } else if (insn.mnemonic === "call") {
-      const hedef = target ?? insn.operands;
+      const hedef = insn.comment.includes("!") ? insn.comment : (target ?? insn.operands);
       cagrilar.push({ adres: insn.address, hedef, anlam });
       const ad = noticeName(insn);
       if (ad !== null) {

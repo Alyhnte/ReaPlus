@@ -13,7 +13,7 @@ import * as catalog from "../dist/server/catalogDiscovery.js";
 import * as families from "../dist/server/toolsets.js";
 
 // Deterministik profil sayilari: profil listesi degisirse bu tablo bilincli guncellenmelidir.
-const BEKLENEN_SAYI = { minimal: 8, autopilot: 16, moe: 8, static: 98, android: 27, dotnet: 20, web: 26, debug: 50 };
+const BEKLENEN_SAYI = { minimal: 8, autopilot: 16, moe: 8, static: 98, android: 27, dotnet: 20, web: 26, debug: 55 };
 
 const ORNEKLER = {
   minimal: { dahil: ["health", "reaplus_sniff", "reaplus_investigate"], haric: ["debug_open", "reaplus_jadx_manifest", "reaplus_browser_nav", "disassemble"] },
@@ -124,15 +124,15 @@ describe("parseToolsets (birim)", () => {
 });
 
 describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
-  it("varsayilan (tanimsiz/bos) moe 8 araci, all ise mevcut 296 araci aynen korur", async () => {
+  it("varsayilan (tanimsiz/bos) moe 8 araci, all ise mevcut 304 araci aynen korur", async () => {
     const varsayilan = await listeleriAl(undefined);
     assert.equal(varsayilan.araclar.length, 8);
     assert.deepEqual([...varsayilan.araclar].sort(), [...TOOLSETS.moe].sort());
     const bos = await listeleriAl("");
     assert.deepEqual(bos.araclar, varsayilan.araclar);
     const tam = await listeleriAl("all");
-    assert.equal(tam.araclar.length, 296);
-    assert.equal(new Set(tam.araclar).size, 296, "arac adlari benzersiz olmali");
+    assert.equal(tam.araclar.length, 304);
+    assert.equal(new Set(tam.araclar).size, 304, "arac adlari benzersiz olmali");
   });
 
   it("profil listelerindeki her isim gercek bir aractir; yeni arac yalniz all'dadir (fail-closed)", async () => {
@@ -144,7 +144,7 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
         birlesim.add(arac);
       }
     }
-    assert.ok(birlesim.size <= 190, "adlandirilmis profiller dar altkume olmali (yeni arac yalniz all'da)");
+    assert.ok(birlesim.size <= 200, "adlandirilmis profiller dar altkume olmali (yeni arac yalniz all'da)");
     assert.ok(tam.has("reaplus_pdb_indir"), "reaplus_pdb_indir tools/list'te olmali");
     assert.ok(!birlesim.has("reaplus_pdb_indir"), "reaplus_pdb_indir ozel profilde olmamali (fail-closed)");
   });
@@ -160,7 +160,7 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
     });
   }
 
-  it("virgullu birlesim protokolde de birlesimdir (android,dotnet = 39; static,debug = 136)", async () => {
+  it("virgullu birlesim protokolde de birlesimdir (android,dotnet = 39; static,debug = 141)", async () => {
     const ad39 = await listeleriAl("android,dotnet");
     assert.equal(ad39.araclar.length, 39);
     assert.deepEqual(
@@ -168,11 +168,11 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
       [...new Set([...TOOLSETS.android, ...TOOLSETS.dotnet])].sort(),
     );
     const sd = await listeleriAl("static,debug");
-    assert.equal(sd.araclar.length, 136); // 98 + 50 - 12 ortak (cekirdek 8 + session 3 + explain)
+    assert.equal(sd.araclar.length, 141); // 98 + 55 - 12 ortak (cekirdek 8 + session 3 + explain)
     assert.ok(sd.araclar.includes("reaplus_ghidra_decompile") && sd.araclar.includes("debug_open"));
     assert.ok(!sd.araclar.includes("reaplus_jadx_manifest") && !sd.araclar.includes("reaplus_browser_nav"));
     const hepsi = await listeleriAl("minimal,static,android,dotnet,web,debug");
-    assert.equal(hepsi.araclar.length, 171); // pdb yalniz all'da, birlesim 171 kalir
+    assert.equal(hepsi.araclar.length, 176); // pdb yalniz all'da, birlesim 176 kalir
   });
 
   it("resources/prompts listesi toolset'ten etkilenmez", async () => {
@@ -190,7 +190,7 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
     // Sarmalayici prototipi kirletmemeli: filtreli ve filtresiz kurulumlar birbirini etkilemez.
     assert.equal((await listeleriAl("minimal")).araclar.length, 8);
     assert.equal((await listeleriAl(undefined)).araclar.length, 8);
-    assert.equal((await listeleriAl("all")).araclar.length, 296);
+    assert.equal((await listeleriAl("all")).araclar.length, 304);
     assert.equal((await listeleriAl("web")).araclar.length, 26);
   });
 });
@@ -206,10 +206,10 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
     assert.throws(() => families.parseCatalogProfile({ REA_MCP_TOOL_CATALOG_PROFILE: "x" }), /REA_MCP_TOOL_CATALOG_PROFILE/);
   });
 
-  it("inventory covers all 296 tools and each tool has a published family", () => {
+  it("inventory covers all 304 tools and each tool has a published family", () => {
     const inventory = catalog.defaultToolInventory();
-    assert.equal(inventory.length, 296);
-    assert.equal(new Set(inventory.map((t) => t.name)).size, 296);
+    assert.equal(inventory.length, 304);
+    assert.equal(new Set(inventory.map((t) => t.name)).size, 304);
     assert.ok(inventory.every((t) => families.TOOL_FAMILY_IDS.includes(t.family)));
     assert.equal(families.toolFamilyOf("reaplus_adb_devices"), "adb");
     assert.equal(families.toolFamilyOf("reaplus_js_bundle"), "javascript-runtime");
@@ -220,7 +220,7 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
     const inventory = catalog.defaultToolInventory();
     const first = catalog.discoverTools(inventory, { query: "adb", limit: 2 });
     assert.equal(first.profile, "full");
-    assert.equal(first.inventory_count, 296);
+    assert.equal(first.inventory_count, 304);
     assert.ok(first.loaded_count <= 2);
     assert.ok(first.total_matches > 2);
     assert.equal(first.next_offset, 2);

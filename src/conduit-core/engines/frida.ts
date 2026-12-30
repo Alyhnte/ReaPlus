@@ -45,10 +45,11 @@ import type {
  * breakpoint is refused here as `no_breakpoint_slot`.
  *
  * Registers and the call stack are the last exception context (`send` from
- * the guest), not a live read. Continuing past that hit disarms the slot:
- * CpuContext has no rflags field, and leaving the breakpoint armed re-traps
- * the same instruction. `step` and `pause` have no API (`Thread.sleep` only)
- * and answer `capability_unsupported`.
+ * the guest), not a live read. A breakpoint stays armed until it is removed:
+ * the guest sets EFlags.RF in the native exception context so the instruction
+ * runs once. Close removes every debug register before the script is unloaded,
+ * otherwise the next hit would kill the target. `step` and `pause` have no API
+ * (`Thread.sleep` only) and answer `capability_unsupported`.
  *
  * When pid attach is impossible, `attachRemote` connects to a Frida Gadget
  * already listening (`host:port`, process name defaults to `Gadget`) or to
@@ -75,6 +76,7 @@ export type FridaErrorCode =
   | "engine_error"
   | "capability_unsupported"
   | "no_breakpoint_slot"
+  | "target_running"
   | "cancelled"
   | "stale_session"
   | "cleanup_incomplete";
@@ -208,6 +210,7 @@ interface HitFrame {
   index: number;
   address: string;
   module: string | null;
+  function?: string | null;
 }
 
 interface HitMessage {
@@ -218,11 +221,13 @@ interface HitMessage {
   arch: string;
   general: Record<string, string>;
   frames: HitFrame[];
+  log_text?: string;
 }
 
 interface AgentExports {
   describe(): Promise<AgentInfo>;
-  setBreakpoint(address: string): Promise<{ address: string; slot: number }>;
+  setBreakpoint(address: string, options?: Record<string, string>): Promise<{ address: string; slot: number }>;
+  quiesce?(): Promise<{ stopped: boolean }>;
   removeBreakpoint(address: string): Promise<{ removed: boolean; address: string }>;
   listBreakpoints(): Promise<Array<{ slot: number; address: string; type: string; enabled: boolean }>>;
 }
@@ -250,6 +255,8 @@ interface FridaSession {
   script: Script;
   session: Session;
   waiter: StopWaiter | null;
+  /** A stop that arrived while nobody was waiting; the next wait consumes it. */
+  unclaimed?: ContinueResult | null;
   closing: boolean;
   pushes: BridgePushHandler[];
   /** Set when the session came from DeviceManager.addRemoteDevice. */
@@ -358,7 +365,7 @@ function mapAgentError(error: unknown): FridaError {
       slots: 4,
     });
   }
-  if (message.includes("missing breakpoint")) {
+  if (message.includes("missing breakpoint") || message.includes("bad_condition") || message.includes("bad_symbol")) {
     return new FridaError("invalid_argument", message);
   }
   return new FridaError("engine_error", message);
@@ -476,9 +483,10 @@ export class FridaEngine implements DebugEngine {
     const absolute = resolvePath(target.trim());
     await detectPeArch(absolute);
     await this.closeWithReport(sessionId);
+    const extra = splitCommandLine(opts.commandLineArgs ?? "");
     let pid: number;
     try {
-      pid = await spawn(absolute);
+      pid = await spawn(extra.length > 0 ? [absolute, ...extra] : absolute);
     } catch (error) {
       throw mapAgentError(error);
     }
@@ -583,6 +591,7 @@ export class FridaEngine implements DebugEngine {
     const dene = async (owner: FridaCleanupOwner, is: () => Promise<unknown>) => {
       try { await is(); } catch (error) { secondary_failures.push({ owner, cause: (error as Error)?.message ?? String(error) }); }
     };
+    await this.disarm(session);
     await dene("unload", () => session.script.unload());
     await dene("detach", () => session.session.detach());
     if (!session.attached) await dene("kill", () => kill(session.pid));
@@ -595,6 +604,32 @@ export class FridaEngine implements DebugEngine {
       session.stale = true;
     }
     return { sessionId, closed: !cleanup_incomplete, secondary_failures, cleanup_incomplete };
+  }
+
+  /**
+   * Removes the guest's debug registers and lets a thread parked in the
+   * exception handler leave it. Unloading without this crashes the target.
+   */
+  private async disarm(session: FridaSession): Promise<void> {
+    if (session.phase === "exited") {
+      return;
+    }
+    const table = session.script === null ? undefined : (session.script.exports as unknown as Partial<AgentExports>);
+    if (table === undefined || typeof table.quiesce !== "function") {
+      return;
+    }
+    const wasStopped = session.phase === "stopped";
+    try {
+      await raceAgentCall("quiesce", Math.min(fridaTimeoutMs(), 5_000), session.pid, table.quiesce());
+      if (wasStopped) {
+        session.phase = "running";
+        session.script.post({ type: "resume" });
+      }
+      // The released thread still has to return from the handler.
+      await new Promise((r) => setTimeout(r, 200));
+    } catch {
+      // A dead or wedged guest cannot be disarmed; unload and detach still run.
+    }
   }
 
   async close(sessionId: string): Promise<void> {
@@ -642,23 +677,40 @@ export class FridaEngine implements DebugEngine {
 
   async setBreakpoint(sessionId: string, opts: SetBreakpointOptions): Promise<{ address: string; resolved: boolean }> {
     const session = this.requireLive(sessionId);
-    if (opts.condition !== undefined || opts.logText !== undefined || opts.name !== undefined) {
-      throw new FridaError("capability_unsupported", "frida breakpoints do not implement condition, log_text, or name");
-    }
-    const type = opts.type ?? "software";
+    const type = opts.type ?? "hardware_execute";
     this.requireHardwareExecute(type);
-    const address = normalizeAddress(opts.address);
+    const address = await this.addressOf(session, opts.address);
+    const extra: Record<string, string> = {
+      ...(opts.condition !== undefined ? { condition: opts.condition } : {}),
+      ...(opts.logText !== undefined ? { logText: opts.logText } : {}),
+      ...(opts.name !== undefined ? { name: opts.name } : {}),
+    };
     try {
-      const set = await exportsOf(session.script).setBreakpoint(address);
+      const set = await (Object.keys(extra).length > 0
+        ? exportsOf(session.script).setBreakpoint(address, extra)
+        : exportsOf(session.script).setBreakpoint(address));
       return { address: set.address, resolved: true };
     } catch (error) {
       throw mapAgentError(error);
     }
   }
 
+  /** Hex/decimal, or `module!export` resolved inside the target. */
+  private async addressOf(session: FridaSession, value: string | number): Promise<string> {
+    if (typeof value === "string" && value.includes("!")) {
+      try {
+        const table = session.script.exports as unknown as { resolveSymbol(e: string): Promise<{ address: string }> };
+        return (await raceAgentCall("resolveSymbol", fridaTimeoutMs(), session.pid, table.resolveSymbol(value.trim()))).address;
+      } catch (error) {
+        throw mapAgentError(error);
+      }
+    }
+    return normalizeAddress(value);
+  }
+
   async removeBreakpoint(sessionId: string, address: string | number): Promise<{ status: string }> {
     const session = this.requireLive(sessionId);
-    const canonical = normalizeAddress(address);
+    const canonical = await this.addressOf(session, address);
     try {
       await exportsOf(session.script).removeBreakpoint(canonical);
       return { status: "removed" };
@@ -682,7 +734,41 @@ export class FridaEngine implements DebugEngine {
     if (session.phase === "exited") {
       return { reason: "exited", address: "0x0" };
     }
+    session.unclaimed = null;
     const pending = this.expectStop(session, timeoutMs ?? fridaTimeoutMs());
+    await this.release(session);
+    return pending;
+  }
+
+  /** Resume without waiting; `waitForStop` or a later continue collects the stop. */
+  async continueNoWait(sessionId: string): Promise<ContinueResult> {
+    const session = this.requireSession(sessionId);
+    if (session.phase === "exited") {
+      return { reason: "exited", address: "0x0" };
+    }
+    session.unclaimed = null;
+    await this.release(session);
+    return { reason: "running", address: "0x0" };
+  }
+
+  /** Wait for the next stop of a running target without resuming a stopped one. */
+  async waitForStop(sessionId: string, timeoutMs: number): Promise<ContinueResult> {
+    const session = this.requireSession(sessionId);
+    if (session.phase === "exited") {
+      return { reason: "exited", address: "0x0" };
+    }
+    const unclaimed = session.unclaimed;
+    if (unclaimed !== undefined && unclaimed !== null) {
+      session.unclaimed = null;
+      return unclaimed;
+    }
+    if (session.phase !== "running") {
+      return { reason: session.phase === "stopped" ? "breakpoint" : "paused", address: session.lastHit?.address ?? "0x0" };
+    }
+    return this.expectStop(session, timeoutMs);
+  }
+
+  private async release(session: FridaSession): Promise<void> {
     try {
       if (session.phase === "suspended") {
         session.phase = "running";
@@ -695,8 +781,8 @@ export class FridaEngine implements DebugEngine {
       }
     } catch (error) {
       this.failWaiter(session, mapAgentError(error));
+      throw mapAgentError(error);
     }
-    return pending;
   }
 
   async pause(sessionId: string): Promise<ContinueResult> {
@@ -747,6 +833,7 @@ export class FridaEngine implements DebugEngine {
         index: frame.index,
         address: frame.address,
         ...(frame.module !== null ? { module: frame.module } : {}),
+        ...(typeof frame.function === "string" ? { function: frame.function } : {}),
       })),
     };
   }
@@ -757,9 +844,6 @@ export class FridaEngine implements DebugEngine {
     }
     if (opts.autoAnalyze === true) {
       throw new FridaError("capability_unsupported", "frida does not implement auto_analyze");
-    }
-    if (opts.commandLineArgs !== undefined && opts.commandLineArgs !== "") {
-      throw new FridaError("capability_unsupported", "frida does not implement command_line_args yet");
     }
   }
 
@@ -966,9 +1050,10 @@ export class FridaEngine implements DebugEngine {
       return Promise.reject(new FridaError("engine_error", "a continue is already waiting"));
     }
     return new Promise<ContinueResult>((resolve, reject) => {
+      // No stop inside the window is not a failure: the target keeps running.
       const timer = setTimeout(() => {
         session.waiter = null;
-        reject(new FridaError("engine_timeout", `frida wait timed out after ${timeoutMs}ms`, { pid: session.pid }));
+        resolve({ reason: "running", address: "0x0" });
       }, timeoutMs);
       session.waiter = { resolve, reject, timer };
     });
@@ -977,6 +1062,7 @@ export class FridaEngine implements DebugEngine {
   private settleWaiter(session: FridaSession, result: ContinueResult): void {
     const waiter = session.waiter;
     if (waiter === null) {
+      session.unclaimed = result;
       return;
     }
     session.waiter = null;
@@ -1000,7 +1086,8 @@ export class FridaEngine implements DebugEngine {
       return;
     }
     if (message.type !== "send" || !isHitMessage(message.payload)) {
-      if (message.type === "send") {
+      const kind = (message.payload as { type?: unknown } | null | undefined)?.type;
+      if (message.type === "send" && kind !== "breakpoint_resumed") {
         this.emit(session, "debugEvent", message.payload ?? null);
       }
       return;
@@ -1079,6 +1166,15 @@ export class FridaEngine implements DebugEngine {
     }
     return session;
   }
+}
+
+/** Split a Windows-style command line: spaces separate, double quotes group. */
+export function splitCommandLine(line: string): string[] {
+  const out: string[] = [];
+  for (const match of line.matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)) {
+    out.push(match[1] !== undefined ? match[1].replace(/\\"/g, '"') : (match[2] as string));
+  }
+  return out;
 }
 
 export const fridaEngine = new FridaEngine();

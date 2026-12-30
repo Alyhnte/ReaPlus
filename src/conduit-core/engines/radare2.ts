@@ -716,7 +716,8 @@ export class Radare2Engine implements StaticEngine {
     if (!Array.isArray(opList)) {
       throw new R2Error("function_not_found", `no function at ${JSON.stringify(location)}`, { location });
     }
-    const ops = opList.map(mapDisasmOp);
+    // pdfj has no length argument: an explicit count cuts the function listing.
+    const ops = opList.map(mapDisasmOp).slice(0, opts.count ?? opList.length);
     return { location, count: ops.length, ops, text: renderDisasmText(ops) };
   }
 
@@ -747,6 +748,8 @@ export class Radare2Engine implements StaticEngine {
     }
     if (format === "dot" || format === "both") {
       const raw = await pipe.cmd(`agfd @ ${location}`, cmdTimeoutMs());
+      // agfd turns colour back on; later text output (dump) must stay plain.
+      await pipe.cmd("e scr.color=false", cmdTimeoutMs());
       const dot = unixNewlines(raw).trim();
       if (!dot.startsWith("digraph")) {
         throw new R2Error("engine_error", `radare2 returned no CFG graph for ${JSON.stringify(location)}`, {

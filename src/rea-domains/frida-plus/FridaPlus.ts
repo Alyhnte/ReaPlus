@@ -7,6 +7,8 @@ export const FRIDAPLUS_TOOLS = ["reaplus_frida_step", "reaplus_frida_pause", "re
 // Makul üst sınırlar: ajan RPC 10sn, python askı 8sn.
 const AJAN_SURE = 10_000;
 const PYTHON_SURE = 8_000;
+// Temizlik de sureyle sinirli: takilan unload/detach cagriyi asili birakmaz.
+const TEMIZLIK_SURE = 5_000;
 const RETRY_GECIKME = 500;
 
 type FridaDevice = import("frida").Device;
@@ -60,7 +62,14 @@ function ekSüre(taban: number): number {
 function ntIslem(pid: number, op: "NtSuspendProcess" | "NtResumeProcess"): void {
   const py = ["import ctypes,sys", `k=ctypes.windll.kernel32`, `n=ctypes.windll.ntdll`, `h=k.OpenProcess(0x0800,False,${pid})`,
     `sys.exit(2 if not h else 0 if (n.${op}(h) or 0)==0 and (k.CloseHandle(h) or True) else 3)`].join("; ");
-  execFileSync("python", ["-c", py], { stdio: "ignore", timeout: PYTHON_SURE });
+  try {
+    execFileSync("python", ["-c", py], { stdio: "ignore", timeout: PYTHON_SURE });
+  } catch (e) {
+    const durum = (e as { status?: unknown; code?: unknown });
+    if (durum.code === "ENOENT") throw new Error("python is not on PATH (needed for NtSuspendProcess)");
+    if (durum.status === 2) throw new Error(`cannot open pid ${pid}: not running or access denied`);
+    throw new Error(`${op} failed for pid ${pid}`);
+  }
 }
 // Bağlan: yeni spawn'da geçici attach hatası olursa 1 kez yeniden dene.
 // RP-FRIDAPLUS-01: timeout sonrası geç gelen ilk oturum detach edilir; iki canlı oturum kalmaz.
@@ -96,10 +105,10 @@ async function baglan(dev: FridaDevice, pid: number): Promise<FridaSession> {
 async function temizle(betik: FridaScript | null, oturum: FridaSession | null): Promise<string | undefined> {
   const hatalar: string[] = [];
   if (betik !== null) {
-    try { await betik.unload(); } catch (e) { hatalar.push(`script.unload: ${hataMetni(e)}`); }
+    try { await yarista(betik.unload(), TEMIZLIK_SURE); } catch (e) { hatalar.push(`script.unload: ${hataMetni(e)}`); }
   }
   if (oturum !== null) {
-    try { await oturum.detach(); } catch (e) { hatalar.push(`session.detach: ${hataMetni(e)}`); }
+    try { await yarista(oturum.detach(), TEMIZLIK_SURE); } catch (e) { hatalar.push(`session.detach: ${hataMetni(e)}`); }
   }
   return hatalar.length > 0 ? hatalar.join("; ") : undefined;
 }
@@ -120,31 +129,71 @@ export async function reaplus_frida_resume(pid: number) {
   try { ntIslem(pid, "NtResumeProcess"); return { ok: true as const, arac: "reaplus_frida_resume", pid, durum: "sürdürüldü" }; }
   catch (e) { return destekYok(`resume başarısız: ${hataMetni(e)}`); }
 }
-// Tek-adım emülasyonu: Instruction.parse ile next PC + geçici bp + continue + hitte disarm.
-export async function reaplus_frida_step(pid: number, adres?: string | number): Promise<FridaPlusSonuç> {
+// Ajan tarafi: ortak yardimcilar.
+const AJAN_ORTAK = [
+  `function yazmaclar(c){const r={}; for(const k of ["rax","rbx","rcx","rdx","rsi","rdi","rbp","rsp","r8","r9","r10","r11","r12","r13","r14","r15","rip","eax","ebx","ecx","edx","esi","edi","ebp","esp","eip","pc","sp"]){try{const v=c[k]; if(v!==undefined)r[k]=String(v);}catch(e){}} return r;}`,
+  `function sembol(a){try{const m=Process.findModuleByAddress(a); if(m===null)return null; let en=null; for(const x of m.enumerateExports()){if(x.type==="function"&&x.address.compare(a)<=0&&(en===null||x.address.compare(en.address)>0))en=x;}`,
+  `if(en!==null){const f=a.sub(en.address).toUInt32(); if(f<=0x4000)return m.name+"!"+en.name+(f?"+0x"+f.toString(16):"");} return m.name+"+0x"+a.sub(m.base).toString(16);}catch(e){return null;}}`,
+].join("\n");
+
+// Gercek tek adim: donanim kesmesi adrese vurunca TF kurulur; ardindan gelen
+// istisna CPU'nun gercekten gittigi adrestir (jmp/call/ret/jcc dogru cozulur).
+function adimKaynagi(): string {
+  return [
+    AJAN_ORTAK,
+    `rpc.exports={async adim(h,sure){`,
+    `if(Process.arch!=="x64"&&Process.arch!=="ia32")return{slot:false,adim:"only x86/x64 targets can be single stepped"};`,
+    `const eflags=Process.arch==="x64"?0x44:0xC0;`,
+    `const hedef=h?ptr(h):Process.getModuleByName("kernel32.dll").getExportByName("GetTickCount");`,
+    `let komut; try{komut=Instruction.parse(hedef).toString();}catch(e){return{slot:false,adim:String(e)};}`,
+    `let alan=0, sonuc=null; const adimda={};`,
+    `Process.setExceptionHandler(function(d){`,
+    `if(d.type!=="single-step"&&d.type!=="breakpoint")return false;`,
+    `if(d.nativeContext===undefined)return false;`,
+    `const f=d.nativeContext.add(eflags), tid=Process.getCurrentThreadId();`,
+    `if(adimda[tid]!==undefined){f.writeU32((f.readU32()&~0x100)>>>0); sonuc={tid:tid,once:adimda[tid],sonra:yazmaclar(d.context),sonraki:String(d.address),sembol:sembol(d.address)}; delete adimda[tid]; return true;}`,
+    `if(!d.address.equals(hedef))return false;`,
+    // RF: ayni komut bir kez kesmesiz calisir. TF: yalniz ilk isabet adimlanir.
+    `if(alan===0){alan=1; adimda[tid]=yazmaclar(d.context); f.writeU32((f.readU32()|0x10100)>>>0);} else {f.writeU32((f.readU32()|0x10000)>>>0);}`,
+    `return true;});`,
+    `const izler=Process.enumerateThreads(); let kurulan=0, hata="";`,
+    `for(const t of izler){try{t.setHardwareBreakpoint(0,hedef); kurulan++;}catch(e){hata=String(e);}}`,
+    `if(kurulan===0)return{slot:false,adim:hata||"no thread accepted a hardware breakpoint"};`,
+    `const t0=Date.now(); while(Date.now()-t0<Number(sure)&&sonuc===null){await new Promise(r=>setTimeout(r,20));}`,
+    `for(const t of Process.enumerateThreads()){try{t.unsetHardwareBreakpoint(0);}catch(e){}}`,
+    // Yoldaki istisnalar islensin: isleyici kalkmadan once bekle.
+    `await new Promise(r=>setTimeout(r,200));`,
+    `if(sonuc===null)return{slot:true,adres:String(hedef),komut:komut,vurdu:false};`,
+    `return{slot:true,adres:String(hedef),komut:komut,vurdu:true,sonraki:sonuc.sonraki,sonraki_sembol:sonuc.sembol,tid:sonuc.tid,once:sonuc.once,sonra:sonuc.sonra};}};`,
+  ].join("\n");
+}
+
+type AdimYaniti = {
+  slot: boolean; adres?: string; komut?: string; vurdu?: boolean; sonraki?: string; adim?: string;
+  sonraki_sembol?: string | null; tid?: number; once?: Record<string, string>; sonra?: Record<string, string>;
+};
+
+// Tek adim: adrese ilk gelen is parcacigi bir komut yurutur; once/sonra yazmaclari doner.
+export async function reaplus_frida_step(pid: number, adres?: string | number, sure_ms = 5000): Promise<FridaPlusSonuç> {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
   let oturum: FridaSession | null = null;
   let betik: FridaScript | null = null;
   let sonuç: FridaPlusSonuç | null = null;
   let cleanup_error: string | undefined;
+  const sure = Math.min(Math.max(sure_ms, 100), 60_000);
   try {
     const dev = await yarista(aygıtAl(), __fridaPlusTestHooks.attachTimeoutMs ?? AJAN_SURE);
     oturum = await baglan(dev, pid);
-    const hedef = adres === undefined ? "" : String(adres);
-    const kay = [
-      `rpc.exports={async adim(h){`, `const m=Process.findModuleByName("kernel32.dll");`,
-      `const taban=h?ptr(h):m.getExportByName("GetTickCount");`, `let ins; try{ins=Instruction.parse(taban);}catch(e){return{slot:false,adim:String(e)};}`,
-      `const ileri=String(ins.next); let vurdu=false;`, `let d=null; try{d=Interceptor.attach(ins.next,{onEnter(){vurdu=true; try{d.detach();}catch(e){}}});}catch(e){return{slot:false,adim:String(e)};}`,
-      `const t0=Date.now(); while(Date.now()-t0<5000&&!vurdu){await new Promise(r=>setTimeout(r,100));}`,
-      `try{d.detach();}catch(e){}`, `return{slot:true,adres:String(taban),sonraki:ileri,vurdu};}};`,
-    ].join("\n");
-    betik = await oturum.createScript(kay);
+    betik = await oturum.createScript(adimKaynagi());
     await betik.load();
-    const r = await yarista(betik.exports.adim(hedef) as Promise<{ slot: boolean; sonraki?: string; vurdu?: boolean; adres?: string; adim?: string }>, ekSüre(AJAN_SURE));
+    const r = await yarista(betik.exports.adim(adres === undefined ? "" : String(adres), sure) as Promise<AdimYaniti>, ekSüre(sure + 5000));
     if (!r.slot) {
       sonuç = { ok: false, code: "no_breakpoint_slot", neden: `geçici bp kurulamadı: ${r.adim ?? ""}` };
+    } else if (r.vurdu !== true) {
+      sonuç = { ok: false, code: "not_reached", arac: "reaplus_frida_step", neden: `no thread executed ${r.adres} within ${sure} ms` };
     } else {
-      sonuç = { ok: true, arac: "reaplus_frida_step", pid, adres: r.adres, sonraki: r.sonraki, vurdu: r.vurdu };
+      const { slot: _slot, ...kalan } = r;
+      sonuç = { ok: true, arac: "reaplus_frida_step", pid, ...kalan };
     }
   } catch (e) {
     sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("reaplus_frida_step") : destekYok(`step başarısız: ${hataMetni(e)}`);
@@ -153,29 +202,48 @@ export async function reaplus_frida_step(pid: number, adres?: string | number): 
   }
   return sonuçla(sonuç, cleanup_error, "step sonuç üretilemedi");
 }
-// Koşullu bp: hw bp yerine Interceptor + hitte regs oku + agentta koşul + tutmazsa continue.
-// Hedef fonksiyon çağrılmaz; yalnız hedefin kendi çağrıları 5 sn izlenir.
+
+type KosulYaniti = {
+  tuttu: boolean; hitSayisi: number; derleme_hatasi?: string; calisma_hatasi?: string | null;
+  tid?: number | null; registers?: Record<string, string> | null;
+};
+
+// Koşullu gozlem: Interceptor + isabette yazmaclar + ajanda kosul. Hedef durdurulmaz.
+// Kosul once derlenir; bozuk ifade hata doner.
 // DİKKAT: kosulJs hedef süreçte JavaScript olarak çalıştırılır (tam Frida yetkisi).
-export async function reaplus_frida_cond(pid: number, adres: string | number, kosulJs: string, maxHit = 50): Promise<FridaPlusSonuç> {
+export async function reaplus_frida_cond(pid: number, adres: string | number, kosulJs: string, maxHit = 50, sure_ms = 5000): Promise<FridaPlusSonuç> {
   if (pidKotu(pid) || adres === undefined || adres === "") return destekYok("geçersiz pid/adres");
   let oturum: FridaSession | null = null;
   let betik: FridaScript | null = null;
   let sonuç: FridaPlusSonuç | null = null;
   let cleanup_error: string | undefined;
+  const sure = Math.min(Math.max(sure_ms, 100), 60_000);
   try {
     const dev = await yarista(aygıtAl(), __fridaPlusTestHooks.attachTimeoutMs ?? AJAN_SURE);
     oturum = await baglan(dev, pid);
     const kay = [
-      `rpc.exports={async kosul(aStr,kosul,sinir){`, `const a=ptr(aStr); let hit=0, tuttu=false;`,
-      `const d=Interceptor.attach(a,{onEnter:function(){hit++; try{const r={}; const c=this.context; for(const k in c){try{r[k]=String(c[k]);}catch(e){}}`,
-      `let v=false; try{v=!!new Function("regs","return ("+kosul+");")(r);}catch(e){v=false;} if(v){tuttu=true;}}catch(e){}}});`,
-      `const t0=Date.now(); while(Date.now()-t0<5000&&hit<sinir&&!tuttu){await new Promise(r=>setTimeout(r,100));}`,
-      `try{d.detach();}catch(e){} return{tuttu,hitSayisi:hit};}};`,
+      AJAN_ORTAK,
+      `rpc.exports={async kosul(aStr,kosul,sinir,sure){`,
+      `let fn; try{fn=new Function("regs","return ("+kosul+");");}catch(e){return{tuttu:false,hitSayisi:0,derleme_hatasi:String(e)};}`,
+      `const a=ptr(aStr); let hit=0, tutan=null, hata=null;`,
+      `const d=Interceptor.attach(a,{onEnter:function(){if(tutan!==null)return; hit++; const r=yazmaclar(this.context);`,
+      `try{if(fn(r))tutan={tid:this.threadId,registers:r};}catch(e){if(hata===null)hata=String(e);}}});`,
+      `const t0=Date.now(); while(Date.now()-t0<Number(sure)&&hit<sinir&&tutan===null){await new Promise(r=>setTimeout(r,50));}`,
+      `d.detach(); return{tuttu:tutan!==null,hitSayisi:hit,calisma_hatasi:hata,tid:tutan?tutan.tid:null,registers:tutan?tutan.registers:null};}};`,
     ].join("\n");
     betik = await oturum.createScript(kay);
     await betik.load();
-    const r = await yarista(betik.exports.kosul(String(adres), kosulJs, maxHit) as Promise<{ tuttu: boolean; hitSayisi: number }>, ekSüre(AJAN_SURE));
-    sonuç = { ok: true, arac: "reaplus_frida_cond", pid, adres: String(adres), tuttu: r.tuttu, hitSayisi: r.hitSayisi };
+    const r = await yarista(betik.exports.kosul(String(adres), kosulJs, maxHit, sure) as Promise<KosulYaniti>, ekSüre(sure + 5000));
+    if (r.derleme_hatasi !== undefined) {
+      sonuç = { ok: false, code: "invalid_argument", arac: "reaplus_frida_cond", neden: `condition does not compile: ${r.derleme_hatasi}` };
+    } else if (!r.tuttu && typeof r.calisma_hatasi === "string" && r.hitSayisi > 0) {
+      sonuç = { ok: false, code: "invalid_argument", arac: "reaplus_frida_cond", neden: `condition failed while evaluating: ${r.calisma_hatasi}` };
+    } else {
+      sonuç = {
+        ok: true, arac: "reaplus_frida_cond", pid, adres: String(adres), tuttu: r.tuttu, hitSayisi: r.hitSayisi,
+        tid: r.tid ?? null, registers: r.registers ?? null,
+      };
+    }
   } catch (e) {
     sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("reaplus_frida_cond") : destekYok(`cond başarısız: ${hataMetni(e)}`);
   } finally {
@@ -183,29 +251,43 @@ export async function reaplus_frida_cond(pid: number, adres: string | number, ko
   }
   return sonuçla(sonuç, cleanup_error, "cond sonuç üretilemedi");
 }
-// Stalker: call olaylarını izle, recv ile fonksiyon çağrı listesi topla.
-export async function reaplus_frida_stalker(pid: number, tid?: number, sure_ms = 2000): Promise<FridaPlusSonuç> {
+
+type IzYaniti = { cagrilar: string[]; sayi: number; tid?: number; ozet?: { adres: string; sembol: string | null; sayi: number }[] };
+
+// Stalker: bir is parcaciginin call olaylari; hedef basina sayim ve sembol.
+export async function reaplus_frida_stalker(pid: number, tid?: number, sure_ms = 2000, limit = 200): Promise<FridaPlusSonuç> {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
   let oturum: FridaSession | null = null;
   let betik: FridaScript | null = null;
   let sonuç: FridaPlusSonuç | null = null;
   let cleanup_error: string | undefined;
+  const sure = Math.min(Math.max(sure_ms, 300), 8000);
+  const sinir = Math.min(Math.max(Math.floor(limit), 1), 2000);
   try {
     const dev = await yarista(aygıtAl(), __fridaPlusTestHooks.attachTimeoutMs ?? AJAN_SURE);
     oturum = await baglan(dev, pid);
     const kay = [
-      `rpc.exports={async izle(tidMs,sure){`, `const cagrilar=[]; const hedefTid=tidMs?Number(tidMs):Process.enumerateThreads()[0].id;`,
-      `Stalker.follow(hedefTid,{events:{call:true},onReceive(ev){try{const ps=Stalker.parse(ev); for(const p of ps){if(p[0]==="call")cagrilar.push(String(p[2]));}}catch(e){}}});`,
+      AJAN_ORTAK,
+      `rpc.exports={async izle(istenen,sure,sinir){`,
+      `const hepsi=Process.enumerateThreads(); const hedefTid=istenen?Number(istenen):hepsi[0].id;`,
+      `if(!hepsi.some(t=>t.id===hedefTid))throw new Error("no thread "+hedefTid+"; threads: "+hepsi.map(t=>t.id).join(", "));`,
+      `const cagrilar=[], sayac={}; let sayi=0;`,
+      `Stalker.follow(hedefTid,{events:{call:true},onReceive(ev){const ps=Stalker.parse(ev,{annotate:true,stringify:true}); for(const p of ps){if(p[0]!=="call")continue; sayi++; const h=String(p[2]); sayac[h]=(sayac[h]||0)+1; if(cagrilar.length<sinir)cagrilar.push(h);}}});`,
       `await new Promise(r=>setTimeout(r,Number(sure))); Stalker.unfollow(hedefTid); Stalker.flush();`,
-      `await new Promise(r=>setTimeout(r,200)); return{cagrilar:cagrilar.slice(0,200),sayi:cagrilar.length};}};`,
+      `await new Promise(r=>setTimeout(r,300)); Stalker.garbageCollect();`,
+      `const ozet=Object.keys(sayac).sort((a,b)=>sayac[b]-sayac[a]).slice(0,50).map(a=>({adres:a,sembol:sembol(ptr(a)),sayi:sayac[a]}));`,
+      `return{cagrilar:cagrilar,sayi:sayi,tid:hedefTid,ozet:ozet};}};`,
     ].join("\n");
     betik = await oturum.createScript(kay);
     await betik.load();
     const r = await yarista(
-      betik.exports.izle(tid ?? 0, Math.min(Math.max(sure_ms, 300), 8000)) as Promise<{ cagrilar: string[]; sayi: number }>,
-      __fridaPlusTestHooks.rpcTimeoutMs ?? AJAN_SURE + 4000,
+      betik.exports.izle(tid ?? 0, sure, sinir) as Promise<IzYaniti>,
+      __fridaPlusTestHooks.rpcTimeoutMs ?? AJAN_SURE + sure,
     );
-    sonuç = { ok: true, arac: "reaplus_frida_stalker", pid, cagrilar: r.cagrilar, sayi: r.sayi };
+    sonuç = {
+      ok: true, arac: "reaplus_frida_stalker", pid, cagrilar: r.cagrilar, sayi: r.sayi,
+      tid: r.tid ?? null, ozet: r.ozet ?? [], kirpildi: r.sayi > r.cagrilar.length,
+    };
   } catch (e) {
     sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("reaplus_frida_stalker") : destekYok(`stalker başarısız: ${hataMetni(e)}`);
   } finally {

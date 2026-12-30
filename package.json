@@ -38,6 +38,10 @@
   },
   "files": [
     "dist/",
+    "plugin/x64dbg/prebuilt/",
+    "plugin/x64dbg/*.py",
+    "plugin/x64dbg/*.md",
+    "plugin/x64dbg/loader/",
     "README.md",
     "LICENSE",
     "server.json",

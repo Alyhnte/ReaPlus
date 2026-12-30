@@ -1,17 +1,19 @@
+import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
-import { suggestDownload } from "./catalog.js";
 import { CdbError } from "./engines/cdb.js";
 import { FridaError } from "./engines/frida.js";
 import { getDebugEngine, type LiveDebugEngine } from "./engines/registry.js";
 import { engineKind, isDebugEngineId } from "./engines/types.js";
 import { debuggerArchDir, resolveDebuggerExe, resolveX64dbgDir, X64dbgError, x64dbgContinueTimeoutMs, type X64Arch } from "./engines/x64dbg.js";
+import { resolveWorkspaceOutputPath, WorkspaceRootError } from "../server/workspaceRoot.js";
+import { dumpMainModule, hideDebugger } from "./module_dump.js";
 import { registry, type DebugSession } from "./registry.js";
-import { addCheckpoint, CHECKPOINT_LIMITS, getCheckpoint, listCheckpoints, type CheckpointThread } from "./snapshots.js";
+import { addCheckpoint, CHECKPOINT_LIMITS, getCheckpoint, listCheckpoints, type CheckpointRegion, type CheckpointThread } from "./snapshots.js";
 
 type ToolContent = { type: "text"; text: string };
 type ToolResult = { content: ToolContent[]; isError?: boolean };
@@ -156,7 +158,7 @@ function parseAddress(value: string | number, label: string): string {
     return `0x${value.toString(16)}`;
   }
   const trimmed = value.trim();
-  if (trimmed === "" || trimmed.length > 256 || !/^[0-9A-Za-z_$.+\-*/()]+$/.test(trimmed)) {
+  if (trimmed === "" || trimmed.length > 256 || !/^[0-9A-Za-z_$.+\-*/()!]+$/.test(trimmed)) {
     throw new ToolInputError(`"${label}" must be hex, decimal, or an engine expression`);
   }
   return trimmed;
@@ -294,7 +296,8 @@ function parseCdbThreads(body: string): ThreadRow[] {
     }
     out.push({
       id: Number(match[2]),
-      current: (match[1] ?? "").includes(".") || (match[1] ?? "").includes("#") || (match[1] ?? "").includes("*"),
+      // "." is the current thread; "#" only marks the one that raised the last event.
+      current: (match[1] ?? "").includes("."),
       state: match[3],
       entry: null,
     });
@@ -350,8 +353,12 @@ async function numericAddress(engine: LiveDebugEngine, sessionId: string, addres
     }
     case "x64dbg":
       return address;
-    case "frida":
-      throw new ToolInputError("frida addresses must be numeric hex or decimal");
+    case "frida": {
+      if (address.includes("!")) {
+        return (await engine.callAgent<{ address: string }>(sessionId, "resolveSymbol", [address])).address;
+      }
+      throw new ToolInputError("frida addresses must be hex, decimal or module!export");
+    }
     default: {
       const neverEngine: never = engine;
       throw new ToolInputError(String(neverEngine));
@@ -359,7 +366,7 @@ async function numericAddress(engine: LiveDebugEngine, sessionId: string, addres
   }
 }
 
-async function readMemory(engine: LiveDebugEngine, sessionId: string, address: string, size: number): Promise<MemoryView> {
+export async function readMemory(engine: LiveDebugEngine, sessionId: string, address: string, size: number): Promise<MemoryView> {
   switch (engine.id) {
     case "x64dbg": {
       const raw = asRecord(
@@ -459,10 +466,15 @@ async function defaultRange(engine: LiveDebugEngine, sessionId: string): Promise
       const raw = asRecord(await engine.callAgent(sessionId, "moduleRange", []), "moduleRange");
       const base = typeof raw.base === "string" ? raw.base : "0x0";
       const size = typeof raw.size === "number" ? raw.size : 0x1000;
-      return { start: base, length: Math.min(size, 0x100000) };
+      return { start: base, length: Math.min(size, 0x10000000) };
     }
     case "cdb":
+      return engine.moduleRange(sessionId);
     case "x64dbg": {
+      const main = await engine.mainModule(sessionId);
+      if (Number(main.size) > 0) {
+        return { start: main.base, length: Math.min(Number(main.size), 0x10000000) };
+      }
       const state = await engine.state(sessionId);
       if (state.moduleBase === null) {
         throw new ToolInputError("pass start_address; the engine has no module base yet");
@@ -486,7 +498,9 @@ async function searchMemory(
   maxResults: number,
 ): Promise<{ matches: { address: string }[]; total_found: number; truncated: boolean }> {
   const tokens = searchType === "ascii" ? asciiTokens(pattern) : hexTokens(pattern);
-  const ranged = start === undefined ? await defaultRange(engine, sessionId) : { start, length: length ?? 0x1000 };
+  const main = start === undefined ? await defaultRange(engine, sessionId) : undefined;
+  const ranged =
+    main === undefined ? { start: start as string, length: length ?? 0x1000 } : { start: main.start, length: length ?? main.length };
   switch (engine.id) {
     case "x64dbg": {
       const end = canonicalHex(ranged.start);
@@ -688,9 +702,21 @@ async function runTo(engine: LiveDebugEngine, sessionId: string, address: string
       return { address: stop.address, reason: stop.reason, reached: sameAddr(stop.address, address) };
     }
     case "frida": {
-      await engine.setBreakpoint(sessionId, { address, type: "hardware_execute" });
+      const numeric = await numericAddress(engine, sessionId, address);
+      const existing = (await engine.listBreakpoints(sessionId)).breakpoints.some((row) =>
+        sameAddr(String((row as { address?: unknown }).address), numeric),
+      );
+      if (!existing) {
+        await engine.setBreakpoint(sessionId, { address: numeric, type: "hardware_execute" });
+      }
       const stop = await engine.continue_(sessionId);
-      return { address: stop.address, reason: stop.reason, reached: sameAddr(stop.address, address) };
+      const reached = sameAddr(stop.address, numeric);
+      // Breakpoints stay armed until removed, so the temporary one is removed here.
+      // While the target is still running it is left in place for debug_wait.
+      if (!existing && stop.reason !== "running" && stop.reason !== "exited") {
+        await engine.removeBreakpoint(sessionId, numeric);
+      }
+      return { address: stop.address, reason: stop.reason, reached };
     }
     default: {
       const neverEngine: never = engine;
@@ -710,7 +736,13 @@ export type CaptureSecondaryFailure = { step: string; cause: string };
 
 // RP-CAPTURE-01: her adım bağımsız sahiplikle çalışır; sonraki bir adım
 // patlasa bile başarılı okumalar kısmi checkpoint olarak kaydedilir.
-export async function capture(engine: LiveDebugEngine, sessionId: string, memorySize: number): Promise<{
+export async function capture(
+  engine: LiveDebugEngine,
+  sessionId: string,
+  memorySize: number,
+  extra: Array<{ address: string; size: number }> = [],
+  stackSize = 256,
+): Promise<{
   checkpoint: ReturnType<typeof addCheckpoint>;
   secondary_failures?: CaptureSecondaryFailure[];
 }> {
@@ -754,7 +786,23 @@ export async function capture(engine: LiveDebugEngine, sessionId: string, memory
     state: row.state,
     entry: row.entry,
   }));
+  const regions: CheckpointRegion[] = [];
+  const stackPointer = registers.rsp ?? registers.esp;
+  if (stackSize > 0 && stackPointer !== undefined) {
+    try {
+      const view = await readMemory(engine, sessionId, stackPointer, stackSize);
+      regions.push({ label: "stack", address: view.address, hex: view.hex });
+    } catch (e) { failures.push({ step: "readStack", cause: neden(e) }); }
+  }
+  for (const region of extra) {
+    try {
+      const at = await numericAddress(engine, sessionId, region.address);
+      const view = await readMemory(engine, sessionId, at, region.size);
+      regions.push({ label: "region", address: view.address, hex: view.hex });
+    } catch (e) { failures.push({ step: `readRegion ${region.address}`, cause: neden(e) }); }
+  }
   const checkpoint = addCheckpoint({
+    regions,
     sessionId,
     engine: engine.id,
     address: address ?? "0x0",
@@ -871,7 +919,7 @@ export function registerDynamicTools(server: McpServer): void {
         pattern: z.string().max(256).optional().describe("Search pattern. Hex bytes, or ascii when search_type is ascii."),
         search_type: z.enum(["hex", "ascii"]).optional(),
         start_address: addressSchema.optional(),
-        length: z.number().int().min(1).max(1048576).optional().describe("Search length in bytes (default 4096, or the main module)."),
+        length: z.number().int().min(1).max(1048576).optional().describe("Search length in bytes. Default: the whole main module without start_address, else 4096."),
         max_results: z.number().int().min(1).max(100).optional(),
       }),
     },
@@ -925,7 +973,7 @@ export function registerDynamicTools(server: McpServer): void {
     "debug_code",
     {
       description:
-        "Live code: disassemble at an address (default: the stopped instruction pointer), assemble one instruction, or run until an address. Requires confirm:true.",
+        "Live code: disassemble at an address (default: the stopped instruction pointer), assemble one instruction into memory (cdb and x64dbg), or run until an address. Requires confirm:true.",
       inputSchema: z.object({
         session_id: sessionIdSchema,
         confirm: confirmSchema,
@@ -961,15 +1009,26 @@ export function registerDynamicTools(server: McpServer): void {
           return jsonResult({ session_id, engine: engine.id, action, live: true, address: at, instructions });
         }
         if (action === "assemble") {
-          if (engine.id !== "x64dbg") {
-            const detail =
-              engine.id === "cdb"
-                ? "cdb exposes assemble only as an interactive prompt, which this pipe cannot drive"
-                : "frida has no assembler API";
-            return unsupported("debug_code", session_id, engine.id, "assemble", detail);
+          if (engine.id === "frida") {
+            return unsupported("debug_code", session_id, engine.id, "assemble", "frida has no assembler API; use a cdb or x64dbg session");
           }
           const at = parseAddress(address ?? "0", "address");
           const text = parseInstruction(instruction ?? "");
+          if (engine.id === "cdb") {
+            const start = await numericAddress(engine, session_id, at);
+            await engine.assemble(session_id, start, text);
+            const written = (await disassemble(engine, session_id, start, 1))[0];
+            const bytes = written?.bytes ?? "";
+            return jsonResult({
+              session_id,
+              engine: engine.id,
+              action,
+              address: start,
+              bytes,
+              size: bytes.length / 2,
+              bytes_written: bytes.length / 2,
+            });
+          }
           const raw = asRecord(
             await engine.bridgeCall(session_id, "code.assemble", { address: at, instruction: text }),
             "code.assemble",
@@ -1107,84 +1166,76 @@ export function registerDynamicTools(server: McpServer): void {
     "debug_plugin",
     {
       description:
-        "x64dbg Scylla and ScyllaHide. status reports files on disk. dump and hide do not open a window: a missing headless plugin returns engine_unavailable with the plugins path. Requires confirm:true. cdb and frida return capability_unsupported.",
+        "Dump and anti-debug helpers. status: what is available (and Scylla/ScyllaHide files on x64dbg). dump: write the main module from memory to output_path with section headers unmapped; imports are not rebuilt. hide: clear the PEB debugger flags (cdb) or run x64dbg hide; frida is not a debugger and reports capability_unsupported. Requires confirm:true.",
       inputSchema: z.object({
         session_id: sessionIdSchema,
         confirm: confirmSchema,
         action: z.enum(["status", "dump", "hide"]),
+        output_path: z.string().min(1).max(1024).optional().describe("File written by dump."),
+        overwrite: z.boolean().optional().describe("Allow dump to replace an existing file."),
       }),
     },
-    async ({ session_id, confirm, action }) => {
+    async ({ session_id, confirm, action, output_path, overwrite }) => {
       try {
-        const begun = begin("debug_plugin", session_id, confirm, action, {});
+        if (action === "dump" && output_path === undefined) {
+          throw new ToolInputError("output_path is required for dump");
+        }
+        const begun = begin("debug_plugin", session_id, confirm, action, { output_path: output_path ?? null });
         if (!begun.ok) {
           return begun.result;
         }
-        const { engine } = begun;
-        if (engine.id !== "x64dbg") {
+        const { session, engine } = begun;
+        const base = { session_id, engine: engine.id, action, window_opened: false as const };
+        if (action === "status") {
+          let installs: PluginRow[] = [];
+          let detail: string | null = null;
+          if (engine.id === "x64dbg") {
+            try {
+              installs = await scyllaRows();
+            } catch (error) {
+              detail = error instanceof Error ? error.message : String(error);
+            }
+          }
+          return jsonResult({
+            ...base,
+            action,
+            installs,
+            features: { dump: true, hide: engine.id !== "frida" },
+            limits:
+              detail ??
+              "dump does not rebuild the import table. hide clears PEB flags only; kernel-level checks (debug port) still see the debugger.",
+          });
+        }
+        if (action === "dump") {
+          const target = resolve(resolveWorkspaceOutputPath(output_path ?? ""));
+          if (overwrite !== true && existsSync(target)) {
+            throw new ToolInputError(`output_path already exists (pass overwrite:true): ${target}`);
+          }
+          const dumped = await dumpMainModule(engine, session_id, target);
+          session.events.push("debug.module_dumped", { output_path: target, size: dumped.size });
+          return jsonResult({ ...base, action, output_path: target, imports_rebuilt: false, ...dumped });
+        }
+        if (engine.id === "frida") {
           return unsupported(
             "debug_plugin",
             session_id,
             engine.id,
             action,
-            "Scylla and ScyllaHide exist only on the x64dbg engine",
+            "frida instruments without the debugger API, so IsDebuggerPresent is already false; use cdb or x64dbg to hide a debugger",
           );
         }
-        const rows = await scyllaRows();
-        if (action === "status") {
-          return jsonResult({
-            session_id,
-            engine: engine.id,
-            action,
-            window_opened: false,
-            installs: rows,
-            limits:
-              "Scylla.dll is the GUI component and is not launched. ScyllaHide applies when its .dp32/.dp64 is in plugins/ at debugger start.",
-          });
-        }
-        if (action === "dump") {
-          const plugins = rows.flatMap((row) => row.dump_plugins.map((name) => join(row.plugins_dir, name)));
-          if (plugins.length === 0) {
-            const gui = rows.filter((row) => row.gui_dll_present).map((row) => row.gui_dll);
-            throw new X64dbgError(
-              "engine_unavailable",
-              `No headless Scylla plugin (.dp32/.dp64) is installed under ${rows.map((row) => row.plugins_dir).join(", ")}. ` +
-                (gui.length > 0 ? `Scylla.dll is present (${gui.join(", ")}) and will not be launched.` : "Scylla.dll was not found either."),
-              { plugins_dirs: rows.map((row) => row.plugins_dir), gui_dlls: gui },
-            );
-          }
-          return jsonResult({
-            session_id,
-            engine: engine.id,
-            action,
-            window_opened: false,
-            plugins,
-            detail: "A headless Scylla plugin file is present. This bridge has no dump command for it and will not open the GUI.",
-          });
-        }
-        if (action === "hide") {
-          const plugins = rows.flatMap((row) => row.hide_plugins.map((name) => join(row.plugins_dir, name)));
-          if (plugins.length === 0) {
-            throw new X64dbgError(
-              "engine_unavailable",
-              `ScyllaHide plugin (.dp32/.dp64) is not in ${rows.map((row) => row.plugins_dir).join(", ")}. The bridge will not open a ScyllaHide window. ${suggestDownload("scyllahide")}`,
-              { plugins_dirs: rows.map((row) => row.plugins_dir) },
-            );
-          }
-          return jsonResult({
-            session_id,
-            engine: engine.id,
-            action,
-            window_opened: false,
-            present: true,
-            plugins,
-            detail:
-              "ScyllaHide is in the x64dbg autoload plugins directory. x64dbg loads it when the debugger starts. This call does not open a window and does not hot-load the plugin.",
-          });
-        }
-        const neverAction: never = action;
-        throw new ToolInputError(String(neverAction));
+        const patched = await hideDebugger(engine, session_id);
+        session.events.push("debug.hidden", { patched });
+        return jsonResult({
+          ...base,
+          action,
+          patched,
+          detail: "Kernel-level checks (CheckRemoteDebuggerPresent, debug port) still see the debugger.",
+        });
       } catch (error) {
+        if (error instanceof WorkspaceRootError) {
+          return jsonResult({ error: "workspace_root", tool: "debug_plugin", session_id, detail: error.message }, true);
+        }
         return failure(error, "debug_plugin", session_id);
       }
     },
@@ -1194,16 +1245,22 @@ export function registerDynamicTools(server: McpServer): void {
     "debug_time",
     {
       description:
-        "Checkpoint snapshot, the checkpoint timeline, and rewind of one checkpoint. A checkpoint is the active thread's registers, the thread list, and one memory window. Requires confirm:true.",
+        "Checkpoint snapshot, the checkpoint timeline, and rewind of one checkpoint. A checkpoint is the active thread's registers, the thread list, the code window at the instruction pointer, the stack window, and any memory_regions given; rewind writes those back. Requires confirm:true.",
       inputSchema: z.object({
         session_id: sessionIdSchema,
         confirm: confirmSchema,
         action: z.enum(["snapshot", "timeline", "rewind"]),
         checkpoint_id: z.string().max(80).optional(),
         memory_size: z.number().int().min(1).max(4096).optional().describe("Bytes captured at the instruction pointer (default 64)."),
+        stack_size: z.number().int().min(0).max(4096).optional().describe("Bytes captured at the stack pointer (default 256, 0 skips)."),
+        memory_regions: z
+          .array(z.object({ address: addressSchema, size: z.number().int().min(1).max(65536) }))
+          .max(8)
+          .optional()
+          .describe("Data to capture too (globals, heap objects)."),
       }),
     },
-    async ({ session_id, confirm, action, checkpoint_id, memory_size }) => {
+    async ({ session_id, confirm, action, checkpoint_id, memory_size, stack_size, memory_regions }) => {
       try {
         if (action === "rewind" && (checkpoint_id === undefined || !/^cp-[a-z0-9-]+$/i.test(checkpoint_id))) {
           throw new ToolInputError("checkpoint_id from debug_time snapshot is required for rewind");
@@ -1226,7 +1283,13 @@ export function registerDynamicTools(server: McpServer): void {
           });
         }
         if (action === "snapshot") {
-          const sonuç = await capture(engine, session_id, memory_size ?? 64);
+          const sonuç = await capture(
+            engine,
+            session_id,
+            memory_size ?? 64,
+            (memory_regions ?? []).map((row) => ({ address: parseAddress(row.address, "memory_regions.address"), size: row.size })),
+            stack_size ?? 256,
+          );
           session.events.push("debug.checkpoint", { id: sonuç.checkpoint.id, address: sonuç.checkpoint.address });
           return jsonResult({
             session_id, engine: engine.id, action, checkpoint: sonuç.checkpoint,
@@ -1244,16 +1307,35 @@ export function registerDynamicTools(server: McpServer): void {
           if (checkpoint.threadId !== null && engine.id === "cdb") {
             await engine.debuggerCommand(session_id, `~${checkpoint.threadId}s`);
           }
-          const bytesWritten = await writeMemory(engine, session_id, checkpoint.memoryAddress, checkpoint.memoryHex);
+          // A running frida target has a live stack and registers; only data goes back then.
+          const running = engine.id === "frida" && (await engine.state(session_id)).state === "running";
+          let bytesWritten = await writeMemory(engine, session_id, checkpoint.memoryAddress, checkpoint.memoryHex);
+          const skipped: string[] = [];
+          for (const region of checkpoint.regions) {
+            if (running && region.label === "stack") {
+              skipped.push("stack (the thread is running)");
+              continue;
+            }
+            bytesWritten += await writeMemory(engine, session_id, region.address, region.hex);
+          }
           let registersRestored = false;
           let registerDetail: string | null = null;
           if (engine.id === "frida") {
-            if (checkpoint.threadId === null) {
+            if (running) {
+              registerDetail = "frida restores registers only while the thread is stopped at a breakpoint";
+            } else if (checkpoint.threadId === null) {
               registerDetail = "checkpoint has no thread id";
             } else {
               try {
-                await engine.callAgent(session_id, "applyRegisters", [checkpoint.threadId, checkpoint.registers]);
+                const wanted = Object.fromEntries(
+                  restoreNames(checkpoint.registers).map((name) => [name, checkpoint.registers[name]]),
+                );
+                const applied = await engine.callAgent<{ deferred?: boolean }>(session_id, "applyRegisters", [
+                  checkpoint.threadId,
+                  wanted,
+                ]);
                 registersRestored = true;
+                if (applied.deferred === true) registerDetail = "applied when the stopped thread resumes";
               } catch (error) {
                 registerDetail = error instanceof Error ? error.message : String(error);
               }
@@ -1273,6 +1355,7 @@ export function registerDynamicTools(server: McpServer): void {
             registers_restored: registersRestored,
             register_detail: registerDetail,
             address: checkpoint.address,
+            skipped,
             limits: CHECKPOINT_LIMITS,
           });
         }
