@@ -2,7 +2,7 @@
 // çevrimdışı envanteri. Çalıştırma/kurulum yok; yalnız başlık ve manifest
 // okunur. Byte-level şartname: rust/rea-formats (vsix.rs/oci.rs). Bu modül
 // çalışma zamanı sahibidir; REA_FORMATS_BIN verilirse testler parity koşar.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -92,7 +92,30 @@ type VsixDetails = {
   entrypoints: string[];
   entries: string[];
   native_members: string[];
+  package_json: {
+    path: string; name: string | null; version: string | null; publisher: string | null;
+    main: string | null; browser: string | null; activation_events: string[]; contributes: Record<string, number>;
+    commands: string[]; scripts: Record<string, string>;
+  } | null;
 };
+
+const metin = (v: unknown): string | null => (typeof v === "string" ? v : null);
+function paketJson(b: Buffer, entries: ZipEntry[]): VsixDetails["package_json"] {
+  const e = entries.find((x) => x.name === "extension/package.json") ?? entries.find((x) => x.name === "package.json");
+  if (!e) return null;
+  const j = JSON.parse(zipReadEntry(b, e).toString("utf8").replace(/^\uFEFF/, "")) as Record<string, unknown>;
+  const nesne = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+  const contributes = nesne(j.contributes);
+  const komutlar = Array.isArray(contributes.commands) ? contributes.commands : [];
+  return {
+    path: e.name, name: metin(j.name), version: metin(j.version), publisher: metin(j.publisher),
+    main: metin(j.main), browser: metin(j.browser),
+    activation_events: Array.isArray(j.activationEvents) ? j.activationEvents.filter((x): x is string => typeof x === "string") : [],
+    contributes: Object.fromEntries(Object.entries(contributes).map(([k, v]) => [k, Array.isArray(v) ? v.length : Object.keys(nesne(v)).length])),
+    commands: komutlar.map((c) => metin(nesne(c).command)).filter((x): x is string => x !== null),
+    scripts: Object.fromEntries(Object.entries(nesne(j.scripts)).filter((kv): kv is [string, string] => typeof kv[1] === "string")),
+  };
+}
 
 function xmlAttr(block: string, ad: string): string | null {
   const m = block.match(new RegExp(`\\b${ad}\\s*=\\s*"([^"]*)"`));
@@ -115,6 +138,8 @@ function vsixCoz(b: Buffer): VsixDetails {
   const entrypoints = [...xml.matchAll(/<Entrypoint\b[^>]*>/g)]
     .map((m) => xmlAttr(m[0], "Id")).filter((x): x is string => x !== null);
   const nativeRe = /\.(dll|so|dylib|node|exe)$/i;
+  const pkg = paketJson(b, entries);
+  for (const yol of [pkg?.main, pkg?.browser]) if (yol && !entrypoints.includes(yol)) entrypoints.push(yol);
   return {
     identity: { id: xmlAttr(idBlock, "Id"), version: xmlAttr(idBlock, "Version"), publisher: xmlAttr(idBlock, "Publisher") },
     installation_targets: targets,
@@ -122,6 +147,7 @@ function vsixCoz(b: Buffer): VsixDetails {
     entrypoints,
     entries: names,
     native_members: names.filter((n) => nativeRe.test(n)),
+    package_json: pkg,
   };
 }
 
@@ -136,11 +162,32 @@ export function reaplus_vsix_inspect(yol: string): Sonuc<VsixDetails> {
 }
 
 // --- OCI layout -------------------------------------------------------------
+type OciBlob = { role: "manifest" | "index" | "config" | "layer"; media_type: string | null; digest: string; size: number | null; verified: boolean };
 type OciManifest = { media_type: string | null; digest: string; size: number | null; verified: boolean };
 type OciDetails = {
   layout_version: string | null;
   manifests: OciManifest[];
+  blobs: OciBlob[];
+  verified_all: boolean;
 };
+type Tanim = { mediaType?: unknown; digest?: unknown; size?: unknown };
+const OCI_BLOB_SINIRI = 1000;
+
+// Blob özeti parça parça hesaplanır (katmanlar büyük olabilir).
+function blobDogrula(dizin: string, digest: string, size: number | null): { verified: boolean; yol: string | null } {
+  const m = /^(sha256|sha512):([0-9a-f]+)$/.exec(digest);
+  if (!m || m[2]!.length !== (m[1] === "sha256" ? 64 : 128)) return { verified: false, yol: null };
+  const yol = join(dizin, "blobs", m[1]!, m[2]!);
+  if (!existsSync(yol)) return { verified: false, yol: null };
+  const h = createHash(m[1]!);
+  let toplam = 0;
+  const fd = openSync(yol, "r");
+  try {
+    const b = Buffer.alloc(1024 * 1024);
+    for (let n = readSync(fd, b, 0, b.length, null); n > 0; n = readSync(fd, b, 0, b.length, null)) { h.update(b.subarray(0, n)); toplam += n; }
+  } finally { closeSync(fd); }
+  return { verified: h.digest("hex") === m[2] && (size === null || toplam === size), yol };
+}
 
 function ociCoz(dizin: string): OciDetails {
   const layoutPath = join(dizin, "oci-layout");
@@ -152,26 +199,41 @@ function ociCoz(dizin: string): OciDetails {
   } catch { /* bozuk layout: version null kalır, index yine denenir */ }
   const indexPath = join(dizin, "index.json");
   if (!existsSync(indexPath)) throw new Error("index.json yok");
-  const index = JSON.parse(readFileSync(indexPath, "utf8")) as {
-    manifests?: Array<{ mediaType?: unknown; digest?: unknown; size?: unknown }>;
-  };
+  const index = JSON.parse(readFileSync(indexPath, "utf8")) as { manifests?: Tanim[] };
   if (!Array.isArray(index.manifests)) throw new Error("index.json manifests dizisi değil");
-  const manifests: OciManifest[] = index.manifests.map((m) => {
-    const digest = typeof m.digest === "string" ? m.digest : "";
-    const size = typeof m.size === "number" && Number.isSafeInteger(m.size) ? m.size : null;
-    let verified = false;
-    const hex = digest.startsWith("sha256:") ? digest.slice("sha256:".length) : "";
-    if (/^[0-9a-f]{64}$/.test(hex)) {
-      const blob = join(dizin, "blobs", "sha256", hex);
-      if (existsSync(blob)) {
-        const bytes = readFileSync(blob);
-        const h = createHash("sha256").update(bytes).digest("hex");
-        verified = h === hex && (size === null || bytes.length === size);
-      }
+
+  const blobs: OciBlob[] = [];
+  const gorulen = new Map<string, boolean>();
+  // Tanımlayıcı ve altındaki tüm blob'lar (manifest → config/layers, iç içe index) doğrulanır.
+  const gez = (t: Tanim, role: OciBlob["role"], derinlik: number): boolean => {
+    const digest = typeof t.digest === "string" ? t.digest : "";
+    const size = typeof t.size === "number" && Number.isSafeInteger(t.size) ? t.size : null;
+    const media_type = typeof t.mediaType === "string" ? t.mediaType : null;
+    const onceki = gorulen.get(digest);
+    if (onceki !== undefined) return onceki;
+    if (blobs.length >= OCI_BLOB_SINIRI || derinlik > 4) return false;
+    const { verified, yol } = blobDogrula(dizin, digest, size);
+    gorulen.set(digest, verified);
+    blobs.push({ role, media_type, digest, size, verified });
+    let tumu = verified;
+    if ((role === "manifest" || role === "index") && yol && statSync(yol).size <= ARTIFACT_ENTRY_MAX_BYTES) {
+      try {
+        const j = JSON.parse(readFileSync(yol, "utf8")) as { manifests?: Tanim[]; config?: Tanim; layers?: Tanim[] };
+        for (const alt of j.manifests ?? []) tumu = gez(alt, "manifest", derinlik + 1) && tumu;
+        if (j.config) tumu = gez(j.config, "config", derinlik + 1) && tumu;
+        for (const alt of j.layers ?? []) tumu = gez(alt, "layer", derinlik + 1) && tumu;
+      } catch { tumu = false; }
     }
-    return { media_type: typeof m.mediaType === "string" ? m.mediaType : null, digest, size, verified };
-  });
-  return { layout_version: layoutVersion, manifests };
+    gorulen.set(digest, tumu);
+    return tumu;
+  };
+  const manifests: OciManifest[] = index.manifests.map((m) => ({
+    media_type: typeof m.mediaType === "string" ? m.mediaType : null,
+    digest: typeof m.digest === "string" ? m.digest : "",
+    size: typeof m.size === "number" && Number.isSafeInteger(m.size) ? m.size : null,
+    verified: gez(m, "manifest", 0),
+  }));
+  return { layout_version: layoutVersion, manifests, blobs, verified_all: manifests.every((m) => m.verified) };
 }
 
 export function reaplus_oci_inspect(yol: string): Sonuc<OciDetails> {

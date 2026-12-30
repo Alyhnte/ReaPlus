@@ -595,12 +595,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     tool: z.string(),
     summary: z.string(),
     handoff: z.string(),
+    details: z.record(z.string(), z.unknown()).optional(),
   }),
-  // Basari yalniz Linux'ta; handoff basari seklinde yoktur.
+  // Yoklama raporu her platformda basariyla doner.
   reaplus_firmware_caps: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
+    details: z.record(z.string(), z.unknown()).optional(),
   }),
   reaplus_process_caps: z.object({
     ok: z.literal(true),
@@ -1662,6 +1664,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       control: z.string().nullable(),
       data: z.string().nullable(),
       control_files: z.array(z.string()).nullable(),
+      control_fields: z.record(z.string(), z.string()).nullable(),
+      maintainer_scripts: z.array(z.string()),
       note: z.string().nullable(),
     }),
   }),
@@ -1811,6 +1815,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       entrypoints: z.array(z.string()),
       entries: z.array(z.string()),
       native_members: z.array(z.string()),
+      package_json: z.record(z.string(), z.unknown()).nullable(),
     }),
   }),
   reaplus_oci_inspect: z.object({
@@ -1822,6 +1827,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       manifests: z.array(z.object({
         media_type: z.string().nullable(), digest: z.string(), size: z.number().nullable(), verified: z.boolean(),
       })),
+      blobs: z.array(z.object({ role: z.enum(["manifest", "index", "config", "layer"]), media_type: z.string().nullable(), digest: z.string(), size: z.number().nullable(), verified: z.boolean() })),
+      verified_all: z.boolean(),
     }),
   }),
   reaplus_pkg_inspect: z.object({

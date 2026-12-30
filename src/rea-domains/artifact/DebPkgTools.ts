@@ -3,7 +3,8 @@
 // Byte-level şartname: rust/rea-formats (deb.rs/pkg.rs). Bu modül çalışma
 // zamanı sahibidir; REA_FORMATS_BIN verilirse testler Rust parity'sini koşar.
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { inflateSync } from "node:zlib";
+import { spawnSync } from "node:child_process";
+import { gunzipSync, inflateSync, zstdDecompressSync } from "node:zlib";
 
 export const ARTIFACT_TOOLS = ["reaplus_deb_inspect", "reaplus_pkg_inspect"] as const;
 
@@ -48,10 +49,12 @@ type DebDetails = {
   control: string | null;
   data: string | null;
   control_files: string[] | null;
+  control_fields: Record<string, string> | null;
+  maintainer_scripts: string[];
   note: string | null;
 };
 
-function tarAdlari(veri: Buffer): string[] {
+function tarAdlari(veri: Buffer, dosya?: (ad: string, icerik: Buffer) => void): string[] {
   const out: string[] = [];
   let off = 0;
   let uzunAd: string | null = null;
@@ -69,12 +72,26 @@ function tarAdlari(veri: Buffer): string[] {
     if (tip === 0x4c) uzunAd = cstr(veri.subarray(bas, son));
     else {
       const ad = uzunAd ?? tam;
-      if (ad) out.push(ad);
+      if (ad) { out.push(ad); dosya?.(ad, veri.subarray(bas, son)); }
       uzunAd = null;
     }
     off = son + ((512 - (boyut % 512)) % 512);
   }
   return out;
+}
+
+// control.tar[.gz|.zst|.xz|.lzma]; xz/lzma için PATH'teki `xz` gerekir.
+function controlAc(ad: string, veri: Buffer): Buffer {
+  const maks = ARTIFACT_TOC_MAX_BYTES;
+  if (ad.endsWith(".tar")) return veri;
+  if (ad.endsWith(".gz")) return gunzipSync(veri, { maxOutputLength: maks });
+  if (ad.endsWith(".zst")) return zstdDecompressSync(veri, { maxOutputLength: maks });
+  if (ad.endsWith(".xz") || ad.endsWith(".lzma")) {
+    const r = spawnSync("xz", [...(ad.endsWith(".lzma") ? ["--format=lzma"] : []), "-dc"], { input: veri, maxBuffer: maks, timeout: 15_000, windowsHide: true });
+    if (r.status !== 0) throw new Error(r.error ? "xz PATH'te yok" : "xz açılamadı");
+    return r.stdout;
+  }
+  throw new Error("desteklenmeyen sıkıştırma");
 }
 
 function debCoz(b: Buffer): DebDetails {
@@ -117,11 +134,23 @@ function debCoz(b: Buffer): DebDetails {
   const control = members.find((m) => m.name.startsWith("control.tar"));
   const data = members.find((m) => m.name.startsWith("data.tar"));
   let controlFiles: string[] | null = null;
+  let controlFields: Record<string, string> | null = null;
   let note: string | null = null;
-  if (control && control.name.endsWith(".tar")) {
-    controlFiles = tarAdlari(b.subarray(control.data_offset, control.data_offset + control.size));
-  } else if (control) {
-    note = "control arşivi sıkıştırılmış; üye adları çözülmedi";
+  if (control) {
+    try {
+      controlFiles = tarAdlari(controlAc(control.name, b.subarray(control.data_offset, control.data_offset + control.size)), (ad, icerik) => {
+        if (ad.replace(/^\.\//, "") !== "control") return;
+        controlFields = {};
+        let son = "";
+        for (const satir of icerik.subarray(0, 64 * 1024).toString("utf8").split(/\r?\n/)) {
+          const m = /^([A-Za-z0-9-]+):\s*(.*)$/.exec(satir);
+          if (m) controlFields[(son = m[1]!)] = m[2]!;
+          else if (son && /^\s/.test(satir)) controlFields[son] += `\n${satir.trim()}`;
+        }
+      });
+    } catch (e) {
+      note = `control arşivi çözülemedi (${control.name}): ${(e as Error).message}`;
+    }
   }
   return {
     magic, members,
@@ -129,6 +158,8 @@ function debCoz(b: Buffer): DebDetails {
     control: control?.name ?? null,
     data: data?.name ?? null,
     control_files: controlFiles,
+    control_fields: controlFields,
+    maintainer_scripts: (controlFiles ?? []).map((n) => n.replace(/^\.\//, "")).filter((n) => /^(?:preinst|postinst|prerm|postrm|config|triggers)$/.test(n)),
     note,
   };
 }

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import zlib from "node:zlib";
+import { openSquashFs } from "../firmware-browser/SquashFs.js";
 
 export interface NextgenToolOutput {
   ok: true;
@@ -56,6 +57,37 @@ const SQUASHFS_COMP: Record<number, string> = {
   6: "zstd",
 };
 
+const UYE_SINIRI = 256 * 1024;
+function uye(yol: string, boyut: number, veri: Buffer): Record<string, unknown> {
+  return {
+    path: yol,
+    size: boyut,
+    truncated: boyut > veri.length,
+    sha256: crypto.createHash("sha256").update(veri).digest("hex"),
+    base64: veri.toString("base64"),
+    utf8_preview: veri.subarray(0, 1024).toString("utf8").replace(/[\x00-\x08\x0b-\x1f]/g, "."),
+  };
+}
+const uyeAdi = (ad: string) => ad.replace(/^(?:\.\/|\/)+/, "");
+
+// Ağaç listesi ve istenen üye: tablolar imajın sonunda olduğundan dosyadan okunur.
+function squashListele(yol: string, sq: Record<string, unknown>, limit: number, extractPath?: string): void {
+  const fd = fs.openSync(yol, "r");
+  try {
+    const gezgin = openSquashFs((o, n) => { const b = Buffer.alloc(n); return b.subarray(0, fs.readSync(fd, b, 0, n, o)); }, sq.offset as number);
+    const { entries, inodes, truncated } = gezgin.list(extractPath ? 100_000 : limit);
+    sq.entries = entries.slice(0, limit);
+    sq.entry_count = entries.length;
+    sq.entries_truncated = truncated || entries.length > limit;
+    const hedef = extractPath ? inodes.get(uyeAdi(extractPath)) : undefined;
+    if (hedef?.blockSizes) sq.extracted_member = uye(uyeAdi(extractPath!), hedef.size, gezgin.readFile(hedef, UYE_SINIRI));
+  } catch (e) {
+    sq.listing_error = (e as Error).message;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function parseSquashFs(buf: Buffer, offset: number): Record<string, unknown> | null {
   if (offset + 96 > buf.length) return null;
   const magic = buf.subarray(offset, offset + 4).toString("latin1");
@@ -97,7 +129,8 @@ function parseSquashFs(buf: Buffer, offset: number): Record<string, unknown> | n
   };
 }
 
-function parseCpioNewc(raw: Buffer, limit: number): Record<string, unknown> | null {
+function parseCpioNewc(raw: Buffer, limit: number, extractPath?: string): Record<string, unknown> | null {
+  let extracted: Record<string, unknown> | null = null;
   let buf = raw;
   let gzipped = false;
   if (raw.length >= 2 && raw[0] === 0x1f && raw[1] === 0x8b) {
@@ -143,6 +176,10 @@ function parseCpioNewc(raw: Buffer, limit: number): Record<string, unknown> | nu
       break;
     }
 
+    if (extractPath && uyeAdi(name) === uyeAdi(extractPath) && (mode & 0o170000) === 0o100000 && dataStart + filesize <= buf.length) {
+      extracted = uye(uyeAdi(name), filesize, buf.subarray(dataStart, dataStart + Math.min(filesize, UYE_SINIRI)));
+    }
+
     totalEntries++;
     const suid = (mode & 0o4000) !== 0;
     const sgid = (mode & 0o2000) !== 0;
@@ -179,6 +216,7 @@ function parseCpioNewc(raw: Buffer, limit: number): Record<string, unknown> | nu
     executable_count: execCount,
     entries,
     entries_truncated: totalEntries > entries.length,
+    ...(extracted ? { extracted_member: extracted } : {}),
   };
 }
 
@@ -770,7 +808,7 @@ export function reaFirmwareFsInspect(yol: string, limit = 100, extractPath?: str
   const coreboot = parseCorebootFmapCbfs(buf, maxEntries);
   if (coreboot) detected.push(coreboot);
 
-  const cpio = parseCpioNewc(buf, maxEntries);
+  const cpio = parseCpioNewc(buf, maxEntries, extractPath);
   if (cpio) detected.push(cpio);
 
   // Check SquashFS at offset 0 or embedded within first 4 MiB
@@ -789,6 +827,8 @@ export function reaFirmwareFsInspect(yol: string, limit = 100, extractPath?: str
       }
     }
   }
+
+  for (const sq of detected) if (sq.format === "squashfs" && sq.endianness === "little") squashListele(yol, sq, maxEntries, extractPath);
 
   const fpga = parseFpgaBitstream(buf);
   if (fpga) detected.push(fpga);
@@ -813,6 +853,12 @@ export function reaFirmwareFsInspect(yol: string, limit = 100, extractPath?: str
       primary_format: primaryFormat,
       detected_formats: formatNames,
       parsers: detected,
+      // extract_path sessizce yok sayılmaz.
+      ...(extractPath && !detected.some((d) => d.extracted_member)
+        ? { extract_error: detected.some((d) => ["linux_romfs", "cpio_newc", "initramfs_cpio_gzip", "squashfs"].includes(String(d.format)))
+          ? `üye bulunamadı veya normal dosya değil: ${extractPath}`
+          : "extract_path yalnız romfs, cpio ve SquashFS için desteklenir" }
+        : {}),
     },
   };
 }
