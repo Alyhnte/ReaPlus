@@ -365,7 +365,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
-    details: z.object({ top: z.string(), topN: z.number() }),
+    details: z.looseObject({ top: z.string(), topN: z.number(), ipuclari: z.array(z.string()) }),
   }),
   // Dalga 2: behavior/managed/typedef saf JSON isleyiciler
   // sirali, girdideki olay nesnelerinin kendisidir: cekirdek alanlar sabit,
@@ -451,7 +451,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
-    details: z.object({ count: z.number() }),
+    details: z.looseObject({ count: z.number(), olaylar: z.array(z.unknown()) }),
   }),
   // Alt sonuclarin kendi ok'leri degiskendir; cekirdek yalniz ok bayragidir.
   reaplus_mips_psp_profile: z.object({

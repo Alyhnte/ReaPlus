@@ -545,16 +545,16 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_recon_funcs", "Function list from decompiler pseudo-code (C signatures, sub_X, function X).", J, (a) => reaplus_recon_funcs(a.text)],
   ["reaplus_recon_harness", "C harness draft from pseudo-code: type aliases, stubs, definitions and a main calling each function.", J, (a) => reaplus_recon_harness(a.text)],
   ["reaplus_recon_tag", "Case tag record (case id, note, pseudo-code hash and function names); returned, not stored.", z.object({ case_id: z.string().optional(), note: z.string().optional(), text: z.string().optional() }), (a) => reaplus_recon_tag(a.case_id, a.note, a.text)],
-  ["reaplus_crash_append", "Append a crash event.", z.object({ olaylar: z.string().min(1), olay: z.string().min(1) }), (a) => {
+  ["reaplus_crash_append", "Append one crash event to a list and return the new list (details.olaylar) for the next call.", z.object({ olaylar: z.string().min(1).describe("JSON array of {signal, pc, regs?: {name: value}, time?, note?}; [] to start"), olay: z.string().min(1).describe("One event object as JSON") }), (a) => {
     const pa = jsonParse<any[]>("reaplus_crash_append", a.olaylar); if ("err" in pa) return pa.err;
     const pb = jsonParse<any>("reaplus_crash_append", a.olay); if ("err" in pb) return pb.err;
     return reaplus_crash_append(pa.v, pb.v);
   }],
-  ["reaplus_crash_timeline", "Crash timeline.", z.object({ olaylar: z.string().min(1) }), (a) => {
+  ["reaplus_crash_timeline", "One line per crash event, sorted by time when every event has one.", z.object({ olaylar: z.string().min(1).describe("JSON array of {signal, pc, regs?: {name: value}, time?, note?}") }), (a) => {
     const p = jsonParse<any[]>("reaplus_crash_timeline", a.olaylar); if ("err" in p) return p.err;
     return reaplus_crash_timeline(p.v);
   }],
-  ["reaplus_crash_hint", "Crash ipucu.", z.object({ olaylar: z.string().min(1) }), (a) => {
+  ["reaplus_crash_hint", "Root-cause hints for crash events: most frequent signal@pc, null dereference, poisoned registers, signal meaning.", z.object({ olaylar: z.string().min(1).describe("JSON array of {signal, pc, regs?: {name: value}, time?, note?}") }), (a) => {
     const p = jsonParse<any[]>("reaplus_crash_hint", a.olaylar); if ("err" in p) return p.err;
     return reaplus_crash_hint(p.v);
   }],
@@ -664,8 +664,8 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_ida_flirt", "String-heuristic compiler/library guess; not a real FLIRT signature (apply signatures to the reaplus_ida_idb output in IDA for that).", P, (a) => reaplus_ida_flirt(a.path)],
   ["reaplus_jeb_sorgu", "Call a JEB MCP endpoint (initialize handshake, then method with JSON params); plain HTTP POST if the endpoint does not speak MCP.", z.object({ url: z.string().min(1), yontem: z.string().min(1), govde: z.string().optional() }), (a) => reaplus_jeb_sorgu(a.url, a.yontem, a.govde ?? "")],
   ["reaplus_jeb_units", "List JEB units from a bridge script output file (bounded paging).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_jeb_units(a.path, { offset: a.offset, limit: a.limit })],
-  ["reaplus_crash_kayit_parse", "Crash notu parse.", J, (a) => reaplus_crash_kayit_parse(a.text)],
-  ["reaplus_crash_ozet", "Crash summary.", J, (a) => reaplus_crash_ozet(a.text)],
+  ["reaplus_crash_kayit_parse", "Parse a recorded crash log (text, or a single-line path): signal, threads, frames and register dump lines. Nothing is executed.", J, (a) => reaplus_crash_kayit_parse(a.text)],
+  ["reaplus_crash_ozet", "Short summary of a recorded crash log (text or path): signal, thread count, first frame of the crashed thread, register count.", J, (a) => reaplus_crash_ozet(a.text)],
   ["reaplus_fs_snapshot", "Dizin snapshot.", P, (a) => reaplus_fs_snapshot(a.path)],
   ["reaplus_fs_diff", "Snapshot diff.", z.object({ once: z.string().min(1), sonra: z.string().min(1) }), (a) => reaplus_fs_diff(a.once, a.sonra)],
   ["reaplus_storage_dump", "Cookies + localStorage.", z.object({ url: z.string().min(1) }), (a) => reaplus_storage_dump(a.url)],

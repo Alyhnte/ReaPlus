@@ -18,6 +18,15 @@ function sinyalBul(metin: string): string {
   const m2 = metin.match(/signal\s+\d+[^\n]{0,40}/i);
   return m2 ? (m2[0] as string).trim() : "bilinmiyor";
 }
+// Register dökümü satırı register adıyla başlar; bir satırda birden çok çift olabilir.
+const REGISTER = "(?:[re](?:ax|bx|cx|dx|si|di|bp|sp|ip)|r(?:8|9|1[0-5])[dwb]?|e?flags|rfl|efl|cr2|c?psr|pc|sp|lr|fp|far|esr|[xw](?:[12]?\\d|30))";
+const REGISTER_SATIRI = new RegExp(`^\\s*${REGISTER}\\s*[:=]`, "i");
+const REGISTER_CIFTI = new RegExp(`(?<![A-Za-z0-9_])(${REGISTER})\\s*[:=]\\s*(?:0x)?[0-9a-f]+`, "gi");
+export function registerSay(satirlar: readonly string[]): number {
+  const adlar = new Set<string>();
+  for (const s of satirlar) for (const m of s.matchAll(REGISTER_CIFTI)) adlar.add(m[1]!.toLowerCase());
+  return adlar.size;
+}
 // Kayıt parse: thread blokları + frame satırları + register satırları.
 export function reaplus_crash_kayit_parse(girdi: string) {
   const metin = metniCoz(girdi);
@@ -32,7 +41,7 @@ export function reaplus_crash_kayit_parse(girdi: string) {
     const frameler = satirlar.filter((s) => /(^#\d+|^\d+\s+\S+\s+0x|0x[0-9a-f]+\s+in\s|\bat\b.+#)/i.test(s)).map((s) => s.slice(0, 200)).slice(0, 30);
     return { baslik, frameSayisi: frameler.length, frameler };
   });
-  const registerlar = metin.split("\n").filter((s) => /^\s*(rax|rbx|rcx|rdx|rsi|rdi|rbp|rsp|rip|r8|r9|r1[0-5]|eax|ebx|pc|sp|lr|x\d+)\s*[:=]/im).map((s) => s.trim().slice(0, 120)).slice(0, 32);
+  const registerlar = metin.split("\n").filter((s) => REGISTER_SATIRI.test(s)).map((s) => s.trim().slice(0, 200)).slice(0, 64);
   return { ok: true as const, arac: "reaplus_crash_kayit_parse", sinyal: sinyalBul(metin), threadSayisi: threadler.length, threadler, registerlar };
 }
 // Özet: thread sayısı + sinyal + ilk frame (crashed thread öncelikli).
@@ -40,5 +49,5 @@ export function reaplus_crash_ozet(girdi: string) {
   const p = reaplus_crash_kayit_parse(girdi);
   if (!p.ok) return p;
   const crashed = p.threadler.find((t) => /crash/i.test(t.baslik)) ?? p.threadler[0];
-  return { ok: true as const, arac: "reaplus_crash_ozet", sinyal: p.sinyal, threadSayisi: p.threadSayisi, ilkFrame: crashed?.frameler[0] ?? "yok", registerSayisi: p.registerlar.length };
+  return { ok: true as const, arac: "reaplus_crash_ozet", sinyal: p.sinyal, threadSayisi: p.threadSayisi, ilkFrame: crashed?.frameler[0] ?? "yok", registerSayisi: registerSay(p.registerlar) };
 }
