@@ -1,6 +1,7 @@
 // Statik analiz ek araçları: kayıt satırı ve metadata tek yerde; paylaşılan
 // dosyalar (registerReaTools.ts, toolMetadata.ts) yalnız bu tabloyu yayar.
 import * as z from "zod/v4";
+import { reaplus_binary_gadgets } from "../wasm-evm/Gadget.js";
 import { reaplus_ghidra_rename_comment } from "../ghidra/GhidraBridge.js";
 import { reaplus_authenticode_verify, reaplus_pdb_symbols, reaplus_pe_exports, reaplus_pe_functions, reaplus_pe_resources_extract } from "./PeAraclari.js";
 
@@ -61,6 +62,14 @@ export const STATIC_PLUS: readonly StaticPlusTool[] = [
     calistir: (a) => reaplus_authenticode_verify(a.path),
     cikti: z.looseObject({ ...govde, gecerli: z.boolean(), status: z.string(), signature_type: z.string() }),
     tur: "external",
+  },
+  {
+    ad: "reaplus_binary_gadgets",
+    aciklama: "Scan the executable sections of an x86/x86-64 ELF or PE for ROP/JOP gadgets (filter, paging).",
+    sema: z.object({ path: yol, filtre: z.string().optional(), max_insns: z.number().int().min(1).max(8).optional(), offset, limit: z.number().int().min(1).max(1000).optional() }),
+    calistir: (a) => reaplus_binary_gadgets(a.path, a),
+    cikti: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ n: z.number(), arch: z.string(), gadgets: z.array(z.object({ address: z.string(), text: z.string() })), truncated: z.boolean() }) }),
+    tur: "read",
   },
   {
     ad: "reaplus_ghidra_rename_comment",

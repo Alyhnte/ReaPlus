@@ -172,27 +172,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     }),
   }),
   // go directive satiri yoksa ver alani JSON'da dusurulur.
-  reaplus_go_module: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ mod: z.string(), ver: z.string().optional() }),
-  }),
+  reaplus_go_module: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ mod: z.string(), ver: z.string().optional(), require: z.array(z.object({ yol: z.string(), surum: z.string(), dolayli: z.boolean() })), replace: z.array(z.object({ eski: z.string(), yeni: z.string() })) }) }),
   reaplus_go_version: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ version: z.string() }),
   }),
-  reaplus_pwn_gadgets: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      n: z.number(),
-      gadgets: z.array(z.object({ text: z.string() })),
-    }),
-  }),
+  reaplus_pwn_gadgets: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ n: z.number(), gadgets: z.array(z.looseObject({ text: z.string() })) }) }),
   // ELF başlık + program başlığı. machine yalnız tanınan e_machine'de vardır.
   // nx GNU_STACK yoksa null; relro DYNAMIC okunamazsa unknown.
   reaplus_pwn_elf_layout: z.object({
@@ -864,21 +851,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({ cikti: z.string(), satir: z.number() }),
   }),
   reaplus_il2cpp_methods: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), surum: z.number(), metodSayisi: z.number(), imzalar: z.array(z.unknown()), imzaSayisi: z.number(), sinirli: z.boolean(), not: z.string() }),
-  reaplus_go_buildinfo: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      buildid: z.string().nullable(),
-      goSurumu: z.string().nullable(),
-      modul: z.string().nullable(),
-      anaModul: z.unknown().nullable(),
-      moduller: z.array(z.unknown()),
-      modulSayisi: z.number(),
-      sinirli: z.boolean(),
-      not: z.string(),
-    }),
-  }),
+  reaplus_go_buildinfo: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ buildid: z.string().nullable(), goSurumu: z.string().nullable(), modul: z.string().nullable(), anaModul: z.unknown().nullable(), moduller: z.array(z.unknown()), modulSayisi: z.number(), sinirli: z.boolean(), not: z.string() }) }),
   reaplus_il2cpp_metadata: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), surum: z.number(), sinifSayisi: z.number(), metodSayisi: z.number(), goruntuSayisi: z.number(), assemblySayisi: z.number(), ozet: z.string(), not: z.string() }),
   reaplus_il2cpp_dump: z.object({
     ok: z.literal(true),
@@ -889,23 +862,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ozet: z.string(),
     log: z.string(),
   }),
-  reaplus_go_funclines: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      fonksiyonlar: z.array(z.string()),
-      dosyaSatir: z.array(z.string()),
-      esleme: z.array(z.object({ fonksiyon: z.string().nullable(), dosya: z.string(), satir: z.number() })),
-      eslemeNotu: z.string(),
-    }),
-  }),
-  reaplus_go_goresym: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ cikti: z.string() }),
-  }),
+  reaplus_go_funclines: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ fonksiyonlar: z.array(z.string()), dosyaSatir: z.array(z.string()), esleme: z.array(z.looseObject({ fonksiyon: z.string().nullable(), dosya: z.string(), satir: z.number() })), eslemeNotu: z.string() }) }),
+  reaplus_go_goresym: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ cikti: z.string() }) }),
   reaplus_bindiff_fonksiyonlar: z.object({
     ok: z.literal(true),
     arac: z.string(),

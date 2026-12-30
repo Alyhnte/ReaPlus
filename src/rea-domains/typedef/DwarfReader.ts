@@ -32,7 +32,7 @@ function sleb(b: Buffer, o: { p: number }): number | null {
   return r;
 }
 // ELF bölüm tablosundan DWARF dilimlerini bul (yalnız LE).
-function elfBolum(b: Buffer, dv: DataView): { info: Buffer; abb: Buffer; str: Buffer | null; lineStr: Buffer | null } | null {
+function elfBolum(b: Buffer, dv: DataView): { info: Buffer; abb: Buffer; str: Buffer | null; lineStr: Buffer | null; strOfs: Buffer | null } | null {
   if (b.length < 64 || b[0] !== 0x7f || b[1] !== 0x45 || b[2] !== 0x4c || b[3] !== 0x46 || b[5] !== 1) return null;
   const is64 = b[4] === 2, shoff = is64 ? Number(dv.getBigUint64(0x28, true)) : dv.getUint32(0x20, true);
   const shent = is64 ? dv.getUint16(0x3a, true) : dv.getUint16(0x2e, true), shnum = is64 ? dv.getUint16(0x3c, true) : dv.getUint16(0x30, true), shstr = is64 ? dv.getUint16(0x3e, true) : dv.getUint16(0x32, true);
@@ -43,7 +43,7 @@ function elfBolum(b: Buffer, dv: DataView): { info: Buffer; abb: Buffer; str: Bu
   const st = ent(shstr);
   if (st.off + st.boy > b.length) return null;
   const ad = (i: number) => { let s = ""; for (let p = st.off + ent(i).ad; p < st.off + st.boy && b[p] !== 0; p++) s += String.fromCharCode(b[p]!); return s; };
-  let info: Buffer | null = null, abb: Buffer | null = null, str: Buffer | null = null, lineStr: Buffer | null = null;
+  let info: Buffer | null = null, abb: Buffer | null = null, str: Buffer | null = null, lineStr: Buffer | null = null, strOfs: Buffer | null = null;
   for (let i = 1; i < shnum; i++) {
     const e = ent(i), n = ad(i);
     if (e.off + e.boy > b.length) continue;
@@ -51,8 +51,9 @@ function elfBolum(b: Buffer, dv: DataView): { info: Buffer; abb: Buffer; str: Bu
     else if (n === ".debug_abbrev") abb = b.subarray(e.off, e.off + e.boy);
     else if (n === ".debug_str") str = b.subarray(e.off, e.off + e.boy);
     else if (n === ".debug_line_str") lineStr = b.subarray(e.off, e.off + e.boy);
+    else if (n === ".debug_str_offsets") strOfs = b.subarray(e.off, e.off + e.boy);
   }
-  return info && abb ? { info, abb, str, lineStr } : null;
+  return info && abb ? { info, abb, str, lineStr, strOfs } : null;
 }
 type Nitelik = { attr: number; form: number; deger: number | null };
 // Abbrev tablosu: verilen ofsetten itibaren kod->{tag,cocuk,nitelikler}.
@@ -92,9 +93,18 @@ function strCoz(tablo: Buffer | null, info: Buffer, o: { p: number }): string {
   if (!tablo || off >= tablo.length) return "";
   return cstr(tablo, off);
 }
+// DWARF5 DW_FORM_strx*: indeks -> .debug_str_offsets -> .debug_str. Taban
+// CU DIE'sindeki DW_AT_str_offsets_base'ten gelir (yoksa başlık sonrası: 8).
+interface StrxBaglam { tablo: Buffer | null; taban: number }
+function strxCoz(str: Buffer | null, x: StrxBaglam, indeks: number): string {
+  const p = x.taban + indeks * 4;
+  if (!str || !x.tablo || p + 4 > x.tablo.length) return "";
+  const off = dv32(x.tablo, p);
+  return off < str.length ? cstr(str, off) : "";
+}
 // Formlara göre DIE niteliklerini atla; DW_AT_name/linkage_name ise adı yakala.
 // Bilinmeyen formda { tamam:false } döner (güvenli atlama mümkün değil).
-function nitelikAtla(info: Buffer, o: { p: number }, nitelikler: Nitelik[], addrBoy: number, str: Buffer | null, lineStr: Buffer | null): { ad: string; tamam: boolean } {
+function nitelikAtla(info: Buffer, o: { p: number }, nitelikler: Nitelik[], addrBoy: number, str: Buffer | null, lineStr: Buffer | null, x: StrxBaglam): { ad: string; tamam: boolean } {
   let ad = "";
   for (const n of nitelikler) {
     if (o.p > info.length) return { ad, tamam: false };
@@ -103,15 +113,22 @@ function nitelikAtla(info: Buffer, o: { p: number }, nitelikler: Nitelik[], addr
     if (f === 0x08) { let e = o.p; while (e < info.length && info[e] !== 0) e++; adAdayi(cstr(info, o.p)); o.p = e + 1; }
     else if (f === 0x0e) adAdayi(strCoz(str, info, o));
     else if (f === 0x1f) adAdayi(strCoz(lineStr, info, o));
-    else if (f === 0x0b || f === 0x0c || f === 0x11 || f === 0x25) o.p += 1;
-    else if (f === 0x05 || f === 0x12 || f === 0x26) o.p += 2;
-    else if (f === 0x27) o.p += 3;
-    else if (f === 0x06 || f === 0x13 || f === 0x17 || f === 0x10 || f === 0x1c || f === 0x1d || f === 0x28) o.p += 4;
+    else if (f >= 0x25 && f <= 0x28) {
+      const boy = f - 0x24;
+      if (o.p + boy > info.length) return { ad, tamam: false };
+      adAdayi(strxCoz(str, x, info.readUIntLE(o.p, boy))); o.p += boy;
+    }
+    else if (f === 0x1a) { const i = uleb(info, o); if (i === null) return { ad, tamam: false }; adAdayi(strxCoz(str, x, i)); }
+    else if (f === 0x17 && n.attr === 0x72) { if (o.p + 4 > info.length) return { ad, tamam: false }; x.taban = dv32(info, o.p); o.p += 4; }
+    else if (f === 0x0b || f === 0x0c || f === 0x11 || f === 0x29) o.p += 1;
+    else if (f === 0x05 || f === 0x12 || f === 0x2a) o.p += 2;
+    else if (f === 0x2b) o.p += 3;
+    else if (f === 0x06 || f === 0x13 || f === 0x17 || f === 0x10 || f === 0x1c || f === 0x1d || f === 0x2c) o.p += 4;
     else if (f === 0x07 || f === 0x14 || f === 0x20 || f === 0x24) o.p += 8;
     else if (f === 0x1e) o.p += 16;
     else if (f === 0x01) o.p += addrBoy;
     else if (f === 0x0d) sleb(info, o);
-    else if (f === 0x0f || f === 0x15 || f === 0x1a || f === 0x1b || f === 0x22 || f === 0x23) uleb(info, o);
+    else if (f === 0x0f || f === 0x15 || f === 0x1b || f === 0x22 || f === 0x23) uleb(info, o);
     else if (f === 0x0a) { if (o.p >= info.length) return { ad, tamam: false }; const n2 = info[o.p++]!; o.p += n2; }
     else if (f === 0x18) { const n2 = uleb(info, o); if (n2 === null) return { ad, tamam: false }; o.p += n2; }
     else if (f === 0x03) { if (o.p + 2 > info.length) return { ad, tamam: false }; const n2 = info[o.p]! | (info[o.p + 1]! << 8); o.p += 2 + n2; }
@@ -120,7 +137,7 @@ function nitelikAtla(info: Buffer, o: { p: number }, nitelikler: Nitelik[], addr
     else if (f === 0x19 || f === 0x21) { /* 0 bayt (implicit_const değeri abbrev'de) */ }
     else if (f === 0x16) {
       const ic = uleb(info, o); if (ic === null) return { ad, tamam: false };
-      const tek = nitelikAtla(info, o, [{ attr: n.attr, form: ic, deger: null }], addrBoy, str, lineStr);
+      const tek = nitelikAtla(info, o, [{ attr: n.attr, form: ic, deger: null }], addrBoy, str, lineStr, x);
       if (!tek.tamam) return { ad, tamam: false };
       if (!ad && tek.ad) ad = tek.ad;
     }
@@ -166,12 +183,13 @@ export function reaplus_dwarf_ozet(elfYolu: string) {
     const tab = abbrevOku(dil.abb, abbOff);
     unitSayisi++;
     const yigin: number[] = [];
+    const strx: StrxBaglam = { tablo: dil.strOfs, taban: 8 };
     while (o.p < son) {
       const kod = uleb(dil.info, o);
       if (kod === null) break;
       if (!kod) { if (!yigin.length) break; yigin.pop(); continue; }
       const ab = tab.get(kod); if (!ab) break;
-      const at = nitelikAtla(dil.info, o, ab.nitelikler, addrBoy, dil.str, dil.lineStr);
+      const at = nitelikAtla(dil.info, o, ab.nitelikler, addrBoy, dil.str, dil.lineStr, strx);
       if (!at.tamam) break;
       if (ab.tag === 0x2e) { subprogramSayisi++; if (at.ad && adlar.length < 50) adlar.push(at.ad); }
       if (ab.cocuk) yigin.push(1);
