@@ -15,7 +15,7 @@
 ## Clos sur la base v0.10.0 (résumé)
 
 - Surface MCP : 191 outils + 2 resources + 7 prompts ; référence complète générée dans [`TOOLS.md`](TOOLS.md).
-- Profils `REA_TOOLSETS` : `all` 191 (par défaut), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50 ; union avec virgules, profil inconnu = erreur au démarrage. Nouvel outil uniquement dans `all` (fail-closed).
+- Profils `REA_TOOLSETS` : `all` 191 (par défaut), `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55 ; union avec virgules, profil inconnu = erreur au démarrage. Nouvel outil uniquement dans `all` (fail-closed).
 - `REA_WORKSPACE_ROOT` : chemins `reaplus_*` + conduit + écritures dérivées visibles par l'utilisateur à l'intérieur de la racine ; surfaces temp/cache de l'opérateur en exception assumée. Roots (legacy + moderne MRTR) ne fait que restreindre.
 - HTTP sans token : allowlist de 44 outils en lecture seule (intersection avec le toolset) + `REA_AUDIT_LOG` (JSONL sans arguments) + limite de débit (120/min) + plafond de concurrence (16) + TTL de session (30 min).
 - Base de types : 187 `outputSchema`, 191 annotations (zéro non annoté ; 4 outils durablement sans schéma).
@@ -50,7 +50,7 @@
 
 | Proposition | État actuel / écart | Impact | Effort | Priorité |
 |---|---|---|---|---|
-| ✅ Profils de toolsets (`REA_TOOLSETS=static,debug`) | CLOS : `all` 191, `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50 ; union avec virgules, profil inconnu = erreur au démarrage, resources/prompts non filtrés | Contexte de liste d'outils réduit, précision accrue | S | — |
+| ✅ Profils de toolsets (`REA_TOOLSETS=static,debug`) | CLOS : `all` 191, `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55 ; union avec virgules, profil inconnu = erreur au démarrage, resources/prompts non filtrés | Contexte de liste d'outils réduit, précision accrue | S | — |
 | ✅ Resources | CLOS : 2 resources statiques en lecture seule (`rea-plus://server-info`, `rea-plus://capabilities-safety`) ; aucun fichier/env arbitraire ouvert, pas d'abonnement | Identité du serveur + règles de sécurité lisibles via URI | M | — |
 | ✅ Prompts | CLOS : 3 prompts sans effets secondaires (`packer-triage`, `dotnet-malware-triage`, `android-triage`) ; un prompt n'exécute aucun outil, renvoie uniquement du texte de flux ordonné | Flux de triage prêts en un seul choix | S | — |
 | ✅ `outputSchema` + `structuredContent` | CLOS (v0.10.0) : 187 outils avec `outputSchema` (4 durablement sans schéma) ; sur résultats objet plats, `structuredContent` identique au JSON textuel — état par outil dans [`TOOLS.md`](TOOLS.md) | Consommation type-safe | M | — |

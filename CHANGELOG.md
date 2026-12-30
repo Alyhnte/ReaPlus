@@ -4,6 +4,26 @@ All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
 ## [Unreleased]
 
+- **All 296 tools were audited and repaired:** broken and half-working tools now do what their description says, or fail with an explicit reason; `296 → 328`.
+- **Breaking:** `reaplus_managed_import` takes `json` instead of `path`; the input schemas of the `reaplus_recon_*`, Hopper and `reaplus_ida_hexrays_caps` tools changed; `reaplus_kb_annotate clear` needs `confirm: true`; `reaplus_storage_dump` masks values by default.
+- `reaplus_expert_run` now also reaches the hidden live-debug tools, so approving it covers them.
+
+### Added
+- Live debugging and memory: `debug_wait`, `debug_modules`, `debug_watch`, `reaplus_frida_hook`, `reaplus_process_list`, `reaplus_mem_resolve`, `reaplus_mem_scan_diff`, `reaplus_mem_dump_create`; the x64dbg bridge now ships with the package.
+- Static analysis: `reaplus_pe_exports`, `reaplus_pdb_symbols`, `reaplus_pe_functions`, `reaplus_pe_resources_extract`, `reaplus_authenticode_verify`, `reaplus_binary_gadgets`, `reaplus_ghidra_rename_comment`, `reaplus_pyinstaller_extract`.
+- Mobile, JavaScript and web: `reaplus_archive_extract`, `reaplus_asar_extract`, `reaplus_dex_search`, `reaplus_android_manifest_audit`, `reaplus_apk_diff`, `reaplus_ipa_inspect`, `reaplus_adb_app_info`, `reaplus_har_endpoint_map`.
+- Forensics and workflow: `reaplus_registry_hive_inspect`, `reaplus_prefetch_lnk_inspect`, `reaplus_sigma_scan`, `reaplus_timeline_merge`, `reaplus_dump_triage`, `reaplus_case`, `reaplus_ioc_export`, `reaplus_doctor_probe`.
+
+### Fixed
+- Closing a Frida session after a breakpoint hit no longer crashes the target.
+- x64dbg: the engine starts, and the user's saved breakpoints and Events settings are preserved.
+- cdb call stack offset, memory search range and hang while the target runs.
+- Ghidra script tools work when the server is started outside the repository.
+- jadx class and method views, APK certificate fingerprints, PCAP reassembly (the fabricated TLS decryption path is gone), OCI layer verification.
+- EVTX decoding, the built-in YARA engine (unsupported rules are errors, not silent misses), timeline ordering, auditd parsing.
+- PE imports, PDB parsing, .NET/IL2CPP, Go/DWARF, Mach-O/ObjC, EVM, MIPS and diff tools no longer return silently wrong or empty results.
+- Expert packs cover every tool.
+
 ## [0.26.0] - 2026-12-30
 
 - **Breaking:** every tool previously named `rea_*` is now `reaplus_*` (update client allow-lists and saved prompts).

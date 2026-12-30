@@ -7,11 +7,11 @@
 ## Summary
 
 - Server: `rea-plus` 0.26.0
-- Total tools: 296
+- Total tools: 328
 - Total resources: 2
 - Total prompts: 7
-- Tools with outputSchema: 293
-- Tools with annotations: 296
+- Tools with outputSchema: 326
+- Tools with annotations: 328
 
 ## Tools
 
@@ -26,7 +26,7 @@ Release the binary target (and its radare2 process) held by a session.
 
 ### `debug_attach`
 
-Attach by pid, or, on a frida session, connect to a listening Frida Gadget (gadget host:port) or a running mobile package on USB (usb + package). The target keeps running after debug_close.
+Attach by pid, or, on a frida session, connect to a listening Frida Gadget (gadget host:port) or a running mobile package on USB (usb + package). cdb and x64dbg pause on attach (break_on_entry=false resumes); frida cannot suspend, so the target keeps running and the reply says so. The target keeps running after debug_close.
 
 - Input fields:
   - `auto_analyze` (boolean, optional) — Run x64dbg auto-analysis after attaching (slower).
@@ -41,7 +41,7 @@ Attach by pid, or, on a frida session, connect to a listening Frida Gadget (gadg
 
 ### `debug_breakpoint`
 
-Set, remove, or list breakpoints. Address may be hex, a number, or an x64dbg expression.
+Set, remove, or list breakpoints. address: hex, decimal, module!export, or an engine expression. Default type: software (cdb, x64dbg), hardware_execute (frida, its only type, main thread, 4 slots). condition: cdb uses MASM (@rcx==0x32), frida JavaScript over regs (parseInt(regs.rcx)===50), x64dbg its own expressions. size applies to data breakpoints.
 
 - Input fields:
   - `action` (enum, optional)
@@ -50,6 +50,7 @@ Set, remove, or list breakpoints. Address may be hex, a number, or an x64dbg exp
   - `log_text` (string, optional) — Log text on hit (set only).
   - `name` (string, optional) — Breakpoint name (set only).
   - `session_id` (string, required) — Application session id. Not an MCP protocol session.
+  - `size` (number | number | number | number, optional) — Watched bytes for hardware_read/write/access (default 1).
   - `type` (enum, optional)
 - outputSchema: present
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
@@ -66,7 +67,7 @@ Read the current thread's call stack (address, module, function per frame).
 
 ### `debug_close`
 
-Tear down the hidden x64dbg process held by a session. Launched targets are stopped; attached targets are detached and left running.
+Close the session's debug target (cdb, frida or x64dbg). Launched targets are stopped; attached targets are detached and left running. Breakpoints are removed first.
 
 - Input fields:
   - `session_id` (string, required) — Application session id. Not an MCP protocol session.
@@ -75,7 +76,7 @@ Tear down the hidden x64dbg process held by a session. Launched targets are stop
 
 ### `debug_code`
 
-Live code: disassemble at an address (default: the stopped instruction pointer), assemble one instruction, or run until an address. Requires confirm:true.
+Live code: disassemble at an address (default: the stopped instruction pointer), assemble one instruction into memory (cdb and x64dbg), or run until an address. Requires confirm:true.
 
 - Input fields:
   - `action` (enum, required)
@@ -89,10 +90,12 @@ Live code: disassemble at an address (default: the stopped instruction pointer),
 
 ### `debug_continue`
 
-Resume the debuggee until the next breakpoint, single-step, or exit. The stop posts an event (debug.breakpoint_hit / debug.exited / debug.paused) retrievable via events_pull.
+Resume the debuggee until the next breakpoint or exit. reason=running means no stop arrived within timeout_ms and the target is still running (use debug_wait or debug_pause). wait=false returns at once. Stops are also posted to events_pull.
 
 - Input fields:
   - `session_id` (string, required) — Application session id. Not an MCP protocol session.
+  - `timeout_ms` (integer, optional) — How long to wait for a stop.
+  - `wait` (boolean, optional) — Block until a stop (default true).
 - outputSchema: present (fields: `address`, `reason`, `session_id`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
@@ -104,7 +107,7 @@ Live process memory: read, search, or dump. Requires confirm:true. Without it th
   - `action` (enum, required)
   - `address` (string | number, optional) — Read/dump address.
   - `confirm` (boolean, optional) — Must be true or the tool returns confirmation_required and does not touch the debuggee.
-  - `length` (integer, optional) — Search length in bytes (default 4096, or the main module).
+  - `length` (integer, optional) — Search length in bytes. Default: the whole main module without start_address, else 4096.
   - `max_results` (integer, optional)
   - `pattern` (string, optional) — Search pattern. Hex bytes, or ascii when search_type is ascii.
   - `search_type` (enum, optional)
@@ -114,12 +117,27 @@ Live process memory: read, search, or dump. Requires confirm:true. Without it th
 - outputSchema: present
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
-### `debug_open`
+### `debug_modules`
 
-Open a PE target for live debugging on this session's debug engine. Auto-detects x86/x64 and leaves the debuggee paused. x64dbg breaks on entry; cdb stops at the initial loader breakpoint and reports the PE entry.
+Modules and symbols of the live target. list: loaded modules. exports: exports of `module` matching `filter` (* wildcard). resolve: `symbol` as module!name to an address. symbol: which module and symbol an `address` belongs to.
 
 - Input fields:
-  - `auto_analyze` (boolean, optional) — Run x64dbg auto-analysis after loading (slower).
+  - `action` (enum, optional)
+  - `address` (string | number, optional) — Address for symbol.
+  - `filter` (string, optional) — Name pattern with * wildcards.
+  - `limit` (integer, optional) — Max rows (default 200).
+  - `module` (string, optional) — Module name for exports.
+  - `session_id` (string, required) — Application session id. Not an MCP protocol session.
+  - `symbol` (string, optional) — module!name for resolve.
+- outputSchema: present
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `debug_open`
+
+Open a PE target for live debugging on this session's debug engine (cdb, frida or x64dbg). Auto-detects x86/x64. With break_on_entry the debuggee stays paused: x64dbg on the entry point, cdb on the loader breakpoint (first debug_continue reaches the entry), frida suspended.
+
+- Input fields:
+  - `auto_analyze` (boolean, optional) — Run x64dbg auto-analysis after loading (slower). x64dbg only.
   - `break_on_entry` (boolean, optional) — Stop at the entry point after loading.
   - `command_line_args` (string, optional) — Command line arguments for the debuggee.
   - `path` (string, required) — Filesystem path of the PE binary to debug.
@@ -138,14 +156,16 @@ Asynchronously break a running debuggee. Idempotent when already paused.
 
 ### `debug_plugin`
 
-x64dbg Scylla and ScyllaHide. status reports files on disk. dump and hide do not open a window: a missing headless plugin returns engine_unavailable with the plugins path. Requires confirm:true. cdb and frida return capability_unsupported.
+Dump and anti-debug helpers. status: what is available (and Scylla/ScyllaHide files on x64dbg). dump: write the main module from memory to output_path with section headers unmapped; imports are not rebuilt. hide: clear the PEB debugger flags (cdb) or run x64dbg hide; frida is not a debugger and reports capability_unsupported. Requires confirm:true.
 
 - Input fields:
   - `action` (enum, required)
   - `confirm` (boolean, optional) — Must be true or the tool returns confirmation_required and does not touch the debuggee.
+  - `output_path` (string, optional) — File written by dump.
+  - `overwrite` (boolean, optional) — Allow dump to replace an existing file.
   - `session_id` (string, required) — Application session id. Not an MCP protocol session.
 - outputSchema: present
-- annotations: present (openWorldHint=true, readOnlyHint=false)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `debug_registers`
 
@@ -192,15 +212,42 @@ Live threads: list, select, freeze, thaw, or read one thread's context. The id i
 
 ### `debug_time`
 
-Checkpoint snapshot, the checkpoint timeline, and rewind of one checkpoint. A checkpoint is the active thread's registers, the thread list, and one memory window. Requires confirm:true.
+Checkpoint snapshot, the checkpoint timeline, and rewind of one checkpoint. A checkpoint is the active thread's registers, the thread list, the code window at the instruction pointer, the stack window, and any memory_regions given; rewind writes those back. Requires confirm:true.
 
 - Input fields:
   - `action` (enum, required)
   - `checkpoint_id` (string, optional)
   - `confirm` (boolean, optional) — Must be true or the tool returns confirmation_required and does not touch the debuggee.
+  - `memory_regions` (object[], optional) — Data to capture too (globals, heap objects).
   - `memory_size` (integer, optional) — Bytes captured at the instruction pointer (default 64).
   - `session_id` (string, required) — Application session id. Not an MCP protocol session.
+  - `stack_size` (integer, optional) — Bytes captured at the stack pointer (default 256, 0 skips).
 - outputSchema: present
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `debug_wait`
+
+Wait for the next stop of a running debuggee without resuming a stopped one. Returns reason=running if none arrives within timeout_ms; an already stopped target is reported at once.
+
+- Input fields:
+  - `session_id` (string, required) — Application session id. Not an MCP protocol session.
+  - `timeout_ms` (integer, optional) — Wait window (default 10000).
+- outputSchema: present (fields: `address`, `reason`, `session_id`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `debug_watch`
+
+Who touches this address: arm a hardware data breakpoint, resume, record up to max_hits accesses (instruction after the access, symbol, thread, stack, new value), resume after each, then remove it. Leaves the target running unless it stopped for something else. Requires confirm:true.
+
+- Input fields:
+  - `access` (enum, optional) — Default write.
+  - `address` (string | number, required) — Watched address (size-aligned).
+  - `confirm` (boolean, optional) — Must be true; otherwise confirmation_required.
+  - `max_hits` (integer, optional) — Stop after this many hits (default 5).
+  - `session_id` (string, required) — Application session id. Not an MCP protocol session.
+  - `size` (number | number | number | number, optional) — Watched bytes (default 4).
+  - `timeout_ms` (integer, optional) — Observation window (default 5000).
+- outputSchema: present (fields: `access`, `address`, `ended`, `engine`, `hits`, `session_id`, `size`, `target_state`, `total_hits`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `disassemble`
@@ -209,7 +256,7 @@ Disassemble instructions at an address (linear, `count` ops) or a whole function
 
 - Input fields:
   - `address` (string | number, optional) — Target address as hex ("0x400200"), decimal, or flag name ("entry0").
-  - `count` (integer, optional) — Ops for address mode (default 32).
+  - `count` (integer, optional) — Max ops (default 32 at an address; a function is listed whole unless given).
   - `function` (string, optional) — Function name or address, e.g. "entry0".
   - `session_id` (string, required) — Application session id. Not an MCP protocol session.
 - outputSchema: present (fields: `count`, `location`, `ops`, `session_id`, `text`)
@@ -290,6 +337,16 @@ Check the programs Conduit uses (radare2, x64dbg, cdb, Python, Frida, Graphviz, 
 - outputSchema: present (fields: `araclar`, `ozet`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=true, readOnlyHint=true)
 
+### `reaplus_adb_app_info`
+
+Installed app on a device (read-only): version, APK paths incl. splits, pid, debuggable, permission states.
+
+- Input fields:
+  - `paket` (string, required)
+  - `seri` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
+
 ### `reaplus_adb_devices`
 
 List of connected devices (bounded paging).
@@ -302,7 +359,7 @@ List of connected devices (bounded paging).
 
 ### `reaplus_adb_install`
 
-APK cihaza kurulum.
+Install an APK on a connected device (adb install -r). Changes the device.
 
 - Input fields:
   - `apk_path` (string, required)
@@ -312,13 +369,16 @@ APK cihaza kurulum.
 
 ### `reaplus_adb_logcat`
 
-Device logcat dump (bounded window).
+Device logcat: newest lines by default (offset reads from the start); filter by package, pid or level.
 
 - Input fields:
   - `offset` (integer, optional)
+  - `paket` (string, optional)
+  - `pid` (integer, optional)
   - `satir` (integer, optional)
   - `seri` (string, optional)
-- outputSchema: present (fields: `arac`, `offset`, `ok`, `satirlar`, `toplam_satir`)
+  - `seviye` (enum, optional)
+- outputSchema: present (fields: `arac`, `offset`, `ok`, `pid`, `satirlar`, `toplam_satir`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_adb_ls`
@@ -359,7 +419,7 @@ Run adb pull into a local file (REA_ADB_BIN or adb on PATH).
 
 ### `reaplus_adb_screencap`
 
-Device screenshot.
+Save a screenshot of the connected Android device to out.
 
 - Input fields:
   - `out` (string, required)
@@ -369,12 +429,13 @@ Device screenshot.
 
 ### `reaplus_afl_fuzz`
 
-Fuzz a program with AFL++. EXECUTES THE TARGET. Accepts a C/C++ source file (compiled with afl-cc) or a Linux ELF (QEMU mode); uses local afl-fuzz or the aflplusplus/aflplusplus Docker image. REAFZ test targets run in the built-in mutator.
+Fuzz a program with AFL++. EXECUTES THE TARGET. Accepts a C/C++ source file (compiled with afl-cc) or a Linux ELF (QEMU mode); uses local afl-fuzz or the aflplusplus/aflplusplus Docker image. Returns the saved crash inputs. REAFZ test targets run in the built-in mutator.
 
 - Input fields:
+  - `args` (string[], optional) — Target arguments; @@ is replaced by the input file (default: stdin)
   - `path` (string, required)
   - `seconds` (integer, optional)
-  - `seeds` (string, optional)
+  - `seeds` (string, optional) — Seed file or folder
 - outputSchema: present (fields: `arac`, `crashes`, `engine`, `execs_done`, `hangs`, `ok`, `paths_found`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
@@ -406,12 +467,12 @@ Validate proposed setting changes with the real parsers (never mutates process.e
 
 ### `reaplus_android_dinamik_recete`
 
-Android dynamic-analysis recipe generation.
+Android dynamic-analysis recipe for an APK: real package name, host tool/AVD/device probe. Nothing is run on the device.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `ok`, `recete`)
-- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+- outputSchema: present (fields: `arac`, `ok`, `recete`, `yoklama`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_android_forensics_inspect`
 
@@ -445,12 +506,21 @@ Extract static JNI bindings from native source text (offline).
 - outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `reaplus_android_recete_dogrula`
+### `reaplus_android_manifest_audit`
 
-Dry-run validation of a recipe.
+Manifest risk list for an APK: exported components, deep links, network security config, cleartext, debuggable, backup.
 
 - Input fields:
-  - `text` (string, required)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_android_recete_dogrula`
+
+Dry-run validation of an Android dynamic-analysis recipe.
+
+- Input fields:
+  - `text` (string, required) — Recipe JSON from reaplus_android_dinamik_recete
 - outputSchema: present (fields: `adim_sayisi`, `arac`, `ok`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -478,39 +548,43 @@ Symbolically explore a program. Real binaries run through angr (needs Python wit
 
 ### `reaplus_aot_detect`
 
-NativeAOT sinyali.
+NativeAOT signals scanned in the PE (b64dosya or path).
 
 - Input fields:
-  - `b64dosya` (string, required)
+  - `b64dosya` (string, optional)
   - `metin` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_aot_objc`
 
-ObjC dispatch izleri.
+ObjC message syntax in text or a binary (path).
 
 - Input fields:
-  - `text` (string, required)
+  - `path` (string, optional)
+  - `text` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_aot_profile`
 
-AOT string scan plus a CLR runtime header when the PE COM directory points at a COR20 header. major, minor, flags, and entryPoint come from that header. iskelet stays true because ObjC and Swift remain string scans.
+AOT/ObjC/Swift string scan of the binary plus the CLR runtime header when the PE COM directory points at a COR20 header. major, minor, flags, and entryPoint come from that header. iskelet stays true because ObjC and Swift remain string scans.
 
 - Input fields:
-  - `b64dosya` (string, required)
+  - `b64dosya` (string, optional)
   - `metin` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_aot_swift`
 
-Swift dispatch izleri.
+Swift mangled symbols in text or a binary (path).
 
 - Input fields:
-  - `text` (string, required)
+  - `path` (string, optional)
+  - `text` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -522,14 +596,26 @@ Swift dispatch izleri.
   - `hex_code` (string, optional)
   - `max_steps` (integer, optional)
   - `mode` (enum, optional)
+  - `names` (string[], optional)
   - `offset` (integer, optional)
   - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `reaplus_apk_diff`
+
+Diff two APKs: permissions, components, DEX classes/methods, native libs, files and signer certificates.
+
+- Input fields:
+  - `a` (string, required)
+  - `b` (string, required)
+  - `limit` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_apk_signature`
 
-Inspect APK Signature Schemes v1 (JAR), v2, v3, and v3.1, extract signer X.509 certificates, and detect Janus/signing anomalies.
+APK signature schemes v1/v2/v3/v3.1, signer certificate SHA-256 and Janus/layout anomalies. Reads structure only; does NOT cryptographically verify (use apksigner).
 
 - Input fields:
   - `path` (string, required)
@@ -547,7 +633,7 @@ Read split APK roles and zip entry counts from a directory. Does not run apktool
 
 ### `reaplus_apktool_build`
 
-Decode dizinden APK rebuild.
+Rebuild an APK from a decoded directory. The output is UNSIGNED (sign before installing).
 
 - Input fields:
   - `dir` (string, required)
@@ -557,7 +643,7 @@ Decode dizinden APK rebuild.
 
 ### `reaplus_apktool_caps`
 
-apktool capability probe.
+Check whether apktool is available.
 
 - Input fields: none
 - outputSchema: present (fields: `aapt2`, `aapt2Tamam`, `apktool`, `arac`, `ok`, `surumGozlem`)
@@ -565,29 +651,31 @@ apktool capability probe.
 
 ### `reaplus_apktool_decode`
 
-APK decode (resource).
+APK decode (resources + smali). Overwrites an existing out directory (-f).
 
 - Input fields:
   - `apk_path` (string, required)
+  - `frame_dir` (string, optional)
   - `out` (string, required)
 - outputSchema: present (fields: `apk`, `arac`, `ciktiDir`, `ok`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_apktool_framework`
 
-Framework APK kurulumu.
+Install a framework APK (system package id). App APKs are refused unless frame_dir isolates the install.
 
 - Input fields:
+  - `frame_dir` (string, optional)
   - `path` (string, required)
-- outputSchema: present (fields: `apk`, `arac`, `ok`)
+- outputSchema: present (fields: `apk`, `arac`, `frame_dir`, `ok`, `paket_kimligi`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_apktool_info`
 
-apktool+aapt2 versions.
+Versions of the installed apktool and aapt2.
 
 - Input fields: none
-- outputSchema: present (fields: `arac`, `ok`, `surum`, `surumGozlem`)
+- outputSchema: present (fields: `aapt2`, `arac`, `ok`, `surum`, `surumGozlem`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_apktool_resources`
@@ -607,13 +695,13 @@ List apktool res/values locale tables with bounded paging.
 Project an application graph from supplied nodes/edges JSON (bounded).
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — JSON {nodes: [{id, kind?}], edges: [{from, to, kind?}]} or {sources: [name]}
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_apple_bundle`
 
-Bundle anatomisi.
+Layout of an Apple .app bundle.
 
 - Input fields:
   - `path` (string, required)
@@ -631,12 +719,23 @@ Mach-O sihir + dyld listesi.
 
 ### `reaplus_apple_plist`
 
-Info.plist anahtar okuma.
+Read the keys of an Info.plist.
 
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_archive_extract`
+
+Extract one entry from an APK/HAP/IPA/VSIX/wheel/ZIP to a new path (zip-slip safe, never overwrites).
+
+- Input fields:
+  - `entry` (string, required)
+  - `out` (string, required)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=true, readOnlyHint=false)
 
 ### `reaplus_artifact_query`
 
@@ -654,14 +753,35 @@ Info.plist anahtar okuma.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `reaplus_auditlog_inspect`
+### `reaplus_asar_extract`
 
-Inspect an auditd text log offline: record count, types and timestamps.
+Extract an Electron ASAR (one entry to a file, or everything into a new directory); traversal and links are skipped.
 
 - Input fields:
+  - `entry` (string, optional)
+  - `out` (string, required)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=true, readOnlyHint=false)
+
+### `reaplus_auditlog_inspect`
+
+Parse an auditd text log offline: record types and counts, events grouped by serial (syscall, uid, auid, exe, argv, paths, success) and timestamps.
+
+- Input fields:
+  - `limit` (integer, optional) — Events returned (default 50)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_authenticode_verify`
+
+Verify Authenticode validity incl. catalog signatures and certificate chain (Windows Get-AuthenticodeSignature).
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `dosya`, `gecerli`, `ok`, `signature_type`, `status`)
+- annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_autopilot`
 
@@ -687,31 +807,44 @@ Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
 
 ### `reaplus_behavior_full`
 
-Behavior report in a single call.
+One behaviour report from API events (and optional network events).
 
 - Input fields:
-  - `api` (string, required)
-  - `net` (string, optional)
+  - `api` (string, required) — JSON array of {api, args?, zaman?} or {no: syscall number, zaman?}
+  - `net` (string, optional) — JSON array of {kaynak, zaman, detay}
 - outputSchema: present (fields: `bulgular`, `cizelge`, `ok`, `ozet`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_behavior_timeline`
 
-Event timeline + summary.
+Sort behaviour events by time and summarize them per source.
 
 - Input fields:
-  - `olaylar` (string, required)
+  - `olaylar` (string, required) — JSON array of {kaynak: "api"|"syscall"|"net"|"dosya"|"process", zaman: number or ISO time, detay: text}
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_best_motor`
 
-Best engine for a target type (scored).
+Pick the best engine for a target type (pe, elf, macho, apk, dex, wasm, evm, firmware, browser) from the candidates, by a fixed score table. Unknown engine names are rejected.
 
 - Input fields:
-  - `adaylar` (string[], required)
-  - `tip` (string, required)
+  - `adaylar` (string[], required) — Candidate engine names, e.g. ["ghidra","ida"]
+  - `tip` (string, required) — Target type, e.g. pe
 - outputSchema: absent
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_binary_gadgets`
+
+Scan the executable sections of an x86/x86-64 ELF or PE for ROP/JOP gadgets (filter, paging).
+
+- Input fields:
+  - `filtre` (string, optional)
+  - `limit` (integer, optional)
+  - `max_insns` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_binary_hardening`
@@ -726,7 +859,7 @@ Cross-format (PE/ELF/Mach-O) mitigations, 0-100 score, risks, adjustable table b
 
 ### `reaplus_bindiff_fonksiyonlar`
 
-Binary fonksiyon listesi (ad/adres + hash).
+Functions of a PE/ELF file with address, size and hash (boundaries from .pdata or ELF symbols, else ret bytes).
 
 - Input fields:
   - `path` (string, required)
@@ -735,16 +868,18 @@ Binary fonksiyon listesi (ad/adres + hash).
 
 ### `reaplus_bindiff_karsilastir`
 
-Function-level diff between two versions.
+Function-level diff of two PE/ELF builds: added, removed, changed and identical functions (.pdata or symbol boundaries).
 
 - Input fields:
-  - `text` (string, required)
+  - `new_path` (string, optional)
+  - `old_path` (string, optional)
+  - `text` (string, optional) — Alternative: JSON {"eski": path, "yeni": path}
 - outputSchema: present (fields: `arac`, `aynen`, `cikarilan`, `degisen`, `eklenen`, `eski`, `istatistik`, `ok`, `ozet`, `yeni`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_browser_caps`
 
-Browser capability probe.
+Check whether a browser is available for the browser tools.
 
 - Input fields: none
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
@@ -752,13 +887,15 @@ Browser capability probe.
 
 ### `reaplus_browser_click`
 
-Click + post-click state.
+Open a page, click a selector, return the post-click state; optional screenshot (out).
 
 - Input fields:
+  - `max_chars` (integer, optional)
+  - `out` (string, optional)
   - `selector` (string, required)
   - `url` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
-- annotations: present (openWorldHint=true, readOnlyHint=false)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_browser_compare`
 
@@ -789,16 +926,18 @@ HAR import (offline summary + retained paging).
 
 ### `reaplus_browser_nav`
 
-Open a page + title.
+Open a page: title, final URL, capped HTML; optional screenshot (out). Uses REA_CDP_URL when set, else headless Chromium.
 
 - Input fields:
+  - `max_chars` (integer, optional)
+  - `out` (string, optional)
   - `url` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
-- annotations: present (openWorldHint=true, readOnlyHint=false)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_browser_scenario`
 
-Scenario recording.
+Run goto/click/type/wait steps in one browser session. text: JSON array of {action,target,value,ms} or {steps,dryRun}.
 
 - Input fields:
   - `text` (string, required)
@@ -807,7 +946,7 @@ Scenario recording.
 
 ### `reaplus_browser_shot`
 
-Full-page screenshot.
+Save a full-page screenshot of a URL to out.
 
 - Input fields:
   - `out` (string, required)
@@ -844,27 +983,44 @@ Sliding-window Shannon entropy, chi-square randomness, per-section entropy, and 
 - outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `reaplus_config_suggest`
+### `reaplus_case`
 
-MCP config snippet for the engines found.
+Case file per target: add findings with severity, code, test and artifact_id evidence; then show, bundle (evidence bundle), ledger (obligations) or report (Markdown).
 
 - Input fields:
-  - `bulunan` (string[], required)
+  - `action` (enum, required)
+  - `artifact_id` (string, optional) — art_ id of a retained tool result
+  - `code` (string, optional)
+  - `finding` (string, optional) — Finding title (add)
+  - `note` (string, optional)
+  - `severity` (enum, optional)
+  - `target` (string, required) — Target file path or its SHA-256
+  - `test` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, openWorldHint=false, readOnlyHint=false)
+
+### `reaplus_config_suggest`
+
+MCP client config for this server: absolute server path and the env variables of the given (or detected) engines.
+
+- Input fields:
+  - `bulunan` (string[], optional) — Engine or env names; omit to probe this machine
 - outputSchema: present (fields: `snippet`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_console_yakala`
 
-Console messages.
+Console messages of a page, collected for sure_ms.
 
 - Input fields:
+  - `sure_ms` (integer, optional) — Listening time, default 1000
   - `url` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_coverage`
 
-Coverage ratio.
+Coverage ratio: examined items out of total.
 
 - Input fields:
   - `incelenen` (integer, required)
@@ -874,26 +1030,26 @@ Coverage ratio.
 
 ### `reaplus_crash_append`
 
-Append a crash event.
+Append one crash event to a list and return the new list (details.olaylar) for the next call.
 
 - Input fields:
-  - `olay` (string, required)
-  - `olaylar` (string, required)
+  - `olay` (string, required) — One event object as JSON
+  - `olaylar` (string, required) — JSON array of {signal, pc, regs?: {name: value}, time?, note?}; [] to start
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_crash_hint`
 
-Crash ipucu.
+Root-cause hints for crash events: most frequent signal@pc, null dereference, poisoned registers, signal meaning.
 
 - Input fields:
-  - `olaylar` (string, required)
+  - `olaylar` (string, required) — JSON array of {signal, pc, regs?: {name: value}, time?, note?}
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_crash_kayit_parse`
 
-Crash notu parse.
+Parse a recorded crash log (text, or a single-line path): signal, threads, frames and register dump lines. Nothing is executed.
 
 - Input fields:
   - `text` (string, required)
@@ -902,7 +1058,7 @@ Crash notu parse.
 
 ### `reaplus_crash_ozet`
 
-Crash summary.
+Short summary of a recorded crash log (text or path): signal, thread count, first frame of the crashed thread, register count.
 
 - Input fields:
   - `text` (string, required)
@@ -911,10 +1067,10 @@ Crash summary.
 
 ### `reaplus_crash_timeline`
 
-Crash timeline.
+One line per crash event, sorted by time when every event has one.
 
 - Input fields:
-  - `olaylar` (string, required)
+  - `olaylar` (string, required) — JSON array of {signal, pc, regs?: {name: value}, time?, note?}
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -931,15 +1087,15 @@ Crash timeline.
 
 ### `reaplus_cutter_caps`
 
-Cutter/rizin capability probe.
+Check whether Rizin/Cutter is available.
 
 - Input fields: none
-- outputSchema: present (fields: `arac`, `ok`, `pdc`, `surum`)
+- outputSchema: present (fields: `arac`, `motorlar`, `ok`, `pdc`, `surum`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_cutter_decompile`
 
-Cutter pseudo-decompilation.
+Pseudo-code via rz-ghidra/pdc/radare2 pdc; falls back to disassembly (see kaynak).
 
 - Input fields:
   - `addr` (string, required)
@@ -949,7 +1105,7 @@ Cutter pseudo-decompilation.
 
 ### `reaplus_cutter_disasm`
 
-Cutter/rizin disassembly.
+Rizin/Cutter disassembly at addr.
 
 - Input fields:
   - `addr` (string, required)
@@ -959,7 +1115,7 @@ Cutter/rizin disassembly.
 
 ### `reaplus_cutter_funcs`
 
-Cutter/rizin fonksiyon listesi.
+List the functions of a binary with Rizin/Cutter.
 
 - Input fields:
   - `path` (string, required)
@@ -968,16 +1124,18 @@ Cutter/rizin fonksiyon listesi.
 
 ### `reaplus_cutter_strings`
 
-[EXTERNAL] Cutter/rizin string list (prefer reaplus_file_strings for fast offline strings).
+[EXTERNAL] Cutter/rizin string list, paged (prefer reaplus_file_strings for fast offline strings).
 
 - Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `hedef`, `ok`, `strings`)
+- outputSchema: present (fields: `arac`, `hedef`, `offset`, `ok`, `strings`, `toplam`, `truncated`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_cutter_xrefs`
 
-Cutter/rizin xref listesi.
+Cross-references to addr, via Rizin/Cutter.
 
 - Input fields:
   - `addr` (string, required)
@@ -1003,9 +1161,22 @@ Inspect a devicetree blob (DTB) offline: node names and properties with bounds c
 - outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `reaplus_dex_search`
+
+Java-free DEX search in an APK or .dex: classes, methods, strings, and bytecode xrefs (invoke / const-string).
+
+- Input fields:
+  - `kind` (enum, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `query` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_diff_match`
 
-Function matching (JSON arrays).
+Function matching; a and b are JSON arrays of names or {name, sig?, body?}.
 
 - Input fields:
   - `a` (string, required)
@@ -1015,7 +1186,7 @@ Function matching (JSON arrays).
 
 ### `reaplus_diff_summary`
 
-Added/removed summary.
+Added/removed/changed names; a and b are JSON arrays of names or {name, sig?, body?}.
 
 - Input fields:
   - `a` (string, required)
@@ -1023,9 +1194,19 @@ Added/removed summary.
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `reaplus_doctor_probe`
+
+Which analysis engines are installed (env override, PATH, known folders) and how to install the missing ones. Runs nothing unless versions is true.
+
+- Input fields:
+  - `engines` (string[], optional) — Engine names; omit for all
+  - `versions` (boolean, optional) — Also run each engine's version command
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_dos_com`
 
-COM tespiti.
+Detect whether a file is a DOS COM program.
 
 - Input fields:
   - `path` (string, required)
@@ -1034,48 +1215,53 @@ COM tespiti.
 
 ### `reaplus_dos_int21`
 
-INT21 call scan.
+INT 21h call offsets and AH values (b64 or path).
 
 - Input fields:
-  - `b64` (string, required)
+  - `b64` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_dos_mz`
 
-MZ header check.
+MZ header: CS:IP, SS:SP, relocations, e_lfanew (b64 or path).
 
 - Input fields:
-  - `b64` (string, required)
+  - `b64` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_dos_psp`
 
-PSP struct parse.
+PSP struct parse (b64 or path).
 
 - Input fields:
-  - `b64` (string, required)
+  - `b64` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_dosya_izi`
 
-File write/read from API events.
+Files written and read, extracted from recorded API events.
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — JSON array of {api, args?, path?, key?}
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_dotnet_cil`
 
-CIL method dump (dnfile).
+CIL method dump with type names and IL bodies (paged).
 
 - Input fields:
   - `filtre` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `assembly`, `dosya`, `filtre`, `method_sayisi`, `methods`, `not`, `ok`)
+- outputSchema: present (fields: `arac`, `assembly`, `dosya`, `filtre`, `govdeler`, `method_sayisi`, `methods`, `not`, `ok`, `truncated`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_dotnet_cil_inspect`
@@ -1092,16 +1278,28 @@ CIL method dump (dnfile).
 
 ### `reaplus_dotnet_metadata`
 
-Assembly metadata okuma.
+Assembly name/version, references, P/Invoke modules, type and method names from the ECMA-335 tables.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `clr`, `dosya`, `not`, `ok`, `okuyucu`)
+- outputSchema: present (fields: `arac`, `assembly`, `clr`, `dosya`, `methods`, `not`, `ok`, `referanslar`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `reaplus_dump_triage`
+
+Triage a Windows crash dump with cdb !analyze -v: exception or bugcheck, faulting stack, failure bucket and modules. Offline unless symbol_server is true.
+
+- Input fields:
+  - `path` (string, required)
+  - `symbol_server` (boolean, optional) — Download symbols from the Microsoft symbol server
+  - `symbols` (string, optional) — Local symbol folder
+  - `timeout_ms` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_dwarf_ozet`
 
-ELF DWARF summary.
+Summary of the DWARF debug information of an ELF.
 
 - Input fields:
   - `path` (string, required)
@@ -1129,11 +1327,11 @@ Extract static IPC channels from Electron source text (offline, no execution).
 
 ### `reaplus_electron_window`
 
-Classify BrowserWindow constructor option keys. Does not open a window.
+Classify BrowserWindow option keys and flag unsafe webPreferences. Does not open a window.
 
 - Input fields:
-  - `text` (string, required)
-- outputSchema: present (fields: `arac`, `bilinen`, `bilinmeyen`, `calisiyor`, `ok`)
+  - `text` (string, required) — BrowserWindow options as a JSON object
+- outputSchema: present (fields: `arac`, `bilinen`, `bilinmeyen`, `calisiyor`, `ok`, `uyarilar`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_elf_deep`
@@ -1150,11 +1348,11 @@ Deep ELF inspection: Notes, PT_DYNAMIC symbols, load bases, Linux .ko, ABI profi
 
 ### `reaplus_evidence_bundle`
 
-Assemble an evidence bundle.
+Assemble a tamper-evident evidence bundle from items (inline text or ev_ references) and the retained entries they reference.
 
 - Input fields:
-  - `ogeler` (string, required)
-  - `sakli` (string, required)
+  - `ogeler` (string, required) — JSON array of {ad: name, inline?: short text, ref?: "ev_..."}
+  - `sakli` (string, optional) — JSON array of retained {id: "ev_...", sha256, bytes, mime}; default []
 - outputSchema: present (fields: `digest`, `items`, `retained`, `tools_sha256`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -1170,25 +1368,26 @@ Verify a reaplus_evidence_bundle JSON and render a deterministic redacted Markdo
 
 ### `reaplus_evidence_verify`
 
-Verify an evidence bundle.
+Check the digests of an evidence bundle.
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — Bundle JSON as returned by reaplus_evidence_bundle
 - outputSchema: present (fields: `ok`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_evm_disasm`
 
-EVM bytecode disassembly (offline).
+EVM bytecode disassembly (hex, or path to hex/raw bytecode).
 
 - Input fields:
-  - `hex` (string, required)
+  - `hex` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `arac`, `detay`, `ok`, `ozet`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_evm_selector`
 
-EVM 4-byte selector (keccak, offline).
+EVM 4-byte selector (keccak, offline); parameter names are stripped and uint/int canonicalized.
 
 - Input fields:
   - `sig` (string, required)
@@ -1197,35 +1396,39 @@ EVM 4-byte selector (keccak, offline).
 
 ### `reaplus_evm_selectors`
 
-EVM selector candidates.
+EVM selectors from the dispatcher pattern (hex or path).
 
 - Input fields:
-  - `hex` (string, required)
+  - `hex` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_evm_stats`
 
-EVM opcode statistics.
+EVM opcode statistics (hex or path).
 
 - Input fields:
-  - `hex` (string, required)
+  - `hex` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_evtx_inspect`
 
-Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE strings, and security-critical Event IDs.
+Decode a Windows Event Log (.evtx) offline: EventID, provider, channel, computer and EventData per record, EventID counts and security highlights (also reads Kubernetes audit logs).
 
 - Input fields:
-  - `limit` (integer, optional)
+  - `event_id` (integer, optional) — Return only this EventID
+  - `limit` (integer, optional) — Records returned (default 100)
+  - `offset` (integer, optional) — Skip this many matching records
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_expert_gate`
 
-[MOE GATE] Activate Top-K domain experts (out of 14 covering all 296 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for reaplus_expert_run without bloating context.
+[MOE GATE] Activate Top-K domain experts (covering every ReaPlus tool) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for reaplus_expert_run without bloating context.
 
 - Input fields:
   - `experts` (string[], optional)
@@ -1247,11 +1450,11 @@ Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE str
 
 ### `reaplus_fallback`
 
-Birincil yoksa yedek zincir.
+Chain to try when an engine is missing. Without mevcut, installed engines are detected on this machine.
 
 - Input fields:
-  - `birincil` (string, required)
-  - `mevcut` (string[], required)
+  - `birincil` (string, required) — Preferred engine, e.g. ghidra
+  - `mevcut` (string[], optional) — Available engines; omit to probe
 - outputSchema: absent
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -1271,24 +1474,26 @@ Birincil yoksa yedek zincir.
 
 ### `reaplus_firmware_caps`
 
-Firmware capability probe.
+Probe firmware extractors (binwalk, unblob) and offline readers on this host.
 
 - Input fields: none
-- outputSchema: present (fields: `ok`, `summary`, `tool`)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_firmware_extract`
 
-Firmware extraction.
+Extract a firmware image with unblob or binwalk. Linux host only; writes <path>.extracted.
 
 - Input fields:
   - `path` (string, required)
+  - `timeout_s` (integer, optional)
+  - `tool` (enum, optional)
 - outputSchema: present (fields: `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_firmware_fs_inspect`
 
-Inspect firmware/containers offline: romfs, ISO9660+RockRidge, SquashFS, cpio, Intel IFD, Coreboot, TRX, OTA, FPGA, Chromium .pak.
+Inspect firmware/containers offline: romfs, ISO9660+RockRidge, SquashFS, cpio (list + extract_path for romfs/cpio/SquashFS), Intel IFD, Coreboot, TRX, OTA, FPGA, Chromium .pak.
 
 - Input fields:
   - `extract_path` (string, optional)
@@ -1299,12 +1504,12 @@ Inspect firmware/containers offline: romfs, ISO9660+RockRidge, SquashFS, cpio, I
 
 ### `reaplus_firmware_handoff`
 
-Firmware handoff notu.
+Verify a firmware image (size, SHA-256, detected formats) and hand it off to a Linux agent.
 
 - Input fields:
   - `neden` (string, required)
   - `path` (string, required)
-- outputSchema: present (fields: `handoff`, `ok`, `summary`, `tool`)
+- outputSchema: present (fields: `details`, `handoff`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_firmware_mmio_scan`
@@ -1320,7 +1525,7 @@ Scan raw firmware/ELF for ARM64 MOVZ/MOVK and 32-bit literal MMIO peripheral add
 
 ### `reaplus_flutter_aot_header`
 
-Dart AOT f5 snapshot header (magic/version/simulator, bounded).
+Dart snapshot header (f5f5dcdc): kind, version hash, features.
 
 - Input fields:
   - `path` (string, required)
@@ -1329,16 +1534,17 @@ Dart AOT f5 snapshot header (magic/version/simulator, bounded).
 
 ### `reaplus_flutter_blutter`
 
-Dart analysis via Blutter (honest error if missing).
+Dart analysis via Blutter (lib/<abi> directory, libapp.so or APK; honest error if missing).
 
 - Input fields:
   - `path` (string, required)
+  - `timeout_s` (integer, optional)
 - outputSchema: present (fields: `izler`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_flutter_payload`
 
-Flutter payload izleri.
+Locate the Flutter payload files of an app.
 
 - Input fields:
   - `path` (string, required)
@@ -1347,7 +1553,7 @@ Flutter payload izleri.
 
 ### `reaplus_flutter_scan`
 
-Flutter/Dart izi tarama.
+Look for Flutter/Dart traces in an app.
 
 - Input fields:
   - `path` (string, required)
@@ -1356,7 +1562,7 @@ Flutter/Dart izi tarama.
 
 ### `reaplus_flutter_snapshot`
 
-Flutter AOT snapshot info (Dart magic + version).
+Flutter AOT snapshot info: symbols, snapshot kind, 32-char version hash and features.
 
 - Input fields:
   - `path` (string, required)
@@ -1365,23 +1571,42 @@ Flutter AOT snapshot info (Dart magic + version).
 
 ### `reaplus_frida_api`
 
-API tracer (isim+args+retval).
+Trace calls (name, 4 raw args, retval) for a while. desen: * (imports of the program), module, function or module!function, with * wildcards.
 
 - Input fields:
   - `desen` (string, optional)
+  - `limit` (integer, optional)
   - `pid` (integer, required)
-- outputSchema: present (fields: `arac`, `cagrilar`, `ok`, `pid`, `sayi`)
+  - `sure_ms` (integer, optional)
+- outputSchema: present (fields: `arac`, `cagrilar`, `eslesen_islev`, `kancali_islev`, `kirpildi`, `ok`, `pid`, `sayi`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_frida_cond`
 
-Conditional breakpoint.
+Watch calls reaching adres until the JavaScript condition over regs holds (e.g. parseInt(regs.rcx)===5); returns the registers of that hit. The target is not stopped.
 
 - Input fields:
   - `adres` (string, required)
   - `kosul` (string, required)
+  - `max_hit` (integer, optional)
   - `pid` (integer, required)
-- outputSchema: present (fields: `adres`, `arac`, `hitSayisi`, `ok`, `pid`, `tuttu`)
+  - `sure_ms` (integer, optional)
+- outputSchema: present (fields: `adres`, `arac`, `hitSayisi`, `ok`, `pid`, `registers`, `tid`, `tuttu`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `reaplus_frida_hook`
+
+Hook one function (module!export or address) for a while and record calls with typed arguments, return value and caller.
+
+- Input fields:
+  - `args` (enum[], optional)
+  - `backtrace` (boolean, optional)
+  - `limit` (integer, optional)
+  - `pid` (integer, required)
+  - `ret` (enum, optional)
+  - `sure_ms` (integer, optional)
+  - `target` (string, required)
+- outputSchema: present (fields: `address`, `arac`, `calls`, `count`, `ok`, `pid`, `target`, `truncated`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_frida_pause`
@@ -1395,7 +1620,7 @@ Suspend the target process (NtSuspend).
 
 ### `reaplus_frida_resume`
 
-Resume a suspended process.
+Resume a process that was suspended (pid).
 
 - Input fields:
   - `pid` (integer, required)
@@ -1404,39 +1629,43 @@ Resume a suspended process.
 
 ### `reaplus_frida_stalker`
 
-Stalker call tracing.
+Trace the calls of one thread (default: the first) with Stalker; returns raw targets and a per-symbol count.
 
 - Input fields:
+  - `limit` (integer, optional)
   - `pid` (integer, required)
   - `sure_ms` (integer, optional)
-- outputSchema: present (fields: `arac`, `cagrilar`, `ok`, `pid`, `sayi`)
+  - `tid` (integer, optional)
+- outputSchema: present (fields: `arac`, `cagrilar`, `kirpildi`, `ok`, `ozet`, `pid`, `sayi`, `tid`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_frida_step`
 
-Next-instruction emulation.
+Single-step one instruction: waits until a thread executes adres, returns the address the CPU really went to and registers before/after.
 
 - Input fields:
   - `adres` (string, optional)
   - `pid` (integer, required)
-- outputSchema: present (fields: `adres`, `arac`, `ok`, `pid`, `sonraki`, `vurdu`)
+  - `sure_ms` (integer, optional)
+- outputSchema: present (fields: `adres`, `arac`, `komut`, `ok`, `once`, `pid`, `sonra`, `sonraki`, `sonraki_sembol`, `tid`, `vurdu`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_fs_diff`
 
-Snapshot diff.
+Added, removed and changed files between two snapshots.
 
 - Input fields:
-  - `once` (string, required)
-  - `sonra` (string, required)
+  - `once` (string, required) — Earlier snapshot: JSON, a file holding it, or an art_ id
+  - `sonra` (string, required) — Later snapshot, same forms
 - outputSchema: present (fields: `kayıt`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_fs_snapshot`
 
-Dizin snapshot.
+Snapshot a folder: size and mtime (optionally SHA-256) of every file, for reaplus_fs_diff and reaplus_timeline_merge.
 
 - Input fields:
+  - `hash` (boolean, optional) — Also hash files up to 64 MiB
   - `path` (string, required)
 - outputSchema: present (fields: `kayıt`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
@@ -1472,13 +1701,13 @@ Ghidra headless import and analysis (with optional -processor language ID).
 
 ### `reaplus_ghidra_apply_signature`
 
-Apply a function prototype/name in the ephemeral Ghidra project (headless only).
+Apply a function prototype/name in the Ghidra project (kept for later calls when the project cache is on).
 
 - Input fields:
   - `addr` (string, required)
   - `path` (string, required)
   - `signature` (string, required)
-- outputSchema: present (fields: `addr`, `arac`, `hedef`, `ok`, `sonuc`)
+- outputSchema: present (fields: `addr`, `arac`, `hedef`, `kalici`, `ok`, `sonuc`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_ghidra_batch_decompile`
@@ -1493,7 +1722,7 @@ Batch-decompile up to 50 addresses in one call (bounded headless runs).
 
 ### `reaplus_ghidra_decompile`
 
-Ghidra pseudo-code.
+Ghidra pseudo-code of the function at addr.
 
 - Input fields:
   - `addr` (string, required)
@@ -1503,7 +1732,7 @@ Ghidra pseudo-code.
 
 ### `reaplus_ghidra_define_type`
 
-Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.
+Define a struct/typedef/function type in the Ghidra project from a JSON spec (kept when the project cache is on).
 
 - Input fields:
   - `path` (string, required)
@@ -1513,7 +1742,7 @@ Define a struct/typedef/function type in the ephemeral Ghidra project from JSON 
 
 ### `reaplus_ghidra_disasm`
 
-Ghidra disassembly.
+Ghidra disassembly at addr.
 
 - Input fields:
   - `addr` (string, required)
@@ -1523,12 +1752,24 @@ Ghidra disassembly.
 
 ### `reaplus_ghidra_funcs`
 
-Ghidra fonksiyon listesi.
+List the functions of a binary with headless Ghidra.
 
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `fonksiyonlar`, `hedef`, `ok`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
+
+### `reaplus_ghidra_rename_comment`
+
+Rename the function/label at an address and/or attach a comment in the cached Ghidra project; later decompile calls show it (needs the project cache).
+
+- Input fields:
+  - `addr` (string, required)
+  - `comment` (string, optional)
+  - `name` (string, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `addr`, `arac`, `hedef`, `kalici`, `ok`, `sonuc`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_ghidra_strings`
 
@@ -1551,17 +1792,17 @@ Snapshot -> Ghidra Trace import.
 
 ### `reaplus_ghidra_vt`
 
-Function diff of two binaries (version tracking).
+Function diff of two binaries: matched by name, then by address-independent body hash (stripped builds).
 
 - Input fields:
   - `eski` (string, required)
   - `yeni` (string, required)
-- outputSchema: present (fields: `arac`, `degisen`, `eklenen`, `eski`, `ok`, `ozet`, `silinen`, `yeni`)
+- outputSchema: present (fields: `arac`, `degisen`, `eklenen`, `eski`, `ok`, `ozet`, `silinen`, `tasinan`, `yeni`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_ghidra_xrefs`
 
-Ghidra xref listesi.
+Cross-references to addr, via headless Ghidra.
 
 - Input fields:
   - `addr` (string, required)
@@ -1580,25 +1821,31 @@ Go build-id + module dependencies.
 
 ### `reaplus_go_funclines`
 
-Go function + file:line map.
+Go function, address and file:line map parsed from pclntab (filter, paging).
 
 - Input fields:
+  - `filtre` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_go_goresym`
 
-GoReSym analysis (honest error if missing).
+GoReSym analysis, parsed JSON (honest error if missing).
 
 - Input fields:
+  - `filtre` (string, optional)
+  - `limit` (integer, optional)
   - `path` (string, required)
+  - `standart` (boolean, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_go_module`
 
-Go module info.
+go.mod summary: module, go version, require (indirect flag) and replace lists.
 
 - Input fields:
   - `text` (string, required)
@@ -1607,10 +1854,11 @@ Go module info.
 
 ### `reaplus_go_version`
 
-Go version fingerprint.
+Go version from a binary (path) or from text.
 
 - Input fields:
-  - `text` (string, required)
+  - `path` (string, optional)
+  - `text` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -1636,7 +1884,7 @@ List guided workflow descriptors over registered rea tools (no execution).
 
 ### `reaplus_hap_liste`
 
-HAP dosya listesi.
+List the files inside a HarmonyOS HAP.
 
 - Input fields:
   - `path` (string, required)
@@ -1645,11 +1893,22 @@ HAP dosya listesi.
 
 ### `reaplus_hap_manifest`
 
-HAP manifest (bundle/version).
+Bundle name and version from a HAP manifest.
 
 - Input fields:
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `bundleName`, `dosya`, `kaynak`, `ok`, `version`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_har_endpoint_map`
+
+Endpoint map from a HAR or pcap/pcapng: paths, parameter names, auth schemes. Values are never returned.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_hook_yara_synth`
@@ -1666,26 +1925,30 @@ HAP manifest (bundle/version).
 
 ### `reaplus_hopper_istek`
 
-Hopper request-file generation.
+Write a Hopper request file (target plus addresses); Hopper itself is not run.
 
 - Input fields:
+  - `adresler` (string[], optional)
+  - `out` (string, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `adresler`, `arac`, `hedef`, `hopper`, `istekDosyasi`, `ok`)
 - annotations: present (destructiveHint=true, readOnlyHint=false)
 
 ### `reaplus_hopper_tara`
 
-Dosyada string/regex tarama.
+Offline string/regex scan; returns match offsets with surrounding text.
 
 - Input fields:
   - `desen` (string, required)
+  - `limit` (integer, optional)
   - `path` (string, required)
+  - `regex` (boolean, optional)
 - outputSchema: present (fields: `arac`, `desen`, `eslesmeler`, `hedef`, `ok`, `regex`, `sayi`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_ida_flirt`
 
-String-based compiler/library guess (not a real FLIRT signature; if IDA is installed, validate with reaplus_ida_idb output applied as a signature in IDA).
+String-heuristic compiler/library guess; not a real FLIRT signature (apply signatures to the reaplus_ida_idb output in IDA for that).
 
 - Input fields:
   - `path` (string, required)
@@ -1694,15 +1957,16 @@ String-based compiler/library guess (not a real FLIRT signature; if IDA is insta
 
 ### `reaplus_ida_hexrays_caps`
 
-Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).
+Hex-Rays readiness: whether idat is present; probe=true runs idat on a temporary database and asks the decompiler plugin.
 
-- Input fields: none
-- outputSchema: present (fields: `arac`, `kurulu`, `neden`, `ok`, `protocol`, `yol`)
+- Input fields:
+  - `probe` (boolean, optional)
+- outputSchema: present (fields: `arac`, `decompiler`, `kurulu`, `neden`, `ok`, `protocol`, `yol`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_ida_idb`
 
-IDB batch generation (idat).
+Create an IDA database for a binary in batch mode (needs idat).
 
 - Input fields:
   - `out` (string, required)
@@ -1715,6 +1979,7 @@ IDB batch generation (idat).
 Dump via Il2CppDumper (honest error if missing).
 
 - Input fields:
+  - `binary_path` (string, required)
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `cikti`, `dosya`, `dosyaSayisi`, `log`, `ok`, `ozet`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
@@ -1734,21 +1999,23 @@ IL2CPP global-metadata counts with per-call adjustable budgets.
 
 ### `reaplus_il2cpp_methods`
 
-IL2CPP method signatures (honest flag when truncated).
+IL2CPP method names with declaring type (paged).
 
 - Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `dosya`, `imzaSayisi`, `imzalar`, `metodSayisi`, `not`, `ok`, `sinirli`, `surum`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_ilspy_decompile`
 
-.NET C# decompile.
+Decompile a .NET assembly to C# with ILSpy into out.
 
 - Input fields:
   - `out` (string, required)
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `ciktiDir`, `cs_sayisi`, `dosya`, `not`, `ok`)
+- outputSchema: present (fields: `arac`, `ciktiDir`, `cs_sayisi`, `dosya`, `not`, `ok`, `uyari`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_investigate`
@@ -1758,7 +2025,30 @@ Automatic investigation plan (sniff + score + fallbacks).
 - Input fields:
   - `path` (string, required)
   - `soru` (string, optional)
-- outputSchema: present (fields: `arac`, `intelligence`, `motor`, `ok`, `plan`, `skor`, `tip`, `yedekler`)
+- outputSchema: present (fields: `arac`, `intelligence`, `motor`, `motor_kurulu`, `ok`, `plan`, `skor`, `tip`, `yedekler`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_ioc_export`
+
+Extract indicators (IPs, domains, URLs, e-mails, hashes) from evidence files or text and export them as a STIX 2.1 bundle or CSV.
+
+- Input fields:
+  - `format` (enum, optional)
+  - `include_file_hashes` (boolean, optional) — Add the SHA-256 of each input file
+  - `include_private` (boolean, optional) — Keep private and loopback addresses
+  - `limit` (integer, optional)
+  - `paths` (string[], optional)
+  - `text` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_ipa_inspect`
+
+IPA offline: Info.plist, entitlements, provisioning profile, Mach-O encryption flag and frameworks.
+
+- Input fields:
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_jadx_class_view`
@@ -1775,11 +2065,14 @@ Bounded class view over existing jadx output (fields/methods pages).
 
 ### `reaplus_jadx_classes`
 
-APK class list.
+APK class list (paged; optional name filter).
 
 - Input fields:
   - `apk_path` (string, required)
-- outputSchema: present (fields: `arac`, `hatali_sinif`, `ok`, `siniflar`, `toplam_sinif`)
+  - `filtre` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+- outputSchema: present (fields: `arac`, `cache_hit`, `hatali_sinif`, `limit`, `next_offset`, `offset`, `ok`, `siniflar`, `toplam_sinif`, `truncated`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_jadx_decompile`
@@ -1795,7 +2088,7 @@ Decompile a single APK class.
 
 ### `reaplus_jadx_full`
 
-APK tam decompile.
+Decompile a whole APK with JADX into the out folder.
 
 - Input fields:
   - `apk_path` (string, required)
@@ -1827,42 +2120,49 @@ Bounded method body view over existing jadx output.
 
 ### `reaplus_jadx_methods`
 
-Method list from decompile output.
+Method declarations in decompile output (paged; optional class filter).
 
 - Input fields:
   - `dir` (string, required)
-- outputSchema: present (fields: `arac`, `methodlar`, `ok`)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `sinif` (string, optional)
+- outputSchema: present (fields: `arac`, `limit`, `methodlar`, `next_offset`, `offset`, `ok`, `toplam`, `truncated`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_jadx_read`
 
-Read a decompiled class (400 lines).
+Read a decompiled class by exact name (400-line pages).
 
 - Input fields:
   - `dir` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `sinif` (string, required)
-- outputSchema: present (fields: `arac`, `dosya`, `ok`, `satirlar`, `toplam_satir`)
+- outputSchema: present (fields: `arac`, `dosya`, `next_offset`, `offset`, `ok`, `satirlar`, `toplam_satir`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_jadx_xrefs`
 
-Term search across decompile output.
+Plain text search across decompile output (not a call graph; reaplus_dex_search gives call xrefs).
 
 - Input fields:
   - `dir` (string, required)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `terim` (string, required)
-- outputSchema: present (fields: `arac`, `kayitlar`, `ok`)
+- outputSchema: present (fields: `arac`, `kayitlar`, `limit`, `next_offset`, `offset`, `ok`, `toplam`, `truncated`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_jeb_sorgu`
 
-JEB MCP sorgusu.
+Call a JEB MCP endpoint (initialize handshake, then method with JSON params); plain HTTP POST if the endpoint does not speak MCP.
 
 - Input fields:
   - `govde` (string, optional)
   - `url` (string, required)
   - `yontem` (string, required)
-- outputSchema: present (fields: `arac`, `durum`, `govde`, `ok`, `url`, `yontem`)
+- outputSchema: present (fields: `arac`, `durum`, `govde`, `ok`, `protokol`, `url`, `yontem`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_jeb_units`
@@ -1878,11 +2178,11 @@ List JEB units from a bridge script output file (bounded paging).
 
 ### `reaplus_js_bundle`
 
-Bundle summary.
+Bundle module inventory: format, module ids, imports, exports, source map reference.
 
 - Input fields:
   - `text` (string, required)
-- outputSchema: present (fields: `ok`, `summary`, `tool`)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_js_deobfuscate`
@@ -1897,7 +2197,7 @@ Bundle summary.
 
 ### `reaplus_js_export_shape`
 
-Export shape.
+Functions, classes, ESM and CommonJS exports of a JS file.
 
 - Input fields:
   - `path` (string, required)
@@ -1916,7 +2216,7 @@ Require/import graph (#imports/exports wildcards + imported_node_id filter).
 
 ### `reaplus_js_runtime_observe`
 
-Statically observe JS tool registrations and fetch/XHR endpoints (no execution).
+Statically observe JS tool registrations and fetch/XHR/axios/WebSocket endpoints (no execution).
 
 - Input fields:
   - `detail` (enum, optional)
@@ -1940,22 +2240,25 @@ Compare source-map sources with bundle modules (added/removed/shared).
 
 ### `reaplus_js_sourcemap`
 
-Source-map resolution.
+Source-map summary; with line/column (1-based line, 0-based column) resolves the original position.
 
 - Input fields:
+  - `column` (integer, optional)
+  - `line` (integer, optional)
   - `text` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_kb_annotate`
 
-Persistent per-target (SHA-256) RE Knowledge Base: upsert, get, list, search, or delete function renames, comments, C signatures, and tags across sessions.
+Persistent per-target (SHA-256) RE Knowledge Base: upsert, get, list, search, delete or clear (confirm: true) function renames, comments, C signatures, and tags across sessions.
 
 - Input fields:
   - `action` (enum, optional)
   - `address` (string, optional)
   - `comment` (string, optional)
   - `confidence` (number, optional)
+  - `confirm` (boolean, optional) — Required for clear
   - `name` (string, optional)
   - `query` (string, optional)
   - `tag` (string, optional)
@@ -1971,6 +2274,7 @@ Export a target's persistent RE Knowledge Base as a ready-to-import Ghidra Pytho
 
 - Input fields:
   - `format` (enum, required)
+  - `image_base` (string, optional) — Hex image base to subtract for x64dbg module-relative addresses
   - `module_name` (string, optional)
   - `target` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
@@ -2004,11 +2308,12 @@ Inspect legacy/installer Windows binaries offline: AutoIt, AutoHotkey, Delphi/C+
 
 ### `reaplus_lldb_script`
 
-Run an LLDB command script against a program. The script can EXECUTE THE TARGET. Needs lldb (REA_LLDB_PATH or PATH). REALDB test images are stepped by the built-in interpreter.
+Run LLDB commands against a program. They can EXECUTE THE TARGET. Give commands (inline text) or script (file). Needs lldb (REA_LLDB_PATH or PATH). REALDB test images are stepped by the built-in interpreter.
 
 - Input fields:
+  - `commands` (string, optional) — LLDB commands, one per line
   - `path` (string, required)
-  - `script` (string, required)
+  - `script` (string, optional) — Path of an LLDB command file
 - outputSchema: present (fields: `arac`, `engine`, `ok`, `output`, `pc`, `stop_reason`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
@@ -2041,7 +2346,7 @@ Mach-O header (architecture + file type).
 
 ### `reaplus_macho_loads`
 
-Mach-O load commands (segment/dylib).
+Mach-O load commands: segments and linked libraries.
 
 - Input fields:
   - `path` (string, required)
@@ -2050,7 +2355,7 @@ Mach-O load commands (segment/dylib).
 
 ### `reaplus_macho_objc`
 
-ObjC class/category list (read-only).
+List Objective-C classes and categories of a Mach-O (read-only).
 
 - Input fields:
   - `path` (string, required)
@@ -2068,7 +2373,7 @@ otool output (honest error if missing).
 
 ### `reaplus_managed_compare`
 
-Managed member diff.
+Member differences between two managed (.NET) assemblies.
 
 - Input fields:
   - `a` (string, required)
@@ -2078,22 +2383,36 @@ Managed member diff.
 
 ### `reaplus_managed_import`
 
-Reconstruction import.
+Normalize findings JSON ([{bulgu, uye}]) into a reconstruction record; pass json (text). Nothing is written.
 
 - Input fields:
-  - `path` (string, required)
+  - `json` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `arac`, `detay`, `ok`, `ozet`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_managed_verify`
 
-Native dependency verification.
+Check expected names (dependencies, types, methods) against a .NET assembly path or metadata JSON; beklenen is a JSON array.
 
 - Input fields:
   - `beklenen` (string, required)
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `detay`, `ok`, `ozet`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_mem_dump_create`
+
+Write a minidump of a live process to 'path' (full memory unless full:false). The file holds everything in the process memory. Needs onay: true (ask the user first). Refuses system processes and this server.
+
+- Input fields:
+  - `full` (boolean, optional)
+  - `onay` (boolean, required)
+  - `overwrite` (boolean, optional)
+  - `path` (string, required)
+  - `pid` (integer, required)
+- outputSchema: present (fields: `bytes`, `full`, `name`, `ok`, `path`, `pid`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_mem_dump_info`
 
@@ -2161,9 +2480,23 @@ List the committed memory regions of a live process (base, size, protection, typ
 - outputSchema: present (fields: `ok`, `regions`, `truncated`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
+### `reaplus_mem_resolve`
+
+Turn a restart-stable reference into an address: address, or module with offset or export name, then each entry of 'offsets' dereferences the pointer and adds it (the chain form reaplus_mem_pointers returns).
+
+- Input fields:
+  - `address` (string, optional)
+  - `export` (string, optional)
+  - `module` (string, optional)
+  - `offset` (integer, optional)
+  - `offsets` (integer[], optional)
+  - `pid` (integer, required)
+- outputSchema: present (fields: `address`, `module`, `ok`, `steps`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_mem_scan`
 
-Search a live process for a byte pattern with ?? wildcards, or a typed value (value + type). 'protect' keeps regions with those r/w/x rights, 'module' searches one module, 'addresses' re-checks earlier hits.
+Search a live process for a byte pattern with ?? wildcards, or a typed value (value + type; tolerance for f32/f64). 'protect' keeps regions with those r/w/x rights, 'module' searches one module, 'addresses' re-checks earlier hits.
 
 - Input fields:
   - `addresses` (string[], optional)
@@ -2172,14 +2505,32 @@ Search a live process for a byte pattern with ?? wildcards, or a typed value (va
   - `pattern` (string, optional)
   - `pid` (integer, required)
   - `protect` (string, optional)
+  - `tolerance` (number, optional)
   - `type` (enum, optional)
   - `value` (number | string, optional)
 - outputSchema: present (fields: `matches`, `ok`, `scanned_bytes`, `skipped_bytes`, `truncated`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
+### `reaplus_mem_scan_diff`
+
+Narrow a value hunt. Take values (addresses, or address + length), then pass the returned entries back as 'previous' with mode changed/unchanged/increased/decreased.
+
+- Input fields:
+  - `address` (string, optional)
+  - `addresses` (string[], optional)
+  - `length` (integer, optional)
+  - `limit` (integer, optional)
+  - `mode` (enum, optional)
+  - `pid` (integer, required)
+  - `previous` (object[], optional)
+  - `tolerance` (number, optional)
+  - `type` (enum, required)
+- outputSchema: present (fields: `entries`, `mode`, `ok`, `truncated`, `type`, `unreadable`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_mem_write`
 
-WARNING: changes the memory of a live process. Writes up to 4096 hex bytes and returns the old ones. Needs onay: true (ask the user first). Refuses system processes and this server.
+WARNING: changes the memory of a live process, including code pages. Writes up to 4096 hex bytes and returns the old ones. Needs onay: true (ask the user first). Refuses system processes and this server.
 
 - Input fields:
   - `address` (string, required)
@@ -2201,30 +2552,32 @@ Inspect a Windows Minidump (.dmp MDMP) offline: streams, system info, modules, t
 
 ### `reaplus_mips_funcs`
 
-MIPS function pre-scan.
+MIPS JAL target pre-scan, endianness from ELF (b64 or path).
 
 - Input fields:
-  - `b64` (string, required)
+  - `b64` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_mips_psp_profile`
 
-DOS INT 21h and MIPS JAL scan. An ELF32 MIPS header adds machine, entry, and flags read from the file. iskelet stays true because the JAL scan is not a function list.
+DOS INT 21h and MIPS JAL scan (b64 or path). An ELF32 MIPS header adds machine, entry, and flags read from the file. iskelet stays true because the JAL scan is not a function list.
 
 - Input fields:
-  - `b64` (string, required)
+  - `b64` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_missing_reason`
 
-Missing tool + install command.
+Why an engine is needed, how to install it on this platform, the fallback, and whether it is installed now.
 
 - Input fields:
-  - `eksik` (string, required)
+  - `eksik` (string, required) — Engine name, e.g. jadx
   - `platform` (string, optional)
-- outputSchema: present (fields: `alternatif`, `eksik`, `kur`, `neden`)
+- outputSchema: present (fields: `alternatif`, `eksik`, `kur`, `kurulu`, `neden`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_model_inspect`
@@ -2238,36 +2591,39 @@ Inspect ML models (GGUF, Safetensors, PyTorch ZIP) and run a safe non-executing 
 
 ### `reaplus_net_capture`
 
-Local network capture (HAR).
+Capture one localhost/data: request through mitmdump into a HAR file (out, default net.har).
 
 - Input fields:
+  - `out` (string, optional)
+  - `sure_sn` (integer, optional)
   - `url` (string, required)
 - outputSchema: present (fields: `kayıt`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_obligation_advance`
 
-Halka ilerletme.
+Move one finding forward: `kod` links the code (state `kodlandı`); adding `test` links its test (state `testli`). Returns the new ledger; an unknown finding is an error.
 
 - Input fields:
-  - `bulgu` (string, required)
-  - `defter` (string, required)
-  - `kod` (string, required)
+  - `bulgu` (string, required) — Finding text exactly as in the ledger
+  - `defter` (string, required) — Ledger JSON as returned by reaplus_obligation_ledger
+  - `kod` (string, required) — Code reference, e.g. src/a.ts:31
+  - `test` (string, optional) — Test reference, e.g. tests/a.test.mjs::name
 - outputSchema: present (fields: `links`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_obligation_close`
 
-Seal the ledger.
+Seal a ledger whose chain is complete; fails naming the open findings otherwise.
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — Ledger JSON as returned by reaplus_obligation_ledger or _advance
 - outputSchema: present (fields: `kapatıldı`, `links`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_obligation_ledger`
 
-Defter kurma.
+Start an obligation ledger: each finding must later get a code reference and a test (reaplus_obligation_advance). Duplicate findings are merged.
 
 - Input fields:
   - `bulgular` (string[], required)
@@ -2278,19 +2634,19 @@ Defter kurma.
 
 ### `reaplus_obligation_summary`
 
-Ledger state counts, coverage and open findings.
+Ledger state counts, coded and tested percentages and open findings.
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — Ledger JSON as returned by reaplus_obligation_ledger or _advance
 - outputSchema: present (fields: `acik_bulgular`, `coverage_percent`, `durumlar`, `kapatildi`, `total`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_obligation_verify`
 
-Chain verification.
+List the findings whose chain is incomplete (no code, or testli without test).
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — Ledger JSON as returned by reaplus_obligation_ledger or _advance
 - outputSchema: present (fields: `eksik`, `ok`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -2325,10 +2681,13 @@ Identify 20+ PE/ELF packers, protectors and installers offline (UPX, Themida, VM
 
 ### `reaplus_pcap_oku`
 
-PCAP stream reassembly. With a keylog file, real TLS is decrypted through tshark (REA_TSHARK_PATH, PATH or the default Wireshark folder).
+pcap/pcapng TCP reassembly per direction (retransmissions dropped, payload as text or hex). TLS is decrypted only with a keylog file and tshark (REA_TSHARK_PATH, PATH or the default Wireshark folder).
 
 - Input fields:
   - `keylog` (string, optional)
+  - `limit` (integer, optional)
+  - `max_bytes` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
@@ -2367,9 +2726,23 @@ Download a PDB from the Microsoft symbol server using the CodeView RSDS record i
 - outputSchema: present (fields: `arac`, `cache`, `dosya`, `guid`, `ok`, `pdb`, `url`, `yas`, `yol`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
+### `reaplus_pdb_symbols`
+
+Read symbols from a PDB (path = PDB or its PE): list/filter, or resolve an RVA to name+offset. Finds the PDB next to the PE or in the reaplus_pdb_indir cache.
+
+- Input fields:
+  - `address` (string, optional)
+  - `filter` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `pdb_path` (string, optional)
+- outputSchema: present (fields: `arac`, `dosya`, `ok`, `pdb`, `pe_eslesmesi_dogrulandi`, `sembol_sayisi`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_pdb_yolu`
 
-PE debug dizininden PDB yolu.
+PDB path and GUID from the PE debug directory.
 
 - Input fields:
   - `path` (string, required)
@@ -2385,18 +2758,45 @@ Deep PE inspection: Authenticode/PKCS#7 signer names, Load Config (CFG/SafeSEH/C
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `reaplus_pe_imports`
+### `reaplus_pe_exports`
 
-PE import listesi.
+PE export table: names, ordinals, RVAs and forwarders (paged, name filter).
 
 - Input fields:
+  - `filter` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `dlls`, `dosya`, `fonksiyonlar`, `not`, `ok`, `sayi`)
+- outputSchema: present (fields: `arac`, `dll`, `dosya`, `exports`, `offset`, `ok`, `sayi`, `toplam`, `truncated`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_pe_functions`
+
+PE function boundaries from .pdata plus export/PDB/entry names (no external tool).
+
+- Input fields:
+  - `filter` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+  - `pdb_path` (string, optional)
+- outputSchema: present (fields: `arac`, `dosya`, `fonksiyonlar`, `offset`, `ok`, `pdb`, `sayi`, `toplam`, `truncated`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_pe_imports`
+
+PE imports incl. delay-load; all DLL names, functions paged (default 200).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `dlls`, `dosya`, `fonksiyonlar`, `gecikmeli_dlls`, `not`, `offset`, `ok`, `sayi`, `toplam`, `truncated`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_pe_info`
 
-PE header info.
+PE header information.
 
 - Input fields:
   - `path` (string, required)
@@ -2412,9 +2812,22 @@ PE overlay size, certificate table and load-config summary (offline, bounded).
 - outputSchema: present (fields: `arac`, `details`, `dosya`, `ok`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `reaplus_pe_resources_extract`
+
+List PE resources (type/name/lang/size/sha256) and, with out, extract them (icons as .ico).
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `out` (string, optional)
+  - `path` (string, required)
+  - `type` (string, optional)
+- outputSchema: present (fields: `arac`, `dosya`, `kaynaklar`, `offset`, `ok`, `sayi`, `toplam`, `truncated`, `yazilan`)
+- annotations: present (destructiveHint=true, readOnlyHint=false)
+
 ### `reaplus_pe_sections`
 
-PE section tablosu.
+PE section table: virtual/raw layout, flags, entropy.
 
 - Input fields:
   - `path` (string, required)
@@ -2430,6 +2843,16 @@ Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Doe
 - outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `reaplus_prefetch_lnk_inspect`
+
+Parse a Windows Prefetch file (also MAM-compressed), a .lnk shortcut or a Jump List: what ran, how often, when, and which files or targets it points at.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_pro_bridges_caps`
 
 Probe optional pro RE bridges (FLARE FLOSS, Unicorn, Binary Ninja MCP, Ghidra FindTypeRefs) and optionally run bounded FLOSS string decoding.
@@ -2442,27 +2865,41 @@ Probe optional pro RE bridges (FLARE FLOSS, Unicorn, Binary Ninja MCP, Ghidra Fi
 
 ### `reaplus_process_caps`
 
-Process capability probe.
+Check what process observation this host supports.
 
 - Input fields: none
-- outputSchema: present (fields: `kayıt`, `ok`, `summary`, `tool`)
+- outputSchema: present (fields: `details`, `kayıt`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_process_compare`
 
-Pipe/PTY comparison.
+Run a program twice, with pipes and under a Windows pseudo console (ConPTY), and compare exit code and text.
 
 - Input fields:
+  - `args` (string[], optional)
   - `cmd` (string, required)
-- outputSchema: absent
+  - `timeout_ms` (integer, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
+
+### `reaplus_process_list`
+
+List running processes (pid, parent, name, path, bitness) via reaplus-mem; 'name' filters by substring.
+
+- Input fields:
+  - `limit` (integer, optional)
+  - `name` (string, optional)
+- outputSchema: present (fields: `ok`, `processes`, `total`, `truncated`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_process_run`
 
-Process-run recording.
+Run one program (no shell) and record exit code, duration, stdout and stderr (32 KiB each). cmd is the program; args its arguments.
 
 - Input fields:
+  - `args` (string[], optional)
   - `cmd` (string, required)
+  - `timeout_ms` (integer, optional)
 - outputSchema: present (fields: `kayıt`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
@@ -2504,7 +2941,7 @@ Inspect, prune, or clear persistent SHA-256 Ghidra and JADX analysis project cac
 
 ### `reaplus_pwn_elf_layout`
 
-ELF layout + mitigation.
+ELF sections, segments and exploit mitigations.
 
 - Input fields:
   - `path` (string, required)
@@ -2513,10 +2950,11 @@ ELF layout + mitigation.
 
 ### `reaplus_pwn_gadgets`
 
-Gadget ipucu.
+ret-terminated gadgets from disassembly text, or from an x86/x64 ELF/PE (path).
 
 - Input fields:
-  - `text` (string, required)
+  - `path` (string, optional)
+  - `text` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -2529,28 +2967,41 @@ Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
 - outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `reaplus_pyinstaller_extract`
+
+List a PyInstaller executable's CArchive/PYZ entries and, with out, extract them as files and .pyc (inspect with reaplus_pyc_inspect). Python is not run.
+
+- Input fields:
+  - `filter` (string, optional)
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `out` (string, optional)
+  - `path` (string, required)
+- outputSchema: present (fields: `arac`, `dosya`, `girdiler`, `offset`, `ok`, `python`, `sayi`, `toplam`, `truncated`, `uyarilar`, `yazilan`)
+- annotations: present (destructiveHint=true, readOnlyHint=false)
+
 ### `reaplus_r2_callgraph`
 
-r2 function call graph.
+Function call graph of a binary, via radare2.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `fonksiyonlar`, `hedef`, `ok`)
+- outputSchema: present (fields: `arac`, `fonksiyonlar`, `hedef`, `kenar_sayisi`, `ok`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_r2_debug`
 
-r2 toplu debug (bp+regs).
+One-shot batch debug: run a Windows PE under cdb, break at addr (static VA, runtime address or module!name), return registers, stack and code. ok:false if the breakpoint is not reached.
 
 - Input fields:
   - `addr` (string, required)
   - `path` (string, required)
-- outputSchema: present (fields: `arac`, `bpAddr`, `cikti`, `hedef`, `not`, `ok`)
+- outputSchema: present (fields: `arac`, `bpAddr`, `cikti`, `hedef`, `motor`, `not`, `ok`, `reached`, `registers`, `runtime_address`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_r2_esil`
 
-r2 ESIL emulation regs.
+Emulate from addr with radare2 ESIL and return the registers.
 
 - Input fields:
   - `addr` (string, required)
@@ -2574,16 +3025,16 @@ Bounded file-offset hex+ASCII dump, window entropy, and hex wildcard or ASCII pa
 
 ### `reaplus_readiness`
 
-Reconstruction readiness score.
+Reconstruction readiness score from counts, an evidence bundle or an obligation ledger.
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — JSON: {fonksiyonlar, problemler, bilinmeyenler} counts, or a reaplus_evidence_bundle / reaplus_obligation_ledger result
 - outputSchema: present (fields: `arac`, `eksik`, `ok`, `seviye`, `skor`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_recon_funcs`
 
-Pseudo-code fonksiyon listesi.
+Function list from decompiler pseudo-code (C signatures, sub_X, function X).
 
 - Input fields:
   - `text` (string, required)
@@ -2592,7 +3043,7 @@ Pseudo-code fonksiyon listesi.
 
 ### `reaplus_recon_harness`
 
-C harness iskeleti.
+C harness draft from pseudo-code: type aliases, stubs, definitions and a main calling each function.
 
 - Input fields:
   - `text` (string, required)
@@ -2601,18 +3052,32 @@ C harness iskeleti.
 
 ### `reaplus_recon_tag`
 
-Vaka etiketi.
+Case tag record (case id, note, pseudo-code hash and function names); returned, not stored.
 
-- Input fields: none
+- Input fields:
+  - `case_id` (string, optional)
+  - `note` (string, optional)
+  - `text` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_registry_hive_inspect`
+
+Read an offline Windows registry hive (SOFTWARE, SYSTEM, NTUSER.DAT): Run keys, services and UserAssist, or the subkeys and values of one key.
+
+- Input fields:
+  - `key` (string, optional) — Key below the hive root, e.g. ControlSet001\Services; omit for the artifact summary
+  - `limit` (integer, optional)
+  - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_registry_izi`
 
-Registry writes from API events.
+Registry writes and deletions, extracted from recorded API events.
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — JSON array of {api, args?, path?, key?}
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -2652,7 +3117,7 @@ Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
 
 ### `reaplus_scan_repo`
 
-Repo scan (type + plan).
+Scan a folder or file: type of each file and the tool to open it with.
 
 - Input fields:
   - `path` (string, required)
@@ -2661,7 +3126,7 @@ Repo scan (type + plan).
 
 ### `reaplus_scan_repo_paralel`
 
-Parallel repo scan (pool of 4, cancellable).
+Same scan as reaplus_scan_repo with adjustable parallelism and an error list.
 
 - Input fields:
   - `eszamanlilik` (integer, optional)
@@ -2681,12 +3146,25 @@ Bounded snapshot of a conduit session event buffer (in-process only).
 - outputSchema: present (fields: `arac`, `createdAt`, `engine`, `event`, `ok`, `session_id`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `reaplus_sniff`
+### `reaplus_sigma_scan`
 
-File type + engine suggestion (magic-byte).
+Match Sigma rules against an EVTX file, auditd log or JSON events. Rules that use unsupported features are listed, never counted as no match.
 
 - Input fields:
-  - `b64dosya` (string, required)
+  - `limit` (integer, optional)
+  - `path` (string, required) — EVTX, auditd log or JSON/JSONL events
+  - `rules` (string, optional) — Sigma YAML text (or give rules_path)
+  - `rules_path` (string, optional) — A .yml rule file or a folder of them
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
+### `reaplus_sniff`
+
+Identify a file type by magic bytes and suggest an engine. Give path or base64 bytes.
+
+- Input fields:
+  - `b64dosya` (string, optional) — First bytes, base64
+  - `path` (string, optional)
 - outputSchema: present (fields: `makine`, `motor`, `tip`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -2712,9 +3190,10 @@ Read the SQLite header, tables, full schema (columns/indexes/views/triggers via 
 
 ### `reaplus_storage_dump`
 
-Cookies + localStorage.
+Cookies and localStorage of a page. Values are masked unless mask is false.
 
 - Input fields:
+  - `mask` (boolean, optional)
   - `url` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
@@ -2731,6 +3210,20 @@ Cookies + localStorage.
 - outputSchema: present (fields: `details`, `ok`, `path`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
+### `reaplus_timeline_merge`
+
+Merge EVTX, auditd, pcap, filesystem snapshot (reaplus_fs_snapshot JSON) and crash/event JSON files into one time-ordered timeline.
+
+- Input fields:
+  - `contains` (string, optional) — Keep events containing this text
+  - `from` (string, optional) — ISO-8601 lower bound
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
+  - `paths` (string[], required)
+  - `to` (string, optional)
+- outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
+- annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
+
 ### `reaplus_toolchain_identify`
 
 Identify 16+ native/managed toolchains (Rust+cargo-auditable+UniFFI, Go, Nim, Zig, GHC, OCaml, D, Fortran, MSVC/GCC/Clang, Swift, .NET, Flutter, Electron, PyInstaller, UPX).
@@ -2742,36 +3235,38 @@ Identify 16+ native/managed toolchains (Rust+cargo-auditable+UniFFI, Go, Nim, Zi
 
 ### `reaplus_ttd_info`
 
-Open a Windows time-travel trace (.run) or crash dump (.dmp) with cdb and list its modules. .run traces need the cdb that ships with WinDbg (set REA_CDB_PATH). REATD test files are parsed directly.
+Read a Windows time-travel trace (.run) or crash dump with cdb: modules; for traces also the lifetime, events and optionally the calls of one function. TTD queries need the cdb that ships with WinDbg (REA_CDB_PATH). REATD test files are parsed directly.
 
 - Input fields:
+  - `calls` (string, optional) — module!function whose calls to list (.run only)
   - `path` (string, required)
 - outputSchema: present (fields: `arac`, `engine`, `module_count`, `modules`, `ok`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_typedef_oner`
 
-Argument-name suggestion + spread.
+Suggest argument names for recorded API calls and propagate them across registers.
 
 - Input fields:
-  - `text` (string, required)
+  - `text` (string, required) — JSON {cagrilar: [{api, args: [{reg}]}]}
 - outputSchema: present (fields: `arac`, `ok`, `oneriler`, `sayi`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_uefi_extract`
 
-Extract one FFS file payload from a UEFI image to a new output path (never overwrites).
+Extract one FFS file (by UI name or GUID) to a new path: PE32/TE/raw section body by default, section=all for the whole file body. Never overwrites.
 
 - Input fields:
   - `name` (string, optional)
   - `out` (string, required)
   - `path` (string, required)
+  - `section` (enum, optional)
 - outputSchema: present (fields: `details`, `dosya`, `ok`, `tool`)
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_uefi_inspect`
 
-Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not flash or execute.
+UEFI image: firmware volumes (incl. LZMA/Brotli-nested), FFS files with standard GUIDs, UI names and sections. Does not flash or execute.
 
 - Input fields:
   - `path` (string, required)
@@ -2780,7 +3275,7 @@ Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not fl
 
 ### `reaplus_uefi_nvram_inspect`
 
-Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. Does not write variables.
+EDK2 variable store (NVRAM/OVMF_VARS): names, vendor GUIDs, sizes, attributes and state. Does not write variables.
 
 - Input fields:
   - `path` (string, required)
@@ -2793,12 +3288,12 @@ Guided flow for an unknown packer.
 
 - Input fields:
   - `path` (string, required)
-- outputSchema: present (fields: `adimlar`, `arac`, `karar`, `ok`)
+- outputSchema: present (fields: `adimlar`, `arac`, `karar`, `ok`, `paketleyiciler`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_unpack_try`
 
-Automatic unpack routing.
+Detect the packer of a file and try the matching unpacker.
 
 - Input fields:
   - `path` (string, required)
@@ -2816,7 +3311,7 @@ Automatic unpack routing.
 
 ### `reaplus_upx_unpack`
 
-UPX unpack.
+Unpack a UPX-packed file into out.
 
 - Input fields:
   - `out` (string, required)
@@ -2826,7 +3321,7 @@ UPX unpack.
 
 ### `reaplus_v8cache_inspect`
 
-Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.
+Read the header of a V8 code cache (bytenode .jsc, cachedData): magic, version hash, source length, flag hash and whether it was built by the same V8 as this server. Never executes it.
 
 - Input fields:
   - `path` (string, required)
@@ -2844,43 +3339,48 @@ Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets
 
 ### `reaplus_wasm_decode`
 
-WASM/WAT decode (wabt).
+WASM (wabt wasm2wat) or WAT text, paged by lines; writes nothing.
 
 - Input fields:
+  - `limit` (integer, optional)
+  - `offset` (integer, optional)
   - `path` (string, required)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_wasm_exports`
 
-WAT export listesi (offline).
+Export list from WAT text or a .wat/.wasm file (offline).
 
 - Input fields:
-  - `wat` (string, required)
+  - `path` (string, optional)
+  - `wat` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_wasm_imports`
 
-WASM import listesi.
+WASM import list (b64 or path).
 
 - Input fields:
-  - `b64` (string, required)
+  - `b64` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_wasm_sections`
 
-WASM section tablosu.
+WASM section table (b64 or path).
 
 - Input fields:
-  - `b64` (string, required)
+  - `b64` (string, optional)
+  - `path` (string, optional)
 - outputSchema: present (fields: `details`, `ok`, `summary`, `tool`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 ### `reaplus_wasm_validate`
 
-WASM validation (wasm-validate).
+Validate a .wasm module with wasm-validate (WABT).
 
 - Input fields:
   - `path` (string, required)
@@ -2907,7 +3407,7 @@ Inspect Python wheels (.whl METADATA/WHEEL + cryptographic RECORD SHA-256 verifi
 
 ### `reaplus_yara_scan`
 
-Scan a file with native YARA-X (yr)/YARA or the built-in zero-dependency pure-TS YARA-Lite engine (text, nocase, wide, hex wildcards).
+Scan a file with native YARA-X (yr)/YARA or the built-in YARA-lite engine (text/hex/regex strings, nocase/wide/fullword, filesize, uintXX, counts, offsets, N of; unsupported syntax is an error, never a silent miss).
 
 - Input fields:
   - `path` (string, required)

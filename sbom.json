@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:74990f2a-939d-4e10-8804-56da49396807",
+  "serialNumber": "urn:uuid:d3166ce9-da92-436e-a889-b619fdb44a65",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-30T12:54:29.040Z",
+    "timestamp": "2026-12-30T22:53:56.231Z",
     "tools": [
       {
         "vendor": "ReaPlus",
@@ -35,11 +35,11 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c5810d6064036bdcb22ca6a958b03dfa7ac0281a57b0f7a6c5a14623c991b7ab"
+          "content": "02af6f899901113f6ccda188ad5db4798bd3d85a05272e61764391fc429d8297"
         },
         {
           "alg": "SHA-512",
-          "content": "e386fe2394741f5338faa00bfdc5bafcedd6d9b4897fee2d6b02fc361247bd69f09ae2f4b966107aed38c413aa6142b33d9042eec0c51334ac4b15ec8576772e"
+          "content": "262c91946f71afd5c01fccccb8c7ac3c84fc3d6f4f20057fec1097d092d0d1ec54f534e88c46302d6395c4145ddac2745752159f795fdffc8dfab5b0e664f0d6"
         }
       ]
     }

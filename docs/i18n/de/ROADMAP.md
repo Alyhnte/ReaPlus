@@ -15,7 +15,7 @@
 ## Mit v0.10.0-Basis Geschlossenes (Zusammenfassung)
 
 - MCP-Oberfläche: 191 Werkzeuge + 2 Ressourcen + 7 Prompts; erzeugte Vollreferenz [`TOOLS.md`](TOOLS.md).
-- `REA_TOOLSETS`-Profile: `all` 191 (Standard), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; Komma-Vereinigung, unbekanntes Profil = Startfehler. Neues Werkzeug nur in `all` (fail-closed).
+- `REA_TOOLSETS`-Profile: `all` 191 (Standard), `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55; Komma-Vereinigung, unbekanntes Profil = Startfehler. Neues Werkzeug nur in `all` (fail-closed).
 - `REA_WORKSPACE_ROOT`: `reaplus_*` + Conduit-Pfade + nutzersichtbare abgeleitete Schreibvorgänge innerhalb der Wurzel; Operator-Temp-/Cache-Oberflächen bewusste Ausnahme. Roots (legacy + modern MRTR) engen nur ein.
 - Tokenloses HTTP: Allowlist mit 44 schreibgeschützten Werkzeugen (Schnittmenge mit Toolset) + `REA_AUDIT_LOG` (argumentloses JSONL) + Ratenlimit (120/Min) + Nebenläufigkeitsdeckel (16) + Sitzungs-TTL (30 Min).
 - Typbasis: 187 `outputSchema`, 191 Annotations (null unbezeichnet; 4 Werkzeuge dauerhaft schemalos).
@@ -50,7 +50,7 @@
 
 | Vorschlag | Stand heute / Lücke | Wirkung | Aufwand | Priorität |
 |---|---|---|---|---|
-| ✅ Toolset-Profile (`REA_TOOLSETS=static,debug`) | ABGESCHLOSSEN: `all` 191, `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; Komma-Vereinigung, unbekanntes Profil = Startfehler, Ressourcen/Prompts ungefiltert | Werkzeuglistenkontext schrumpft, Trefferquote steigt | S | — |
+| ✅ Toolset-Profile (`REA_TOOLSETS=static,debug`) | ABGESCHLOSSEN: `all` 191, `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55; Komma-Vereinigung, unbekanntes Profil = Startfehler, Ressourcen/Prompts ungefiltert | Werkzeuglistenkontext schrumpft, Trefferquote steigt | S | — |
 | ✅ Ressourcen | ABGESCHLOSSEN: 2 statische schreibgeschützte Ressourcen (`rea-plus://server-info`, `rea-plus://capabilities-safety`); keine beliebige Datei-/Env-Öffnung, kein Subscribe | Server-Identität + Sicherheitsregeln per URI lesbar | M | — |
 | ✅ Prompts | ABGESCHLOSSEN: 3 nebeneffektfreie Prompts (`packer-triage`, `dotnet-malware-triage`, `android-triage`); Prompt führt kein Werkzeug aus, gibt nur sequenziellen Ablaufttext zurück | Fertige Triage-Abläufe in einer Auswahl | S | — |
 | ✅ `outputSchema` + `structuredContent` | ABGESCHLOSSEN (v0.10.0): 187 Werkzeuge mit `outputSchema` (4 dauerhaft schemalos); bei schlichten Objekt-Ergebnissen ist `structuredContent` gleich dem Text-JSON — Stand pro Werkzeug in [`TOOLS.md`](TOOLS.md) | Typsicherer Konsum | M | — |

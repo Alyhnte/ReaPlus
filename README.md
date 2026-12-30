@@ -4,7 +4,7 @@
 
 # Reverse Engine Anything Plus (`rea-plus`)
 
-**Give your AI agent 296 reverse engineering, live debugging & forensics tools — at 97.9% fewer tokens.**
+**Give your AI agent 328 reverse engineering, live debugging & forensics tools — at 97.9% fewer tokens.**
 
 Point your agent at a binary, mobile app, firmware image, or live Windows/Linux process.<br/>
 `rea-plus` autonomously triages it offline, loads only the domain experts needed, and answers with verified evidence.
@@ -20,7 +20,7 @@ Point your agent at a binary, mobile app, firmware image, or live Windows/Linux 
 <br/>
 
 <a href="#-quick-start"><img alt="Quick Start" src="https://img.shields.io/badge/Quick%20Start-10b981?style=for-the-badge&logo=terminal&logoColor=white" height="36"></a>
-<a href="docs/TOOLS.md"><img alt="296 MCP Tools" src="https://img.shields.io/badge/Explore%20296%20Tools-0ea5e9?style=for-the-badge&logo=bookstack&logoColor=white" height="36"></a>
+<a href="docs/TOOLS.md"><img alt="328 MCP Tools" src="https://img.shields.io/badge/Explore%20328%20Tools-0ea5e9?style=for-the-badge&logo=bookstack&logoColor=white" height="36"></a>
 <a href="https://github.com/Alyhnte/ReaPlus/stargazers"><img alt="Star on GitHub" src="https://img.shields.io/badge/Star%20on%20GitHub-1f2937?style=for-the-badge&logo=github&logoColor=white" height="36"></a>
 
 <br/><br/>
@@ -35,7 +35,7 @@ Point your agent at a binary, mobile app, firmware image, or live Windows/Linux 
 
 ## ⚡ Quick Start
 
-Requires **Node.js 20+**. Run `rea-plus@0.26.0` — **MoE-MCP (`8 Shared Experts / 7.3 KB`) + Zero-Loss Spillover are ON by default**, with all **296 tools** reachable on-demand:
+Requires **Node.js 20+**. Run `rea-plus@0.26.0` — **MoE-MCP (`8 Shared Experts / 7.7 KB`) + Zero-Loss Spillover are ON by default**, with all **328 tools** reachable on-demand:
 
 ```bash
 npx -y rea-plus
@@ -98,7 +98,7 @@ npx -y -p rea-plus rea-plus-cli analyze-evm "transfer(address,uint256)"
 </div>
 
 1. **Auto-detects 16 AI clients:** Antigravity, Claude Desktop (incl. MS Store `Claude-Data`), Claude Code, Cursor, Windsurf, VS Code, Codex, Cline, Roo, Zed, Continue, OpenCode, Gemini CLI, Amazon Q, Muse Code, and Pi.
-2. **MoE-MCP ON by default (`7.3 KB`):** Zero env vars required — boots light with 8 Shared Experts and activates all 296 tools on demand with zero-loss spillover.
+2. **MoE-MCP ON by default (`7.7 KB`):** Zero env vars required — boots light with 8 Shared Experts and activates all 328 tools on demand with zero-loss spillover.
 3. **Privacy-first opt-in updates:** Setup asks whether you want 24h version notifications — **never** downloads or installs anything without your explicit permission.
 
 ---
@@ -107,7 +107,7 @@ npx -y -p rea-plus rea-plus-cli analyze-evm "transfer(address,uint256)"
 
 | Capability | **ReaPlus (`rea-plus`)** | **Upstream `rea`** |
 |---|---|---|
-| **MoE-MCP Sparse Activation** | ✅ **8 Shared Experts (`7.3 KB`)** + 14 on-demand experts | ❌ Full schema dump |
+| **MoE-MCP Sparse Activation** | ✅ **8 Shared Experts (`7.7 KB`)** + 14 on-demand experts | ❌ Full schema dump |
 | **Zero-Loss Artifact Spillover** | ✅ `reaplus_artifact_query` lossless grep/slice (no truncation) | ❌ Raw dumps / manual paging |
 | **Autonomous Server-Side Triage** | ✅ `reaplus_autopilot` across **25+ formats** + risk score | ❌ Manual multi-turn chaining |
 | **Live Debugging Core** | ✅ **x64dbg, cdb, Frida, Radare2** (`30` Conduit tools) | ❌ Static-first |
@@ -123,11 +123,11 @@ npx -y -p rea-plus rea-plus-cli analyze-evm "transfer(address,uint256)"
 
 ```mermaid
 flowchart LR
-    A["AI Agent"] -->|"7.3 KB (8 Shared)"| B["reaplus_autopilot"]
+    A["AI Agent"] -->|"7.7 KB (8 Shared)"| B["reaplus_autopilot"]
     B -->|"472ms offline triage"| C{"Need deep dive?"}
     C -->|"No"| D["Verified Evidence"]
     C -->|"Yes"| E["reaplus_expert_gate → 14 Experts"]
-    E -->|"296 tools on-demand"| F["Zero-Loss ArtifactStore"]
+    E -->|"328 tools on-demand"| F["Zero-Loss ArtifactStore"]
     F -->|"reaplus_artifact_query"| A
 ```
 
@@ -135,7 +135,7 @@ flowchart LR
 
 ## 🛠️ What You Can Analyze
 
-All **296 tools** (`293` `outputSchema`, `296` annotations) work offline with bounded reads and never execute targets. Full reference: [`docs/TOOLS.md`](docs/TOOLS.md).
+All **328 tools** (`326` `outputSchema`, `328` annotations) work offline with bounded reads and never execute targets. Full reference: [`docs/TOOLS.md`](docs/TOOLS.md).
 
 | Domain | Built-in Highlights |
 |---|---|
@@ -166,7 +166,7 @@ Real end-to-end walkthroughs with actual commands and payloads:
 
 | Variable | Purpose |
 |---|---|
-| `REA_TOOLSETS` | `moe` (**default — 8 Shared Experts, `7.3 KB`**), `all` (full 296 tools), `autopilot` (16), `minimal` (8), `static` (98), `android` (27), `dotnet` (20), `web` (26), `debug` (50). |
+| `REA_TOOLSETS` | `moe` (**default — 8 Shared Experts, `7.7 KB`**), `all` (full 328 tools), `autopilot` (16), `minimal` (8), `static` (100), `android` (32), `dotnet` (20), `web` (27), `debug` (55). |
 | `REA_ARTIFACT_SPILLOVER` | ON by default in `moe`/`compact` (`>24 KB` zero-loss spillover into `ArtifactStore`); set `0` to disable. |
 | `REA_RESPONSE_MODE` | `full` (default) or `compact` (array capping + `_next_actions`). |
 | `REA_UPDATE_CHECK` | `1` enables opt-in 24h cached npm version checks (notifies agent once per session to ask the user; **never** downloads or installs automatically). Off by default; configurable during `setup`. |

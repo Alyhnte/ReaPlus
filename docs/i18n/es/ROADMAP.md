@@ -14,7 +14,7 @@
 ## Cerrados con la base v0.10.0 (resumen)
 
 - Superficie MCP: 191 herramientas + 2 recursos + 7 prompts; referencia completa generada en [`TOOLS.md`](TOOLS.md).
-- Perfiles `REA_TOOLSETS`: `all` 191 (predeterminado), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; unión con comas, perfil desconocido = error de arranque. Herramienta nueva solo en `all` (fail-closed).
+- Perfiles `REA_TOOLSETS`: `all` 191 (predeterminado), `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55; unión con comas, perfil desconocido = error de arranque. Herramienta nueva solo en `all` (fail-closed).
 - `REA_WORKSPACE_ROOT`: rutas `reaplus_*` + conduit + escrituras derivadas visibles al usuario dentro de la raíz; superficies temp/caché del operador como excepción consciente. Roots (legacy + modern MRTR) solo estrecha.
 - HTTP sin token: allowlist de 44 herramientas de solo lectura (intersección con toolset) + `REA_AUDIT_LOG` (JSONL sin argumentos) + límite de tasa (120/min) + techo de concurrencia (16) + TTL de sesión (30 min).
 - Base de tipos: 187 `outputSchema`, 191 annotations (cero sin marcar; 4 herramientas permanentemente sin esquema).
@@ -49,7 +49,7 @@
 
 | Propuesta | Estado actual / brecha | Impacto | Esfuerzo | Prioridad |
 |---|---|---|---|---|
-| ✅ Perfiles toolset (`REA_TOOLSETS=static,debug`) | CERRADO: `all` 191, `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; unión con comas, perfil desconocido = error de arranque, resources/prompts sin filtrar | Menos contexto en la lista de herramientas, más acierto | S | — |
+| ✅ Perfiles toolset (`REA_TOOLSETS=static,debug`) | CERRADO: `all` 191, `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55; unión con comas, perfil desconocido = error de arranque, resources/prompts sin filtrar | Menos contexto en la lista de herramientas, más acierto | S | — |
 | ✅ Resources | CERRADO: 2 recursos estáticos de solo lectura (`rea-plus://server-info`, `rea-plus://capabilities-safety`); sin apertura arbitraria de archivos/env, sin subscribe | Identidad del servidor + reglas de seguridad legibles por URI | M | — |
 | ✅ Prompts | CERRADO: 3 prompts sin efectos secundarios (`packer-triage`, `dotnet-malware-triage`, `android-triage`); el prompt no ejecuta herramientas, solo devuelve texto de flujo ordenado | Flujos de triage listos en una selección | S | — |
 | ✅ `outputSchema` + `structuredContent` | CERRADO (v0.10.0): 187 herramientas con `outputSchema` (4 permanentemente sin esquema); en resultados de objeto plano `structuredContent` iguala al JSON de texto — estado por herramienta en [`TOOLS.md`](TOOLS.md) | Consumo con tipos seguros | M | — |

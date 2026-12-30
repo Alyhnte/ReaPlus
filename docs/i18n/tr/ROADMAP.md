@@ -16,7 +16,7 @@
 ## v0.10.0 tabanıyla kapananlar (özet)
 
 - MCP yüzeyi: 191 araç + 2 resource + 7 prompt; üretilmiş tam referans [`TOOLS.md`](TOOLS.md).
-- `REA_TOOLSETS` profilleri: `all` 191 (varsayılan), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; virgüllü birleşim, bilinmeyen profil açılış hatası. Yeni araç yalnız `all`'da (fail-closed).
+- `REA_TOOLSETS` profilleri: `all` 191 (varsayılan), `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55; virgüllü birleşim, bilinmeyen profil açılış hatası. Yeni araç yalnız `all`'da (fail-closed).
 - `REA_WORKSPACE_ROOT`: `reaplus_*` + conduit yolları + kullanıcıya görünür türev yazmalar kök içinde; operatör temp/cache yüzeyleri bilinçli istisna. Roots (legacy + modern MRTR) yalnız daraltır.
 - Tokensiz HTTP: 44 salt-okunur araçlık allowlist (toolset ile kesişim) + `REA_AUDIT_LOG` (argümansız JSONL) + rate limit (120/dk) + eşzamanlılık tavanı (16) + oturum TTL (30dk).
 - Tip tabanı: 187 `outputSchema`, 191 annotations (sıfır işaretsiz; 4 araç kalıcı şemasız).
@@ -51,7 +51,7 @@
 
 | Öneri | Bugün ne var / boşluk | Etki | Efor | Öncelik |
 |---|---|---|---|---|
-| ✅ Toolset profilleri (`REA_TOOLSETS=static,debug`) | KAPANDI: `all` 191, `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; virgüllü birleşim, bilinmeyen profil açılış hatası, resources/prompts filtresiz | Araç listesi bağlamı küçülür, isabet artar | S | — |
+| ✅ Toolset profilleri (`REA_TOOLSETS=static,debug`) | KAPANDI: `all` 191, `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55; virgüllü birleşim, bilinmeyen profil açılış hatası, resources/prompts filtresiz | Araç listesi bağlamı küçülür, isabet artar | S | — |
 | ✅ Resources | KAPANDI: 2 statik salt-okunur resource (`rea-plus://server-info`, `rea-plus://capabilities-safety`); keyfi dosya/env açılmaz, subscribe yok | Sunucu kimliği + güvenlik kuralları URI ile okunur | M | — |
 | ✅ Prompts | KAPANDI: 3 yan etkisiz prompt (`packer-triage`, `dotnet-malware-triage`, `android-triage`); prompt araç çalıştırmaz, yalnız sıralı akış metni döner | Hazır triage akışları tek seçimde | S | — |
 | ✅ `outputSchema` + `structuredContent` | KAPANDI (v0.10.0): 187 araç `outputSchema` (4 kalıcı şemasız); düz nesne sonuçlarda `structuredContent` metin JSON'uyla aynı — araç başına durum [`TOOLS.md`](TOOLS.md)'de | Tip güvenli tüketim | M | — |

@@ -1,19 +1,19 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.26.0. 296 MCP tools (30 frozen conduit + 266 `reaplus_*`), 293 `outputSchema`s, 296 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`reaplus_artifact_query`), and 25+ scenario `reaplus_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.26.0. 328 MCP tools (33 conduit + 295 `reaplus_*`), 326 `outputSchema`s, 328 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.7 KB), Zero-Loss Artifact Spillover (`reaplus_artifact_query`), and 25+ scenario `reaplus_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 
 ## Current surface
 
-- 296 tools: 30 frozen conduit names plus 266 `reaplus_*` tools. 293 `outputSchema`, 296 annotations, 2 resources, 7 prompts.
-- Three tools stay schema-less: `reaplus_best_motor`, `reaplus_fallback`, `reaplus_process_compare`.
-- `all` is 296. Named profiles: `minimal` 8, **`moe` 8** (Shared Expert spine with on-demand access to all 296 tools), **`autopilot` 16**, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50.
-- With the session queue enabled, the status tool makes the list 297; with opt-in async jobs enabled, 301.
-- Schema budget last measured on this surface: 301,125 list bytes, 159,816 schema bytes, **539.9 bytes per tool** (under 307,200 / 161,792 / 600 ceilings).
+- 328 tools: 33 conduit names plus 295 `reaplus_*` tools. 326 `outputSchema`, 328 annotations, 2 resources, 7 prompts.
+- Two tools stay schema-less: `reaplus_best_motor`, `reaplus_fallback`.
+- `all` is 328. Named profiles: `minimal` 8, **`moe` 8** (Shared Expert spine with on-demand access to all 328 tools), **`autopilot` 16**, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55.
+- With the session queue enabled, the status tool makes the list 329; with opt-in async jobs enabled, 333.
+- Schema budget last measured on this surface: 373,875 list bytes, 190,937 schema bytes, **582.1 bytes per tool** (under 376,832 / 196,608 / 600 ceilings).
 - `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, and `reaplus_ttd_info` execute REAVM, REAFZ, REALDB, and REATD in process.
-- 175 Node test files + 43 Rust crate tests (`rea-formats`, `rea-bounds`, `rea-supervise`) pass cleanly.
+- 213 Node test files and the Rust crate tests pass.
 
 ## Shipped after the 191-tool plateau
 
@@ -40,7 +40,7 @@ The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence i
 ## Closed on the v0.10.0 baseline (summary)
 
 - MCP surface: 191 tools + 2 resources + 7 prompts; generated full reference [`TOOLS.md`](TOOLS.md).
-- `REA_TOOLSETS` profiles: `all` 191 (default), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; comma-separated union, unknown profile is a startup error. New tools land in `all` only (fail-closed).
+- `REA_TOOLSETS` profiles: `all` 191 (default), `minimal` 8, `static` 100, `android` 32, `dotnet` 20, `web` 27, `debug` 55; comma-separated union, unknown profile is a startup error. New tools land in `all` only (fail-closed).
 - `REA_WORKSPACE_ROOT`: `reaplus_*` + conduit paths + user-visible derived writes stay inside the root; operator temp/cache surfaces are a deliberate exception. Roots (legacy + modern MRTR) only narrows.
 - Tokenless HTTP: 44 read-only-tool allowlist (intersected with toolset) + `REA_AUDIT_LOG` (argument-free JSONL) + rate limit (120/min) + concurrency cap (16) + session TTL (30min).
 - Type base: 188 `outputSchema`s, 191 annotations (zero unannotated; 3 tools permanently schema-less).
