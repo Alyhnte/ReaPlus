@@ -11,6 +11,8 @@ export const ANDROID_MOBILE_NEXT_TOOLS = [
   "reaplus_evidence_markdown",
 ] as const;
 
+import { parseAxml } from "../mobile/axml.js";
+import { intentFilters, deepLinks } from "../mobile/manifestModel.js";
 const MAX_READ_BYTES = 32 * 1024 * 1024;
 const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 type Engel = { ok: false; code: "capability_unsupported"; reason: string };
@@ -135,6 +137,14 @@ function parseStringPool(buf: Buffer, chunkOff: number, chunkSize: number, maxSt
   return out;
 }
 
+// Intent filtreleri ve deeplink'ler ağaç çözücüden gelir.
+function intentOzeti(buf: Buffer) {
+  const root = parseAxml(buf);
+  const app = root?.children.find((c) => c.tag === "application");
+  const filtreler = app ? intentFilters(app) : [];
+  return { intent_filters: filtreler.slice(0, 200), deep_links: deepLinks(filtreler).slice(0, 200) };
+}
+
 function decodeAxml(buf: Buffer) {
   if (buf.length < 8 || buf.readUInt16LE(0) !== 0x0003) return null; // RES_XML_TYPE
   const fileSize = Math.min(buf.readUInt32LE(4), buf.length);
@@ -212,6 +222,7 @@ function decodeAxml(buf: Buffer) {
   }
 
   return {
+    ...intentOzeti(buf),
     package: pkgName,
     version_name: versionName,
     version_code: versionCode,
@@ -374,16 +385,25 @@ export function reaplus_android_forensics_inspect(yol: string, limit = 100) {
       if (!buildFingerprint && l.startsWith("Build fingerprint:")) {
         buildFingerprint = l.slice(18).trim();
       }
-      const sm = l.match(/^------\s+([A-Z0-9 _/:.-]{3,80})\s+------/);
-      if (sm && sections.length < maxItems) {
+      // Bölüm adı parantez ve küçük harf taşıyabilir: "SYSTEM LOG (logcat -v threadtime -d *:v)".
+      // Bitiş satırı ("0.1s was the duration of 'X'") bölüm sayılmaz.
+      const sm = l.match(/^------\s+(.{3,200}?)\s+------\s*$/);
+      if (sm && !/was the duration of/.test(sm[1]!) && sections.length < maxItems) {
         sections.push({ kind: "section", name: sm[1]!.trim(), line: i + 1 });
       }
       const dsm = l.match(/^DUMP OF SERVICE\s+(?:CRITICAL\s+|HIGH\s+)?([^\s:]+):?/);
       if (dsm && sections.length < maxItems) {
         sections.push({ kind: "service", name: dsm[1]!, line: i + 1 });
       }
-      if ((l.includes("FATAL EXCEPTION") || l.includes("ANR in ")) && crashLines.length < 32) {
-        crashLines.push(`L${i + 1}: ${l.slice(0, 160)}`);
+      if ((l.includes("FATAL EXCEPTION") || l.includes("ANR in ") || l.includes("Fatal signal ")) && crashLines.length < 200) {
+        crashLines.push(`L${i + 1}: ${l.slice(0, 200)}`);
+        // Ardından gelen istisna/yığın satırları aynı logcat etiketinden toplanır.
+        for (let j = i + 1; j < lines.length && j <= i + 40 && crashLines.length < 200; j++) {
+          const t = lines[j]!;
+          if (!/AndroidRuntime|DEBUG\s*:|\bat [\w$.]+\(|Caused by:|Exception|Error:|Process: |PID: |^\s*#\d{2} pc /.test(t) || t.includes("FATAL EXCEPTION")) break;
+          crashLines.push(`L${j + 1}: ${t.slice(0, 200)}`);
+          i = j;
+        }
       }
     }
     if (sections.length > 0 || buildFingerprint) {

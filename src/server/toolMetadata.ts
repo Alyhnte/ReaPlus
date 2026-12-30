@@ -1256,6 +1256,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       calistirma: z.string(),
       adimlar: z.array(z.unknown()),
     }),
+    yoklama: z.object({ paket: z.string(), adb: z.boolean(), emulator: z.boolean(), avdler: z.array(z.string()), bagli_cihazlar: z.array(z.string()), frida: z.boolean(), objection: z.boolean() }).optional(),
   }),
   reaplus_android_recete_dogrula: z.object({
     ok: z.literal(true),
@@ -1358,11 +1359,11 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // surumGozlem additive ve opsiyoneldir: metinsel gözlem (kanıt değil);
   // satır parse edilemezse alan hiç üretilmez, eski şekil aynen geçerli kalır.
   reaplus_apktool_info: z.object({
-    ok: z.literal(true), arac: z.string(), surum: z.string(),
+    ok: z.literal(true), arac: z.string(), surum: z.string(), aapt2: z.string().nullable().optional(),
     surumGozlem: z.object({ ham: z.string(), sayisal: z.string().optional() }).optional(),
   }),
   reaplus_apktool_build: z.object({ ok: z.literal(true), arac: z.string(), proje: z.string(), ciktiApk: z.string() }),
-  reaplus_apktool_framework: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string() }),
+  reaplus_apktool_framework: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), paket_kimligi: z.number().optional(), frame_dir: z.string().optional() }),
   reaplus_apktool_caps: z.object({
     ok: z.literal(true), arac: z.string(), apktool: z.string(), aapt2: z.string().nullable(), aapt2Tamam: z.boolean(),
     surumGozlem: z.object({ ham: z.string(), sayisal: z.string().optional() }).optional(),
@@ -1370,7 +1371,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_adb_devices: z.object({ ok: z.literal(true), arac: z.string(), cihazlar: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number(), cihazTurleri: z.record(z.string(), z.string()).optional() }),
   reaplus_adb_packages: z.object({ ok: z.literal(true), arac: z.string(), paketler: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number(), scope: z.enum(["all", "third-party", "system"]) }),
   reaplus_adb_install: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), sonuc: z.string() }),
-  reaplus_adb_logcat: z.object({ ok: z.literal(true), arac: z.string(), satirlar: z.array(z.string()), toplam_satir: z.number(), offset: z.number() }),
+  reaplus_adb_logcat: z.object({ ok: z.literal(true), arac: z.string(), satirlar: z.array(z.string()), toplam_satir: z.number(), offset: z.number(), pid: z.number().optional() }),
   reaplus_adb_ls: z.object({ ok: z.literal(true), arac: z.string(), yol: z.string(), girdiler: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number() }),
   reaplus_adb_screencap: z.object({ ok: z.literal(true), arac: z.string(), yol: z.string(), bayt: z.number() }),
   reaplus_upx_info: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), sikisik: z.boolean(), cikti: z.string().optional(), not: z.string().optional() }),
@@ -2099,7 +2100,6 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_scan_repo",
   "reaplus_scan_repo_paralel",
   "reaplus_pcap_oku",
-  "reaplus_android_dinamik_recete",
   "reaplus_android_recete_dogrula",
   "reaplus_electron_fuses",
   "reaplus_apk_splits",
@@ -2236,6 +2236,7 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_net_capture",
   "reaplus_jeb_sorgu",
   // Cihaz (adb)
+  "reaplus_android_dinamik_recete", // adb devices / emulator -list-avds yoklar
   "reaplus_adb_devices",
   "reaplus_adb_packages",
   "reaplus_adb_install",

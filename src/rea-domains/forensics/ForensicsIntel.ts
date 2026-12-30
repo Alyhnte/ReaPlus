@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { extractX509Names } from "../binary-intel/BinaryIntel.js";
+import { pkcs7Certificates } from "../mobile/pkcs7.js";
 
 export const FORENSICS_INTEL_TOOLS = [
   "reaplus_apk_signature",
@@ -218,16 +219,18 @@ export function reaplus_apk_signature(yol: string) {
     schemes.v1 = true;
     for (const entry of metaSig.slice(0, 4)) {
       const der = readZipEntryData(buf, entry);
-      if (der) {
-        const x509 = extractX509Names(der);
-        signers.push({
-          scheme: "v1",
-          sha256: createHash("sha256").update(der).digest("hex"),
-          common_names: x509.common_names,
-          organizations: x509.organizations,
-          source: entry.name,
-        });
-      }
+      if (!der) { anomalies.push(`v1 signature block unreadable: ${entry.name}`); continue; }
+      // Parmak izi PKCS#7 dosyasının değil, içindeki imzacı sertifikasının özetidir.
+      const cert = pkcs7Certificates(der)[0];
+      if (!cert) anomalies.push(`v1 signature block has no X.509 certificate: ${entry.name}`);
+      const x509 = extractX509Names(cert ?? der);
+      signers.push({
+        scheme: "v1",
+        sha256: cert ? createHash("sha256").update(cert).digest("hex") : null,
+        common_names: x509.common_names,
+        organizations: x509.organizations,
+        source: entry.name,
+      });
     }
   }
 
@@ -280,16 +283,20 @@ export function reaplus_apk_signature(yol: string) {
     anomalies.push("APK uses v1 (JAR) signing only; vulnerable to Janus on older Android if unhardened");
   }
 
+  const certificates = [...new Set(signers.map((x) => x.sha256).filter((x): x is string => x !== null))];
   return {
     ok: true as const,
     tool: "reaplus_apk_signature" as const,
-    summary: `APK signatures=${activeSchemes.length ? activeSchemes.join("+") : "unsigned"} signers=${signers.length} anomalies=${anomalies.length}`,
+    summary: `APK signatures=${activeSchemes.length ? activeSchemes.join("+") : "unsigned"} certificates=${certificates.length} anomalies=${anomalies.length}`,
     details: {
       signed: activeSchemes.length > 0,
       schemes,
       active_schemes: activeSchemes,
       signing_block_ids: blockIds,
       signers,
+      certificate_sha256: certificates,
+      // Yalnız yapı okunur: imza ve özet zinciri kriptografik olarak DOĞRULANMAZ.
+      cryptographically_verified: false,
       anomalies,
       unaccounted_zip_bytes: unaccountedZipBytes,
       entry_count: zip.entries.length,

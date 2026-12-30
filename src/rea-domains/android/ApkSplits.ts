@@ -166,8 +166,17 @@ function rolVeAd(dosya: string): { rol: "base" | "split" | "diger"; ad: string |
   // APK-1: uzantı zorunlu değil; yapısal kabulde split_base gibi adlar da rol alır.
   const uzantisiz = taban.replace(/\.apk$/i, "");
   const alt = uzantisiz.toLowerCase();
-  if (alt === "base") return { rol: "base", ad: null };
+  // Cihazdan çekilen (base/split_*), bundletool (base-master, <modül>-<yapılandırma>)
+  // ve mağaza dışa aktarımı (config.*) adları.
+  if (alt === "base" || alt === "base-master") return { rol: "base", ad: null };
   if (alt.startsWith("split_")) return { rol: "split", ad: uzantisiz.slice("split_".length) };
+  if (alt.startsWith("config.")) return { rol: "split", ad: uzantisiz };
+  const parca = /^(.+?)-(master|arm64_v8a|armeabi_v7a|armeabi|x86_64|x86|[lmtx]{1,3}hdpi(?:_2)?|ldpi|mdpi|tvdpi|[a-z]{2,3})$/i.exec(uzantisiz);
+  if (parca) {
+    const [, modul, yapi] = parca as unknown as [string, string, string];
+    if (modul.toLowerCase() === "base") return { rol: "split", ad: `config.${yapi}` };
+    return { rol: "split", ad: yapi.toLowerCase() === "master" ? modul : `${modul}.config.${yapi}` };
+  }
   return { rol: "diger", ad: null };
 }
 

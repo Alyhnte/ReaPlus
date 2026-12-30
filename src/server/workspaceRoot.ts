@@ -70,6 +70,7 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
     case "projeDir":
       return "dir";
     case "out":
+    case "frame_dir":
     case "diff_image_path":
       return "write";
     default:

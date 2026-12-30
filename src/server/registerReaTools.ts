@@ -100,7 +100,8 @@ import { reaplus_dwarf_ozet } from "../rea-domains/typedef/DwarfReader.js";
 import { reaplus_typedef_oner } from "../rea-domains/typedef/TypeSpread.js";
 import { reaplus_scan_repo, reaplus_scan_repo_paralel } from "../rea-domains/reposcan/RepoScan.js";
 import { pcapAkislar, reaplus_pcap_packets } from "../rea-domains/behavior/PcapBridge.js";
-import { reaplus_android_dinamik_recete, reaplus_android_recete_dogrula } from "../rea-domains/android/DynamicRecipe.js";
+import { reaplus_android_recete_dogrula } from "../rea-domains/android/DynamicRecipe.js";
+import { reaplus_android_dinamik_recete_yoklamali } from "../rea-domains/android/DynamicProbe.js";
 import { reaplus_crypto_constants, reaplus_anti_analysis_scan, reaplus_string_deobfuscate, reaplus_protobuf_wire_decode } from "../rea-domains/re-workbench/CoreReIntel.js";
 import { reaplus_project_cache } from "../rea-domains/re-workbench/ProjectCache.js";
 import { reaplus_kb_annotate, reaplus_kb_export } from "../rea-domains/re-workbench/KnowledgeBase.js";
@@ -464,16 +465,16 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_jadx_class_view", "Bounded class view over existing jadx output (fields/methods pages).", z.object({ ciktiDir: z.string().min(1), sinif: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_jadx_class_view(a.ciktiDir, a.sinif, { offset: a.offset, limit: a.limit })],
   ["reaplus_jadx_method_view", "Bounded method body view over existing jadx output.", z.object({ ciktiDir: z.string().min(1), sinif: z.string().min(1), yontem: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_jadx_method_view(a.ciktiDir, a.sinif, a.yontem, { offset: a.offset, limit: a.limit })],
   ["reaplus_android_jni", "Extract static JNI bindings from native source text (offline).", z.object({ text: z.string().min(1), dosya: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_android_jni(a.text, { dosya: a.dosya, offset: a.offset, limit: a.limit })],
-  ["reaplus_apktool_decode", "APK decode (resource).", z.object({ apk_path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_apktool_decode(a.apk_path, a.out)],
+  ["reaplus_apktool_decode", "APK decode (resources + smali). Overwrites an existing out directory (-f).", z.object({ apk_path: z.string().min(1), out: z.string().min(1), frame_dir: z.string().min(1).optional() }), (a) => reaplus_apktool_decode(a.apk_path, a.out, a.frame_dir)],
   ["reaplus_apktool_info", "apktool+aapt2 versions.", O, () => reaplus_apktool_info()],
-  ["reaplus_apktool_build", "Decode dizinden APK rebuild.", z.object({ dir: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_apktool_build(a.dir, a.out)],
-  ["reaplus_apktool_framework", "Framework APK kurulumu.", P, (a) => reaplus_apktool_framework(a.path)],
+  ["reaplus_apktool_build", "Rebuild an APK from a decoded directory. The output is UNSIGNED (sign before installing).", z.object({ dir: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_apktool_build(a.dir, a.out)],
+  ["reaplus_apktool_framework", "Install a framework APK (system package id). App APKs are refused unless frame_dir isolates the install.", z.object({ path: z.string().min(1), frame_dir: z.string().min(1).optional() }), (a) => reaplus_apktool_framework(a.path, a.frame_dir)],
   ["reaplus_apktool_caps", "apktool capability probe.", O, () => reaplus_apktool_caps()],
   ["reaplus_apktool_resources", "List apktool res/values locale tables with bounded paging.", z.object({ projeDir: z.string().min(1), locale: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_apktool_resources(a.projeDir, { locale: a.locale, offset: a.offset, limit: a.limit })],
   ["reaplus_adb_devices", "List of connected devices (bounded paging).", z.object({ limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => reaplus_adb_devices(a.limit, a.offset)],
   ["reaplus_adb_packages", "List of installed packages (scope + bounded paging).", z.object({ seri: z.string().optional(), filtre: z.string().optional(), scope: z.enum(["all", "third-party", "system"]).optional(), limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => reaplus_adb_packages(a.seri, a.filtre, { scope: a.scope, limit: a.limit, offset: a.offset })],
-  ["reaplus_adb_install", "APK cihaza kurulum.", z.object({ apk_path: z.string().min(1), seri: z.string().optional() }), (a) => reaplus_adb_install(a.apk_path, a.seri)],
-  ["reaplus_adb_logcat", "Device logcat dump (bounded window).", z.object({ seri: z.string().optional(), satir: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => reaplus_adb_logcat(a.seri, a.satir ?? 200, a.offset ?? 0)],
+  ["reaplus_adb_install", "Install an APK on a connected device (adb install -r). Changes the device.", z.object({ apk_path: z.string().min(1), seri: z.string().optional() }), (a) => reaplus_adb_install(a.apk_path, a.seri)],
+  ["reaplus_adb_logcat", "Device logcat: newest lines by default (offset reads from the start); filter by package, pid or level.", z.object({ seri: z.string().optional(), satir: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional(), paket: z.string().optional(), pid: z.number().int().positive().optional(), seviye: z.enum(["V", "D", "I", "W", "E", "F"]).optional() }), (a) => reaplus_adb_logcat(a.seri, a.satir ?? 200, a.offset, { paket: a.paket, pid: a.pid, seviye: a.seviye })],
   ["reaplus_adb_ls", "List a remote directory via adb shell ls (bounded paging).", z.object({ path: z.string().min(1), seri: z.string().optional(), limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => reaplus_adb_ls(a.path, { seri: a.seri, limit: a.limit, offset: a.offset })],
   ["reaplus_adb_screencap", "Device screenshot.", z.object({ seri: z.string().optional(), out: z.string().min(1) }), (a) => reaplus_adb_screencap(a.seri, a.out)],
   ["reaplus_dotnet_metadata", "Assembly metadata okuma.", P, (a) => reaplus_dotnet_metadata(a.path)],
@@ -685,7 +686,7 @@ const R: Array<[string, string, any, H]> = [
     const pilot = pilotContextFromCtx(ctx);
     return reaplus_scan_repo_paralel(a.path, { ...(a.eszamanlilik ? { eszamanlilik: a.eszamanlilik } : {}), sinyal: pilot.signal });
   }],
-  ["reaplus_android_dinamik_recete", "Android dynamic-analysis recipe generation.", z.object({ path: z.string().min(1) }), (a) => reaplus_android_dinamik_recete({ apkYolu: a.path })],
+  ["reaplus_android_dinamik_recete", "Android dynamic-analysis recipe for an APK: real package name, host tool/AVD/device probe. Nothing is run on the device.", z.object({ path: z.string().min(1) }), (a) => reaplus_android_dinamik_recete_yoklamali(a.path)],
   ["reaplus_android_recete_dogrula", "Dry-run validation of a recipe.", J, (a) => {
     const p = jsonParse<any>("reaplus_android_recete_dogrula", a.text); if ("err" in p) return p.err;
     return reaplus_android_recete_dogrula(p.v);
@@ -703,7 +704,7 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_toolchain_identify", "Identify 16+ native/managed toolchains (Rust+cargo-auditable+UniFFI, Go, Nim, Zig, GHC, OCaml, D, Fortran, MSVC/GCC/Clang, Swift, .NET, Flutter, Electron, PyInstaller, UPX).", P, (a) => reaplus_toolchain_identify(a.path)],
   ["reaplus_pe_deep", "Deep PE inspection: Authenticode/PKCS#7 signer names, Load Config (CFG/SafeSEH/Cookie), and Resource/VersionInfo/Manifest.", P, (a) => reaplus_pe_deep(a.path)],
   ["reaplus_elf_deep", "Deep ELF inspection: Notes, PT_DYNAMIC symbols, load bases, Linux .ko, ABI profile, debuglink CRC32.", z.object({ path: z.string().min(1), candidate_path: z.string().optional(), max_candidate_bytes: z.number().int().min(1).optional(), max_symbols: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_elf_deep(a.path, { candidate_path: a.candidate_path, max_candidate_bytes: a.max_candidate_bytes, max_symbols: a.max_symbols })],
-  ["reaplus_apk_signature", "Inspect APK Signature Schemes v1 (JAR), v2, v3, and v3.1, extract signer X.509 certificates, and detect Janus/signing anomalies.", P, (a) => reaplus_apk_signature(a.path)],
+  ["reaplus_apk_signature", "APK signature schemes v1/v2/v3/v3.1, signer certificate SHA-256 and Janus/layout anomalies. Reads structure only; does NOT cryptographically verify (use apksigner).", P, (a) => reaplus_apk_signature(a.path)],
   ["reaplus_model_inspect", "Inspect ML models (GGUF, Safetensors, PyTorch ZIP) and run a safe non-executing static Pickle opcode audit for RCE gadgets.", P, (a) => reaplus_model_inspect(a.path)],
   ["reaplus_wheel_inspect", "Inspect Python wheels (.whl METADATA/WHEEL + cryptographic RECORD SHA-256 verification) and PyInstaller CArchive binaries.", P, (a) => reaplus_wheel_inspect(a.path)],
   ["reaplus_evtx_inspect", "Inspect Windows Event Log (.evtx) binary chunks, record timestamps, UTF-16LE strings, and security-critical Event IDs.", z.object({ path: z.string().min(1), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_evtx_inspect(a.path, a.limit)],

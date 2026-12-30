@@ -133,7 +133,8 @@ export function reaplus_adb_packages(seri?: string, filtre?: string, opts?: { sc
   }
   const bozuk = sayfalamaDogruMu(opts?.limit, opts?.offset, 500);
   if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
-  if (!adbTamam()) return { ok: false as const, code: "capability_unsupported", neden: "adb PATH'te yok (platform-tools kurulu değil)" };
+  const engel = cihazKapi(seri);
+  if (engel) return engel;
   const args = seri ? ["-s", seri, "shell", "pm", "list", "packages"] : ["shell", "pm", "list", "packages"];
   if (scope === "third-party") args.push("-3");
   else if (scope === "system") args.push("-s");
@@ -194,23 +195,46 @@ export function reaplus_adb_install(apkYolu: string, seri?: string) {
   return { ok: true as const, arac: "reaplus_adb_install", apk: apkYolu, sonuc: out.toString().trim().slice(-500) };
 }
 
-// Logcat dökümü: `adb logcat -d -v brief` (baştan `satir` satır, head).
-export function reaplus_adb_logcat(seri?: string, satir = 200, offset = 0) {
+export type LogcatSec = { paket?: string; pid?: number; seviye?: "V" | "D" | "I" | "W" | "E" | "F" };
+
+// Logcat dökümü: `adb logcat -d -v brief`. offset verilmezse tamponun SONU (en yeni
+// `satir` satır), verilirse baştan `offset` atlanarak pencere döner.
+export function reaplus_adb_logcat(seri?: string, satir = 200, offset?: number, sec: LogcatSec = {}) {
   const bozuk = sayfalamaDogruMu(satir, offset, 200);
   if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
+  if (sec.paket !== undefined && !ADB_FILTRE_GUVENLI.test(sec.paket)) return { ok: false as const, code: "capability_unsupported", neden: "geçersiz paket adı" };
+  if (sec.seviye !== undefined && !/^[VDIWEF]$/.test(sec.seviye)) return { ok: false as const, code: "capability_unsupported", neden: "seviye V|D|I|W|E|F olmalı" };
   const engel = cihazKapi(seri);
   if (engel) return engel;
-  const args = seri ? ["-s", seri, "logcat", "-d", "-v", "brief"] : ["logcat", "-d", "-v", "brief"];
+  const on = seri ? ["-s", seri] : [];
+  let pid = sec.pid;
+  if (sec.paket && pid === undefined) {
+    try {
+      pid = Number(adb([...on, "shell", "pidof", "-s", sec.paket], { stdio: ["ignore", "pipe", "ignore"] }).toString().trim());
+    } catch { pid = NaN; }
+    if (!Number.isInteger(pid) || pid <= 0) return { ok: false as const, code: "capability_unsupported", neden: `Paket çalışmıyor (pid yok): ${sec.paket}` };
+  }
+  const args = [...on, "logcat", "-d", "-v", "brief", ...(pid !== undefined ? [`--pid=${pid}`] : []), ...(sec.seviye ? [`*:${sec.seviye}`] : [])];
   let out: string;
   try {
-    out = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 }).toString();
+    out = adb(args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 }).toString();
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported", neden: `adb logcat başarısız: ${e instanceof Error ? e.message : String(e)}` };
   }
-  const tum = out.split("\n");
-  const off = Math.max(0, Math.trunc(offset) || 0);
-  const satirlar = tum.slice(off, off + Math.max(1, satir));
-  return { ok: true as const, arac: "reaplus_adb_logcat", satirlar, toplam_satir: tum.length, offset: off };
+  const tum = out.split(/\r?\n/);
+  const adet = Math.max(1, satir);
+  let off: number;
+  let satirlar: string[];
+  if (offset === undefined) {
+    let son = tum.length;
+    while (son > 0 && tum[son - 1] === "") son--;
+    off = Math.max(0, son - adet);
+    satirlar = tum.slice(off, son);
+  } else {
+    off = Math.max(0, Math.trunc(offset) || 0);
+    satirlar = tum.slice(off, off + adet);
+  }
+  return { ok: true as const, arac: "reaplus_adb_logcat", satirlar, toplam_satir: tum.length, offset: off, ...(pid !== undefined ? { pid } : {}) };
 }
 
 // Ekran görüntüsü: `adb exec-out screencap -p` çıktısı PNG olarak dosyaya yazılır.
@@ -231,16 +255,18 @@ export function reaplus_adb_screencap(seri?: string, cikti = "") {
 
 // Dizin listeleme: `adb shell ls -1 <yol>` satirlari (adlar); metakarakter reddedilir.
 export function reaplus_adb_ls(uzakYol: string, opts?: { seri?: string; limit?: number; offset?: number }) {
-  if (!uzakYol || !uzakYol.startsWith("/") || /[\s;|&$`"'\\]/.test(uzakYol) || uzakYol.split("/").includes("..")) {
+  // Boşluk, parantez ve tek tırnak cihaz kabuğu için tırnaklanır; kabuk işleçleri reddedilir.
+  if (!uzakYol || !uzakYol.startsWith("/") || /[\0\r\n\t;|&$`"\\<>]/.test(uzakYol) || uzakYol.split("/").includes("..")) {
     return { ok: false as const, code: "capability_unsupported", neden: "geçersiz uzak yol (mutlak yol, metakarakter yok)" };
   }
   const bozuk = sayfalamaDogruMu(opts?.limit, opts?.offset, 500);
   if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
   const engel = cihazKapi(opts?.seri);
   if (engel) return engel;
+  const hedef = /^[A-Za-z0-9._\/:@%+=,-]+$/.test(uzakYol) ? uzakYol : `'${uzakYol.replace(/'/g, `'\\''`)}'`;
   const args = opts?.seri
-    ? ["-s", opts.seri, "shell", "ls", "-1", uzakYol]
-    : ["shell", "ls", "-1", uzakYol];
+    ? ["-s", opts.seri, "shell", "ls", "-1", hedef]
+    : ["shell", "ls", "-1", hedef];
   try {
     const out = adb(args, { stdio: ["ignore", "pipe", "ignore"] }).toString();
     const tumu = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
