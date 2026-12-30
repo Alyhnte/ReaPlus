@@ -104,7 +104,7 @@ describe("PcapBridge TCP akış birleştirme", () => {
       assert.equal(r.details.akisSayisi, 1);
       const akis = r.details.akislar[0];
       assert.equal(akis.bayt, p1.length + p2.length + p3.length);
-      assert.equal(akis.veri.toString("utf8"), "merhaba dünya");
+      assert.equal(akis.yonler[0].veri, "merhaba dünya");
     });
   });
 
@@ -130,19 +130,16 @@ describe("PcapBridge TCP akış birleştirme", () => {
 });
 
 describe("PcapBridge TLS keylog", () => {
-  it("(b) keylog ile işaretli yük çözülür", async () => {
+  it("(b) tshark olmadan keylog eşleşmesi bildirilir, içerik uydurulmaz", async () => {
     await withTmp(async (dir) => {
       const random32 = randomBytes(32);
       const secret = randomBytes(48);
-      const gizli = Buffer.from("gizli-mesaj-123", "utf8");
-      const sifreli = xorCrypt(gizli, secret);
-      const yuk = Buffer.concat([Buffer.from("REA-XOR:"), sifreli]);
       const yol = join(dir, "tls.pcap");
       writeFileSync(
         yol,
         pcapYaz([
           tcpFrame("127.0.0.1", "127.0.0.1", 40003, 443, 0, clientHello(random32)),
-          tcpFrame("127.0.0.1", "127.0.0.1", 40003, 443, 100, yuk),
+          tcpFrame("127.0.0.1", "127.0.0.1", 40003, 443, 100, Buffer.concat([Buffer.from("REA-XOR:"), xorCrypt(Buffer.from("gizli-mesaj-123"), secret)])),
         ]),
       );
       const keylog = `# SSLKEYLOGFILE\nCLIENT_RANDOM ${random32.toString("hex")} ${secret.toString("hex")}\n`;
@@ -150,9 +147,9 @@ describe("PcapBridge TLS keylog", () => {
       const r = await pcapAkislar(yol, { keylogMetin: keylog });
       assert.equal(r.ok, true);
       const akis = r.details.akislar[0];
-      assert.equal(akis.sifreli, false);
-      assert.equal(akis.cozuldu, true);
-      assert.equal(akis.icerik, "gizli-mesaj-123");
+      assert.equal(akis.keylog_eslesti, true);
+      assert.equal(akis.sifreli, true);
+      assert.equal(akis.icerik, null);
     });
   });
 

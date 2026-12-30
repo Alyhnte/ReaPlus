@@ -1245,6 +1245,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       akislar: z.array(z.unknown()),
       sinirli: z.boolean(),
       tshark: z.boolean(),
+      offset: z.number(), next_offset: z.number().nullable(), kesik: z.boolean(),
     }),
   }),
   reaplus_android_dinamik_recete: z.object({

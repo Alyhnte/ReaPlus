@@ -1,14 +1,12 @@
-// rea-domains/behavior: saf TS pcap okuma + TLS keylog çözme (Dalga G/5 köprüsü).
-// Kayıt dışıdır: export edilir, katalog/entegrasyon sonraki dalgada.
-// Kapsam (dürüst "sınırlı" işaretiyle):
-// - pcap: Ethernet/IPv4/TCP başlıkları + seq sıralı akış birleştirme, streaming okuma.
-// - TLS: SSLKEYLOGFILE (CLIENT_RANDOM) eşleşmesi + işaretli sentetik yük (REA-XOR:)
-//   çözme. Gerçek TLS AES-GCM çözülmez → akış "şifreli" işaretlenir, sahte içerik YOK.
-// - tshark PATH'te varsa özet için kullanılır, yoksa dürüst kapı (throw yok).
+// rea-domains/behavior: saf TS pcap/pcapng okuma + TCP akış birleştirme.
+// - Akışlar yön başına birleştirilir; yeniden iletimler ayıklanır, boşluklar raporlanır.
+// - TLS çözümü yalnız tshark + SSLKEYLOGFILE ile yapılır; tshark yoksa akış "şifreli"
+//   işaretlenir, içerik üretilmez.
 import { closeSync, createReadStream, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { CaptureParser, cerceveAyristir, DESTEKLENEN_LINKTYPE, tcpBirlestir, yukGoster, type Segment } from "./PcapCore.js";
 
 // Katalog/facade ile uyumlu araç adı (reaplus_ prefix zorunlu). Kayıt entegrasyonda.
 export const PCAP_TOOLS = ["reaplus_pcap_oku", "reaplus_pcap_packets"] as const;
@@ -22,20 +20,26 @@ export type PcapPaket = {
   srcPort?: number;
   dstPort?: number;
   seq?: number;
+  flags?: number;
   payload: Buffer;
 };
 
-// Birleştirilmiş çift-yönlü akış. icerik yalnız keylog ile gerçekten çözülürse dolar.
+// Birleştirilmiş çift-yönlü akış. icerik yalnız tshark gerçekten çözerse dolar.
+export type PcapYon = {
+  kaynak: string; hedef: string; bayt: number; yeniden_iletim: number; eksik_bayt: number;
+  kodlama: "utf8" | "hex"; veri: string; truncated: boolean;
+};
 export type PcapAkis = {
   anahtar: string;
-  src: string;
+  src: string; // istemci: SYN gönderen, yoksa ilk paketi gönderen
   dst: string;
   paket: number;
   bayt: number;
-  veri: Buffer;
+  yonler: PcapYon[];
   tls: boolean;
   sifreli: boolean;
   cozuldu: boolean;
+  keylog_eslesti: boolean;
   icerik: string | null;
 };
 
@@ -44,20 +48,13 @@ export type PcapSonuc =
       ok: true;
       tool: string;
       summary: string;
-      details: { akisSayisi: number; paketSayisi: number; akislar: PcapAkis[]; sinirli: boolean; tshark: boolean };
+      details: { akisSayisi: number; paketSayisi: number; akislar: PcapAkis[]; sinirli: boolean; tshark: boolean; offset: number; next_offset: number | null; kesik: boolean };
     }
   | { ok: false; code: "capability_unsupported" | "sınırlı"; reason: string };
 
 export type TsharkSonuc =
   | { ok: true; tool: string; summary: string; details: { paketSayisi: number; tshark: boolean } }
   | { ok: false; code: "sınırlı"; reason: string };
-
-// Sentetik fixture yük işareti: sonrası keylog sırrıyla XOR'ludur (gerçek TLS değildir).
-const ISARET = Buffer.from("REA-XOR:", "utf8");
-
-function u32(b: Buffer, o: number, le: boolean): number {
-  return le ? b.readUInt32LE(o) : b.readUInt32BE(o);
-}
 
 const ipStr = (b: Buffer, o: number): string => `${b[o] ?? 0}.${b[o + 1] ?? 0}.${b[o + 2] ?? 0}.${b[o + 3] ?? 0}`;
 
@@ -149,66 +146,22 @@ export async function tsharkIleOku(pcapYol: string): Promise<TsharkSonuc> {
   }
 }
 
-function cerceveCoz(cerceve: Buffer, linktype: number): Omit<PcapPaket, "tsSec"> {
-  if (linktype === 1 && cerceve.length < 14) return { payload: Buffer.alloc(0) };
-  let off = linktype === 1 ? 14 : 0;
-  let ethType = linktype === 1 ? cerceve.readUInt16BE(12) : 0x0800;
-  if (linktype === 1 && ethType === 0x8100 && cerceve.length >= 18) {
-    ethType = cerceve.readUInt16BE(16);
-    off = 18;
-  }
-  if (ethType !== 0x0800 || cerceve.length < off + 20) return { payload: cerceve.subarray(Math.min(off, cerceve.length)) };
-  const ihl = ((cerceve[off] ?? 0) & 0x0f) * 4;
-  if (ihl < 20 || cerceve.length < off + ihl) return { payload: Buffer.alloc(0) };
-  const protocol = cerceve[off + 9];
-  const srcIp = ipStr(cerceve, off + 12);
-  const dstIp = ipStr(cerceve, off + 16);
-  if (protocol !== 6) return { srcIp, dstIp, protocol, payload: Buffer.alloc(0) };
-  const t = off + ihl;
-  if (cerceve.length < t + 20) return { srcIp, dstIp, protocol, payload: Buffer.alloc(0) };
-  const srcPort = cerceve.readUInt16BE(t);
-  const dstPort = cerceve.readUInt16BE(t + 2);
-  const seq = cerceve.readUInt32BE(t + 4);
-  const veriOff = (((cerceve[t + 12] ?? 0) >> 4) & 0x0f) * 4;
-  if (veriOff < 20 || t + veriOff > cerceve.length) {
-    return { srcIp, dstIp, protocol, srcPort, dstPort, seq, payload: Buffer.alloc(0) };
-  }
-  return { srcIp, dstIp, protocol, srcPort, dstPort, seq, payload: cerceve.subarray(t + veriOff) };
-}
-
-// Streaming pcap okuma: dosya toptan belleğe alınmaz (createReadStream + artımlı çözümleme).
+// Streaming pcap/pcapng okuma: dosya toptan belleğe alınmaz (createReadStream + artımlı çözümleme).
 export async function* pcapPaketleri(pcapYol: string): AsyncGenerator<PcapPaket> {
   const akim = createReadStream(pcapYol);
-  let tampon = Buffer.alloc(0);
-  let le = true;
-  let linktype = 1;
-  let basladi = false;
+  const cozucu = new CaptureParser();
   try {
     for await (const parca of akim) {
-      tampon = Buffer.concat([tampon, Buffer.from(parca as Uint8Array)]);
-      if (!basladi) {
-        if (tampon.length < 24) continue;
-        if (tampon.readUInt32LE(0) === 0xa1b2c3d4) le = true;
-        else if (tampon.readUInt32BE(0) === 0xa1b2c3d4) le = false;
-        else throw new Error("desteklenmeyen pcap büyüsü");
-        linktype = u32(tampon, 20, le);
-        if (linktype !== 1 && linktype !== 101) throw new Error(`desteklenmeyen linktype: ${linktype}`);
-        tampon = tampon.subarray(24);
-        basladi = true;
-      }
-      while (tampon.length >= 16) {
-        const icerik = u32(tampon, 8, le);
-        if (tampon.length < 16 + icerik) break;
-        const tsSec = u32(tampon, 0, le);
-        const cerceve = tampon.subarray(16, 16 + icerik);
-        tampon = tampon.subarray(16 + icerik);
-        yield { tsSec, ...cerceveCoz(cerceve, linktype) };
+      for (const k of cozucu.push(Buffer.from(parca as Uint8Array))) {
+        if (!DESTEKLENEN_LINKTYPE.has(k.linktype)) throw new Error(`desteklenmeyen linktype: ${k.linktype}`);
+        const { family: _family, ...c } = cerceveAyristir(k.data, k.linktype);
+        yield { tsSec: k.tsSec, ...c };
       }
     }
   } finally {
     akim.destroy();
   }
-  if (!basladi) throw new Error("pcap başlığı okunamadı (boş/kısa dosya)");
+  if (!cozucu.info) throw new Error("pcap başlığı okunamadı (boş/kısa dosya)");
 }
 
 // Çift-yönlü akış anahtarı (uçlar sıralı).
@@ -239,26 +192,19 @@ function istemciRastgeleBul(veri: Buffer): string | null {
   return null;
 }
 
-function xorCoz(ham: Buffer, gizHex: string): string | null {
-  let giz: Buffer;
-  try {
-    giz = Buffer.from(gizHex, "hex");
-  } catch {
-    return null;
-  }
-  if (giz.length === 0) return null;
-  const coz = Buffer.from(ham.map((b, i) => b ^ (giz[i % giz.length] as number)));
-  const metin = coz.toString("utf8");
-  if (metin.includes("�")) return null;
-  if (!/^[\t\n\r\x20-\u{10FFFF}]*$/u.test(metin)) return null;
-  return metin;
-}
+type AkisDurumu = {
+  paket: number;
+  uclar: [string, string]; // [istemci, sunucu]
+  yonler: Map<string, { segs: Segment[]; syn?: number }>;
+};
 
-// pcap → akışlar. keylogMetin/keylogYol ile işaretli yük çözülür;
-// çözülemeyen TLS akışı "şifreli" işaretlenir (sahte içerik YOK).
+const DEPO_SINIRI = 64 * 1024 * 1024;
+
+// pcap → akışlar. keylog verilirse tshark ile gerçek TLS çözülür; tshark yoksa veya
+// eşleşme yoksa akış "şifreli" kalır (sahte içerik YOK).
 export async function pcapAkislar(
   pcapYol: string,
-  secenek?: { keylogYol?: string; keylogMetin?: string },
+  secenek?: { keylogYol?: string; keylogMetin?: string; offset?: number; limit?: number; maxBayt?: number },
 ): Promise<PcapSonuc> {
   let keylogMetni = secenek?.keylogMetin ?? "";
   try {
@@ -267,75 +213,82 @@ export async function pcapAkislar(
     return { ok: false, code: "capability_unsupported", reason: "keylog dosyası okunamadı" };
   }
   const keylog = keylogOku(keylogMetni);
-  const parcalar = new Map<string, PcapPaket[]>();
+  const offset = Math.max(0, Math.trunc(secenek?.offset ?? 0));
+  const limit = Math.max(1, Math.min(Math.trunc(secenek?.limit ?? 50), 500));
+  const maxBayt = Math.max(16, Math.min(Math.trunc(secenek?.maxBayt ?? 4096), 65_536));
+  const durumlar = new Map<string, AkisDurumu>();
   let paketSayisi = 0;
+  let depo = 0;
+  let kesik = false;
   try {
     for await (const p of pcapPaketleri(pcapYol)) {
       paketSayisi++;
       const k = akisAnahtari(p);
-      const d = parcalar.get(k);
-      if (d) d.push(p);
-      else parcalar.set(k, [p]);
+      const kaynak = `${p.srcIp ?? "?"}:${p.srcPort ?? "?"}`;
+      const hedef = `${p.dstIp ?? "?"}:${p.dstPort ?? "?"}`;
+      let d = durumlar.get(k);
+      if (!d) durumlar.set(k, (d = { paket: 0, uclar: [kaynak, hedef], yonler: new Map() }));
+      d.paket++;
+      const syn = ((p.flags ?? 0) & 0x02) !== 0;
+      if (syn && !((p.flags ?? 0) & 0x10)) d.uclar = [kaynak, hedef];
+      let y = d.yonler.get(kaynak);
+      if (!y) d.yonler.set(kaynak, (y = { segs: [] }));
+      if (syn && p.seq !== undefined) y.syn = p.seq;
+      if (p.payload.length) {
+        if (depo + p.payload.length > DEPO_SINIRI) kesik = true;
+        else { depo += p.payload.length; y.segs.push({ seq: p.seq ?? 0, data: Buffer.from(p.payload) }); }
+      }
     }
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `pcap okunamadı: ${(e as Error).message}` };
   }
   const tshark = tsharkKontrol();
-  const akislar: PcapAkis[] = [];
   const cozulmus = tshark && secenek?.keylogYol ? tsharkTlsCoz(pcapYol, secenek.keylogYol) : new Map<string, string>();
-  for (const [anahtar, segs] of parcalar) {
-    const sirali = [...segs].sort((a, b) => (a.seq ?? Number.MAX_SAFE_INTEGER) - (b.seq ?? Number.MAX_SAFE_INTEGER));
-    const veri = Buffer.concat(sirali.map((s) => s.payload));
-    const gercekTls = cozulmus.get([`${sirali[0]?.srcIp}:${sirali[0]?.srcPort}`, `${sirali[0]?.dstIp}:${sirali[0]?.dstPort}`].sort().join("|"));
-    const ilk = sirali[0] as PcapPaket;
-    const tls = tlsIziVar(veri);
-    let sifreli = false;
-    let cozuldu = false;
-    let icerik: string | null = null;
-    if (tls && gercekTls !== undefined) {
-      cozuldu = true;
-      icerik = gercekTls;
-    } else if (tls) {
-      const rastgele = istemciRastgeleBul(veri);
-      const giz = rastgele ? keylog.get(rastgele) : undefined;
-      const isaret = veri.indexOf(ISARET);
-      if (giz && isaret >= 0) {
-        const coz = xorCoz(veri.subarray(isaret + ISARET.length), giz);
-        if (coz !== null) {
-          cozuldu = true;
-          icerik = coz;
-        } else {
-          sifreli = true;
-        }
-      } else {
-        sifreli = true; // keylog yok / eşleşmedi / gerçek TLS → çözülmedi, uydurma yok
-      }
+  const akislar: PcapAkis[] = [];
+  const sirali = [...durumlar].sort(([a], [b]) => (a < b ? -1 : 1));
+  let cozulen = 0;
+  let sifreliler = 0;
+  for (const [sira, [anahtar, d]] of sirali.entries()) {
+    const [istemci, sunucu] = d.uclar;
+    const yonler: PcapYon[] = [];
+    let tls = false;
+    let rastgele: string | null = null;
+    let bayt = 0;
+    for (const [kaynak, hedef] of [[istemci, sunucu], [sunucu, istemci]] as const) {
+      const y = d.yonler.get(kaynak);
+      if (!y) continue;
+      const b = tcpBirlestir(y.segs, y.syn);
+      bayt += b.veri.length;
+      if (tlsIziVar(b.veri)) tls = true;
+      rastgele ??= istemciRastgeleBul(b.veri);
+      if (b.veri.length) yonler.push({ kaynak, hedef, bayt: b.veri.length, yeniden_iletim: b.yenidenIletim, eksik_bayt: b.eksikBayt, ...yukGoster(b.veri, maxBayt) });
+      if (istemci === sunucu) break;
     }
+    const gercekTls = cozulmus.get([istemci, sunucu].sort().join("|"));
+    const cozuldu = tls && gercekTls !== undefined;
+    if (cozuldu) cozulen++;
+    else if (tls) sifreliler++;
+    if (sira < offset || akislar.length >= limit) continue;
     akislar.push({
-      anahtar,
-      src: `${ilk.srcIp ?? "?"}:${ilk.srcPort ?? "?"}`,
-      dst: `${ilk.dstIp ?? "?"}:${ilk.dstPort ?? "?"}`,
-      paket: segs.length,
-      bayt: veri.length,
-      veri,
-      tls,
-      sifreli,
-      cozuldu,
-      icerik,
+      anahtar, src: istemci, dst: sunucu, paket: d.paket, bayt, yonler, tls,
+      sifreli: tls && !cozuldu, cozuldu,
+      keylog_eslesti: rastgele !== null && keylog.has(rastgele),
+      icerik: cozuldu ? (gercekTls as string) : null,
     });
+    if (yonler.length) kesik ||= yonler.some((y) => y.truncated);
   }
-  akislar.sort((a, b) => (a.anahtar < b.anahtar ? -1 : 1));
-  const cozulen = akislar.filter((a) => a.cozuldu).length;
-  const sifreliler = akislar.filter((a) => a.sifreli).length;
   return {
     ok: true,
     tool: "reaplus_pcap_oku",
     summary:
-      `${pcapYol}: ${paketSayisi} paket, ${akislar.length} akış` +
+      `${pcapYol}: ${paketSayisi} paket, ${sirali.length} akış` +
       (cozulen ? `, ${cozulen} çözüldü (keylog)` : "") +
       (sifreliler ? `, ${sifreliler} şifreli` : "") +
-      (tshark ? " [tshark var: keylog ile gerçek TLS çözülür]" : " [sınırlı: tshark yok, gerçek TLS çözülmez]"),
-    details: { akisSayisi: akislar.length, paketSayisi, akislar, sinirli: true, tshark },
+      (tshark ? " [tshark var: keylog ile gerçek TLS çözülür]" : " [tshark yok: TLS çözülmez]"),
+    details: {
+      akisSayisi: sirali.length, paketSayisi, akislar, sinirli: !tshark, tshark, offset,
+      next_offset: offset + akislar.length < sirali.length ? offset + akislar.length : null, kesik,
+    },
   };
 }
 
@@ -353,43 +306,15 @@ export type PcapPaketSec = {
 };
 
 function frameOzet(frame: Buffer, linktype: number, index: number, offset: number): PcapPaketOzet {
-  const out: PcapPaketOzet = {
+  const c = cerceveAyristir(frame, linktype);
+  return {
     index, ts_sec: 0, ts_frac: 0, caplen: 0, origlen: 0, offset,
-    family: null, src_ip: null, dst_ip: null, protocol: null,
-    src_port: null, dst_port: null, seq: null, bytes_limited: false,
+    family: c.family, src_ip: c.srcIp ?? null, dst_ip: c.dstIp ?? null, protocol: c.protocol ?? null,
+    src_port: c.srcPort ?? null, dst_port: c.dstPort ?? null, seq: c.seq ?? null, bytes_limited: false,
   };
-  let off = linktype === 1 ? 14 : linktype === 101 ? 0 : -1;
-  if (off < 0) return out;
-  if (linktype === 1) {
-    if (frame.length < 14) { out.family = "Ethernet"; return out; }
-    let ethertype = frame.readUInt16BE(12);
-    if (ethertype === 0x8100 && frame.length >= 18) { ethertype = frame.readUInt16BE(16); off = 18; }
-    if (ethertype !== 0x0800) { out.family = "Ethernet"; return out; }
-  }
-  if (frame.length < off + 20) { out.family = "IPv4"; return out; }
-  const protocol = frame[off + 9] as number;
-  out.protocol = protocol;
-  out.src_ip = ipStr(frame, off + 12);
-  out.dst_ip = ipStr(frame, off + 16);
-  const ihl = ((frame[off] as number) & 0x0f) * 4;
-  if (ihl < 20 || off + ihl > frame.length) { out.family = "IPv4"; return out; }
-  const t = off + ihl;
-  if (protocol === 6 && t + 20 <= frame.length) {
-    out.family = "TCP";
-    out.src_port = frame.readUInt16BE(t);
-    out.dst_port = frame.readUInt16BE(t + 2);
-    out.seq = frame.readUInt32BE(t + 4);
-  } else if (protocol === 17 && t + 8 <= frame.length) {
-    out.family = "UDP";
-    out.src_port = frame.readUInt16BE(t);
-    out.dst_port = frame.readUInt16BE(t + 2);
-  } else {
-    out.family = "IPv4";
-  }
-  return out;
 }
 
-// Klasik pcap global başlığı + paket listesi. reaplus_pcap_oku değişmez; bu ayrı,
+// pcap/pcapng paket envanteri:
 // sayfalı ve üretici sınırları açık bir envanterdir. Sinyal kaydı formatı
 // depoda bulunmadığından uydurma bir okuyucu eklenmez.
 export function reaplus_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
@@ -425,6 +350,24 @@ export function reaplus_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
       if (fd >= 0) { try { closeSync(fd); } catch { /* kapalı */ } }
     }
     if (b.length < 24) return engel("kesik pcap global başlığı");
+    const sinirlar = { max_packets: maxPackets, max_captured_bytes_per_packet: maxCap, total_scan_cap: scanCap };
+    if (b.readUInt32LE(0) === 0x0a0d0d0a) {
+      const cozucu = new CaptureParser();
+      const kareler = cozucu.push(b);
+      const info = cozucu.info;
+      if (!info) return engel("pcapng başlığı okunamadı");
+      const truncated = { packets: kareler.length > maxPackets, bytes: false, scan: fileSize > scanCap };
+      if (cozucu.artik && !truncated.scan) return engel("kesik pcapng bloğu");
+      let totalBytes = 0;
+      const packets = kareler.slice(0, maxPackets).map((k, i): PcapPaketOzet => {
+        const limited = k.caplen > maxCap;
+        if (limited) truncated.bytes = true;
+        totalBytes += k.caplen;
+        return { ...frameOzet(k.data.subarray(0, maxCap), k.linktype, i, k.offset), ts_sec: k.tsSec, ts_frac: k.tsFrac, caplen: k.caplen, origlen: k.origlen, bytes_limited: limited };
+      });
+      const { format: _format, ...header } = info;
+      return paketSonucu(pcapYol, header, packets, totalBytes, truncated, sinirlar, offset, limit);
+    }
     const leMagic = b.readUInt32LE(0), beMagic = b.readUInt32BE(0);
     let le: boolean, nano: boolean;
     if (leMagic === 0xa1b2c3d4) { le = true; nano = false; }
@@ -435,7 +378,7 @@ export function reaplus_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
     const r32 = (o: number) => le ? b.readUInt32LE(o) : b.readUInt32BE(o);
     const r16 = (o: number) => le ? b.readUInt16LE(o) : b.readUInt16BE(o);
     const header = {
-      magic: nano ? "a1b23c4d" : "a1b2c3d4", endian: le ? "little" : "big", nanoseconds: nano,
+      magic: nano ? "a1b23c4d" : "a1b2c3d4", endian: (le ? "little" : "big") as "little" | "big", nanoseconds: nano,
       version_major: r16(4), version_minor: r16(6), snaplen: r32(16), linktype: r32(20),
     };
     const truncated = { packets: false, bytes: false, scan: fileSize > scanCap };
@@ -460,23 +403,34 @@ export function reaplus_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
     }
     if (packets.length >= maxPackets && off < son) { truncated.packets = true; limitStop = true; }
     if (off < son && !limitStop) return engel("kesik pcap paket başlığı");
-    return {
-      ok: true as const, tool: "reaplus_pcap_packets",
-      summary: `${pcapYol}: ${packets.length} paket${truncated.packets || truncated.scan ? " (kesik)" : ""}`,
-      details: {
-        header, packets, total_packets: packets.length, total_bytes: totalBytes, truncated,
-        limits: { max_packets: maxPackets, max_captured_bytes_per_packet: maxCap, total_scan_cap: scanCap },
-        page: {
-          items: packets.slice(offset, offset + limit), offset, limit, total: packets.length,
-          next_offset: offset + limit < packets.length ? offset + limit : null,
-        },
-        signal_coverage: {
-          supported: false,
-          reason: "depoda sigrok/session sinyal kaydı formatı yok; yalnızca klasik pcap okunur (uydurma format yok)",
-        },
-      },
-    };
+    return paketSonucu(pcapYol, header, packets, totalBytes, truncated,
+      { max_packets: maxPackets, max_captured_bytes_per_packet: maxCap, total_scan_cap: scanCap }, offset, limit);
   } catch (e) {
     return engel(`pcap envanteri okunamadı: ${(e as Error).message}`);
   }
+}
+
+function paketSonucu(
+  pcapYol: string,
+  header: { magic: string; endian: "little" | "big"; nanoseconds: boolean; version_major: number; version_minor: number; snaplen: number; linktype: number },
+  packets: PcapPaketOzet[], totalBytes: number,
+  truncated: { packets: boolean; bytes: boolean; scan: boolean },
+  limits: { max_packets: number; max_captured_bytes_per_packet: number; total_scan_cap: number },
+  offset: number, limit: number,
+) {
+  return {
+    ok: true as const, tool: "reaplus_pcap_packets",
+    summary: `${pcapYol}: ${packets.length} paket${truncated.packets || truncated.scan ? " (kesik)" : ""}`,
+    details: {
+      header, packets, total_packets: packets.length, total_bytes: totalBytes, truncated, limits,
+      page: {
+        items: packets.slice(offset, offset + limit), offset, limit, total: packets.length,
+        next_offset: offset + limit < packets.length ? offset + limit : null,
+      },
+      signal_coverage: {
+        supported: false,
+        reason: "depoda sigrok/session sinyal kaydı formatı yok; yalnızca pcap/pcapng okunur (uydurma format yok)",
+      },
+    },
+  };
 }

@@ -206,7 +206,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     // Toplamlar dalga E/1 sonrasi degerlerdir; ayrinti dalga-4, dalga-D/2 ve dalga-E/1 testlerinde.
     assert.equal(araclar.filter((a) => a.outputSchema).length, 302, "toplam outputSchema 302 olmali (269 rea + 33 conduit)");
     assert.equal(araclar.filter((a) => a.annotations?.readOnlyHint === true).length, 190, "toplam readOnly 190 olmali (186 rea + 4 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations?.destructiveHint === true).length, 53, "toplam destructive 53 olmali (38 rea + 15 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations?.destructiveHint === true).length, 55, "toplam destructive 55 olmali (40 rea + 15 conduit)");
     assert.equal(araclar.filter((a) => a.annotations?.openWorldHint === true).length, 110, "toplam openWorld 110 olmali (81 rea + 29 conduit)");
   });
 
