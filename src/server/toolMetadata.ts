@@ -407,6 +407,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       sources: z.array(z.string()),
       mappingsDurum: z.enum(["present", "unknown"]),
       mappingsChars: z.number(),
+      lookup: z.record(z.string(), z.unknown()).optional(),
       sections: z.array(z.object({
         kind: z.enum(["basic", "indexed", "unknown"]),
         version: z.number().nullable(),
@@ -423,7 +424,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       not: z.string().optional(),
     }),
   }),
-  reaplus_js_bundle: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string() }),
+  reaplus_js_bundle: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()).optional() }),
   reaplus_diff_match: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -1134,6 +1135,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       siniflar: z.array(z.string()),
       defaultVarMi: z.boolean(),
       cjsExportlar: z.array(z.string()).optional(),
+      esmExportlar: z.array(z.string()).optional(),
+      yenidenExportlar: z.array(z.object({ kaynak: z.string(), ad: z.string() })).optional(),
     }),
   }),
   reaplus_investigate: z.object({
@@ -1583,6 +1586,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     arac: z.string(),
     bilinen: z.array(z.string()),
     bilinmeyen: z.array(z.string()),
+    uyarilar: z.array(z.object({ anahtar: z.string(), deger: z.boolean(), siddet: z.enum(["high", "medium"]), neden: z.string() })),
     calisiyor: z.literal(false),
   }),
   reaplus_apk_splits: z.object({

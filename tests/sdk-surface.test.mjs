@@ -207,7 +207,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     assert.equal(araclar.filter((a) => a.outputSchema).length, 302, "toplam outputSchema 302 olmali (269 rea + 33 conduit)");
     assert.equal(araclar.filter((a) => a.annotations?.readOnlyHint === true).length, 190, "toplam readOnly 190 olmali (186 rea + 4 conduit)");
     assert.equal(araclar.filter((a) => a.annotations?.destructiveHint === true).length, 55, "toplam destructive 55 olmali (40 rea + 15 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations?.openWorldHint === true).length, 110, "toplam openWorld 110 olmali (81 rea + 29 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations?.openWorldHint === true).length, 111, "toplam openWorld 111 olmali (82 rea + 29 conduit)");
   });
 
   it("dalga-3 araclari outputSchema tasir; annotations kumeleri ayriktir", () => {
@@ -508,7 +508,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       ["reaplus_aot_objc", { text: "+ [Foo bar] - [Baz qux]" }, (s) => assert.equal(s.details.sample.length, 2)],
       ["reaplus_aot_swift", { text: "$s4main3fooyyF $s4main3baryyF" }, (s) => assert.equal(s.details.mangled, 2)],
       ["reaplus_js_sourcemap", { text: JSON.stringify({ sources: ["a.js"], mappings: "AAAA" }) }, (s) => assert.ok(s.summary.includes("1 kaynak"))],
-      ["reaplus_js_bundle", { text: "console.log(1);" }, (s) => assert.ok(s.summary.includes("char bundle"))],
+      ["reaplus_js_bundle", { text: "console.log(1);" }, (s) => assert.ok(s.summary.includes("char") && s.details.module_count === 0)],
       ["reaplus_diff_match", { a: JSON.stringify([{ name: "f", sig: "s", body: "x y" }]), b: JSON.stringify([{ name: "f", sig: "s", body: "x y" }]) }, (s) => assert.deepEqual(s.details.matched, [{ from: "f", to: "f", score: 1 }])],
       ["reaplus_diff_summary", { a: JSON.stringify([{ name: "a", sig: "", body: "" }]), b: JSON.stringify([{ name: "b", sig: "", body: "" }]) }, (s) => { assert.equal(s.details.added, 1); assert.equal(s.details.removed, 1); }],
       ["reaplus_recon_funcs", { text: "function foo_bar_uzun(){} sub_401000();" }, (s) => assert.deepEqual(s.details.subs, ["sub_401000"])],

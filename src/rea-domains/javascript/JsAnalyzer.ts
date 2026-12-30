@@ -3,6 +3,7 @@
 // WP-32-C: mevcut bağımlılık ayrıştırıcısı (JsDepth) paket modül envanteri için kullanılır.
 import { createHash } from "node:crypto";
 import { jsSpecler } from "./JsDepth.js";
+import { bundleEnvanteri, konumCoz } from "./JsStatic.js";
 export type ReaJsResult =
   | { ok: true; tool: string; summary: string; details?: unknown }
   | { ok: false; code: "capability_unsupported"; reason: string };
@@ -82,7 +83,7 @@ function haritaOzet(map: unknown, derinlik = 0): HaritaOzet | { hata: string } {
 }
 
 // Source-map çözümleme: indexed/basic ayrımı + kaynak/listelenen bölüm facts.
-export function reaplus_js_sourcemap(mapText: string): ReaJsResult {
+export function reaplus_js_sourcemap(mapText: string, konum: { line?: number; column?: number } = {}): ReaJsResult {
   const env = needNode();
   if (env) return env;
   try {
@@ -90,10 +91,12 @@ export function reaplus_js_sourcemap(mapText: string): ReaJsResult {
     if ("hata" in ozet) return { ok: false, code: "capability_unsupported", reason: ozet.hata };
     const mappings = ozet.mappingsDurum === "present" ? `${ozet.mappingsChars} mappings char` : "mappings bilinmiyor";
     const bolum = ozet.kind === "indexed" ? `, ${ozet.sections?.length ?? 0} bölüm` : "";
+    const lookup = konum.line === undefined ? undefined : konumCoz(JSON.parse(mapText), konum.line, konum.column ?? 0);
+    const nokta = lookup?.original ? ` | ${lookup.generated.line}:${lookup.generated.column} -> ${lookup.original.source}:${lookup.original.line}:${lookup.original.column}` : lookup ? " | konum eşlenmemiş" : "";
     return {
       ok: true, tool: "reaplus_js_sourcemap",
-      summary: `${ozet.sources.length} kaynak, ${mappings}${bolum}`,
-      details: ozet,
+      summary: `${ozet.sources.length} kaynak, ${mappings}${bolum}${nokta}`,
+      details: lookup ? { ...ozet, lookup } : ozet,
     };
   } catch {
     return { ok: false, code: "capability_unsupported", reason: "source-map parse edilemedi" };
@@ -157,13 +160,26 @@ export function compare_source_to_bundle(a: string, b: string, mapA?: string, ma
 export function reaplus_js_bundle(bundle: string, mapText?: string): ReaJsResult {
   if (!bundle) return { ok: false, code: "capability_unsupported", reason: "boş bundle" };
   if (mapText) return reaplus_js_sourcemap(mapText);
-  return { ok: true, tool: "reaplus_js_bundle", summary: `${bundle.length} char bundle (map yok)` };
+  const envanter = bundleEnvanteri(bundle, jsSpecler(bundle));
+  return {
+    ok: true, tool: "reaplus_js_bundle",
+    summary: `${envanter.format}: ${envanter.module_count} modül, ${envanter.imports.length} import, ${envanter.exports.length} export (${bundle.length} char)`,
+    details: envanter,
+  };
 }
 
 // ---------------------------------------------------------------- WP-32-C ----
 export type JsObserveOptions = { detail?: "summary" | "complete"; offset?: number; limit?: number };
 export type JsBundleCompareOptions = { offset?: number; limit?: number };
-type Gozlem = { kind: "registerTool" | "fetch" | "xhr"; value: string; offset: number };
+type Gozlem = { kind: "registerTool" | "fetch" | "xhr" | "axios" | "websocket" | "eventsource" | "beacon"; value: string; offset: number };
+// axios("u"), axios.get("u"), axios({url:"u"}), axios.create({baseURL:"u"}), new WebSocket("u") …
+const AG_KALIPLARI: [Gozlem["kind"], RegExp, RegExp | null][] = [
+  ["axios", /\baxios\s*(?:\.\s*(?:get|post|put|delete|patch|head|options|request)\s*)?\(\s*(["'`])([^"'`]+)\1/g, /\baxios\s*(?:\.\s*(?:get|post|put|delete|patch|head|options|request)\s*)?\(\s*([A-Za-z_$][\w$.]*)/g],
+  ["axios", /\baxios\s*(?:\.\s*(?:create|request)\s*)?\(\s*\{[^{}]{0,400}?\b(?:url|baseURL)\s*:\s*(["'`])([^"'`]+)\1/g, null],
+  ["websocket", /\bnew\s+(?:window\s*\.\s*)?WebSocket\s*\(\s*(["'`])([^"'`]+)\1/g, /\bnew\s+(?:window\s*\.\s*)?WebSocket\s*\(\s*([A-Za-z_$][\w$.]*)/g],
+  ["eventsource", /\bnew\s+EventSource\s*\(\s*(["'`])([^"'`]+)\1/g, /\bnew\s+EventSource\s*\(\s*([A-Za-z_$][\w$.]*)/g],
+  ["beacon", /\bsendBeacon\s*\(\s*(["'`])([^"'`]+)\1/g, null],
+];
 const GOZLEM_MAKS = 500, OBS_DEFAULT = 25, DIFF_DEFAULT = 200, DIFF_MAKS = 1000;
 
 function jsYorumMask(kod: string): string {
@@ -274,6 +290,13 @@ export function reaplus_js_runtime_observe(kaynak: string, secenek: JsObserveOpt
     for (const m of kod.matchAll(XHR_RE)) {
       if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind: "xhr", value: redakteUrl(m[3] as string), offset: m.index ?? 0 });
     }
+    for (const [kind, sabit, dinamik] of AG_KALIPLARI) {
+      for (const m of kod.matchAll(sabit)) {
+        if (gozlemler.length < GOZLEM_MAKS) gozlemler.push({ kind, value: redakteUrl(m[2] as string), offset: m.index ?? 0 });
+      }
+      for (const m of dinamik ? kod.matchAll(dinamik) : []) unknown.push({ kind, ifade: (m[1] as string).slice(0, 120), offset: m.index ?? 0, reason: "dinamik uç ifadesi" });
+    }
+    gozlemler.sort((a, b) => a.offset - b.offset);
     if (JS_OBS_CACHE.size >= 32) {
       const oldest = JS_OBS_CACHE.keys().next().value;
       if (oldest) JS_OBS_CACHE.delete(oldest);
@@ -283,7 +306,10 @@ export function reaplus_js_runtime_observe(kaynak: string, secenek: JsObserveOpt
   }
   const { gozlemler, unknown, shadowed } = cached;
   const counts_by_kind: Record<string, number> = { tool: 0, fetch: 0, xhr: 0 };
-  for (const g of gozlemler) counts_by_kind[g.kind === "registerTool" ? "tool" : g.kind]++;
+  for (const g of gozlemler) {
+    const ad = g.kind === "registerTool" ? "tool" : g.kind;
+    counts_by_kind[ad] = (counts_by_kind[ad] ?? 0) + 1;
+  }
   const gorunen = gozlemler.map((g) => detay === "complete" ? g : { kind: g.kind, value: g.value });
   return {
     ok: true, tool: "reaplus_js_runtime_observe",

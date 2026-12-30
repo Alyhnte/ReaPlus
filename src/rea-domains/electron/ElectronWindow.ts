@@ -61,6 +61,20 @@ export const BROWSER_WINDOW_OPTIONS: readonly string[] = [
 
 const BILINEN = new Set(BROWSER_WINDOW_OPTIONS);
 
+// Güvenli varsayılandan sapan webPreferences değerleri (Electron güvenlik kılavuzu).
+const RISKLI: [string, boolean, "high" | "medium", string][] = [
+  ["nodeIntegration", true, "high", "renderer içeriği Node API'lerine erişir (XSS -> RCE)"],
+  ["contextIsolation", false, "high", "sayfa betikleri preload ve Electron iç nesneleriyle aynı bağlamda çalışır"],
+  ["sandbox", false, "medium", "renderer süreci OS sandbox'ı olmadan çalışır"],
+  ["webSecurity", false, "high", "same-origin politikası kapalı"],
+  ["allowRunningInsecureContent", true, "high", "HTTPS sayfada HTTP betiği çalışır"],
+  ["nodeIntegrationInWorker", true, "high", "web worker'lar Node API'lerine erişir"],
+  ["nodeIntegrationInSubFrames", true, "high", "alt çerçevelerde preload/Node etkin"],
+  ["enableRemoteModule", true, "high", "remote modülü ana süreç nesnelerini açar"],
+  ["webviewTag", true, "medium", "<webview> ile yeni ayrıcalıklı görünüm açılabilir"],
+  ["experimentalFeatures", true, "medium", "deneysel Chromium özellikleri açık"],
+];
+
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", neden });
 
@@ -81,6 +95,9 @@ export function reaplus_electron_window(text: string) {
     if (BILINEN.has(anahtar)) bilinen.push(anahtar);
     else bilinmeyen.push(anahtar);
   }
+  const tercihler = duzNesne(v.webPreferences) ? v.webPreferences : {};
+  const uyarilar = RISKLI.filter(([ad, deger]) => tercihler[ad] === deger)
+    .map(([ad, deger, siddet, neden]) => ({ anahtar: `webPreferences.${ad}`, deger, siddet, neden }));
   bilinen.sort();
   bilinmeyen.sort();
   return {
@@ -88,6 +105,7 @@ export function reaplus_electron_window(text: string) {
     arac: "reaplus_electron_window" as const,
     bilinen,
     bilinmeyen,
+    uyarilar,
     calisiyor: false as const,
   };
 }

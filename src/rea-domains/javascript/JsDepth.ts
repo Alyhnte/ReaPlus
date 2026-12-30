@@ -3,6 +3,7 @@
 // Graf dokunulmaz; çözümleme/sınıflama ayrı (additive) alanlarda verilir.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative } from "node:path";
+import { esmExportlari } from "./JsStatic.js";
 
 export type ReaJsDerinlikSonuç =
   | { ok: true; tool: string; summary: string; details?: unknown }
@@ -409,6 +410,7 @@ export function reaplus_js_export_shape(dosya: string): ReaJsDerinlikSonuç {
     const siniflar = adları(SINIF_RE, kod);
     const defaultVarMi = DEFAULT_RE.test(kod);
     const cjsExportlar = cjsAdları(kod);
-    return { ok: true, tool: "reaplus_js_export_shape", summary: `${fonksiyonlar.length} fonksiyon, ${siniflar.length} sınıf, default=${defaultVarMi ? "var" : "yok"}`, details: { fonksiyonlar, siniflar, defaultVarMi, cjsExportlar } };
+    const esm = esmExportlari(readFileSync(dosya, "utf8"));
+    return { ok: true, tool: "reaplus_js_export_shape", summary: `${fonksiyonlar.length} fonksiyon, ${siniflar.length} sınıf, ${esm.adlar.length} ESM export, default=${defaultVarMi ? "var" : "yok"}`, details: { fonksiyonlar, siniflar, defaultVarMi, cjsExportlar, esmExportlar: esm.adlar, yenidenExportlar: esm.yeniden } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `okuma başarısız: ${(e as Error).message}` }; }
 }

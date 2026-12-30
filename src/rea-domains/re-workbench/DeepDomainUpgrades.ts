@@ -405,6 +405,16 @@ export function reaplus_dotnet_cil_inspect(
 const VLQ_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const VLQ_MAP = new Map<string, number>(VLQ_CHARS.split("").map((c, i) => [c, i]));
 
+// Kaynak metninden taşan noktalama ve eşi olmayan kapanış ayraçları URL'ye ait değildir.
+function urlKirp(u: string): string {
+  for (;;) {
+    const son = u.at(-1)!;
+    const esi = son === ")" ? "(" : son === "]" ? "[" : "";
+    if (".,;:!?&=#(".includes(son) || (esi && u.split(son).length > u.split(esi).length)) u = u.slice(0, -1);
+    else return u;
+  }
+}
+
 export function decodeVlqMappings(mappings: string, sources: string[], names: string[], limit = 80) {
   const entries: Array<{ gen_line: number; gen_col: number; source?: string; orig_line?: number; orig_col?: number; name?: string }> = [];
   let srcIdx = 0, origLine = 0, origCol = 0, nameIdx = 0;
@@ -632,7 +642,7 @@ export function parseHermesBytecode(buf: Buffer, maxStrings = 300, maxFuncs = 15
   }
 
   const allText = extractedStrings.join("\n");
-  const recoveredUrls = [...new Set([...allText.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,180}/g)].map((m) => m[0]))].slice(0, 60);
+  const recoveredUrls = [...new Set([...allText.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&()*+,;=%-]{4,180}/g)].map((m) => urlKirp(m[0])))].slice(0, 60);
   const baasSignals: string[] = [];
   if (/supabase\.co|\/rest\/v1\/|createClient/i.test(allText)) baasSignals.push("supabase");
   if (/firebaseio\.com|firestore\.googleapis\.com|firebaseapp\.com/i.test(allText)) baasSignals.push("firebase");
@@ -793,12 +803,12 @@ export function reaplus_js_deobfuscate(inputPath: string, opts: { max_bytes?: nu
 
   // 5. Dynamic sinks & recovered URLs (credentials redacted)
   const dynamicSinks = [...new Set([...transformed.matchAll(/\b(eval|Function|atob|fromCharCode|child_process|execSync|spawn|WebAssembly\.instantiate)\b/g)].map((m) => m[1]!))];
-  const urls = [...new Set([...transformed.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,160}/g)].map((m) => {
+  const urls = [...new Set([...transformed.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&()*+,;=%-]{4,160}/g)].map((bulgu) => urlKirp(bulgu[0])).map((ham) => {
     try {
-      const u = new URL(m[0]);
+      const u = new URL(ham);
       if (u.username || u.password) { u.username = ""; u.password = ""; return u.toString(); }
-      return m[0];
-    } catch { return m[0]; }
+      return ham;
+    } catch { return ham; }
   }))].slice(0, 50);
 
   // 6. Electron IPC channel graph (redact renderer URL credentials)
