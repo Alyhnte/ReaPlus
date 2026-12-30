@@ -22,6 +22,11 @@ const call = async (name, args) => {
 };
 
 describe("audit improvements", () => {
+  it("REA_ARTIFACT_THRESHOLD_KB applies in full mode too", async () => {
+    const { getSpilloverConfig } = await import("../dist/server/artifactStore.js");
+    assert.equal(getSpilloverConfig({ REA_TOOLSETS: "all", REA_ARTIFACT_THRESHOLD_KB: "8" }).thresholdBytes, 8192);
+    assert.equal(getSpilloverConfig({ REA_TOOLSETS: "all" }).thresholdBytes, 524288);
+  });
   it("bindiff takes two paths and uses .pdata on x64", { skip: process.platform !== "win32" }, async () => {
     const exe = process.execPath;
     const f = reaplus_bindiff_fonksiyonlar(exe);
