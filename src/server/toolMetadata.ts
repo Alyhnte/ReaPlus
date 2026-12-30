@@ -376,16 +376,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  reaplus_macho_function_starts: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      count: z.number(),
-      addresses: z.array(z.number()),
-      truncated: z.boolean(),
-    }),
-  }),
+  reaplus_macho_function_starts: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ count: z.number(), addresses: z.array(z.number()), truncated: z.boolean(), base: z.number() }) }),
   reaplus_aot_objc: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -870,26 +861,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     summary: z.string(),
     details: z.object({ cikti: z.string(), satir: z.number() }),
   }),
-  reaplus_macho_objc: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      sihir: z.string().optional(),
-      arch: z.string().optional(),
-      objc: z.string(),
-      siniflar: z.array(z.string()),
-      sinifSayisi: z.number(),
-      kategoriler: z.array(z.string()),
-      kategoriSayisi: z.number(),
-      girisSayisi: z.number().optional(),
-      kategoriGirisSayisi: z.number().optional(),
-      cozulemeyen: z.number().optional(),
-      sinirli: z.boolean(),
-      classdump: z.unknown().optional(),
-      not: z.string(),
-    }),
-  }),
+  reaplus_macho_objc: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ sihir: z.string().optional(), arch: z.string().optional(), objc: z.string(), siniflar: z.array(z.string()), sinifSayisi: z.number(), kategoriler: z.array(z.string()), kategoriSayisi: z.number(), metotlar: z.array(z.object({ sinif: z.string(), ornek: z.array(z.string()), sinifMetotlari: z.array(z.string()) })).optional(), sinirli: z.boolean(), not: z.string() }) }),
   reaplus_macho_classdump: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -982,41 +954,11 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ozet: z.object({ eklenen: z.number(), cikarilan: z.number(), degisen: z.number(), aynen: z.number() }),
     istatistik: z.object({ okunanBayt: z.number(), azamiBellekBayt: z.number() }),
   }),
-  reaplus_apple_macho: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      sihir: z.string(),
-      fatMi: z.boolean(),
-      dyld: z.array(z.string()),
-    }),
-  }),
+  reaplus_apple_macho: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ sihir: z.string(), fatMi: z.boolean(), dyld: z.array(z.string()) }) }),
   // Iki anahtardan biri dolu olabilir; her biri tek basina null olabilir.
   // anahtarTipleri katki alan: degerler ham metin (integer/real kayipsiz), opsiyoneldir.
-  reaplus_apple_plist: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      bundleId: z.string().nullable(),
-      executable: z.string().nullable(),
-      anahtarTipleri: z
-        .record(z.string(), z.object({ tip: z.enum(["string", "integer", "real", "boolean"]), deger: z.string() }))
-        .optional(),
-    }),
-  }),
-  reaplus_apple_bundle: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      macos: z.boolean(),
-      frameworks: z.number(),
-      plist: z.string().nullable(),
-      kok: z.number(),
-    }),
-  }),
+  reaplus_apple_plist: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ bundleId: z.string().nullable(), executable: z.string().nullable(), anahtarTipleri: z.record(z.string(), z.object({ tip: z.enum(["string", "integer", "real", "boolean"]), deger: z.string() })).optional(), bicim: z.enum(["binary", "xml"]).optional() }) }),
+  reaplus_apple_bundle: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ macos: z.boolean(), frameworks: z.number(), plist: z.string().nullable(), kok: z.number(), bundleId: z.string().nullable(), anaIkili: z.object({ yol: z.string(), mimariler: z.array(z.string()), filetype: z.string().nullable() }).nullable() }) }),
   reaplus_hap_liste: z.object({
     ok: z.literal(true),
     arac: z.string(),

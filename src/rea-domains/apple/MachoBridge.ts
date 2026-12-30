@@ -479,29 +479,131 @@ function adOku(buf: Buffer, fo: number, azami = 256): string | null {
 const SINIF_VERI_MASKESI = 0x7fffffffffff8n;
 
 // Sınıf işaretçisinden ad çözer: class -> bits&mask -> class_ro -> name -> cstring.
-function sinifAdiniCoz(buf: Buffer, dv: DataView, bolumler: Bolum[], le: boolean, sinifPtr: bigint): string | null {
+function sinifAdiniCoz(buf: Buffer, dv: DataView, bolumler: Bolum[], le: boolean, sinifPtr: bigint, oku: Isaretci): string | null {
   const sinifOff = vaCoz(bolumler, sinifPtr, 40, buf.length);
   if (sinifOff === null) return null;
-  const roPtr = dv.getBigUint64(sinifOff + 32, le) & SINIF_VERI_MASKESI;
+  const roPtr = oku(sinifOff + 32) & SINIF_VERI_MASKESI;
   const roOff = vaCoz(bolumler, roPtr, 32, buf.length);
   if (roOff === null) return null;
-  const adPtr = dv.getBigUint64(roOff + 24, le);
+  const adPtr = oku(roOff + 24);
   const adOff = vaCoz(bolumler, adPtr, 1, buf.length);
   if (adOff === null) return null;
   return adOku(buf, adOff);
 }
 
 // Kategori işaretçisinden ad çözer: category_t.name@0 -> cstring.
-function kategoriAdiniCoz(buf: Buffer, dv: DataView, bolumler: Bolum[], le: boolean, katPtr: bigint): string | null {
+function kategoriAdiniCoz(buf: Buffer, dv: DataView, bolumler: Bolum[], katPtr: bigint, oku: Isaretci): string | null {
   const katOff = vaCoz(bolumler, katPtr, 8, buf.length);
   if (katOff === null) return null;
-  const adPtr = dv.getBigUint64(katOff, le);
+  const adPtr = oku(katOff);
   const adOff = vaCoz(bolumler, adPtr, 1, buf.length);
   if (adOff === null) return null;
   return adOku(buf, adOff);
 }
 
+// Zincirli fixup'lı (LC_DYLD_CHAINED_FIXUPS) imajlarda işaretçi alt 36 bitte
+// hedefi, 63. bitte "bind" işaretini taşır.
+type Isaretci = (off: number) => bigint;
+function isaretciOkuyucu(buf: Buffer, dv: DataView, h: InceBaslik, bolumler: Bolum[]): Isaretci {
+  let zincirli = false;
+  let off = h.baslikBoy;
+  for (let i = 0; i < h.ncmds && off + 8 <= buf.length; i++) {
+    const cmd = dv.getUint32(off, h.le), boy = dv.getUint32(off + 4, h.le);
+    if (cmd === 0x80000034) zincirli = true;
+    if (boy < 8) break;
+    off += boy;
+  }
+  const taban = bolumler.find((b) => b.ad === "__text")?.addr;
+  const imajTabani = taban === undefined ? 0n : taban & ~0xffffffn;
+  return (o) => {
+    const v = dv.getBigUint64(o, h.le);
+    if (!zincirli || v === 0n) return v;
+    if (v >> 63n) return 0n;
+    const hedef = v & 0xfffffffffn;
+    return hedef < imajTabani ? hedef + imajTabani : hedef;
+  };
+}
+
+// MH_OBJECT'te işaretçiler relocation ile bağlanır: UNSIGNED 8 baytlık kayıtlar
+// bir kopya üzerinde çözülür (hedef = sembol adresi + satır içi ek).
+function relocUygula(buf: Buffer, h: InceBaslik): Buffer {
+  if (h.filetype !== 1 || !h.le) return buf;
+  const out = Buffer.from(buf);
+  let off = h.baslikBoy;
+  const bolumler: { ofset: number; boyut: number; reloff: number; nreloc: number }[] = [];
+  let symoff = 0, nsyms = 0;
+  for (let i = 0; i < h.ncmds && off + 8 <= buf.length; i++) {
+    const cmd = buf.readUInt32LE(off), boy = buf.readUInt32LE(off + 4);
+    if (boy < 8 || off + boy > buf.length) break;
+    if (cmd === 0x2 && boy >= 24) { symoff = buf.readUInt32LE(off + 8); nsyms = buf.readUInt32LE(off + 12); }
+    if (cmd === 0x19 && boy >= 72) {
+      const n = Math.min(buf.readUInt32LE(off + 64), 256);
+      for (let s = 0; s < n && off + 72 + (s + 1) * 80 <= buf.length; s++) {
+        const so = off + 72 + s * 80;
+        bolumler.push({ boyut: Number(buf.readBigUInt64LE(so + 40)), ofset: buf.readUInt32LE(so + 48), reloff: buf.readUInt32LE(so + 56), nreloc: buf.readUInt32LE(so + 60) });
+      }
+    }
+    off += boy;
+  }
+  for (const b of bolumler) {
+    for (let i = 0; i < Math.min(b.nreloc, 100_000) && b.reloff + (i + 1) * 8 <= buf.length; i++) {
+      const adres = buf.readInt32LE(b.reloff + i * 8), bilgi = buf.readUInt32LE(b.reloff + i * 8 + 4);
+      const sembol = bilgi & 0xffffff, uzunluk = (bilgi >>> 25) & 3, dis = (bilgi >>> 27) & 1, tur = bilgi >>> 28;
+      if (adres < 0 || uzunluk !== 3 || tur !== 0 || !dis || sembol >= nsyms) continue;
+      const yer = b.ofset + adres, se = symoff + sembol * 16;
+      if (yer + 8 > out.length || se + 16 > buf.length) continue;
+      out.writeBigUInt64LE(buf.readBigUInt64LE(se + 8) + buf.readBigUInt64LE(yer), yer);
+    }
+  }
+  return out;
+}
+
+export interface ObjcSinifMetotlari { sinif: string; ornek: string[]; sinifMetotlari: string[] }
+
+// method_list_t: entsize|bayrak, sayı, girdiler. Göreli ("small") listede ad
+// alanı selref'e ya da doğrudan dizeye göreli int32'dir.
+function metotAdlari(buf: Buffer, dv: DataView, bolumler: Bolum[], oku: Isaretci, le: boolean, listePtr: bigint): string[] {
+  const o = vaCoz(bolumler, listePtr, 8, buf.length);
+  if (o === null) return [];
+  const bayrak = dv.getUint32(o, le), sayi = Math.min(dv.getUint32(o + 4, le), 2000);
+  const goreli = (bayrak & 0x80000000) !== 0, boy = bayrak & 0xfffc;
+  const out: string[] = [];
+  for (let i = 0; i < sayi && boy >= 12; i++) {
+    const e = o + 8 + i * boy;
+    if (e + boy > buf.length) break;
+    let adVa: bigint;
+    if (goreli) {
+      const hedef = listePtr + 8n + BigInt(i * boy) + BigInt(dv.getInt32(e, le));
+      const so = vaCoz(bolumler, hedef, 8, buf.length);
+      const selref = bolumler.find((b) => b.ad === "__objc_selrefs" && hedef >= b.addr && hedef < b.addr + b.size);
+      adVa = selref && so !== null ? oku(so) : hedef;
+    } else {
+      adVa = oku(e);
+    }
+    const ao = vaCoz(bolumler, adVa, 1, buf.length);
+    const ad = ao === null ? null : adOku(buf, ao, 512);
+    if (ad) out.push(ad);
+  }
+  return out;
+}
+
+function roOfseti(buf: Buffer, bolumler: Bolum[], oku: Isaretci, sinifPtr: bigint): number | null {
+  const s = vaCoz(bolumler, sinifPtr, 40, buf.length);
+  return s === null ? null : vaCoz(bolumler, oku(s + 32) & SINIF_VERI_MASKESI, 40, buf.length);
+}
+
+function sinifMetotlariniCoz(buf: Buffer, dv: DataView, bolumler: Bolum[], oku: Isaretci, le: boolean, sinif: string, sinifPtr: bigint): ObjcSinifMetotlari {
+  const liste = (ptr: bigint): string[] => {
+    const ro = roOfseti(buf, bolumler, oku, ptr);
+    return ro === null ? [] : metotAdlari(buf, dv, bolumler, oku, le, oku(ro + 32));
+  };
+  const s = vaCoz(bolumler, sinifPtr, 8, buf.length);
+  const meta = s === null ? 0n : oku(s);
+  return { sinif, ornek: liste(sinifPtr), sinifMetotlari: meta ? liste(meta) : [] };
+}
+
 type ObjcCozum = {
+  metotlar: ObjcSinifMetotlari[];
   objcVar: boolean;
   siniflar: string[]; kategoriler: string[];
   girisSayisi: number; kategoriGirisSayisi: number; cozulemeyen: number;
@@ -509,7 +611,11 @@ type ObjcCozum = {
 
 // Bölüm listesinden sınıf/kategori adlarını çözer (saf okuma; throw yok).
 // İnce yol ve yağlı dilim yolu bu tek gövdeyi paylaşır (çözüm mantığı birebir).
-function objcCozumle(buf: Buffer, dv: DataView, bolumler: Bolum[], le: boolean, lim: number): ObjcCozum {
+function objcCozumle(ham: Buffer, hamDv: DataView, h: InceBaslik, bolumler: Bolum[], le: boolean, lim: number): ObjcCozum {
+  const buf = relocUygula(ham, h);
+  const dv = buf === ham ? hamDv : new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const oku = isaretciOkuyucu(buf, dv, h, bolumler);
+  const metotlar: ObjcSinifMetotlari[] = [];
   const sinifBolumu = bolumler.find((b) => b.ad === "__objc_classlist") ?? null;
   const katBolumu = bolumler.find((b) => b.ad === "__objc_catlist") ?? null;
   const siniflar: string[] = [];
@@ -524,9 +630,10 @@ function objcCozumle(buf: Buffer, dv: DataView, bolumler: Bolum[], le: boolean, 
     for (let i = 0; i < n; i++) {
       const fo = sinifBolumu.offset + i * 8;
       if (fo + 8 > buf.length) { cozulemeyen++; continue; }
-      const ad = sinifAdiniCoz(buf, dv, bolumler, le, dv.getBigUint64(fo, le));
+      const ptr = oku(fo);
+      const ad = sinifAdiniCoz(buf, dv, bolumler, le, ptr, oku);
       if (ad === null) cozulemeyen++;
-      else siniflar.push(ad);
+      else { siniflar.push(ad); metotlar.push(sinifMetotlariniCoz(buf, dv, bolumler, oku, le, ad, ptr)); }
     }
   }
   if (katBolumu) {
@@ -536,14 +643,19 @@ function objcCozumle(buf: Buffer, dv: DataView, bolumler: Bolum[], le: boolean, 
     for (let i = 0; i < n; i++) {
       const fo = katBolumu.offset + i * 8;
       if (fo + 8 > buf.length) { cozulemeyen++; continue; }
-      const ad = kategoriAdiniCoz(buf, dv, bolumler, le, dv.getBigUint64(fo, le));
+      const ptr = oku(fo);
+      const ad = kategoriAdiniCoz(buf, dv, bolumler, ptr, oku);
       if (ad === null) cozulemeyen++;
-      else kategoriler.push(ad);
+      else {
+        kategoriler.push(ad);
+        const k = vaCoz(bolumler, ptr, 32, buf.length);
+        if (k !== null) metotlar.push({ sinif: `(${ad})`, ornek: metotAdlari(buf, dv, bolumler, oku, le, oku(k + 16)), sinifMetotlari: metotAdlari(buf, dv, bolumler, oku, le, oku(k + 24)) });
+      }
     }
   }
   return {
     objcVar: !!(sinifBolumu || katBolumu),
-    siniflar, kategoriler, girisSayisi, kategoriGirisSayisi, cozulemeyen,
+    metotlar, siniflar, kategoriler, girisSayisi, kategoriGirisSayisi, cozulemeyen,
   };
 }
 
@@ -580,7 +692,7 @@ export function reaplus_macho_objc(yol: string, limit = 200, arch?: string) {
     "saf TS __objc_classlist/__objc_catlist okuma (modern 64-bit düzeni: bits@32 mask 0x7fffffffffff8, ro->name@24, category name@0); " +
     "tam hiyerarşi/protokol için class-dump";
   const lim = Math.max(0, limit);
-  const cozum = objcCozumle(buf, dv, bolumler, inceMi.le, lim);
+  const cozum = objcCozumle(buf, dv, h, bolumler, inceMi.le, lim);
   if (!cozum.objcVar) {
     return {
       ok: true as const, tool: "reaplus_macho_objc",
@@ -594,7 +706,7 @@ export function reaplus_macho_objc(yol: string, limit = 200, arch?: string) {
       },
     };
   }
-  const { siniflar, kategoriler, girisSayisi, kategoriGirisSayisi, cozulemeyen } = cozum;
+  const { siniflar, kategoriler, metotlar, girisSayisi, kategoriGirisSayisi, cozulemeyen } = cozum;
   return {
     ok: true as const, tool: "reaplus_macho_objc",
     summary: `objc sinif=${siniflar.length} kategori=${kategoriler.length}${sinirli ? " sinirli" : ""}`,
@@ -602,6 +714,7 @@ export function reaplus_macho_objc(yol: string, limit = 200, arch?: string) {
       sihir, arch: archAdi(h.cputype), objc: "var",
       siniflar, sinifSayisi: siniflar.length,
       kategoriler, kategoriSayisi: kategoriler.length,
+      metotlar,
       girisSayisi, kategoriGirisSayisi, cozulemeyen,
       sinirli, classdump, not,
     },
@@ -612,7 +725,7 @@ export function reaplus_macho_objc(yol: string, limit = 200, arch?: string) {
 
 export type MachoObjcDilim = {
   arch: string; offset: number; size: number; objc: "var" | "yok";
-  siniflar: string[]; kategoriler: string[];
+  siniflar: string[]; kategoriler: string[]; metotlar: ObjcSinifMetotlari[];
   girisSayisi: number; kategoriGirisSayisi: number; cozulemeyen: number;
 };
 
@@ -636,7 +749,7 @@ function objcDilimCoz(ds: Buffer, lim: number): { cozum: ObjcCozum } | { hata: s
   if (!h) return { hata: "dilim başlığı kesik/bozuk" };
   const bolumler = bolumleriOku(ds, ddv, 0, h);
   if (!bolumler) return { hata: "dilim bölüm tablosu kesik/bozuk" };
-  return { cozum: objcCozumle(ds, ddv, bolumler, dim.le, lim) };
+  return { cozum: objcCozumle(ds, ddv, h, bolumler, dim.le, lim) };
 }
 
 // Yağlı kip: her 64-bit dilim bağımsız saf okuma, arch kırılımlı toplama.
@@ -668,7 +781,7 @@ function reaplus_macho_objc_fat(
     dilimler.push({
       arch: m.arch, offset: m.offset, size: m.size,
       objc: r.cozum.objcVar ? "var" : "yok",
-      siniflar: r.cozum.siniflar, kategoriler: r.cozum.kategoriler,
+      siniflar: r.cozum.siniflar, kategoriler: r.cozum.kategoriler, metotlar: r.cozum.metotlar,
       girisSayisi: r.cozum.girisSayisi, kategoriGirisSayisi: r.cozum.kategoriGirisSayisi,
       cozulemeyen: r.cozum.cozulemeyen,
     });
@@ -739,15 +852,18 @@ export function reaplus_macho_function_starts(yol: string, limit = 1000) {
   if (!h) return engel("Mach-O başlığı kesik/bozuk");
   let off = base + h.baslikBoy;
   let found: { dataoff: number; datasize: number } | null = null;
+  let textTaban = 0;
   for (let i = 0; i < h.ncmds; i++) {
     if (off + 8 > buf.length) return engel("load komutları kesik/bozuk");
     const cmd = dv.getUint32(off, dim.le);
     const cmdsize = dv.getUint32(off + 4, dim.le);
     if (cmdsize < 8 || off + cmdsize > buf.length) return engel("load komutları kesik/bozuk (cmdsize taşması)");
+    if ((cmd === 0x19 || cmd === 0x1) && segAdi(buf, off + 8) === "__TEXT" && off + 32 <= buf.length) {
+      textTaban = cmd === 0x19 ? Number(dv.getBigUint64(off + 24, dim.le)) : dv.getUint32(off + 24, dim.le);
+    }
     if (cmd === 0x26) {
       if (cmdsize < 16) return engel("LC_FUNCTION_STARTS kesik");
       found = { dataoff: dv.getUint32(off + 8, dim.le), datasize: dv.getUint32(off + 12, dim.le) };
-      break;
     }
     off += cmdsize;
   }
@@ -772,14 +888,15 @@ export function reaplus_macho_function_starts(yol: string, limit = 1000) {
       shift += 7;
     }
     if (truncated) break;
+    if (val === 0) break; // sıfır delta listeyi bitirir; sonrası hizalama dolgusu
     acc += val;
-    if (addresses.length < lim) addresses.push(acc);
+    if (addresses.length < lim) addresses.push(textTaban + acc);
     if (addresses.length >= lim && lim > 0) { truncated = p < end; break; }
   }
   return {
     ok: true as const, tool: "reaplus_macho_function_starts",
     summary: `function_starts=${addresses.length}`,
-    details: { count: addresses.length, addresses, truncated },
+    details: { count: addresses.length, addresses, truncated, base: textTaban },
   };
 }
 
