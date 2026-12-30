@@ -1,5 +1,5 @@
 // debug-live.test.mjs: live cdb and frida sessions against our own compiled
-// target (tests/corpus/live-target.c). Skipped without Windows x64 + gcc; the
+// target (tests/helpers/live-target.c). Skipped without Windows x64 + gcc; the
 // cdb part is skipped when cdb is not installed.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";

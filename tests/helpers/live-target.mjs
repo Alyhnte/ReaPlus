@@ -1,4 +1,4 @@
-// Shared by the live debugger tests: compiles tests/corpus/live-target.c with gcc
+// Shared by the live debugger tests: compiles tests/helpers/live-target.c with gcc
 // (skip when there is none) and speaks to dist/server.js over stdio.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -12,7 +12,7 @@ export function compileTarget() {
   if (process.platform !== "win32" || process.arch !== "x64") return null;
   const dir = mkdtempSync(join(tmpdir(), "rea-live-"));
   const exe = join(dir, "live-target.exe");
-  const built = spawnSync("gcc", ["-O1", "-o", exe, join(ROOT, "tests", "corpus", "live-target.c")], { encoding: "utf8" });
+  const built = spawnSync("gcc", ["-O1", "-o", exe, join(ROOT, "tests", "helpers", "live-target.c")], { encoding: "utf8" });
   if (built.status !== 0) {
     rmSync(dir, { recursive: true, force: true });
     return null;

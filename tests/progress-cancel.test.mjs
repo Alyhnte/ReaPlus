@@ -122,10 +122,10 @@ describe("reaplus_process_run_async (domain)", () => {
     assert.equal(r.kayıt.çıkış_kodu, 3);
   });
 
-  it("olmayan komut ok:true/kod null; bos komut capability_unsupported", async () => {
+  it("olmayan komut spawn_failed ile ok:false; bos komut capability_unsupported", async () => {
     const yok = await reaplus_process_run_async("kesinlikle-yok-12345.exe", {});
-    assert.equal(yok.ok, true);
-    assert.equal(yok.kayıt.çıkış_kodu, null);
+    assert.equal(yok.ok, false);
+    assert.equal(yok.code, "spawn_failed");
     const bos = await reaplus_process_run_async("", {});
     assert.equal(bos.ok, false);
     assert.equal(bos.code, "capability_unsupported");
@@ -358,9 +358,9 @@ describe("stdio JSON-RPC: progress + cancelled", () => {
     assert.equal(mesajlar.filter((m) => m.method === "notifications/progress").length, 0);
   });
 
-  it("kapaliyken yuzey 296 kalir (async job araclari yok)", async () => {
+  it("kapaliyken yuzey 304 kalir (async job araclari yok)", async () => {
     const sayfa = await istek("tools/list", {}, 10000).soz;
-    assert.equal(sayfa.tools.length, 296);
+    assert.equal(sayfa.tools.length, 304);
     assert.ok(!sayfa.tools.some((t) => t.name.startsWith("reaplus_job_")));
   });
 
