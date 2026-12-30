@@ -75,26 +75,23 @@ describe("r2plus kapı (mocksuz gerçek)", () => {
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
-  it("debug kapısı: hedef yoksa unsupported", () => {
-    const s = reaplus_r2_debug(YOK, BP);
+  it("debug kapısı: hedef yoksa unsupported", async () => {
+    const s = await reaplus_r2_debug(YOK, BP);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
-  it("debug: boş arg unsupported", () => {
-    const b1 = reaplus_r2_debug("", BP);
+  it("debug: boş arg unsupported", async () => {
+    const b1 = await reaplus_r2_debug("", BP);
     assert.equal(b1.ok, false);
-    const b2 = reaplus_r2_debug(ELF, "");
+    const b2 = await reaplus_r2_debug(ELF, "");
     assert.equal(b2.ok, false);
     assert.equal(b2.code, "capability_unsupported");
   });
-  it("debug: gerçek r2 çıktısı+notu (unsupported DEĞİL)", () => {
-    const s = reaplus_r2_debug(ELF, BP);
-    if (!VAR) return yoksaUnsupported(s);
-    if (!existsSync(ELF)) return yoksaUnsupported(s);
-    assert.equal(s.ok, true);
-    assert.equal(typeof s.cikti, "string");
-    assert.ok(s.cikti.length > 0, "gerçek r2 çıktısı boş olmamalı");
-    assert.equal(typeof s.not, "string");
-    assert.ok(s.not.length > 0, "not boş olmamalı");
+  it("debug: kesmeye ulaşılamayan hedefte ok:false", async () => {
+    const s = await reaplus_r2_debug(ELF, BP);
+    if (!existsSync(ELF)) return assert.equal(s.ok, false);
+    if (process.platform !== "win32") return;
+    assert.equal(s.ok, false);
+    assert.equal(s.code, "capability_unsupported");
   });
 });

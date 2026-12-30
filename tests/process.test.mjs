@@ -46,11 +46,17 @@ describe("caps ve compare", () => {
     assert.ok(r.summary.length > 0);
   });
 
-  // Gerçek PTY uygulanmadı: compare her platformda kapıdan döner (sahte fark yok).
-  it("compare capability_unsupported verir", () => {
-    const r = reaplus_process_compare(process.execPath, ["--version"]);
-    assert.equal(r.ok, false);
-    assert.equal(r.code, "capability_unsupported");
-    assert.ok(r.reason.includes(process.platform));
+  // compare boru ve ConPTY ciktisini yan yana verir; PTY yoksa kapidan doner.
+  it("compare boru ve PTY kosar", async () => {
+    const r = await reaplus_process_compare(process.execPath, ["-e", "console.log(process.stdout.isTTY === true)"]);
+    if (!reaplus_process_caps().details.pty) {
+      assert.equal(r.ok, false);
+      assert.equal(r.code, "capability_unsupported");
+      return;
+    }
+    assert.equal(r.ok, true);
+    assert.match(r.details.pipe.output, /false/);
+    assert.match(r.details.pty.output, /true/);
+    assert.equal(r.details.same_text, false);
   });
 });

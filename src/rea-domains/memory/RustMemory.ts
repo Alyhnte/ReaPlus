@@ -214,9 +214,72 @@ export interface Needle {
   type?: "i32" | "u32" | "i64" | "u64" | "f32" | "f64" | "utf8" | "utf16";
 }
 
+export interface ProcessRow {
+  pid: number;
+  parent_pid: number;
+  name: string;
+  threads: number;
+  /** Null when the process refuses the query (protected or another user's). */
+  path: string | null;
+  arch: "x64" | "x86" | null;
+}
+
+export function processes(args: { name?: string; limit?: number } = {}, options?: RustMemOptions) {
+  return call<{ processes: ProcessRow[]; total: number; truncated: boolean }>("processes", args, options);
+}
+
+/** Start at `address` or module+offset/export, then dereference once per offset and add it. */
+export function resolve(
+  args: { pid: number; address?: string; module?: string; offset?: number; export?: string; offsets?: number[] },
+  options?: RustMemOptions,
+) {
+  return call<{ address: string; module: DumpModule | null; steps: string[] }>("resolve", args, options);
+}
+
+export interface DiffEntry {
+  address: string;
+  value: string;
+  previous?: string;
+}
+
+/** Stateless: pass the returned entries back as `previous` to narrow them. */
+export function scanDiff(
+  args: {
+    pid: number;
+    type: "i32" | "u32" | "i64" | "u64" | "f32" | "f64";
+    address?: string;
+    length?: number;
+    addresses?: string[];
+    previous?: { address: string; value: string }[];
+    mode?: "changed" | "unchanged" | "increased" | "decreased";
+    tolerance?: number;
+    limit?: number;
+  },
+  options?: RustMemOptions,
+) {
+  return call<{ mode: string; type: string; entries: DiffEntry[]; unreadable: number; truncated: boolean }>("scan-diff", args, options);
+}
+
+export function ptyRun(args: { program: string; args?: string[]; timeout_ms?: number }, options?: RustMemOptions) {
+  return call<{ exit_code: number | null; output: string; truncated: boolean; timed_out: boolean }>("pty-run", args, options);
+}
+
+/** Nothing is sent to reaplus-mem unless `onay` is exactly `true`. */
+export function dumpCreate(
+  args: { pid: number; path: string; full?: boolean; overwrite?: boolean; onay?: boolean },
+  options?: RustMemOptions,
+): Promise<RustMemResult<{ path: string; pid: number; name: string; bytes: number; full: boolean }>> {
+  if (args.onay !== true) return Promise.resolve(fail("invalid_argument", "dump create requires onay:true"));
+  if (isOwnProcess(args.pid)) {
+    return Promise.resolve(fail("access_denied", "refusing to dump the MCP server process or its parent"));
+  }
+  process.stderr.write(`[rea-plus] memory dump requested: pid=${args.pid} path=${args.path}\n`);
+  return call("dump-create", { ...args }, options);
+}
+
 /** `addresses` narrows an earlier result instead of sweeping memory again. */
 export function scan(
-  args: Needle & { pid: number; protect?: string; module?: string; addresses?: string[]; limit?: number },
+  args: Needle & { pid: number; protect?: string; module?: string; addresses?: string[]; tolerance?: number; limit?: number },
   options?: RustMemOptions,
 ) {
   return call<ScanMatches>("scan", args, options);

@@ -1,6 +1,6 @@
 // rea-domains/firmware-browser: süreç yakalama (process capture)
-// Koşu çıktısı boru (pipe) ile alınır. Gerçek PTY uygulanmadı; PTY etiketiyle
-// sahte fark raporlanmaz — kanal her zaman "pipe", karşılaştırma kapıdan döner.
+// Koşu çıktısı boru (pipe) ile alınır; karşılaştırma aracı ayrıca gerçek bir sözde
+// konsolda (ConPTY) koşar. PTY yoksa sahte fark raporlanmaz.
 // Pilot (progress/cancel): MCP reaplus_process_run araci asenkron cekirdegi
 // (reaplus_process_run_async) kullanir; iptalde cocuk surec agaci oldurulur ve
 // sonuc ok:false/code:"cancelled" doner (kayit katmaninda isError zarfina cevrilir).
@@ -8,6 +8,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { addAbortListener } from "node:events";
+import { findRustMem, ptyRun } from "../memory/RustMemory.js";
 
 const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
 function guvenliSureMs(ms: number | undefined, varsayilan: number): number {
@@ -24,6 +25,7 @@ export type ProcNeden = "timeout" | "output_limit" | "signal";
 export type ReaProcSonuç =
   | { ok: true; tool: string; summary: string; kayıt: ProcKaydı; secondary_failures?: ProcTemizlikHatası[] }
   | { ok: false; code: "capability_unsupported"; reason: string }
+  | { ok: false; code: "spawn_failed"; reason: string; kayıt: ProcKaydı }
   | { ok: false; code: "cancelled"; reason: string; kayıt: ProcKaydı; secondary_failures?: ProcTemizlikHatası[] };
 
 // Tek koşu kaydı: komut + süre + çıkış + kullanılan kanal (şimdilik yalnız pipe).
@@ -36,6 +38,10 @@ export interface ProcKaydı {
   çıkış_kodu: number | null;
   stdout_sha256_kısa: string;
   neden?: ProcNeden;
+  stdout?: string;
+  stderr?: string;
+  stdout_truncated?: boolean;
+  stderr_truncated?: boolean;
 }
 
 // İlerleme geri çağrısı: paced katman (server/progress.ts) bunu MCP bildirimine çevirir.
@@ -54,6 +60,8 @@ export interface ProcKoşuSeçenek {
 // spawnSync varsayilan maxBuffer'i (1 MiB): asenkron cekirdek ayni siniri akis basina korur.
 const MAX_BUFFER_BYTES = 1024 * 1024;
 const VARSAYILAN_ZAMAN_AŞIMI_MS = 15000;
+// Cevaba giren cikti akis basina bu kadardir; fazlasi *_truncated ile bildirilir.
+const CEVAP_ÇIKTI_BAYT = 32 * 1024;
 // RP-PROC-01: taskkill asılı kalırsa sahiplik yine bırakılır (dakikalarca beklenmez).
 const TASKKILL_TIMEOUT_MS = 3000;
 // Kalp atisi: paced katman zaten ~20/sn tavani uygular; domain daha seyrek uretir.
@@ -193,9 +201,9 @@ async function ağacıÖldür(child: ChildProcess): Promise<ProcTemizlikSonucu> 
 }
 
 // Süreç koşusu (asenkron pilot çekirdek): spawnSync ile ayni dönüş şekli ve varsayılanlar
-// (15sn zaman aşımı, akış başına 1 MiB tampon, shell:false, kanal pipe). Normal bitiş ve
-// sifirdan farkli cikis, spawn hatasi ve zaman aşımı senkron sözleşmedeki gibi ok:true döner
-// (çıkış_kodu null olabilir). AbortSignal tetiklenirse süreç ağacı öldürülür ve
+// (15sn zaman aşımı, akış başına 1 MiB tampon, shell:false, kanal pipe). Calisan programin
+// her bitisi (sifirdan farkli cikis, zaman aşımı) ok:true döner (çıkış_kodu null olabilir);
+// baslatilamayan program ok:false/code:"spawn_failed" döner. stdout/stderr kayda girer. AbortSignal tetiklenirse süreç ağacı öldürülür ve
 // ok:false/code:"cancelled" döner. onProgress önce 0 ile, sonra kalp atışıyla beslenir.
 export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek = {}): Promise<ReaProcSonuç> {
   if (!komut) return Promise.resolve({ ok: false, code: "capability_unsupported", reason: "komut boş" });
@@ -228,11 +236,11 @@ export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek
         // POSIX'te grup öldürme için yeni grup; Windows'ta taskkill /T ağacı gezer.
         detached: process.platform !== "win32",
       });
-    } catch {
-      // Senkron spawn hatasi (gecersiz arguman vb.): senkron yoldaki gibi ok:true/kod=null.
-      resolve({ ok: true, tool: "reaplus_process_run", summary: `${komut} [${kanal}] kod=null`, kayıt: kayıtYap(null, "") });
+    } catch (hata) {
+      resolve({ ok: false, code: "spawn_failed", reason: (hata as Error).message, kayıt: kayıtYap(null, "") });
       return;
     }
+    let başlatmaHatası: string | null = null;
 
     const stdoutParçaları: Buffer[] = [];
     const stderrParçaları: Buffer[] = [];
@@ -310,11 +318,11 @@ export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek
       }
       const kalan = MAX_BUFFER_BYTES - toplam;
       if (parça.length <= kalan) {
-        if (hangi === "stdout") parçalar.push(Buffer.from(parça));
+        parçalar.push(Buffer.from(parça));
         toplam += parça.length;
       } else {
         // spawnSync ENOBUFS davranisi: ilk 1 MiB korunur, süreç öldürülür, kod=null.
-        if (hangi === "stdout") parçalar.push(Buffer.from(parça.subarray(0, kalan)));
+        parçalar.push(Buffer.from(parça.subarray(0, kalan)));
         toplam += kalan;
         tamponAşıldı = true;
         temizlikBaşlat();
@@ -332,7 +340,13 @@ export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek
       if (abortDispose) { try { abortDispose[Symbol.dispose](); } catch { /* yoksay */ } }
       else signal?.removeEventListener("abort", iptalDinleyici);
       const stdout = Buffer.concat(stdoutParçaları, stdoutBayt).toString("utf8");
-      void stderrParçaları; // stderr tamponu sinir icin tutulur; kayda yalniz stdout hash'i girer.
+      const stderr = Buffer.concat(stderrParçaları, stderrBayt);
+      const çıktılar = {
+        stdout: Buffer.concat(stdoutParçaları, stdoutBayt).subarray(0, CEVAP_ÇIKTI_BAYT).toString("utf8"),
+        stderr: stderr.subarray(0, CEVAP_ÇIKTI_BAYT).toString("utf8"),
+        stdout_truncated: tamponAşıldı || stdoutBayt > CEVAP_ÇIKTI_BAYT,
+        stderr_truncated: stderr.length > CEVAP_ÇIKTI_BAYT,
+      };
       const ek = temizlikSonuç !== null && temizlikSonuç.failures.length > 0
         ? { secondary_failures: temizlikSonuç.failures }
         : {};
@@ -343,9 +357,17 @@ export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek
       // spawnSync, timeout/ENOBUFS'te status=null verir (sinyalle ölüm): aynı kod raporlanır.
       const kod = tamponAşıldı || zamanAşıldı ? null : sonuçKodu ?? null;
       const neden = procSonuçNedeni({ zamanAşıldı, tamponAşıldı, sinyalli });
+      if (başlatmaHatası !== null) {
+        resolve({
+          ok: false, code: "spawn_failed",
+          reason: `${başlatmaHatası} (cmd is one program; pass its arguments in args)`,
+          kayıt: kayıtYap(null, ""),
+        });
+        return;
+      }
       resolve({
         ok: true, tool: "reaplus_process_run", summary: `${komut} [${kanal}] kod=${kod}`,
-        kayıt: { ...kayıtYap(kod, stdout), ...(neden === undefined ? {} : { neden }) },
+        kayıt: { ...kayıtYap(kod, stdout), ...(neden === undefined ? {} : { neden }), ...çıktılar },
         ...ek,
       });
     };
@@ -361,7 +383,11 @@ export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek
     // İlk ilerleme gecikmeden: süreç doğdu, koşu başladı.
     ilerlemeGönder("başladı");
     // Spawn hatasında (ENOENT vb.) close negatif/null kod verebilir: null'a normalize edilir.
-    child.once("error", () => bitir(null));
+    child.once("error", (hata: Error) => {
+      // pid yoksa surec hic dogmadi; dogmussa bu bir kill/iletisim hatasidir.
+      if (child.pid === undefined) başlatmaHatası = hata.message;
+      bitir(null);
+    });
     child.once("close", (code, signalKod) => {
       if (signalKod !== null && signalKod !== undefined) sinyalli = true;
       bitir(typeof code === "number" && code >= 0 ? code : null);
@@ -369,14 +395,81 @@ export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek
   });
 }
 
-// Karşılaştırma: gerçek PTY (node-pty vb.) yokken pipe'ı iki kez koşup fark uydurulmaz.
-export function reaplus_process_compare(komut: string, args: string[] = []): ReaProcSonuç {
-  void komut; void args;
-  return { ok: false, code: "capability_unsupported", reason: `gerçek PTY uygulanmadı; pipe/pty karşılaştırması yapılamaz (platform=${process.platform})` };
+export interface ProcKarşılaştırma {
+  ok: true;
+  tool: "reaplus_process_compare";
+  summary: string;
+  details: {
+    pipe: { exit_code: number | null; output: string; truncated: boolean; timed_out: boolean };
+    pty: { exit_code: number | null; output: string; truncated: boolean; timed_out: boolean };
+    same_exit_code: boolean;
+    same_text: boolean;
+  };
 }
 
-// Yetenek sorgusu: yalnız pipe desteği tek satırda raporlanır.
-export function reaplus_process_caps(): ReaProcSonuç {
+/** Console escape sequences and line endings out, so only the text is compared. */
+export function düzMetin(çıktı: string): string {
+  return çıktı
+    .replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, "")
+    .replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "")
+    .replace(/\x1b[@-_]/g, "")
+    .split(/\r?\n/)
+    .map((satır) => satır.replace(/\r/g, "").trimEnd())
+    .join("\n")
+    .trim();
+}
+
+// Karşılaştırma: programi once boru, sonra Windows sozde konsolu (ConPTY, reaplus-mem)
+// ile kosar. PTY yoksa fark uydurulmaz, capability_unsupported doner.
+export async function reaplus_process_compare(
+  komut: string,
+  args: string[] = [],
+  opts: { zaman_aşımı_ms?: number; signal?: AbortSignal } = {},
+): Promise<ProcKarşılaştırma | { ok: false; code: string; reason: string }> {
+  if (!komut) return { ok: false, code: "capability_unsupported", reason: "komut boş" };
+  if (process.platform !== "win32") {
+    return { ok: false, code: "capability_unsupported", reason: `PTY capture uses the Windows pseudo console (platform=${process.platform})` };
+  }
+  const süre = Math.min(60_000, guvenliSureMs(opts.zaman_aşımı_ms, VARSAYILAN_ZAMAN_AŞIMI_MS));
+  const pipe = await reaplus_process_run_async(komut, { args, zaman_aşımı_ms: süre, ...(opts.signal ? { signal: opts.signal } : {}) });
+  if (!pipe.ok) return { ok: false, code: pipe.code, reason: pipe.reason };
+  const pty = await ptyRun({ program: komut, args, timeout_ms: süre }, { timeoutMs: süre + 10_000, ...(opts.signal ? { signal: opts.signal } : {}) });
+  if (!pty.ok) return { ok: false, code: pty.code, reason: pty.reason };
+  const boru = {
+    exit_code: pipe.kayıt.çıkış_kodu,
+    output: `${pipe.kayıt.stdout ?? ""}${pipe.kayıt.stderr ?? ""}`,
+    truncated: Boolean(pipe.kayıt.stdout_truncated || pipe.kayıt.stderr_truncated),
+    timed_out: pipe.kayıt.neden === "timeout",
+  };
+  // The console adds cursor and title sequences; the reply carries the text.
+  const ptyMetni = düzMetin(pty.output);
+  const uç = { exit_code: pty.exit_code, output: ptyMetni.slice(0, CEVAP_ÇIKTI_BAYT), truncated: pty.truncated || ptyMetni.length > CEVAP_ÇIKTI_BAYT, timed_out: pty.timed_out };
+  const same_exit_code = boru.exit_code === uç.exit_code;
+  const same_text = düzMetin(boru.output) === düzMetin(uç.output);
+  return {
+    ok: true,
+    tool: "reaplus_process_compare",
+    summary: `${komut}: exit code ${same_exit_code ? "same" : "differs"}, text ${same_text ? "same" : "differs"}`,
+    details: { pipe: boru, pty: uç, same_exit_code, same_text },
+  };
+}
+
+// Yetenek sorgusu: PTY ikilisi gercekten aranir.
+export function reaplus_process_caps() {
+  const pty = process.platform === "win32" && findRustMem() !== null;
   const kayıt: ProcKaydı = { komut: "caps", args: [], kanal: "pipe", süre_ms: 0, çıkış_kodu: 0, stdout_sha256_kısa: kısaHash(process.platform) };
-  return { ok: true, tool: "reaplus_process_caps", summary: "yalnız pipe (gerçek PTY uygulanmadı)", kayıt };
+  return {
+    ok: true as const,
+    tool: "reaplus_process_caps",
+    summary: pty ? "pipe capture and ConPTY comparison available" : "pipe capture only (ConPTY needs Windows and the reaplus-mem binary)",
+    kayıt,
+    details: {
+      platform: process.platform,
+      pipe: true,
+      pty,
+      default_timeout_ms: VARSAYILAN_ZAMAN_AŞIMI_MS,
+      max_buffer_bytes: MAX_BUFFER_BYTES,
+      max_reply_bytes_per_stream: CEVAP_ÇIKTI_BAYT,
+    },
+  };
 }

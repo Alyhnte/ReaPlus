@@ -46,6 +46,7 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
   switch (key) {
     case "path":
       if (tool === "reaplus_adb_ls") return null; // uzak Android cihaz yolu, host yolu değil
+      if (tool === "reaplus_mem_dump_create") return "write";
       return DIRECTORY_PATH_TOOLS.has(tool) ? "dir" : "read";
     case "script":
       return tool === "reaplus_lldb_script" ? "read" : null;

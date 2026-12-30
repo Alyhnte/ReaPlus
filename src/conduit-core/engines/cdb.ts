@@ -1223,6 +1223,10 @@ export class CdbEngine implements DebugEngine {
   }
 
   /** Base and size of the debugged executable's image, from `lm`. */
+  async entryPoint(sessionId: string): Promise<string> {
+    return this.requireLive(sessionId).entryPoint;
+  }
+
   async moduleRange(sessionId: string): Promise<{ start: string; length: number }> {
     const session = this.requireLive(sessionId);
     const modules = await this.listModules(sessionId);

@@ -200,6 +200,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "reaplus_frida_api", "reaplus_frida_stalker", "reaplus_frida_pause", "reaplus_frida_resume",
       "reaplus_r2_callgraph", "reaplus_r2_esil", "reaplus_r2_debug",
       "reaplus_mem_regions", "reaplus_mem_modules", "reaplus_mem_read", "reaplus_mem_scan", "reaplus_mem_pointers", "reaplus_mem_write",
+      "reaplus_process_list", "reaplus_mem_resolve", "reaplus_mem_scan_diff", "reaplus_mem_dump_create",
     ],
   },
 ];

@@ -176,7 +176,7 @@ export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = 
     "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_step", "reaplus_frida_cond", "reaplus_frida_stalker", "reaplus_frida_api",
     "reaplus_r2_debug", // r2 uzerinden toplu canli bp+regs
     // Surec kosusu kaydi ve kosu oncesi/sonrasi dosya sistemi farki.
-    "reaplus_process_run", "reaplus_process_compare", "reaplus_process_caps", "reaplus_fs_snapshot", "reaplus_fs_diff",
+    "reaplus_process_run", "reaplus_process_compare", "reaplus_process_caps", "reaplus_process_list", "reaplus_fs_snapshot", "reaplus_fs_diff",
     // Calisma zamani davranis raporu: API olaylarindan dosya/registry/ag izleri.
     "reaplus_behavior_timeline", "reaplus_behavior_full", "reaplus_dosya_izi", "reaplus_registry_izi", "reaplus_net_capture",
     // Crash olaylarinin kaydi, zaman cizelgesi ve ipucu cikarimi.

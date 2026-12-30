@@ -3,7 +3,9 @@ use std::io::{Read, Write};
 
 mod dump;
 mod live;
+mod procs;
 mod proto;
+mod pty;
 mod scan;
 mod write;
 
@@ -16,6 +18,8 @@ fn dispatch(cmd: &str, req: &Value) -> Reply {
         "dump-info" | "dump-scan" => dump::run(cmd, req),
         "scan" | "pointers" => scan::run(cmd, req),
         "write" => write::run(req),
+        "processes" | "resolve" | "scan-diff" | "dump-create" => procs::run(cmd, req),
+        "pty-run" => pty::run(req),
         other => Err(Fail::bad(format!("unknown command: {other}"))),
     }
 }
