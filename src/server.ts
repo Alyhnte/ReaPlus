@@ -10,6 +10,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { parseServeOptions, parseAllowedHosts, isHostAllowed, PROTOCOL_VERSION } from "./conduit-core/server.js";
 import { registerTools } from "./conduit-core/tools.js";
+import { captureConduitTools } from "./server/conduitCatalog.js";
 import { registry } from "./conduit-core/registry.js";
 import { parseSessionTtlConfig } from "./server/sessionTtl.js";
 import {
@@ -223,7 +224,7 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
       // Conduit sarmalayici audit'in ICINDE ve yalniz conduit kaydinin cevresindedir:
       // annotations/outputSchema ekler, handler sonucuna structuredContent tasir;
       // audit isError'i sarilmis sonuc uzerinden gorur; rea kaydina hic girmez.
-      registerWithConduitSurface(server, () => registerTools(server)); // conduit 30 araç (isimler dondurulmuş)
+      captureConduitTools(server, () => registerWithConduitSurface(server, () => registerTools(server))); // conduit 30 araç (isimler dondurulmuş)
       registerReaTools(server);
     });
   }); // reaplus_* araçları (merkezi gerçek kayıt)

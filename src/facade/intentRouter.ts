@@ -478,6 +478,31 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     why: "Probes optional pro RE bridges (FLARE FLOSS, Unicorn, Binary Ninja MCP, Ghidra FindTypeRefs) and runs bounded FLOSS string decoding.",
     buildArgs: (t) => ({ ...(t ? { path: t } : {}), mode: "probe" }),
   },
+  ...(
+    [
+      ["reaplus_angr_explore", "engines", ["angr", "symbolic execution", "sembolik calistirma", "path to address", "find input reaching"], "Symbolic execution with angr: find an input that reaches an address.", "path"],
+      ["reaplus_afl_fuzz", "engines", ["fuzz", "fuzzing", "afl", "find crashes by fuzzing", "fuzz this"], "Coverage-guided fuzzing with AFL++.", "path"],
+      ["debug_registers", "session", ["registers", "read registers", "register values", "yazmac", "kaydedici"], "Registers of the stopped thread in an open debug session.", ""],
+      ["debug_open", "session", ["start debugging", "open debugger", "debug this program", "hata ayiklayici ac", "x64dbg"], "Start a debug session before reading state.", "path"],
+      ["debug_breakpoint", "session", ["set breakpoint", "breakpoint", "kesme noktasi"], "Set, list or remove breakpoints.", ""],
+      ["reaplus_mem_scan", "memory", ["memory scan", "search memory", "scan process memory", "find value in memory", "bellekte deger ara", "bellek tarama", "bellekte ara"], "Search a live process memory for a value or pattern.", ""],
+      ["reaplus_mem_read", "memory", ["read process memory", "read memory", "bellek oku"], "Read bytes of a live process.", ""],
+      ["reaplus_il2cpp_dump", "managed", ["il2cpp", "net il2cpp", "unity il2cpp", "global-metadata"], "Dump Unity IL2CPP classes and method addresses.", "path"],
+      ["reaplus_ilspy_decompile", "managed", ["net assembly", ".net decompile", "c# decompile", "csharp", "ilspy", "dotnet decompile"], "Decompile a .NET assembly to C#.", "path"],
+      ["reaplus_registry_hive_inspect", "forensics", ["registry hive", "ntuser.dat", "kayit defteri kovani", "amcache", "shellbags"], "Parse an offline Windows registry hive.", "path"],
+      ["reaplus_prefetch_lnk_inspect", "forensics", ["prefetch", "lnk", "shortcut", "jump list", "kisayol", "evidence of execution"], "Parse Prefetch, LNK and jump list artifacts.", "path"],
+      ["reaplus_sigma_scan", "forensics", ["sigma", "sigma rule", "sigma kurali", "hunt event logs"], "Run Sigma rules over event sources.", "path"],
+      ["reaplus_timeline_merge", "forensics", ["merge timelines", "super timeline", "zaman cizelgesi", "timeline"], "Merge event sources into one timeline.", ""],
+      ["reaplus_dump_triage", "forensics", ["triage crash dump", "analyze minidump with cdb", "dump triage", "windbg analyze"], "cdb-based crash dump triage.", "path"],
+      ["reaplus_case", "forensics", ["case file", "open a case", "vaka dosyasi"], "Keep findings of one investigation in a case file.", ""],
+      ["reaplus_ioc_export", "forensics", ["export iocs", "stix", "ioc export", "indicators of compromise"], "Export indicators as CSV, JSON or STIX.", ""],
+      ["reaplus_evtx_inspect", "forensics", ["evtx", "event log", "olay gunlugu"], "Decode a Windows event log.", "path"],
+      ["reaplus_doctor_probe", "enhanced", ["doctor", "is installed", "kurulu mu", "which engines", "check my setup"], "Probe installed engines and versions.", ""],
+    ] as const
+  ).map(([tool, family, keywords, why, key]): IntentRule => ({
+    tool, family, fast_offline: false, keywords: [...keywords], why,
+    buildArgs: (t) => (key ? { [key]: p(t) } : {}),
+  })),
 ];
 
 function normalizeText(s: string): string {
@@ -525,7 +550,32 @@ function detectFormatHint(target?: string): string | null {
   return null;
 }
 
-export function reaplus_route_intent(question: string, targetPath?: string, limit = 3) {
+/** Tools without a curated rule are still reachable through their name and description. */
+function catalogRules(descriptions: ReadonlyMap<string, string>, inputKeys: ReadonlyMap<string, readonly string[]>): IntentRule[] {
+  const curated = new Set(INTENT_CATALOG.map((r) => r.tool));
+  return [...descriptions].filter(([tool]) => !curated.has(tool)).map(([tool, description]) => ({
+    tool,
+    family: "catalog",
+    fast_offline: false,
+    keywords: [],
+    why: description.slice(0, 200),
+    buildArgs: (t) => {
+      const key = (inputKeys.get(tool) ?? []).find((k) => k === "path" || k === "apk_path");
+      return key ? { [key]: p(t) } : {};
+    },
+  }));
+}
+
+// Name words that say nothing about the job.
+const EMPTY_WORDS = new Set(["reaplus", "inspect", "tool", "get", "the", "file"]);
+
+export function reaplus_route_intent(
+  question: string,
+  targetPath?: string,
+  limit = 3,
+  descriptions: ReadonlyMap<string, string> = new Map(),
+  inputKeys: ReadonlyMap<string, readonly string[]> = new Map(),
+) {
   const qNorm = normalizeText(question ?? "");
   if (!qNorm) {
     return {
@@ -538,9 +588,20 @@ export function reaplus_route_intent(question: string, targetPath?: string, limi
   const fmtHint = detectFormatHint(targetPath);
   const maxResults = Math.max(1, Math.min(8, Math.trunc(limit) || 3));
 
-  const scored = INTENT_CATALOG.map((rule) => {
+  const qWords = new Set(tokens);
+  const scored = [...INTENT_CATALOG, ...catalogRules(descriptions, inputKeys)].map((rule) => {
     let score = 0;
     const matchedKeywords: string[] = [];
+    const bare = rule.tool.replace(/^reaplus_/, "");
+    // Naming a tool is the strongest signal; otherwise all words of its name must appear.
+    const parts = bare.split("_").filter((w) => !EMPTY_WORDS.has(w));
+    if (qWords.has(rule.tool) || (bare.includes("_") && qWords.has(bare))) {
+      score += 200;
+      matchedKeywords.push(rule.tool);
+    } else if (rule.family === "catalog" && parts.length > 0 && parts.every((w) => qWords.has(w))) {
+      score += 14 * parts.length;
+      matchedKeywords.push(...parts);
+    }
     for (const kw of rule.keywords) {
       const kwNorm = normalizeText(kw);
       if (!kwNorm) continue;

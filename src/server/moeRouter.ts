@@ -2,9 +2,8 @@
 // Mixture-of-Experts (MoE-MCP) Gating Network for ReaPlus.
 // Mirrors Qwen-style Sparse MoE:
 //   - Shared Expert (always active in REA_TOOLSETS=moe): 8 core tools (~9 KB / ~2.2K tokens/turn)
-//   - 14 Domain Experts covering ALL 320 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
-//     Android Device/ADB, Native Decompilers, .NET/IL2CPP, Firmware/Hardware, ML/Supply-Chain,
-//     Crash/Forensics, Web3/Game, Web/Electron/DB, Unpack/Malware, Live Debug/Session)
+//   - Domain experts that together list EVERY tool of the server, conduit tools included
+//     (tests/routing-coverage.test.mjs fails when a new tool belongs to no pack)
 //   - Top-K Gating (`reaplus_expert_gate`) returns ONLY the active expert tool schemas for the task,
 //     and `reaplus_expert_run` executes any expert tool through the full security/recovery/spillover pipeline.
 import fs from "node:fs";
@@ -30,6 +29,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["pe", "exe", "dll", "sys", "windows", "authenticode", "rich header", "pdb", "autoit", "delphi", "vb6", "nuitka", "squirrel", "imports", "sections"],
     formats: ["pe"],
     tools: [
+      "reaplus_pe_exports", "reaplus_pe_functions", "reaplus_pe_resources_extract", "reaplus_authenticode_verify", "reaplus_pdb_indir", "reaplus_pdb_symbols", "reaplus_pyinstaller_extract", "reaplus_binary_gadgets", "reaplus_dos_mz", "reaplus_dos_int21", "reaplus_dos_com", "reaplus_dos_psp", "reaplus_typedef_oner",
       "reaplus_pe_info", "reaplus_pe_imports", "reaplus_pe_sections", "reaplus_pe_overlay", "reaplus_pe_deep",
       "reaplus_binary_hardening", "reaplus_packer_identify", "reaplus_toolchain_identify", "reaplus_legacy_native_inspect",
       "reaplus_pdb_yolu", "reaplus_file_strings", "reaplus_raw_bytes_inspect",
@@ -44,6 +44,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["elf", "linux", "so", "shared library", "build-id", "rpath", "dwarf", "golang", "go", "rust", "cargo", "uniffi", "pwn", "pie", "relro", "nx", "hardening"],
     formats: ["elf"],
     tools: [
+      "reaplus_go_module", "reaplus_go_version", "reaplus_binary_gadgets", "reaplus_mips_funcs", "reaplus_mips_psp_profile",
       "reaplus_elf_deep", "reaplus_pwn_elf_layout", "reaplus_pwn_gadgets", "reaplus_binary_hardening",
       "reaplus_toolchain_identify", "reaplus_dwarf_ozet", "reaplus_go_buildinfo", "reaplus_go_funclines",
       "reaplus_go_goresym", "reaplus_file_strings",
@@ -58,6 +59,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["macho", "mach-o", "macos", "ios", "apple", "dylib", "objc", "swift", "plist", "app bundle", "pkg", "otool"],
     formats: ["macho"],
     tools: [
+      "reaplus_apple_macho", "reaplus_macho_otool", "reaplus_aot_objc", "reaplus_aot_swift", "reaplus_hap_liste", "reaplus_hap_manifest",
       "reaplus_macho_info", "reaplus_macho_loads", "reaplus_macho_function_starts", "reaplus_macho_objc",
       "reaplus_macho_classdump", "reaplus_apple_plist", "reaplus_apple_bundle", "reaplus_ipa_inspect", "reaplus_pkg_inspect",
       "reaplus_binary_hardening", "reaplus_toolchain_identify",
@@ -70,6 +72,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["android", "apk", "dex", "jadx", "apktool", "manifest", "axml", "arsc", "permissions", "izin", "smali", "jni", "flutter", "dart", "bugreport", "ab backup"],
     formats: ["apk", "dex"],
     tools: [
+      "reaplus_jadx_methods", "reaplus_apktool_info", "reaplus_apktool_build", "reaplus_apktool_framework", "reaplus_apktool_caps", "reaplus_flutter_payload", "reaplus_flutter_blutter", "reaplus_flutter_aot_header", "reaplus_jeb_sorgu", "reaplus_jeb_units",
       "reaplus_android_axml_inspect", "reaplus_android_jni_map", "reaplus_apk_signature", "reaplus_apk_splits",
       "reaplus_dex_search", "reaplus_android_manifest_audit", "reaplus_apk_diff", "reaplus_archive_extract",
       "reaplus_jadx_manifest", "reaplus_jadx_classes", "reaplus_jadx_full", "reaplus_jadx_decompile",
@@ -97,6 +100,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["ghidra", "cutter", "rizin", "decompile", "pseudocode", "xrefs", "disasm", "bindiff", "diff", "patch", "yama", "floss", "unicorn", "binary ninja", "kb", "knowledge base", "annotate", "rename", "export ida", "export ghidra", "cache"],
     formats: ["pe", "elf", "macho"],
     tools: [
+      "reaplus_ghidra_strings", "reaplus_ghidra_trace", "reaplus_ghidra_apply_signature", "reaplus_ghidra_define_type", "reaplus_ghidra_rename_comment", "reaplus_cutter_strings", "reaplus_cutter_caps", "reaplus_kuna_caps", "reaplus_kuna_selection", "reaplus_ida_hexrays_caps", "reaplus_ida_idb", "reaplus_ida_flirt", "reaplus_hopper_istek", "reaplus_hopper_tara", "reaplus_recon_funcs", "reaplus_recon_harness", "reaplus_recon_tag", "reaplus_diff_match", "reaplus_diff_summary", "reaplus_typedef_oner", "open_target", "close_target", "static_info", "disassemble", "get_cfg", "xrefs", "strings", "dump",
       "reaplus_ghidra_analyze", "reaplus_ghidra_funcs", "reaplus_ghidra_decompile", "reaplus_ghidra_xrefs",
       "reaplus_ghidra_disasm", "reaplus_ghidra_vt", "reaplus_ghidra_batch_decompile",
       "reaplus_cutter_funcs", "reaplus_cutter_decompile", "reaplus_cutter_disasm", "reaplus_cutter_xrefs",
@@ -111,6 +115,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["dotnet", ".net", "csharp", "c#", "cil", "ilspy", "il2cpp", "clr", "managed", "nativeaot", "assembly"],
     formats: ["pe"],
     tools: [
+      "reaplus_managed_import",
       "reaplus_dotnet_cil_inspect", "reaplus_dotnet_metadata", "reaplus_dotnet_cil", "reaplus_ilspy_decompile",
       "reaplus_il2cpp_metadata", "reaplus_il2cpp_dump", "reaplus_il2cpp_methods",
       "reaplus_aot_detect", "reaplus_aot_profile", "reaplus_managed_compare", "reaplus_managed_verify",
@@ -123,6 +128,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["firmware", "bios", "uefi", "spi", "ifd", "me lock", "me kilidi", "squashfs", "cpio", "initramfs", "coreboot", "cbfs", "fmap", "trx", "zigbee", "matter", "ota", "fpga", "xilinx", "ice40", "dtb", "devicetree", "mmio", "svd", "mcu", "iot", "router", "nvram"],
     formats: ["firmware"],
     tools: [
+      "reaplus_firmware_handoff", "reaplus_dos_int21",
       "reaplus_firmware_fs_inspect", "reaplus_firmware_mmio_scan", "reaplus_uefi_inspect", "reaplus_uefi_extract",
       "reaplus_uefi_nvram_inspect", "reaplus_devicetree_inspect", "reaplus_fwimage_inspect",
       "reaplus_firmware_extract", "reaplus_firmware_caps", "reaplus_raw_bytes_inspect",
@@ -135,6 +141,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["ml", "model", "ai", "pickle", "pkl", "pytorch", "gguf", "safetensors", "onnx", "ort", "wheel", "whl", "pip", "pyinstaller", "deb", "vsix", "oci", "docker", "supply chain", "tedarik", "secret", "leak", "sizinti", "release"],
     formats: ["onnx", "whl", "dir"],
     tools: [
+      "reaplus_v8cache_inspect", "reaplus_scan_repo_paralel",
       "reaplus_model_inspect", "reaplus_wheel_inspect", "reaplus_deb_inspect", "reaplus_pkg_inspect",
       "reaplus_vsix_inspect", "reaplus_oci_inspect", "reaplus_release_exposure", "reaplus_yara_scan",
       "reaplus_pyc_inspect", "reaplus_scan_repo",
@@ -147,6 +154,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["minidump", "dmp", "mdmp", "crash", "bsod", "cokme", "evtx", "event log", "sysmon", "auditd", "forensics", "adli", "snapshot", "timeline", "bugreport"],
     formats: ["dmp", "evtx"],
     tools: [
+      "reaplus_crash_append", "reaplus_evtx_inspect", "reaplus_registry_hive_inspect", "reaplus_prefetch_lnk_inspect", "reaplus_sigma_scan", "reaplus_timeline_merge", "reaplus_dump_triage", "reaplus_case", "reaplus_ioc_export", "reaplus_dosya_izi", "reaplus_registry_izi", "reaplus_behavior_full", "reaplus_fs_diff", "reaplus_evidence_markdown", "reaplus_ttd_info",
       "reaplus_minidump_inspect", "reaplus_evtx_inspect", "reaplus_auditlog_inspect",
       "reaplus_crash_kayit_parse", "reaplus_crash_ozet", "reaplus_crash_timeline", "reaplus_crash_hint",
       "reaplus_android_forensics_inspect", "reaplus_behavior_timeline", "reaplus_fs_snapshot",
@@ -172,6 +180,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["electron", "asar", "fuse", "ipc", "javascript", "js", "deobfuscate", "sourcemap", "vlq", "bundle", "sqlite", "database", "veritabani", "sql", "pcap", "pcapng", "ja3", "sni", "tcp stream", "protobuf", "grpc", "har", "network", "browser", "web"],
     formats: ["sqlite"],
     tools: [
+      "reaplus_net_capture", "reaplus_pcap_oku", "reaplus_browser_nav", "reaplus_browser_click", "reaplus_browser_shot", "reaplus_browser_targets", "reaplus_browser_compare", "reaplus_browser_scenario", "reaplus_storage_dump", "reaplus_console_yakala", "reaplus_js_runtime_observe", "reaplus_js_source_bundle",
       "reaplus_js_deobfuscate", "reaplus_electron_fuses", "reaplus_electron_ipc", "reaplus_electron_window",
       "reaplus_js_bundle", "reaplus_js_sourcemap", "reaplus_js_require", "reaplus_js_export_shape",
       "reaplus_sqlite_snapshot", "reaplus_sqlite_query", "reaplus_pcap_streams_ja3", "reaplus_pcap_packets",
@@ -198,10 +207,38 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     summary: "Interactive Conduit radare2/x64dbg/LLDB/GDB sessions, Frida API/Stalker tracing, r2 ESIL/callgraph, live process memory read/scan/write.",
     keywords: ["frida", "stalker", "hook", "debug", "debugger", "breakpoint", "registers", "x64dbg", "lldb", "gdb", "radare2", "r2", "esil", "session", "memory", "bellek", "pointer scan"],
     tools: [
+      "reaplus_frida_step", "reaplus_frida_cond", "reaplus_lldb_script", "reaplus_ttd_info", "reaplus_process_run", "reaplus_process_compare", "reaplus_process_caps", "session_open", "session_close", "session_list", "events_pull", "debug_open", "debug_attach", "debug_close", "debug_state", "debug_breakpoint", "debug_continue", "debug_wait", "debug_modules", "debug_watch", "debug_step", "debug_pause", "debug_registers", "debug_callstack", "debug_memory", "debug_code", "debug_thread", "debug_plugin", "debug_time",
       "reaplus_frida_api", "reaplus_frida_stalker", "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_hook",
       "reaplus_r2_callgraph", "reaplus_r2_esil", "reaplus_r2_debug",
       "reaplus_mem_regions", "reaplus_mem_modules", "reaplus_mem_read", "reaplus_mem_scan", "reaplus_mem_pointers", "reaplus_mem_write",
       "reaplus_process_list", "reaplus_mem_resolve", "reaplus_mem_scan_diff", "reaplus_mem_dump_create",
+    ],
+  },
+  {
+    id: "fuzz-symbolic",
+    title: "Fuzzing, Symbolic Execution & Harness Expert",
+    summary: "angr exploration, AFL++ fuzzing, LLDB scripts, TTD queries, recon harnesses and crash triage of what they find.",
+    keywords: ["fuzz", "fuzzing", "afl", "angr", "symbolic", "sembolik", "harness", "seed", "path explosion", "ttd", "time travel"],
+    tools: [
+      "reaplus_angr_explore", "reaplus_afl_fuzz", "reaplus_lldb_script", "reaplus_ttd_info", "reaplus_recon_harness", "reaplus_crash_kayit_parse", "reaplus_crash_hint", "reaplus_yara_scan",
+    ],
+  },
+  {
+    id: "research-evidence",
+    title: "Research Workflow, Evidence & Reporting Expert",
+    summary: "Autopilot and investigation plans, cases, evidence bundles, obligation ledgers, coverage/readiness, IOC export, guided workflows, stored artifacts.",
+    keywords: ["investigate", "autopilot", "sorusturma", "evidence", "kanit", "obligation", "readiness", "coverage", "report", "rapor", "case", "vaka", "ioc", "stix", "workflow", "is akisi", "artifact", "settings"],
+    tools: [
+      "reaplus_autopilot", "reaplus_investigate", "reaplus_case", "reaplus_evidence_bundle", "reaplus_evidence_verify", "reaplus_evidence_markdown", "reaplus_ioc_export", "reaplus_obligation_ledger", "reaplus_obligation_advance", "reaplus_obligation_verify", "reaplus_obligation_close", "reaplus_obligation_summary", "reaplus_app_graph", "reaplus_session_snapshot", "reaplus_readiness", "reaplus_coverage", "reaplus_release_exposure", "reaplus_analysis_settings", "reaplus_analysis_settings_validate", "reaplus_guided_workflows", "reaplus_artifact_query", "reaplus_scan_repo", "reaplus_scan_repo_paralel", "reaplus_route_intent",
+    ],
+  },
+  {
+    id: "setup-meta",
+    title: "Server Setup, Discovery & Routing Expert",
+    summary: "Which engines are installed, how to configure them, file type sniffing, tool routing and health.",
+    keywords: ["doctor", "install", "kurulum", "config", "yapilandirma", "setup", "engine", "motor", "missing", "which tool", "hangi arac", "health", "prerequisites"],
+    tools: [
+      "reaplus_doctor_probe", "reaplus_config_suggest", "reaplus_missing_reason", "reaplus_fallback", "reaplus_best_motor", "reaplus_sniff", "reaplus_wasm_validate", "reaplus_route_intent", "reaplus_expert_gate", "reaplus_expert_run", "health", "explain", "prerequisites",
     ],
   },
 ];

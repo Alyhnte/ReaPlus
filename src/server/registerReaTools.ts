@@ -2,6 +2,7 @@
 // Conduit 30 ismi donduruldu; rea kökenliler qualifyReaTool ile korunur.
 import { sniffFile } from "../facade/sniff.js";
 import { readFileSync, statSync } from "node:fs";
+import { CONDUIT_CATALOG, capturedConduitTools } from "./conduitCatalog.js";
 import { readArtifact } from "./artifactStore.js";
 import { reaplus_registry_hive_inspect } from "../rea-domains/forensics/registryHive.js";
 import { reaplus_prefetch_lnk_inspect } from "../rea-domains/forensics/shellArtifacts.js";
@@ -798,8 +799,8 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_dump_triage", "Triage a Windows crash dump with cdb !analyze -v: exception or bugcheck, faulting stack, failure bucket and modules. Offline unless symbol_server is true.", z.object({ path: z.string().min(1), symbols: z.string().min(1).optional().describe("Local symbol folder"), symbol_server: z.boolean().optional().describe("Download symbols from the Microsoft symbol server"), timeout_ms: z.number().int().min(10000).max(600000).optional() }), (a) => reaplus_dump_triage(a)],
   ["reaplus_case", "Case file per target: add findings with severity, code, test and artifact_id evidence; then show, bundle (evidence bundle), ledger (obligations) or report (Markdown).", z.object({ action: z.enum(["add", "show", "bundle", "ledger", "report"]), target: z.string().min(1).describe("Target file path or its SHA-256"), finding: z.string().max(200).optional().describe("Finding title (add)"), severity: z.enum(["info", "low", "medium", "high", "critical"]).optional(), note: z.string().max(4000).optional(), code: z.string().max(300).optional(), test: z.string().max(300).optional(), artifact_id: z.string().optional().describe("art_ id of a retained tool result") }), (a) => reaplus_case(a)],
   ["reaplus_ioc_export", "Extract indicators (IPs, domains, URLs, e-mails, hashes) from evidence files or text and export them as a STIX 2.1 bundle or CSV.", z.object({ paths: z.array(z.string().min(1)).max(20).optional(), text: z.string().max(200000).optional(), format: z.enum(["stix", "csv"]).optional(), include_private: z.boolean().optional().describe("Keep private and loopback addresses"), include_file_hashes: z.boolean().optional().describe("Add the SHA-256 of each input file"), limit: z.number().int().min(1).max(5000).optional() }), (a) => reaplus_ioc_export(a)],
-  ["reaplus_route_intent", "[START HERE / ROUTER] Route a natural-language goal (EN or TR) plus optional file path to the top 1-5 ReaPlus tools with pre-filled arguments and disambiguation notes.", z.object({ question: z.string().min(1), path: z.string().min(1).optional(), limit: z.number().int().min(1).max(8).optional() }), (a) => reaplus_route_intent(a.question, a.path, a.limit)],
-  ["reaplus_expert_gate", "[MOE GATE] Activate Top-K domain experts (out of 14 covering all 320 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for reaplus_expert_run without bloating context.", z.object({ intent: z.string().max(400).optional(), path: z.string().min(1).optional(), experts: z.array(z.string().min(1)).max(4).optional(), top_k: z.number().int().min(1).max(4).optional() }), (a) => routeMoeExperts({ intent: a.intent, path: a.path, experts: a.experts, top_k: a.top_k }, REA_TOOL_DESCRIPTIONS, REA_TOOL_INPUT_KEYS)],
+  ["reaplus_route_intent", "[START HERE / ROUTER] Route a natural-language goal (EN or TR) plus optional file path to the top 1-5 ReaPlus tools with pre-filled arguments and disambiguation notes.", z.object({ question: z.string().min(1), path: z.string().min(1).optional(), limit: z.number().int().min(1).max(8).optional() }), (a) => reaplus_route_intent(a.question, a.path, a.limit, allDescriptions(), allInputKeys())],
+  ["reaplus_expert_gate", "[MOE GATE] Activate Top-K domain experts (covering every ReaPlus tool) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for reaplus_expert_run without bloating context.", z.object({ intent: z.string().max(400).optional(), path: z.string().min(1).optional(), experts: z.array(z.string().min(1)).max(4).optional(), top_k: z.number().int().min(1).max(4).optional() }), (a) => routeMoeExperts({ intent: a.intent, path: a.path, experts: a.experts, top_k: a.top_k }, allDescriptions(), allInputKeys())],
   ["reaplus_expert_run", "[MOE EXECUTOR] WARNING: this runs the named tool, including tools that write files, start programs or touch live processes. Check the 'tool' argument before approving. Execute any ReaPlus domain expert tool on demand (even when hidden in REA_TOOLSETS=moe) through the full security, arg-normalization, error-recovery, and zero-loss artifact spillover pipeline.", z.object({ tool: z.string().min(1), arguments: z.record(z.string(), z.unknown()).optional() }), () => ({ ok: false, code: "capability_unsupported", reason: "reaplus_expert_run must be invoked through the MCP server dispatcher" })],
   ["reaplus_artifact_query", "[ZERO-LOSS MEMORY] Filter, grep, paginate, or cluster ('cluster') SHA-256 verified retained artifacts.", z.object({ artifact_id: z.string().min(1), key: z.string().optional(), grep: z.string().max(256).optional(), path_prefix: z.string().max(256).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(200).optional(), artifact_ids: z.array(z.string()).max(32).optional(), imported_node_id: z.string().optional() }), (a) => reaplus_artifact_query({ artifact_id: a.artifact_id, key: a.key, grep: a.grep, path_prefix: a.path_prefix, offset: a.offset, limit: a.limit, artifact_ids: a.artifact_ids, imported_node_id: a.imported_node_id })],
   // RE Workbench (v0.23.0 — Pillars 1-4)
@@ -838,6 +839,8 @@ const R: Array<[string, string, any, H]> = [
 
 /** Public rea tool names, descriptions, and expected top-level input keys. */
 export const REA_TOOL_NAMES: readonly string[] = R.map(([ad]) => qualifyReaTool(ad));
+const allDescriptions = (): ReadonlyMap<string, string> => new Map([...[...CONDUIT_CATALOG].map(([n, t]) => [n, t.description] as const), ...REA_TOOL_DESCRIPTIONS]);
+const allInputKeys = (): ReadonlyMap<string, readonly string[]> => new Map([...[...CONDUIT_CATALOG].map(([n, t]) => [n, t.keys] as const), ...REA_TOOL_INPUT_KEYS]);
 export const REA_TOOL_DESCRIPTIONS: ReadonlyMap<string, string> = new Map(
   R.map(([ad, aciklama]) => [qualifyReaTool(ad), aciklama] as const),
 );
@@ -874,6 +877,28 @@ export function registerReaTools(server: McpServer): void {
       const targetName = typeof req.tool === "string" ? req.tool.trim() : "";
       if (!targetName || targetName === "reaplus_expert_run") {
         return zarfYap({ ok: false, code: "invalid_argument", reason: "tool must be a valid ReaPlus tool name (cannot recurse into reaplus_expert_run)" }, true) as Zarf & { isError: true };
+      }
+      // Conduit araçları (oturum, debug, statik) da aynı kapıdan çalışır.
+      const conduit = capturedConduitTools(server).get(targetName);
+      if (conduit) {
+        const schema = (conduit.schema && !(conduit.schema as { safeParse?: unknown }).safeParse ? z.object(conduit.schema as z.ZodRawShape) : conduit.schema) as z.ZodTypeAny | undefined;
+        const girdi = schema?.safeParse(req.arguments ?? {});
+        if (girdi && !girdi.success) {
+          return zarfYap({ ok: false, code: "invalid_arguments", tool: targetName, reason: girdi.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`).join("; "), expected_keys: conduit.keys }, true) as Zarf & { isError: true };
+        }
+        try {
+          const args2 = girdi ? applyWorkspaceRoot(targetName, girdi.data) : undefined;
+          const out = (await (girdi ? conduit.handler(args2, ctx) : conduit.handler(ctx))) as Zarf & { isError?: boolean; structuredContent?: unknown };
+          if (out.isError) return out;
+          const metin = out.content[0]?.text ?? "";
+          let result: unknown = out.structuredContent ?? metin;
+          if (result === metin) {
+            try { result = JSON.parse(metin); } catch { /* düz metin */ }
+          }
+          return zarf({ ok: true, tool: "reaplus_expert_run", summary: `Expert '${targetName}' succeeded.`, details: { target_tool: targetName, spilled: false, result } });
+        } catch (e) {
+          return hataZarfi(targetName, e);
+        }
       }
       const targetHandler = handlerlar.get(targetName);
       const targetSchema = semalar.get(targetName);
