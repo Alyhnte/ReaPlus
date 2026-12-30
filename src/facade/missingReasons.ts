@@ -1,5 +1,8 @@
 // rea-plus facade: eksik araç nedeni (saf tablo + saf fonksiyon).
 // url + nereye bilgileri catalogMerge.ts ve conduit catalog'dan alındı.
+import { findEngine, installHint } from "./doctorProbe.js";
+import { FALLBACKS } from "./fallback.js";
+
 interface KurulumBilgisi {
   win32: string; // winget komutu
   linux: string; // apt komutu
@@ -22,12 +25,19 @@ export const INSTALL_CMDS: Readonly<Record<string, KurulumBilgisi>> = {
   dot: { win32: "winget install Graphviz.Graphviz", linux: "sudo apt install graphviz", darwin: "brew install graphviz", neden: "dot PATH'te olmalı (dot.exe) — https://graphviz.org/download/" },
 };
 export interface EksikNedeni { eksik: string; kur: string; neden: string; alternatif?: string }
+// Tablo dışı bilinen motorlar doctorProbe listesinden doldurulur.
 // Eksik araç için platforma uygun kur komutu ve Türkçe neden döner.
 // Bilinmeyen platform linux sayılır, bilinmeyen araç boş kur ile döner.
 export function missingReason(eksik: string, platform: string): EksikNedeni {
   // Tablo dışı ad için güvenli varsayılan (stub değil, açık yok hükmü).
   const bilgi = INSTALL_CMDS[eksik];
-  if (bilgi === undefined) return { eksik, kur: "", neden: `bilinmeyen araç: ${eksik}`, alternatif: undefined };
+  if (bilgi === undefined) {
+    const spec = findEngine(eksik);
+    if (!spec) return { eksik, kur: "", neden: `bilinmeyen araç: ${eksik}`, alternatif: undefined };
+    const yedek = FALLBACKS[spec.id]?.[0];
+    const env = spec.env ? `${spec.env} ya da PATH` : "PATH";
+    return { eksik, kur: installHint(spec, platform), neden: `${spec.id} ${env} üzerinde bulunmalı — ${spec.url}`, alternatif: yedek };
+  }
   // win32/darwin dışındaki her şey linux koluna düşer (linux, freebsd vb.).
   const kur = platform === "win32" ? bilgi.win32 : platform === "darwin" ? bilgi.darwin : bilgi.linux;
   return { eksik, kur, neden: bilgi.neden, alternatif: bilgi.alternatif };

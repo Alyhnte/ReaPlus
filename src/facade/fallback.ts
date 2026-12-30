@@ -15,6 +15,14 @@ export const FALLBACKS: Readonly<Record<string, readonly string[]>> = {
   binwalk: ["unblob"],
   // WABT zinciri: wasm2wat yoksa wat2wasm, o da yoksa unsupported.
   wasm2wat: ["wat2wasm"],
+  // Windows çöküş/hata ayıklama: cdb yoksa x64dbg.
+  cdb: ["x64dbg", "lldb"],
+  lldb: ["gdb", "cdb"],
+  gdb: ["lldb", "x64dbg"],
+  // AFL yerine sembolik yürütme.
+  afl: ["angr"],
+  r2: ["cutter", "ghidra"],
+  ida: ["ghidra", "cutter"],
 };
 // Birincil mevcutsa [birincil], yoksa mevcut yedekleri sırayla döner.
 // Hiçbiri yoksa [] döner; wasm2wat özelinde ["unsupported"] döner.

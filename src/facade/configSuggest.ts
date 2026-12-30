@@ -1,34 +1,31 @@
 // rea-plus facade: MCP yapılandırma önerisi (saf fonksiyonlar)
-// Girdi yalnız araç/env adıdır; yol ve token asla gömülmez.
-// Bilinen araç -> REA_* ortam değişkeni eşlemesi.
-const ARAC_ENV: Record<string, string> = {
-  hopper: "REA_HOPPER_PATH",
-  ghidra: "REA_GHIDRA_DIR",
-  ida: "REA_IDA_URL",
-  jeb: "REA_JEB_MCP_URL",
-  jadx: "REA_JADX_BIN",
-  apktool: "REA_APKTOOL_BIN",
-  wabt: "REA_WABT_DIR",
-  binwalk: "REA_BINWALK_BIN",
-};
-// Araç/env adını REA_* anahtarına çevirir (bilinmeyene REA_<ID>).
-function envAdı(girdi: string): string {
-  if (girdi.startsWith("REA_")) return girdi;
-  return ARAC_ENV[girdi] ?? `REA_${girdi.toUpperCase()}`;
+// Girdi yalnız araç/env adıdır; kullanıcı yolu ve token gömülmez.
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { findEngine, installedEngines } from "./doctorProbe.js";
+
+// Bu kurulumun sunucu girişi: göreli yol istemcinin cwd'sine göre kırılırdı.
+const SERVER = join(dirname(fileURLToPath(import.meta.url)), "..", "server.js");
+
+// Araç/env adını gerçek env anahtarına çevirir; env'i olmayan araca anahtar uydurulmaz.
+function envAdı(girdi: string): string | null {
+  if (girdi.startsWith("REA_") || girdi === "X64DBG_DIR") return girdi;
+  return findEngine(girdi)?.env ?? null;
 }
-// Bulunanlara göre MCP JSON snippet'i üretir (stdio dist/server.js).
-export function suggestConfig(bulunan: string[]): string {
-  // Yinelenenleri ele, sırala: çıktı deterministik olur.
+const envListesi = (adlar: string[]) => [...new Set(adlar.map(envAdı).filter((a): a is string => a !== null))].sort();
+
+// Bulunanlara göre MCP JSON snippet'i üretir; liste verilmezse makine yoklanır.
+export function suggestConfig(bulunan: string[] = installedEngines()): string {
   const env: Record<string, string> = {};
-  for (const ad of [...new Set(bulunan.map(envAdı))].sort()) env[ad] = "";
+  for (const ad of envListesi(bulunan)) env[ad] = "";
   // Değerler boş bırakılır; kullanıcı kendi yolunu yazar.
-  const snippet = { mcpServers: { "rea-plus": { command: "node", args: ["dist/server.js"], env } } };
+  const snippet = { mcpServers: { "rea-plus": { command: "node", args: [SERVER], env } } };
   return JSON.stringify(snippet, null, 2);
 }
 // Eksiklere göre kabuk satırları üretir (win32: setx, diğer: export).
 export function suggestEnv(eksikler: string[], platform: string = process.platform): string {
   // Platform parametrelidir; test iki biçimi de aynı girdide dener.
-  const adlar = [...new Set(eksikler.map(envAdı))].sort();
+  const adlar = envListesi(eksikler);
   if (platform === "win32") return adlar.map((a) => `setx ${a} ""`).join("\n");
   return adlar.map((a) => `export ${a}=""`).join("\n");
 }

@@ -65,14 +65,21 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // machine icin dolar (opsiyonel; diger turlerde alan hic eklenmez).
   reaplus_sniff: z.object({ tip: z.string(), motor: z.string(), makine: z.string().optional() }),
   // alternatif yalniz bazi araclarda doludur; bosken JSON'da alan hic yoktur.
-  reaplus_missing_reason: z.object({
+  reaplus_missing_reason: z.looseObject({
     eksik: z.string(),
     kur: z.string(),
     neden: z.string(),
     alternatif: z.string().optional(),
+    kurulu: z.boolean(),
   }),
   // Kayit katmani suggestConfig ciktisini {snippet} olarak sarar.
-  reaplus_config_suggest: z.object({ snippet: z.string() }),
+  reaplus_config_suggest: z.looseObject({ snippet: z.string() }),
+  reaplus_doctor_probe: z.object({
+    ok: z.literal(true),
+    tool: z.literal("reaplus_doctor_probe"),
+    summary: z.string(),
+    details: z.looseObject({ platform: z.string(), engines: z.array(z.looseObject({ id: z.string(), installed: z.boolean() })), installed: z.array(z.string()), missing: z.array(z.string()) }),
+  }),
   reaplus_readiness: z.object({
     ok: z.literal(true),
     arac: z.string(),
@@ -1767,6 +1774,7 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_fallback",
   "reaplus_missing_reason",
   "reaplus_config_suggest",
+  "reaplus_doctor_probe",
   "reaplus_readiness",
   // Dalga 2: b64/metin/JSON girdili saf parser ve hesaplar
   "reaplus_wasm_sections",

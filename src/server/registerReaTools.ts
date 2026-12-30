@@ -1,10 +1,11 @@
 // rea-plus merkezi rea kayıtları: TÜMÜ gerçek bağlı (hopper/ida/jeb hariç kapılı).
 // Conduit 30 ismi donduruldu; rea kökenliler qualifyReaTool ile korunur.
+import { installedEngines, isInstalled, reaplus_doctor_probe } from "../facade/doctorProbe.js";
 import type { JSONObject, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { assertNoCollision, qualifyReaTool } from "../facade/toolNamespace.js";
 import { sniffBytes } from "../facade/sniff.js";
-import { bestMotor } from "../facade/confidence.js";
+import { bestMotor, MOTORLAR } from "../facade/confidence.js";
 import { resolveChain } from "../facade/fallback.js";
 import { missingReason } from "../facade/missingReasons.js";
 import { suggestConfig } from "../facade/configSuggest.js";
@@ -441,10 +442,14 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_wasm_validate", "WASM validation (wasm-validate).", P, (a) => reaplus_wasm_validate(a.path)],
   ["reaplus_evm_disasm", "EVM bytecode disassembly (hex, or path to hex/raw bytecode).", HP, (a) => reaplus_evm_disasm(hexGirdi(a.hex, a.path))],
   ["reaplus_sniff", "File type + engine suggestion (magic-byte).", z.object({ b64dosya: z.string().min(1) }), (a) => sniffBytes(b64(a.b64dosya))],
-  ["reaplus_best_motor", "Best engine for a target type (scored).", z.object({ tip: z.string().min(1), adaylar: z.array(z.string()).min(1) }), (a) => bestMotor(a.tip, a.adaylar)],
-  ["reaplus_fallback", "Birincil yoksa yedek zincir.", z.object({ birincil: z.string().min(1), mevcut: z.array(z.string()) }), (a) => resolveChain(a.birincil, new Set(a.mevcut))],
-  ["reaplus_missing_reason", "Missing tool + install command.", z.object({ eksik: z.string().min(1), platform: z.string().optional() }), (a) => missingReason(a.eksik, (a.platform ?? process.platform))],
-  ["reaplus_config_suggest", "MCP config snippet for the engines found.", z.object({ bulunan: z.array(z.string()) }), (a) => ({ snippet: suggestConfig(a.bulunan) })],
+  ["reaplus_best_motor", "Pick the best engine for a target type (pe, elf, macho, apk, dex, wasm, evm, firmware, browser) from the candidates, by a fixed score table. Unknown engine names are rejected.", z.object({ tip: z.string().min(1).describe("Target type, e.g. pe"), adaylar: z.array(z.string()).min(1).describe("Candidate engine names, e.g. [\"ghidra\",\"ida\"]") }), (a) => {
+    const bilinmeyen = a.adaylar.filter((m: string) => !MOTORLAR.has(m));
+    return bilinmeyen.length ? { ok: false, code: "invalid_input", reason: `unknown engine: ${bilinmeyen.join(", ")} (known: ${[...MOTORLAR].join(", ")})` } : bestMotor(a.tip, a.adaylar);
+  }],
+  ["reaplus_fallback", "Chain to try when an engine is missing. Without mevcut, installed engines are detected on this machine.", z.object({ birincil: z.string().min(1).describe("Preferred engine, e.g. ghidra"), mevcut: z.array(z.string()).optional().describe("Available engines; omit to probe") }), (a) => resolveChain(a.birincil, new Set(a.mevcut ?? installedEngines()))],
+  ["reaplus_missing_reason", "Why an engine is needed, how to install it on this platform, the fallback, and whether it is installed now.", z.object({ eksik: z.string().min(1).describe("Engine name, e.g. jadx"), platform: z.string().optional() }), (a) => ({ ...missingReason(a.eksik, (a.platform ?? process.platform)), kurulu: isInstalled(a.eksik) })],
+  ["reaplus_config_suggest", "MCP client config for this server: absolute server path and the env variables of the given (or detected) engines.", z.object({ bulunan: z.array(z.string()).optional().describe("Engine or env names; omit to probe this machine") }), (a) => ({ snippet: suggestConfig(a.bulunan) })],
+  ["reaplus_doctor_probe", "Which analysis engines are installed (env override, PATH, known folders) and how to install the missing ones. Runs nothing unless versions is true.", z.object({ engines: z.array(z.string()).optional().describe("Engine names; omit for all"), versions: z.boolean().optional().describe("Also run each engine's version command") }), (a) => reaplus_doctor_probe(a)],
   ["reaplus_ghidra_analyze", "Ghidra headless import and analysis (with optional -processor language ID).", z.object({ path: z.string().min(1), processor: z.string().min(3).max(64).optional() }), (a) => reaplus_ghidra_analyze(a.path, a.processor)],
   ["reaplus_ghidra_funcs", "Ghidra fonksiyon listesi.", P, (a) => reaplus_ghidra_funcs(a.path)],
   ["reaplus_ghidra_decompile", "Ghidra pseudo-code.", ADDR, (a) => reaplus_ghidra_decompile(a.path, a.addr)],

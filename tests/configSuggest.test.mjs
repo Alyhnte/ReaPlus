@@ -2,6 +2,8 @@
 // Koş: node --test tests/configSuggest.test.mjs
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import { suggestConfig, suggestEnv } from "../dist/facade/configSuggest.js";
 
 describe("suggestConfig", () => {
@@ -15,7 +17,8 @@ describe("suggestConfig", () => {
   it("stdio ile node dist/server.js çalıştırır", () => {
     const srv = JSON.parse(suggestConfig(["jadx"])).mcpServers["rea-plus"];
     assert.equal(srv.command, "node");
-    assert.deepEqual(srv.args, ["dist/server.js"]);
+    assert.equal(srv.args.length, 1);
+    assert.ok(existsSync(srv.args[0]) && isAbsolute(srv.args[0]), srv.args[0]);
   });
 
   // Bulunan araçlar REA_* anahtarına dönüşür, bilinmeyen REA_ ile başlar.
@@ -24,6 +27,13 @@ describe("suggestConfig", () => {
     assert.ok("REA_JADX_BIN" in env);
     assert.ok("REA_GHIDRA_DIR" in env);
     assert.ok("REA_IDA_URL" in env);
+  });
+});
+
+describe("suggestConfig env adları", () => {
+  it("gerçek adları kullanır, env'i olmayan araca uydurmaz", () => {
+    const env = JSON.parse(suggestConfig(["cdb", "yara", "dot", "uydurma"])).mcpServers["rea-plus"].env;
+    assert.deepEqual(Object.keys(env), ["REA_CDB_PATH", "REA_YARA_BIN"]);
   });
 });
 
