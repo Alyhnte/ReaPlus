@@ -205,7 +205,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     }
     // Toplamlar dalga E/1 sonrasi degerlerdir; ayrinti dalga-4, dalga-D/2 ve dalga-E/1 testlerinde.
     assert.equal(araclar.filter((a) => a.outputSchema).length, 302, "toplam outputSchema 302 olmali (269 rea + 33 conduit)");
-    assert.equal(araclar.filter((a) => a.annotations?.readOnlyHint === true).length, 191, "toplam readOnly 191 olmali (187 rea + 4 conduit)");
+    assert.equal(araclar.filter((a) => a.annotations?.readOnlyHint === true).length, 190, "toplam readOnly 190 olmali (186 rea + 4 conduit)");
     assert.equal(araclar.filter((a) => a.annotations?.destructiveHint === true).length, 53, "toplam destructive 53 olmali (38 rea + 15 conduit)");
     assert.equal(araclar.filter((a) => a.annotations?.openWorldHint === true).length, 110, "toplam openWorld 110 olmali (81 rea + 29 conduit)");
   });
@@ -306,9 +306,10 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       "reaplus_frida_step", "reaplus_frida_cond", "reaplus_ida_idb",
       "reaplus_unpack_try", "reaplus_browser_shot", "reaplus_browser_scenario",
       "reaplus_net_capture",
+      "reaplus_browser_nav", "reaplus_browser_click",
     ];
     const yalnizAcik = [
-      "reaplus_browser_caps", "reaplus_browser_nav", "reaplus_browser_click",
+      "reaplus_browser_caps",
       "reaplus_console_yakala", "reaplus_storage_dump", "reaplus_jeb_sorgu",
       "reaplus_frida_api", "reaplus_frida_stalker", "reaplus_unpack_hunt",
     ];
@@ -425,7 +426,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       ["reaplus_jadx_full", true, true],
       ["reaplus_frida_pause", true, true],
       ["reaplus_hopper_istek", true, undefined], // yalniz yerel istek dosyasi yazar
-      ["reaplus_browser_nav", undefined, true],
+      ["reaplus_browser_nav", true, true],
       ["reaplus_adb_devices", undefined, true],
       ["reaplus_ghidra_funcs", undefined, true],
       ["reaplus_jeb_sorgu", undefined, true],

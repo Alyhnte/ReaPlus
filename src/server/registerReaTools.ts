@@ -494,20 +494,20 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_ilspy_decompile", ".NET C# decompile.", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_ilspy_decompile(a.path, a.out)],
   ["reaplus_unpack_try", "Automatic unpack routing.", P, (a) => reaplus_unpack_try(a.path)],
   ["reaplus_unpack_hunt", "Guided flow for an unknown packer.", P, (a) => reaplus_unpack_hunt(a.path)],
-  ["reaplus_net_capture", "Local network capture (HAR).", z.object({ url: z.string().min(1) }), (a) => reaplus_net_capture(a.url)],
+  ["reaplus_net_capture", "Capture one localhost/data: request through mitmdump into a HAR file (out, default net.har).", z.object({ url: z.string().min(1), out: z.string().min(1).optional(), sure_sn: z.number().int().min(3).max(15).optional() }), (a) => reaplus_net_capture(a.url, a.sure_sn, a.out)],
   ["reaplus_pcap_oku", "PCAP stream reassembly. With a keylog file, real TLS is decrypted through tshark (REA_TSHARK_PATH, PATH or the default Wireshark folder).", z.object({ path: z.string().min(1), keylog: z.string().optional() }), (a) => pcapAkislar(a.path, a.keylog ? { keylogYol: a.keylog } : undefined)],
   ["reaplus_pcap_packets", "Bounded classic-pcap packet inventory (producer limits explicit).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional(), max_packets: z.number().int().positive().optional(), max_captured_bytes_per_packet: z.number().int().positive().optional(), total_scan_cap: z.number().int().positive().optional() }), (a) => reaplus_pcap_packets(a.path, { offset: a.offset, limit: a.limit, max_packets: a.max_packets, max_captured_bytes_per_packet: a.max_captured_bytes_per_packet, total_scan_cap: a.total_scan_cap })],
   ["reaplus_behavior_timeline", "Event timeline + summary.", z.object({ olaylar: z.string().min(1) }), (a) => {
     const p = jsonParse<any[]>("reaplus_behavior_timeline", a.olaylar); if ("err" in p) return p.err;
     return reaplus_behavior_timeline(p.v);
   }],
-  ["reaplus_browser_nav", "Open a page + title.", z.object({ url: z.string().min(1) }), (a) => reaplus_browser_nav(a.url)],
-  ["reaplus_browser_click", "Click + post-click state.", z.object({ url: z.string().min(1), selector: z.string().min(1) }), (a) => reaplus_browser_click(a.url, a.selector)],
+  ["reaplus_browser_nav", "Open a page: title, final URL, capped HTML; optional screenshot (out). Uses REA_CDP_URL when set, else headless Chromium.", z.object({ url: z.string().min(1), out: z.string().min(1).optional(), max_chars: z.number().int().min(0).max(500_000).optional() }), (a) => reaplus_browser_nav(a.url, a.out, a.max_chars)],
+  ["reaplus_browser_click", "Open a page, click a selector, return the post-click state; optional screenshot (out).", z.object({ url: z.string().min(1), selector: z.string().min(1), out: z.string().min(1).optional(), max_chars: z.number().int().min(0).max(500_000).optional() }), (a) => reaplus_browser_click(a.url, a.selector, a.out, a.max_chars)],
   ["reaplus_browser_shot", "Full-page screenshot.", z.object({ url: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_browser_shot(a.url, a.out)],
   ["reaplus_browser_har_import", "HAR import (offline summary + retained paging).", z.object({ path: z.string().min(1), detail: z.enum(["summary", "complete"]).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_browser_har_import(a.path, { detail: a.detail, offset: a.offset, limit: a.limit })],
   ["reaplus_browser_targets", "List CDP targets from the configured endpoint (no browser launch).", O, () => reaplus_browser_targets()],
   ["reaplus_browser_compare", "Compare offline HAR captures or PNG screenshots (region diff + optional diff image).", z.object({ a: z.string().min(1), b: z.string().min(1), limit: z.number().int().min(1).max(1000).optional(), offset: z.number().int().min(0).optional(), threshold: z.number().int().min(0).max(255).optional(), diff_image_path: z.string().optional(), regions: z.array(z.object({ x: z.number().int().min(0), y: z.number().int().min(0), width: z.number().int().min(1), height: z.number().int().min(1) })).optional() }), (a) => reaplus_browser_compare(a.a, a.b, { limit: a.limit, offset: a.offset, threshold: a.threshold, diff_image_path: a.diff_image_path, regions: a.regions })],
-  ["reaplus_browser_scenario", "Scenario recording.", J, (a) => {
+  ["reaplus_browser_scenario", "Run goto/click/type/wait steps in one browser session. text: JSON array of {action,target,value,ms} or {steps,dryRun}.", J, (a) => {
     const p = jsonParse<any>("reaplus_browser_scenario", a.text); if ("err" in p) return p.err;
     return reaplus_browser_scenario(p.v);
   }],

@@ -1308,18 +1308,22 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.boolean(),
     }),
   }),
+  // İki mod: HAR (added/removed/changed) ve PNG (piksel/bölge farkı).
   reaplus_browser_compare: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
-    details: z.object({
-      added: z.array(z.string()),
-      removed: z.array(z.string()),
-      changed: z.array(z.record(z.string(), z.unknown())),
-      truncated: z.object({ added: z.boolean(), removed: z.boolean(), changed: z.boolean() }),
-      limits: z.object({ offset: z.number(), limit: z.number() }),
-      files: z.object({ a: z.string(), b: z.string() }),
-    }),
+    details: z.union([
+      z.object({
+        added: z.array(z.string()),
+        removed: z.array(z.string()),
+        changed: z.array(z.record(z.string(), z.unknown())),
+        truncated: z.object({ added: z.boolean(), removed: z.boolean(), changed: z.boolean() }),
+        limits: z.object({ offset: z.number(), limit: z.number() }),
+        files: z.object({ a: z.string(), b: z.string() }),
+      }),
+      z.looseObject({ dimensions_match: z.boolean(), changed_pixels: z.number(), total_pixels: z.number() }),
+    ]),
   }),
   // Dalga 4: harici arac koprulerinin sabit basari sekilleri. Sekiller yalniz
   // handler govdelerindeki ok:true donuslerinden turetilir; kapida donen
@@ -1414,15 +1418,15 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // tasir; shot yalniz cikti yolu verildiyse dolar (diger halde null).
   reaplus_browser_caps: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
-    details: z.object({ cdp: z.boolean(), playwright: z.string().nullable() }),
+    details: z.object({ cdp: z.boolean(), playwright: z.string().nullable(), chromium: z.boolean() }),
   }),
   reaplus_browser_nav: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
-    details: z.object({ title: z.string(), url: z.string(), shot: z.string().nullable(), icerik: z.string() }),
+    details: z.object({ title: z.string(), url: z.string(), shot: z.string().nullable(), icerik: z.string(), icerik_uzunlugu: z.number(), truncated: z.boolean() }),
   }),
   reaplus_browser_click: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
-    details: z.object({ title: z.string(), url: z.string(), selector: z.string(), shot: z.string().nullable(), icerik: z.string() }),
+    details: z.object({ title: z.string(), url: z.string(), selector: z.string(), shot: z.string().nullable(), icerik: z.string(), icerik_uzunlugu: z.number(), truncated: z.boolean() }),
   }),
   reaplus_browser_shot: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
@@ -1430,7 +1434,12 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   reaplus_browser_scenario: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
-    details: z.object({ file: z.string(), dir: z.string() }),
+    details: z.object({
+      // Gerçek koşu: results + yazılan kayıt dosyası; dry-run: dryRun + adimSayisi.
+      results: z.array(z.record(z.string(), z.unknown())),
+      file: z.string().nullable().optional(), dir: z.string().optional(),
+      dryRun: z.boolean().optional(), adimSayisi: z.number().optional(),
+    }),
   }),
   // Browser derinligi (BrowserDepth.ts): depo betigi her zaman nesne doner,
   // konsol iletileri tip+metin ciftleridir.
@@ -2187,6 +2196,8 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_ilspy_decompile",
   "reaplus_unpack_try", // upx sikisiksa <yol>.unpacked yazar
   "reaplus_browser_shot",
+  "reaplus_browser_nav", // istenirse ekran görüntüsü dosyası yazar
+  "reaplus_browser_click", // sayfa durumunu değiştirir, istenirse dosya yazar
   "reaplus_browser_scenario",
   "reaplus_firmware_extract",
   "reaplus_uefi_extract",

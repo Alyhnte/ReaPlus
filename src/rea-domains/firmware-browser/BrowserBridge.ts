@@ -6,15 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { comparePngScreenshots, type ScreenshotDiffOptions } from "../re-workbench/AppEcosystemIntel.js";
-// Playwright opsiyonel bağımlılık: paket kurulumunda yoksa sunucu yine açılır,
-// tarayıcı araçları kapıdan döner. Bu yüzden statik import yerine tembel shim.
-type Chromium = (typeof import("playwright"))["chromium"];
-const chromium = {
-  async launch(...args: Parameters<Chromium["launch"]>) {
-    const pw = await import("playwright");
-    return pw.chromium.launch(...args);
-  },
-};
+import { chromiumKurulu, tarayiciAc, type TarayiciOturumu } from "../browser/session.js";
 export type ReaBrResult =
   | { ok: true; tool: string; summary: string; details?: unknown }
   | { ok: false; code: string; reason: string; details?: unknown };
@@ -134,14 +126,23 @@ function headerDegeri(ham: unknown, arananAd: string): string | null {
   }
   return null;
 }
-function urlKimlikGizle(ham: string): string {
+// Sorgu/parça parametre adları: değeri kimlik bilgisi taşıyanlar maskelenir.
+export const HASSAS_PARAMETRE = /(?:^|[_.-])(?:token|key|apikey|auth|authorization|password|passwd|pwd|secret|sig|signature|session|sessionid|sid|jwt|code|otp|credential)s?$|token|secret|passw|api[_-]?key|accesskey/i;
+export function urlKimlikGizle(ham: string): string {
   try {
     const u = new URL(ham);
-    if (u.username || u.password) {
-      u.username = "";
-      u.password = "";
-      return u.toString();
+    let degisti = false;
+    if (u.username || u.password) { u.username = ""; u.password = ""; degisti = true; }
+    for (const ad of [...new Set(u.searchParams.keys())]) {
+      if (HASSAS_PARAMETRE.test(ad)) { u.searchParams.set(ad, "REDACTED"); degisti = true; }
     }
+    if (u.hash.includes("=")) {
+      const parca = new URLSearchParams(u.hash.slice(1));
+      let h = false;
+      for (const ad of [...new Set(parca.keys())]) if (HASSAS_PARAMETRE.test(ad)) { parca.set(ad, "REDACTED"); h = true; }
+      if (h) { u.hash = parca.toString(); degisti = true; }
+    }
+    if (degisti) return u.toString();
   } catch { /* ham koru */ }
   return ham;
 }
@@ -260,13 +261,13 @@ export async function reaplus_browser_scenario(stepsOrInput: BrowserScenarioInpu
   // null backend = yok dalı (deterministik, gerçek tarayıcı açılmaz).
   if (secenekler && secenekler.backend === null) return { ok: false, code: "capability_unsupported", reason: BACKEND_YOK_IPUCU };
   let backend = secenekler?.backend ?? null;
-  let gercekTarayici: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+  let oturum: TarayiciOturumu | null = null;
   try {
     if (!backend) {
       const gate = needBrowser();
       if (gate && !gate.ok) return { ok: false, code: "capability_unsupported", reason: `${gate.reason}. ${BACKEND_YOK_IPUCU}` };
-      gercekTarayici = await chromium.launch({ headless: true }); // tek oturum, finally'de kapatılır
-      const page = await gercekTarayici.newPage();
+      oturum = await tarayiciAc(); // tek oturum, finally'de kapatılır
+      const page = oturum.page;
       backend = {
         async goto(url: string) {
           await page.goto(url, { timeout: BROWSER_ZAMAN_ASIMI, waitUntil: "domcontentloaded" });
@@ -325,7 +326,7 @@ export async function reaplus_browser_scenario(stepsOrInput: BrowserScenarioInpu
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `senaryo çalıştırılamadı: ${(e as Error).message}. ${BACKEND_YOK_IPUCU}` };
   } finally {
-    if (gercekTarayici) { try { await gercekTarayici.close(); } catch { /* kapatma hatası yoksayılır */ } }
+    await oturum?.close();
     // Enjekte backend'in kapatması varsa çağır (sızıntı yok, test saf kalır).
     const b = secenekler?.backend;
     if (b && typeof b.close === "function") { try { await b.close(); } catch { /* yoksay */ } }
@@ -418,12 +419,13 @@ export function reaplus_browser_compare(a: string, b: string, secenek: BrowserCo
     },
   };
 }
-// Sürücü durumunu gerçekten yoklar (CDP + Playwright sürümü).
-export function reaplus_browser_caps(): ReaBrResult {
+// Sürücü durumunu gerçekten yoklar (CDP + Playwright sürümü + Chromium ikilisi).
+export async function reaplus_browser_caps(): Promise<ReaBrResult> {
   const cdp = Boolean(process.env.REA_CDP_URL);
   const pw = playwrightVer();
   if (!cdp && !pw) return { ok: false, code: "capability_unsupported", reason: "tarayıcı sürücüsü yok (REA_CDP_URL/Playwright)" };
-  return { ok: true, tool: "reaplus_browser_caps", summary: cdp ? `cdp + ${pw ?? "pw yok"}` : (pw as string), details: { cdp, playwright: pw } };
+  const chromium = await chromiumKurulu();
+  return { ok: true, tool: "reaplus_browser_caps", summary: `${cdp ? "cdp + " : ""}${pw ?? "pw yok"}${chromium ? "" : " (yerel chromium kurulu değil)"}`, details: { cdp, playwright: pw, chromium } };
 }
 
 // Tüm goto/click işlemleri için üst sınır (30sn); ağ yok, data: URL hızlı döner.
@@ -460,83 +462,86 @@ function ebeveynHazirla(dosya: string): void {
   mkdirSync(dirname(dosya), { recursive: true }); // shot yolu yoksa açılır
 }
 
-// Gerçek chromium ile sayfaya gider, başlık+url döndürür, istenirse png yazar.
-// Her çağrıda browser kapatılır (sızıntı yok).
-export async function reaplus_browser_nav(url: string, ciktiShot?: string): Promise<ReaBrResult> {
+// Sayfa HTML'i sınırlanır; varsayılan 20 000 karakter.
+function icerikKes(html: string, maks = 20_000) {
+  const sinir = Math.max(0, Math.min(Math.trunc(maks), 500_000));
+  return { icerik: html.slice(0, sinir), icerik_uzunlugu: html.length, truncated: html.length > sinir };
+}
+
+// Sayfaya gider, başlık+url+HTML döndürür, istenirse png yazar. Her çağrıda oturum kapatılır.
+export async function reaplus_browser_nav(url: string, ciktiShot?: string, maksIcerik?: number): Promise<ReaBrResult> {
   const gate = needBrowser(); // kapı deseni korunur
   if (gate) return gate;
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+  let oturum: TarayiciOturumu | null = null;
   try {
-    browser = await chromium.launch({ headless: true }); // headless shell kullanılır
-    const page = await browser.newPage();
+    oturum = await tarayiciAc();
+    const page = oturum.page;
     await page.goto(url, { timeout: BROWSER_ZAMAN_ASIMI, waitUntil: "domcontentloaded" }); // 30sn sınır
-    const baslik = await page.title(); // sayfa başlığı gerçekten okunur
+    const baslik = await page.title();
     const oankiUrl = page.url();
-    const icerik = await page.content(); // h1 doğrulaması için gerçek DOM
+    const govde = icerikKes(await page.content(), maksIcerik);
     let shot: string | null = null;
     if (ciktiShot) {
       ebeveynHazirla(ciktiShot);
-      await page.screenshot({ path: ciktiShot }); // png gerçekten yazılır
+      await page.screenshot({ path: ciktiShot });
       shot = ciktiShot;
     }
-    return { ok: true, tool: "reaplus_browser_nav", summary: `${baslik || "(basliksiz)"} -> ${oankiUrl}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, shot, icerik } };
+    return { ok: true, tool: "reaplus_browser_nav", summary: `${baslik || "(basliksiz)"} -> ${oankiUrl}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, shot, ...govde } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `nav basarisiz: ${(e as Error).message}` };
   } finally {
-    if (browser) { try { await browser.close(); } catch { /* kapatma hatası yoksayılır */ } } // sızıntı yok
+    await oturum?.close();
   }
 }
 
-// Gerçek chromium ile sayfaya gidip seçiciye tıklar, sonrası başlık/url/shot döndürür.
-// Her çağrıda browser kapatılır (sızıntı yok).
-export async function reaplus_browser_click(url: string, selector: string, ciktiShot?: string): Promise<ReaBrResult> {
-  const gate = needBrowser(); // kapı deseni korunur
+// Sayfaya gidip seçiciye tıklar, sonrası başlık/url/HTML/shot döndürür.
+export async function reaplus_browser_click(url: string, selector: string, ciktiShot?: string, maksIcerik?: number): Promise<ReaBrResult> {
+  const gate = needBrowser();
   if (gate) return gate;
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
   if (!selector || typeof selector !== "string") return { ok: false, code: "capability_unsupported", reason: "bos selector" };
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+  let oturum: TarayiciOturumu | null = null;
   try {
-    browser = await chromium.launch({ headless: true }); // headless shell kullanılır
-    const page = await browser.newPage();
-    await page.goto(url, { timeout: BROWSER_ZAMAN_ASIMI, waitUntil: "domcontentloaded" }); // önce sayfa açılır
-    await page.click(selector, { timeout: BROWSER_ZAMAN_ASIMI }); // gerçek tıklama (inline JS çalışır)
-    const baslik = await page.title(); // tıklama sonrası başlık
+    oturum = await tarayiciAc();
+    const page = oturum.page;
+    await page.goto(url, { timeout: BROWSER_ZAMAN_ASIMI, waitUntil: "domcontentloaded" });
+    await page.click(selector, { timeout: BROWSER_ZAMAN_ASIMI }); // gerçek tıklama
+    const baslik = await page.title();
     const oankiUrl = page.url();
-    const icerik = await page.content(); // sayaç artışı buradan doğrulanır
+    const govde = icerikKes(await page.content(), maksIcerik);
     let shot: string | null = null;
     if (ciktiShot) {
       ebeveynHazirla(ciktiShot);
-      await page.screenshot({ path: ciktiShot }); // sonrası kare yazılır
+      await page.screenshot({ path: ciktiShot });
       shot = ciktiShot;
     }
-    return { ok: true, tool: "reaplus_browser_click", summary: `click ${selector} -> ${baslik || "(basliksiz)"}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, selector, shot, icerik } };
+    return { ok: true, tool: "reaplus_browser_click", summary: `click ${selector} -> ${baslik || "(basliksiz)"}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, selector, shot, ...govde } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `click basarisiz: ${(e as Error).message}` };
   } finally {
-    if (browser) { try { await browser.close(); } catch { /* kapatma hatası yoksayılır */ } } // sızıntı yok
+    await oturum?.close();
   }
 }
 
-// Gerçek chromium ile sayfanın tam boy png görüntüsünü dosyaya yazar.
-// Her çağrıda browser kapatılır (sızıntı yok).
+// Sayfanın tam boy png görüntüsünü dosyaya yazar.
 export async function reaplus_browser_shot(url: string, cikti: string): Promise<ReaBrResult> {
-  const gate = needBrowser(); // kapı deseni korunur
+  const gate = needBrowser();
   if (gate) return gate;
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
   if (!cikti || typeof cikti !== "string") return { ok: false, code: "capability_unsupported", reason: "bos cikti yolu" };
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+  let oturum: TarayiciOturumu | null = null;
   try {
-    browser = await chromium.launch({ headless: true }); // headless shell kullanılır
-    const page = await browser.newPage();
-    await page.goto(url, { timeout: BROWSER_ZAMAN_ASIMI, waitUntil: "domcontentloaded" }); // 30sn sınır
+    oturum = await tarayiciAc();
+    const page = oturum.page;
+    await page.goto(url, { timeout: BROWSER_ZAMAN_ASIMI, waitUntil: "domcontentloaded" });
     ebeveynHazirla(cikti);
-    await page.screenshot({ path: cikti, fullPage: true }); // tam sayfa png
+    await page.screenshot({ path: cikti, fullPage: true });
     const baslik = await page.title();
     return { ok: true, tool: "reaplus_browser_shot", summary: `${cikti} (${baslik || "basliksiz"})`, details: { file: cikti, url: page.url(), title: baslik } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `shot basarisiz: ${(e as Error).message}` };
   } finally {
-    if (browser) { try { await browser.close(); } catch { /* kapatma hatası yoksayılır */ } } // sızıntı yok
+    await oturum?.close();
   }
 }
