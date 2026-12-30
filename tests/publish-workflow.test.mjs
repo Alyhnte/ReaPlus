@@ -55,10 +55,10 @@ describe("publish zincir guvenlik kosullari", () => {
     assert.match(wf, /release-artifacts:[\s\S]*?permissions:\s*\n\s+contents:\s*write/, "contents: write yalnizca release-artifacts job'unda olmali");
   });
 
-  it("Ubuntu + Node 22 + npm registry-url kullanir", () => {
+  it("Ubuntu + Node 26 + npm registry-url kullanir", () => {
     assert.ok(wf.includes("runs-on: ubuntu-latest"), "ubuntu-latest olmali");
     assert.ok(wf.includes("actions/setup-node@v4"), "setup-node@v4 olmali");
-    assert.match(wf, /node-version:\s*22\b/, "Node 22 olmali");
+    assert.match(wf, /node-version:\s*26\b/, "Node 26 olmali");
     assert.ok(wf.includes('registry-url: "https://registry.npmjs.org"'), "registry-url npmjs olmali");
     assert.ok(wf.includes("actions/checkout@v4"), "checkout@v4 olmali");
   });

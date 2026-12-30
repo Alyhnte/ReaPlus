@@ -1,6 +1,6 @@
 #!/bin/sh
 # rea-plus setup for macOS and Linux: installs Node.js when it is missing or too old,
-# then runs the setup wizard. Usage: curl -fsSL <release>/setup.sh | sh -s -- --yes
+# then runs the setup wizard. Usage: download it, then run: sh setup.sh --yes
 set -eu
 MIN=26
 URL="https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs"

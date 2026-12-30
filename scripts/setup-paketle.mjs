@@ -28,7 +28,7 @@ runSetupCommand(__args, __args.includes("--json"));
 writeFileSync(join(cikis, "setup.mjs"), mjs, "utf8");
 const ps1 = `# rea-plus setup (Windows tek-tik, v${surum}).
 # Kullanim: .\\setup.ps1 [--client <id>] [--yes] [--dry-run] [--force] [--update-check|--no-update-check] [--list]
-# Node.js 26+ gerekir; yoksa ya da eskiyse winget ile kurulur. Yaninda setup.mjs yoksa (irm | iex) release'ten indirir.
+# Node.js 26+ gerekir; yoksa ya da eskiyse winget ile kurulur. Yaninda setup.mjs yoksa release'ten indirir.
 $ErrorActionPreference = 'Stop'
 $min = 26
 function Get-NodeMajor {
@@ -52,7 +52,7 @@ if (-not $mjs -or -not (Test-Path $mjs)) {
   Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/Alyhnte/ReaPlus/releases/download/v${surum}/setup.mjs" -OutFile $mjs
 }
 & $node $mjs @args
-# iex ile calisirken exit kullanicinin kabugunu kapatir.
+# Dosya olarak calismiyorsa exit kullanicinin kabugunu kapatir.
 if ($PSCommandPath) { exit $LASTEXITCODE }
 `;
 writeFileSync(join(cikis, "setup.ps1"), ps1, "utf8");

@@ -45,7 +45,7 @@
 <p>&lt;/div&gt;</p>
 <hr>
 <h2 id="-quick-start">⚡ Quick Start</h2>
-<p>Requires <strong>Node.js 20+</strong>. Run <code>rea-plus@0.26.0</code> — <strong>MoE-MCP (<code>8 Shared Experts / 7.7 KB</code>) + Zero-Loss Spillover are ON by default</strong>, with all <strong>328 tools</strong> reachable on-demand:</p>
+<p>Requires <strong>Node.js 26+</strong>. Run <code>rea-plus@1.0.0</code> — <strong>MoE-MCP (<code>8 Shared Experts / 7.7 KB</code>) + Zero-Loss Spillover are ON by default</strong>, with all <strong>328 tools</strong> reachable on-demand:</p>
 <pre><code class="language-bash">npx -y rea-plus</code></pre>
 <p>&lt;details&gt;
 &lt;summary&gt;&lt;b&gt;🔌 Client Setup (Antigravity, Claude Desktop, Cursor, Windsurf, VS Code)&lt;/b&gt;&lt;/summary&gt;</p>
@@ -64,10 +64,12 @@
 <p>&lt;/details&gt;</p>
 <p>&lt;details&gt;
 &lt;summary&gt;&lt;b&gt;📦 Standalone Installers, Docker (GHCR) &amp; CLI&lt;/b&gt;&lt;/summary&gt;</p>
-<pre><code class="language-powershell"># Windows (one-line installer)
-irm https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1 | iex</code></pre>
+<pre><code class="language-powershell"># Windows: download, then run
+irm https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1 -OutFile setup.ps1
+powershell -ExecutionPolicy Bypass -File .\setup.ps1</code></pre>
 <pre><code class="language-bash"># macOS / Linux (standalone Node setup)
-curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs -o setup.mjs &amp;&amp; node setup.mjs
+curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.sh -o setup.sh
+sh setup.sh
 
 # Docker (GHCR)
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest

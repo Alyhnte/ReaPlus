@@ -5,6 +5,10 @@ All notable changes are documented here (résumé en français + détail en angl
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+- Tous les outils audités et réparés (296 → 328) ; Node.js 26 ou plus récent requis. Détails : [CHANGELOG](../../../CHANGELOG.md).
+
 ## [0.26.0] - 2026-12-30
 
 - **Breaking:** every tool previously named `rea_*` is now `reaplus_*` (update client allow-lists and saved prompts).

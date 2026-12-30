@@ -4,6 +4,10 @@ All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+- All tools audited and repaired (296 → 328); Node.js 26 or newer is required. Details: [CHANGELOG](../../../CHANGELOG.md).
+
 ## [0.26.0] - 2026-12-30
 
 - **Breaking:** every tool previously named `rea_*` is now `reaplus_*` (update client allow-lists and saved prompts).

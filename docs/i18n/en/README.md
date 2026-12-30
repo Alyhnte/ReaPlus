@@ -35,7 +35,7 @@ Point your agent at a binary, mobile app, firmware image, or live Windows/Linux 
 
 ## ⚡ Quick Start
 
-Requires **Node.js 26+**. Run `rea-plus@0.26.0` — **MoE-MCP (`8 Shared Experts / 7.7 KB`) + Zero-Loss Spillover are ON by default**, with all **328 tools** reachable on-demand:
+Requires **Node.js 26+**. Run `rea-plus@1.0.0` — **MoE-MCP (`8 Shared Experts / 7.7 KB`) + Zero-Loss Spillover are ON by default**, with all **328 tools** reachable on-demand:
 
 ```bash
 npx -y rea-plus
@@ -71,13 +71,15 @@ Ready-to-drop Antigravity config & skill: [`configs/antigravity/`](configs/antig
 <summary><b>📦 Standalone Installers, Docker (GHCR) & CLI</b></summary>
 
 ```powershell
-# Windows (one-line installer)
-irm https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1 | iex
+# Windows: download, then run
+irm https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1 -OutFile setup.ps1
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
 ```bash
 # macOS / Linux (standalone Node setup)
-curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.sh | sh
+curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.sh -o setup.sh
+sh setup.sh
 
 # Docker (GHCR)
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest
