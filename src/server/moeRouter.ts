@@ -2,7 +2,7 @@
 // Mixture-of-Experts (MoE-MCP) Gating Network for ReaPlus.
 // Mirrors Qwen-style Sparse MoE:
 //   - Shared Expert (always active in REA_TOOLSETS=moe): 8 core tools (~9 KB / ~2.2K tokens/turn)
-//   - 14 Domain Experts covering ALL 296 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
+//   - 14 Domain Experts covering ALL 304 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
 //     Android Device/ADB, Native Decompilers, .NET/IL2CPP, Firmware/Hardware, ML/Supply-Chain,
 //     Crash/Forensics, Web3/Game, Web/Electron/DB, Unpack/Malware, Live Debug/Session)
 //   - Top-K Gating (`reaplus_expert_gate`) returns ONLY the active expert tool schemas for the task,

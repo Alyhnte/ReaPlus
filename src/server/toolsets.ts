@@ -1,8 +1,8 @@
 // rea-plus toolset profilleri (REA_TOOLSETS): kayit aninda arac altkumesi secimi.
 // Kurallar:
-// - REA_TOOLSETS tanimsiz/bos ise varsayilan profil "moe" (8 Shared Expert = ~7.3 KB; tum 296 arac
+// - REA_TOOLSETS tanimsiz/bos ise varsayilan profil "moe" (8 Shared Expert = ~7.3 KB; tum 304 arac
 //   reaplus_expert_gate + reaplus_expert_run ile istege bagli erisilebilir).
-// - REA_TOOLSETS="all" ise filtre YOKTUR: tum 296 arac dogrudan kaydolur.
+// - REA_TOOLSETS="all" ise filtre YOKTUR: tum 304 arac dogrudan kaydolur.
 // - Virgulle birden cok profil yazilabilir; sonuc profillerin birlesimidir (all varsa baskindir).
 // - Bilinmeyen/bos profil parcasi sessizce all'a DUSMEZ; parseToolsets acik hata firlatir ve
 //   sunucu kurulumu (createReaPlusMcpServer / main) bu hatayla durur.
@@ -58,7 +58,7 @@ export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = 
   ],
 
   // moe: Qwen-style Mixture-of-Experts MCP surface (ONLY 8 Shared Expert tools, ~9KB / ~2.2K tok/turn!).
-  // Gives 100% access to ALL 296 domain tools on demand via reaplus_expert_gate + reaplus_expert_run,
+  // Gives 100% access to ALL 304 domain tools on demand via reaplus_expert_gate + reaplus_expert_run,
   // with zero-loss artifact spillover via reaplus_artifact_query.
   moe: [
     "health",
@@ -300,7 +300,7 @@ const FAMILY_PREFIXES: readonly (readonly [ToolFamilyId, readonly string[]])[] =
   ["uefi", ["reaplus_uefi_"]],
   ["pcap", ["reaplus_pcap", "pcap"]],
   ["firmware", ["reaplus_firmware_", "reaplus_unpack_", "reaplus_upx_"]],
-  ["artifact", ["reaplus_pe_", "reaplus_elf_", "reaplus_binary_", "reaplus_byte_", "reaplus_file_", "reaplus_toolchain_", "reaplus_model_", "reaplus_wheel_", "reaplus_evtx_", "reaplus_yara_", "reaplus_sqlite_", "reaplus_wasm_", "reaplus_evm_", "reaplus_go_", "reaplus_pwn_", "reaplus_macho_", "reaplus_apple_", "reaplus_hap_", "reaplus_dos_", "reaplus_mips_", "reaplus_dwarf_", "reaplus_pdb_", "reaplus_typedef_", "reaplus_deb_", "reaplus_pkg_", "reaplus_vsix_", "reaplus_oci_", "reaplus_uefi_", "reaplus_gpu_", "reaplus_beam_", "reaplus_pyc_", "reaplus_v8cache_", "reaplus_rom_", "reaplus_auditlog_", "reaplus_devicetree_", "reaplus_fwimage_", "reaplus_minidump_", "reaplus_packer_", "reaplus_legacy_", "reaplus_raw_", "reaplus_web3_", "reaplus_game_", "reaplus_crypto_", "reaplus_anti_", "reaplus_string_", "reaplus_protobuf_"]],
+  ["artifact", ["reaplus_pe_", "reaplus_elf_", "reaplus_binary_", "reaplus_byte_", "reaplus_file_", "reaplus_toolchain_", "reaplus_model_", "reaplus_wheel_", "reaplus_pyinstaller_", "reaplus_authenticode_", "reaplus_evtx_", "reaplus_yara_", "reaplus_sqlite_", "reaplus_wasm_", "reaplus_evm_", "reaplus_go_", "reaplus_pwn_", "reaplus_macho_", "reaplus_apple_", "reaplus_hap_", "reaplus_dos_", "reaplus_mips_", "reaplus_dwarf_", "reaplus_pdb_", "reaplus_typedef_", "reaplus_deb_", "reaplus_pkg_", "reaplus_vsix_", "reaplus_oci_", "reaplus_uefi_", "reaplus_gpu_", "reaplus_beam_", "reaplus_pyc_", "reaplus_v8cache_", "reaplus_rom_", "reaplus_auditlog_", "reaplus_devicetree_", "reaplus_fwimage_", "reaplus_minidump_", "reaplus_packer_", "reaplus_legacy_", "reaplus_raw_", "reaplus_web3_", "reaplus_game_", "reaplus_crypto_", "reaplus_anti_", "reaplus_string_", "reaplus_protobuf_"]],
   ["native", ["reaplus_mem_", "reaplus_ghidra_", "reaplus_kuna_", "reaplus_cutter_", "reaplus_r2_", "reaplus_ida_", "reaplus_hopper_", "reaplus_diff_", "reaplus_bindiff_", "reaplus_recon_", "reaplus_scan_repo", "reaplus_pro_bridges_", "reaplus_project_"]],
   ["enhanced", ["reaplus_autopilot", "reaplus_route_intent", "reaplus_expert_", "reaplus_artifact_", "reaplus_kb_", "reaplus_investigate", "reaplus_sniff", "reaplus_best_motor", "reaplus_fallback", "reaplus_missing_reason", "reaplus_config_suggest"]],
   ["application", ["reaplus_behavior_", "reaplus_process_", "reaplus_crash_", "reaplus_fs_", "reaplus_net_capture", "reaplus_evidence_", "reaplus_obligation_", "reaplus_app_graph", "reaplus_release_", "reaplus_analysis_", "reaplus_guided_", "reaplus_readiness", "reaplus_coverage"]],

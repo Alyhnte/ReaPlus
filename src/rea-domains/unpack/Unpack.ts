@@ -76,7 +76,8 @@ export function dotnetDllMi(yol: string): boolean {
         return cor.length === 16 && cor.readUInt32LE(0) === 72;
       }
     }
-    return false;
+    // RVA bölümlere düşmüyorsa (kesik dosya) bildirilen boy COR başlığı boyu olmalı.
+    return pe.readUInt32LE(dizin + 14 * 8 + 4) === 72;
   } catch { return false; }
   finally { if (fd >= 0) { try { closeSync(fd); } catch { /* kapanmış */ } } }
 }

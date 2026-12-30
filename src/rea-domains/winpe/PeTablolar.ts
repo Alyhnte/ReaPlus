@@ -15,7 +15,7 @@ export function peDizin({ b, dv, h }: PeGorunum, idx: number): { rva: number; si
   const opt = dv.getUint32(0x3c, true) + 24;
   const taban = opt + (h.is64 ? 112 : 96);
   if (taban > b.length) return { rva: 0, size: 0 };
-  const adet = Math.min(dv.getUint32(taban - 4, true), 16);
+  const adet = Math.min(dv.getUint32(taban - 4, true) || 16, 16); // 0: alan doldurulmamış
   if (idx >= adet || taban + (idx + 1) * 8 > h.secOff || taban + (idx + 1) * 8 > b.length) return { rva: 0, size: 0 };
   return { rva: dv.getUint32(taban + idx * 8, true), size: dv.getUint32(taban + idx * 8 + 4, true) };
 }
@@ -79,7 +79,9 @@ export function peImportlar(g: PeGorunum): { dllers: PeImportDll[]; tavan: boole
   const sayac = { n: 0 };
   const imp = peDizin(g, 1);
   if (imp.rva) {
-    for (let k = 0; k < MAKS_DLL; k++) {
+    // Bildirilen dizin boyutu yürüyüşü sınırlar (0 ise null tanımlayıcıya kadar).
+    const sinir = imp.size ? Math.min(Math.max(1, Math.floor(imp.size / 20)), MAKS_DLL) : MAKS_DLL;
+    for (let k = 0; k < sinir; k++) {
       const ro = peRvaCev(b, dv, h, imp.rva + k * 20);
       if (ro < 0 || ro + 20 > b.length) break;
       const ilt = dv.getUint32(ro, true), adRva = dv.getUint32(ro + 12, true), ft = dv.getUint32(ro + 16, true);
