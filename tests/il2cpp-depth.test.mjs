@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_il2cpp_metadata, rea_il2cpp_dump } from "../dist/rea-domains/dotnet/ManagedInspector.js";
-import { rea_go_funclines, rea_go_goresym } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
-import { rea_flutter_snapshot, rea_flutter_blutter } from "../dist/rea-domains/flutter/Flutter.js";
+import { reaplus_il2cpp_metadata, reaplus_il2cpp_dump } from "../dist/rea-domains/dotnet/ManagedInspector.js";
+import { reaplus_go_funclines, reaplus_go_goresym } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
+import { reaplus_flutter_snapshot, reaplus_flutter_blutter } from "../dist/rea-domains/flutter/Flutter.js";
 
 // Geçici sahne: IL2CPP metadata + Go ikili-metni + Flutter ELF + bozuk/kısa dosyalar.
 let DIR = "";
@@ -76,10 +76,10 @@ after(() => {
   try { rmSync(DIR, { recursive: true, force: true }); } catch { /* temizlik en iyi efor */ }
 });
 
-describe("rea_il2cpp_metadata (global-metadata.dat saf okuma)", () => {
+describe("reaplus_il2cpp_metadata (global-metadata.dat saf okuma)", () => {
   // (a) Sahnedeki gerçek sayılar başlıktan okunur: sınıf=3, metod=7.
   it("sınıf/metod sayımını başlıktan çıkarır", () => {
-    const r = rea_il2cpp_metadata(META);
+    const r = reaplus_il2cpp_metadata(META);
     assert.equal(r.ok, true);
     assert.equal(r.surum, 29);
     assert.equal(r.sinifSayisi, 3);
@@ -87,21 +87,21 @@ describe("rea_il2cpp_metadata (global-metadata.dat saf okuma)", () => {
     assert.ok(r.ozet.includes("3") && r.ozet.includes("7"));
   });
   it("sihirsiz dosya capability_unsupported verir", () => {
-    const r = rea_il2cpp_metadata(META_BOZUK);
+    const r = reaplus_il2cpp_metadata(META_BOZUK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   it("olmayan dosya capability_unsupported verir", () => {
-    const r = rea_il2cpp_metadata(YOK);
+    const r = reaplus_il2cpp_metadata(YOK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 });
 
-describe("rea_go_funclines (pclntab fonksiyon + dosya:satır)", () => {
+describe("reaplus_go_funclines (pclntab fonksiyon + dosya:satır)", () => {
   // (b) Func adları + dosya:satır listesi + yakınlık eşlemesi sahne değerleriyle birebir.
   it("fonksiyon ve satır eşlemesini çıkarır", () => {
-    const r = rea_go_funclines(GO_BIN);
+    const r = reaplus_go_funclines(GO_BIN);
     assert.equal(r.ok, true);
     assert.ok(r.details.fonksiyonlar.includes("main.main.func1"));
     assert.ok(r.details.fonksiyonlar.includes("runtime.morestack.func3"));
@@ -112,21 +112,21 @@ describe("rea_go_funclines (pclntab fonksiyon + dosya:satır)", () => {
     assert.deepEqual(r.details.esleme[2], { fonksiyon: "runtime.morestack.func3", dosya: "runtime/proc.go", satir: 100 });
   });
   it("go sinyalsiz dosya capability_unsupported verir", () => {
-    const r = rea_go_funclines(GO_DUZ);
+    const r = reaplus_go_funclines(GO_DUZ);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   it("olmayan dosya capability_unsupported verir", () => {
-    const r = rea_go_funclines(YOK);
+    const r = reaplus_go_funclines(YOK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 });
 
-describe("rea_flutter_snapshot (Dart magic + izolasyon)", () => {
+describe("reaplus_flutter_snapshot (Dart magic + izolasyon)", () => {
   // (c) Snapshot magic dörtlüsü + vm+isolate türü + Dart sürümü sahneden okunur.
   it("magic ve izolasyon bilgisini çıkarır", () => {
-    const r = rea_flutter_snapshot(FLUTTER_SO);
+    const r = reaplus_flutter_snapshot(FLUTTER_SO);
     assert.equal(r.ok, true);
     assert.equal(r.tur, "vm+isolate");
     assert.ok(r.magic.includes("kDartVmSnapshotData"));
@@ -136,12 +136,12 @@ describe("rea_flutter_snapshot (Dart magic + izolasyon)", () => {
     assert.equal(r.dartSurumu, "3.4.0");
   });
   it("Dart izsiz ELF capability_unsupported verir", () => {
-    const r = rea_flutter_snapshot(FLUTTER_BOZUK);
+    const r = reaplus_flutter_snapshot(FLUTTER_BOZUK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   it("olmayan dosya capability_unsupported verir", () => {
-    const r = rea_flutter_snapshot(YOK);
+    const r = reaplus_flutter_snapshot(YOK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -150,21 +150,21 @@ describe("rea_flutter_snapshot (Dart magic + izolasyon)", () => {
 describe("araç yoksa dürüst dal (3 araç)", () => {
   // (d) Üç dış araç da kilitli-eksik: sahte derinlik yok, kurulum ipucu var.
   it("Il2CppDumper yok: unsupported + ipucu", () => {
-    const r = rea_il2cpp_dump(META, join(DIR, "GameAssembly.dll"));
+    const r = reaplus_il2cpp_dump(META, join(DIR, "GameAssembly.dll"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.neden, /Il2CppDumper/);
     assert.match(r.neden, /github\.com\/Perfare\/Il2CppDumper/);
   });
   it("GoReSym yok: unsupported + ipucu", () => {
-    const r = rea_go_goresym(GO_BIN);
+    const r = reaplus_go_goresym(GO_BIN);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /GoReSym/);
     assert.match(r.reason, /github\.com\/mandiant\/GoReSym/);
   });
   it("blutter yok: unsupported + ipucu", () => {
-    const r = rea_flutter_blutter(FLUTTER_SO);
+    const r = reaplus_flutter_blutter(FLUTTER_SO);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /blutter/i);

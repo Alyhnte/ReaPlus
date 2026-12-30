@@ -211,16 +211,16 @@ describe("RustMemory with the real binary", { skip: existsSync(REAL) ? false : "
   });
 });
 
-describe("rea_mem_* registration", () => {
-  const LIVE = ["regions", "modules", "read", "scan", "pointers", "write"].map((n) => `rea_mem_${n}`);
-  const DUMP = ["dump_info", "dump_scan"].map((n) => `rea_mem_${n}`);
+describe("reaplus_mem_* registration", () => {
+  const LIVE = ["regions", "modules", "read", "scan", "pointers", "write"].map((n) => `reaplus_mem_${n}`);
+  const DUMP = ["dump_info", "dump_scan"].map((n) => `reaplus_mem_${n}`);
 
   it("live tools reach outside, only write is destructive, dump tools only read files", () => {
     for (const name of LIVE) {
       const a = reaToolMetadata(name).annotations;
       assert.equal(a.readOnlyHint, false, name);
       assert.equal(a.openWorldHint, true, name);
-      assert.equal(a.destructiveHint, name === "rea_mem_write" ? true : undefined, name);
+      assert.equal(a.destructiveHint, name === "reaplus_mem_write" ? true : undefined, name);
     }
     for (const name of DUMP) {
       const a = reaToolMetadata(name).annotations;

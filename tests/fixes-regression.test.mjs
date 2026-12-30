@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerReaTools } from "../dist/server/registerReaTools.js";
-import { rea_dotnet_metadata } from "../dist/rea-domains/dotnet/ManagedInspector.js";
-import { rea_process_run } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
+import { reaplus_dotnet_metadata } from "../dist/rea-domains/dotnet/ManagedInspector.js";
+import { reaplus_process_run } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -50,24 +50,24 @@ describe("registerReaTools hata zarfı", () => {
   registerReaTools(s);
 
   it("ok:false zarfı isError olarak raporlanır", async () => {
-    const a = s.araclar.get("rea_dotnet_metadata");
-    assert.ok(a, "rea_dotnet_metadata kayıtlı olmalı");
+    const a = s.araclar.get("reaplus_dotnet_metadata");
+    assert.ok(a, "reaplus_dotnet_metadata kayıtlı olmalı");
     const r = await a.is({ path: "yok/boyle-bir-dll.dll" });
     assert.equal(r.isError, true);
     assert.equal(JSON.parse(r.content[0].text).ok, false);
   });
 
   it("fırlayan handler protokol hatası değil isError zarfı olur", async () => {
-    const a = s.araclar.get("rea_browser_scenario");
-    assert.ok(a, "rea_browser_scenario kayıtlı olmalı");
+    const a = s.araclar.get("reaplus_browser_scenario");
+    assert.ok(a, "reaplus_browser_scenario kayıtlı olmalı");
     const r = await a.is({ text: "{" });
     assert.equal(r.isError, true);
     assert.equal(JSON.parse(r.content[0].text).ok, false);
   });
 
   it("kapı zarfı çift sarılmaz", async () => {
-    const a = s.araclar.get("rea_behavior_timeline");
-    assert.ok(a, "rea_behavior_timeline kayıtlı olmalı");
+    const a = s.araclar.get("reaplus_behavior_timeline");
+    assert.ok(a, "reaplus_behavior_timeline kayıtlı olmalı");
     const r = await a.is({ olaylar: "{" });
     assert.equal(r.isError, true);
     const v = JSON.parse(r.content[0].text);
@@ -76,8 +76,8 @@ describe("registerReaTools hata zarfı", () => {
   });
 
   it("adres girdisi komut enjeksiyonunu şemada reddeder", () => {
-    const a = s.araclar.get("rea_cutter_disasm");
-    assert.ok(a, "rea_cutter_disasm kayıtlı olmalı");
+    const a = s.araclar.get("reaplus_cutter_disasm");
+    assert.ok(a, "reaplus_cutter_disasm kayıtlı olmalı");
     const sema = a.tanim.inputSchema;
     assert.equal(sema.safeParse({ path: "x", addr: "0x401000" }).success, true);
     assert.equal(sema.safeParse({ path: "x", addr: "main" }).success, true);
@@ -103,7 +103,7 @@ function sahtePE(clrRva) {
   return b;
 }
 
-describe("rea_dotnet_metadata gerçek CLR kontrolü", () => {
+describe("reaplus_dotnet_metadata gerçek CLR kontrolü", () => {
   const d = mkdtempSync(join(tmpdir(), "rea-fix-"));
   const nativeYol = join(d, "native.exe");
   const dotnetYol = join(d, "managed.dll");
@@ -111,19 +111,19 @@ describe("rea_dotnet_metadata gerçek CLR kontrolü", () => {
   writeFileSync(dotnetYol, sahtePE(0x2000));
 
   it("native PE .NET sayılmaz", () => {
-    const r = rea_dotnet_metadata(nativeYol);
+    const r = reaplus_dotnet_metadata(nativeYol);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   it("CLR başlıklı PE .NET sayılır (dış okuyucu şart değil)", () => {
-    const r = rea_dotnet_metadata(dotnetYol);
+    const r = reaplus_dotnet_metadata(dotnetYol);
     assert.equal(r.ok, true);
   });
 });
 
-describe("rea_process_run dürüst sha256", () => {
+describe("reaplus_process_run dürüst sha256", () => {
   it("stdout_sha256_kısa gerçek sha256'nın ilk 16 hanesidir", () => {
-    const r = rea_process_run(process.execPath, { args: ["-e", "process.stdout.write('hello')"] });
+    const r = reaplus_process_run(process.execPath, { args: ["-e", "process.stdout.write('hello')"] });
     assert.equal(r.ok, true);
     const beklenen = createHash("sha256").update("hello").digest("hex").slice(0, 16);
     assert.equal(r.kayıt.stdout_sha256_kısa, beklenen);

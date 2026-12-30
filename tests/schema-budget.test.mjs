@@ -5,8 +5,8 @@
 // Koş: npm run build sonrası `node --test tests/schema-budget.test.mjs` (veya npm test).
 //
 // ÖLÇÜM (2026-11-25, win32, REAVM/REAFZ/REALDB/REATD, node scripts/olcut-semabutce.mjs):
-//   araç=200, şemalı=197, şemasız=3 (rea_best_motor, rea_fallback,
-//   rea_process_compare — nesne dönmedikleri için şemasız; rea_pwn_elf_layout semalı),
+//   araç=200, şemalı=197, şemasız=3 (reaplus_best_motor, reaplus_fallback,
+//   reaplus_process_compare — nesne dönmedikleri için şemasız; reaplus_pwn_elf_layout semalı),
 //   listeBayt=187135 (~182.7KB), şemaToplam=98317 (~96.0KB),
 //   girdiToplam=46431, ortalama=491.6 bayt/araç.
 //   Tekrar ölçümde birebir aynı (tek sayfa, sayfalama yok, bayt deterministik).
@@ -25,7 +25,7 @@ import { olcSemabutce } from "../scripts/olcut-semabutce.mjs";
 
 // Bütçeler: üstteki ÖLÇÜM bloğuna bağlı; sayı değişirse yorum da güncellenir.
 const BUTCE = {
-  listeBayt: 300 * 1024, // 307200 (rea_mem_* sonrasi olcum 301125B; 296 arac)
+  listeBayt: 300 * 1024, // 307200 (reaplus_mem_* sonrasi olcum 301125B; 296 arac)
   semaToplamBayt: 158 * 1024, // 153600 (Tier1-3 olcumu 148498B; 264 semali arac)
   ortalamaBayt: 600,
 };

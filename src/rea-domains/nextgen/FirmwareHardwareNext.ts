@@ -12,8 +12,8 @@ export interface NextgenToolOutput {
 export type NextgenToolResult = NextgenToolOutput | { ok: false; code: "capability_unsupported"; reason: string };
 
 export const FIRMWARE_HARDWARE_NEXT_TOOLS = [
-  "rea_firmware_fs_inspect",
-  "rea_firmware_mmio_scan",
+  "reaplus_firmware_fs_inspect",
+  "reaplus_firmware_mmio_scan",
 ] as const;
 
 const engel = (reason: string): NextgenToolResult => ({ ok: false, code: "capability_unsupported", reason });
@@ -801,7 +801,7 @@ export function reaFirmwareFsInspect(yol: string, limit = 100, extractPath?: str
 
   return {
     ok: true,
-    tool: "rea_firmware_fs_inspect",
+    tool: "reaplus_firmware_fs_inspect",
     summary:
       detected.length > 0
         ? `Detected ${detected.length} firmware/container format(s): ${formatNames.join(", ")} (${fileSize} bytes).`
@@ -982,7 +982,7 @@ export function reaFirmwareMmioScan(yol: string, svdXml?: string, limit = 100): 
 
   return {
     ok: true,
-    tool: "rea_firmware_mmio_scan",
+    tool: "reaplus_firmware_mmio_scan",
     summary: `Found ${hits.size} MMIO candidate address(es) (${svdMatches.length} SVD register matches) in ${fileSize} bytes.`,
     details: {
       path: yol,

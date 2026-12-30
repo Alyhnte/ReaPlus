@@ -5,13 +5,13 @@
 //   - 14 Domain Experts covering ALL 296 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
 //     Android Device/ADB, Native Decompilers, .NET/IL2CPP, Firmware/Hardware, ML/Supply-Chain,
 //     Crash/Forensics, Web3/Game, Web/Electron/DB, Unpack/Malware, Live Debug/Session)
-//   - Top-K Gating (`rea_expert_gate`) returns ONLY the active expert tool schemas for the task,
-//     and `rea_expert_run` executes any expert tool through the full security/recovery/spillover pipeline.
+//   - Top-K Gating (`reaplus_expert_gate`) returns ONLY the active expert tool schemas for the task,
+//     and `reaplus_expert_run` executes any expert tool through the full security/recovery/spillover pipeline.
 import fs from "node:fs";
 import path from "node:path";
 import { sniffFile } from "../facade/sniff.js";
 
-export const MOE_ROUTER_TOOLS = ["rea_expert_gate", "rea_expert_run"] as const;
+export const MOE_ROUTER_TOOLS = ["reaplus_expert_gate", "reaplus_expert_run"] as const;
 
 export interface ExpertPack {
   id: string;
@@ -30,11 +30,11 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["pe", "exe", "dll", "sys", "windows", "authenticode", "rich header", "pdb", "autoit", "delphi", "vb6", "nuitka", "squirrel", "imports", "sections"],
     formats: ["pe"],
     tools: [
-      "rea_pe_info", "rea_pe_imports", "rea_pe_sections", "rea_pe_overlay", "rea_pe_deep",
-      "rea_binary_hardening", "rea_packer_identify", "rea_toolchain_identify", "rea_legacy_native_inspect",
-      "rea_pdb_yolu", "rea_file_strings", "rea_raw_bytes_inspect",
-      "rea_crypto_constants", "rea_anti_analysis_scan", "rea_string_deobfuscate",
-      "rea_capability_matrix", "rea_patch_diff", "rea_api_hash_emu", "rea_hook_yara_synth",
+      "reaplus_pe_info", "reaplus_pe_imports", "reaplus_pe_sections", "reaplus_pe_overlay", "reaplus_pe_deep",
+      "reaplus_binary_hardening", "reaplus_packer_identify", "reaplus_toolchain_identify", "reaplus_legacy_native_inspect",
+      "reaplus_pdb_yolu", "reaplus_file_strings", "reaplus_raw_bytes_inspect",
+      "reaplus_crypto_constants", "reaplus_anti_analysis_scan", "reaplus_string_deobfuscate",
+      "reaplus_capability_matrix", "reaplus_patch_diff", "reaplus_api_hash_emu", "reaplus_hook_yara_synth",
     ],
   },
   {
@@ -44,11 +44,11 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["elf", "linux", "so", "shared library", "build-id", "rpath", "dwarf", "golang", "go", "rust", "cargo", "uniffi", "pwn", "pie", "relro", "nx", "hardening"],
     formats: ["elf"],
     tools: [
-      "rea_elf_deep", "rea_pwn_elf_layout", "rea_pwn_gadgets", "rea_binary_hardening",
-      "rea_toolchain_identify", "rea_dwarf_ozet", "rea_go_buildinfo", "rea_go_funclines",
-      "rea_go_goresym", "rea_file_strings",
-      "rea_crypto_constants", "rea_anti_analysis_scan", "rea_string_deobfuscate",
-      "rea_capability_matrix", "rea_patch_diff", "rea_hook_yara_synth",
+      "reaplus_elf_deep", "reaplus_pwn_elf_layout", "reaplus_pwn_gadgets", "reaplus_binary_hardening",
+      "reaplus_toolchain_identify", "reaplus_dwarf_ozet", "reaplus_go_buildinfo", "reaplus_go_funclines",
+      "reaplus_go_goresym", "reaplus_file_strings",
+      "reaplus_crypto_constants", "reaplus_anti_analysis_scan", "reaplus_string_deobfuscate",
+      "reaplus_capability_matrix", "reaplus_patch_diff", "reaplus_hook_yara_synth",
     ],
   },
   {
@@ -58,9 +58,9 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["macho", "mach-o", "macos", "ios", "apple", "dylib", "objc", "swift", "plist", "app bundle", "pkg", "otool"],
     formats: ["macho"],
     tools: [
-      "rea_macho_info", "rea_macho_loads", "rea_macho_function_starts", "rea_macho_objc",
-      "rea_macho_classdump", "rea_apple_plist", "rea_apple_bundle", "rea_pkg_inspect",
-      "rea_binary_hardening", "rea_toolchain_identify",
+      "reaplus_macho_info", "reaplus_macho_loads", "reaplus_macho_function_starts", "reaplus_macho_objc",
+      "reaplus_macho_classdump", "reaplus_apple_plist", "reaplus_apple_bundle", "reaplus_pkg_inspect",
+      "reaplus_binary_hardening", "reaplus_toolchain_identify",
     ],
   },
   {
@@ -70,12 +70,12 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["android", "apk", "dex", "jadx", "apktool", "manifest", "axml", "arsc", "permissions", "izin", "smali", "jni", "flutter", "dart", "bugreport", "ab backup"],
     formats: ["apk", "dex"],
     tools: [
-      "rea_android_axml_inspect", "rea_android_jni_map", "rea_apk_signature", "rea_apk_splits",
-      "rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_full", "rea_jadx_decompile",
-      "rea_jadx_xrefs", "rea_jadx_class_view", "rea_jadx_method_view", "rea_jadx_read",
-      "rea_android_jni", "rea_apktool_decode", "rea_apktool_resources",
-      "rea_flutter_scan", "rea_flutter_snapshot", "rea_android_forensics_inspect",
-      "rea_anti_analysis_scan", "rea_capability_matrix", "rea_hook_yara_synth", "rea_project_cache",
+      "reaplus_android_axml_inspect", "reaplus_android_jni_map", "reaplus_apk_signature", "reaplus_apk_splits",
+      "reaplus_jadx_manifest", "reaplus_jadx_classes", "reaplus_jadx_full", "reaplus_jadx_decompile",
+      "reaplus_jadx_xrefs", "reaplus_jadx_class_view", "reaplus_jadx_method_view", "reaplus_jadx_read",
+      "reaplus_android_jni", "reaplus_apktool_decode", "reaplus_apktool_resources",
+      "reaplus_flutter_scan", "reaplus_flutter_snapshot", "reaplus_android_forensics_inspect",
+      "reaplus_anti_analysis_scan", "reaplus_capability_matrix", "reaplus_hook_yara_synth", "reaplus_project_cache",
     ],
   },
   {
@@ -84,9 +84,9 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     summary: "Connected ADB devices, installed packages, logcat, pull, screenshot, dynamic recipes.",
     keywords: ["adb", "device", "emulator", "logcat", "screencap", "install apk", "pull", "cihaz"],
     tools: [
-      "rea_adb_devices", "rea_adb_packages", "rea_adb_ls", "rea_adb_pull",
-      "rea_adb_logcat", "rea_adb_screencap", "rea_adb_install",
-      "rea_android_dinamik_recete", "rea_android_recete_dogrula",
+      "reaplus_adb_devices", "reaplus_adb_packages", "reaplus_adb_ls", "reaplus_adb_pull",
+      "reaplus_adb_logcat", "reaplus_adb_screencap", "reaplus_adb_install",
+      "reaplus_android_dinamik_recete", "reaplus_android_recete_dogrula",
     ],
   },
   {
@@ -96,11 +96,11 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["ghidra", "cutter", "rizin", "decompile", "pseudocode", "xrefs", "disasm", "bindiff", "diff", "patch", "yama", "floss", "unicorn", "binary ninja", "kb", "knowledge base", "annotate", "rename", "export ida", "export ghidra", "cache"],
     formats: ["pe", "elf", "macho"],
     tools: [
-      "rea_ghidra_analyze", "rea_ghidra_funcs", "rea_ghidra_decompile", "rea_ghidra_xrefs",
-      "rea_ghidra_disasm", "rea_ghidra_vt", "rea_ghidra_batch_decompile",
-      "rea_cutter_funcs", "rea_cutter_decompile", "rea_cutter_disasm", "rea_cutter_xrefs",
-      "rea_bindiff_fonksiyonlar", "rea_bindiff_karsilastir", "rea_patch_diff", "rea_pro_bridges_caps",
-      "rea_kb_annotate", "rea_kb_export", "rea_project_cache",
+      "reaplus_ghidra_analyze", "reaplus_ghidra_funcs", "reaplus_ghidra_decompile", "reaplus_ghidra_xrefs",
+      "reaplus_ghidra_disasm", "reaplus_ghidra_vt", "reaplus_ghidra_batch_decompile",
+      "reaplus_cutter_funcs", "reaplus_cutter_decompile", "reaplus_cutter_disasm", "reaplus_cutter_xrefs",
+      "reaplus_bindiff_fonksiyonlar", "reaplus_bindiff_karsilastir", "reaplus_patch_diff", "reaplus_pro_bridges_caps",
+      "reaplus_kb_annotate", "reaplus_kb_export", "reaplus_project_cache",
     ],
   },
   {
@@ -110,9 +110,9 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["dotnet", ".net", "csharp", "c#", "cil", "ilspy", "il2cpp", "clr", "managed", "nativeaot", "assembly"],
     formats: ["pe"],
     tools: [
-      "rea_dotnet_cil_inspect", "rea_dotnet_metadata", "rea_dotnet_cil", "rea_ilspy_decompile",
-      "rea_il2cpp_metadata", "rea_il2cpp_dump", "rea_il2cpp_methods",
-      "rea_aot_detect", "rea_aot_profile", "rea_managed_compare", "rea_managed_verify",
+      "reaplus_dotnet_cil_inspect", "reaplus_dotnet_metadata", "reaplus_dotnet_cil", "reaplus_ilspy_decompile",
+      "reaplus_il2cpp_metadata", "reaplus_il2cpp_dump", "reaplus_il2cpp_methods",
+      "reaplus_aot_detect", "reaplus_aot_profile", "reaplus_managed_compare", "reaplus_managed_verify",
     ],
   },
   {
@@ -122,9 +122,9 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["firmware", "bios", "uefi", "spi", "ifd", "me lock", "me kilidi", "squashfs", "cpio", "initramfs", "coreboot", "cbfs", "fmap", "trx", "zigbee", "matter", "ota", "fpga", "xilinx", "ice40", "dtb", "devicetree", "mmio", "svd", "mcu", "iot", "router", "nvram"],
     formats: ["firmware"],
     tools: [
-      "rea_firmware_fs_inspect", "rea_firmware_mmio_scan", "rea_uefi_inspect", "rea_uefi_extract",
-      "rea_uefi_nvram_inspect", "rea_devicetree_inspect", "rea_fwimage_inspect",
-      "rea_firmware_extract", "rea_firmware_caps", "rea_raw_bytes_inspect",
+      "reaplus_firmware_fs_inspect", "reaplus_firmware_mmio_scan", "reaplus_uefi_inspect", "reaplus_uefi_extract",
+      "reaplus_uefi_nvram_inspect", "reaplus_devicetree_inspect", "reaplus_fwimage_inspect",
+      "reaplus_firmware_extract", "reaplus_firmware_caps", "reaplus_raw_bytes_inspect",
     ],
   },
   {
@@ -134,9 +134,9 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["ml", "model", "ai", "pickle", "pkl", "pytorch", "gguf", "safetensors", "onnx", "ort", "wheel", "whl", "pip", "pyinstaller", "deb", "vsix", "oci", "docker", "supply chain", "tedarik", "secret", "leak", "sizinti", "release"],
     formats: ["onnx", "whl", "dir"],
     tools: [
-      "rea_model_inspect", "rea_wheel_inspect", "rea_deb_inspect", "rea_pkg_inspect",
-      "rea_vsix_inspect", "rea_oci_inspect", "rea_release_exposure", "rea_yara_scan",
-      "rea_pyc_inspect", "rea_scan_repo",
+      "reaplus_model_inspect", "reaplus_wheel_inspect", "reaplus_deb_inspect", "reaplus_pkg_inspect",
+      "reaplus_vsix_inspect", "reaplus_oci_inspect", "reaplus_release_exposure", "reaplus_yara_scan",
+      "reaplus_pyc_inspect", "reaplus_scan_repo",
     ],
   },
   {
@@ -146,10 +146,10 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["minidump", "dmp", "mdmp", "crash", "bsod", "cokme", "evtx", "event log", "sysmon", "auditd", "forensics", "adli", "snapshot", "timeline", "bugreport"],
     formats: ["dmp", "evtx"],
     tools: [
-      "rea_minidump_inspect", "rea_evtx_inspect", "rea_auditlog_inspect",
-      "rea_crash_kayit_parse", "rea_crash_ozet", "rea_crash_timeline", "rea_crash_hint",
-      "rea_android_forensics_inspect", "rea_behavior_timeline", "rea_fs_snapshot",
-      "rea_mem_dump_info", "rea_mem_dump_scan",
+      "reaplus_minidump_inspect", "reaplus_evtx_inspect", "reaplus_auditlog_inspect",
+      "reaplus_crash_kayit_parse", "reaplus_crash_ozet", "reaplus_crash_timeline", "reaplus_crash_hint",
+      "reaplus_android_forensics_inspect", "reaplus_behavior_timeline", "reaplus_fs_snapshot",
+      "reaplus_mem_dump_info", "reaplus_mem_dump_scan",
     ],
   },
   {
@@ -159,9 +159,9 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["web3", "evm", "solidity", "smart contract", "proxy", "solana", "sbpf", "anchor", "wasm", "webassembly", "unreal", "unity", "unityfs", "addressables", "pak", "psp", "pbp", "sfo", "game", "oyun", "rom", "gpu", "dds", "glb", "beam", "erlang", "elixir"],
     formats: ["web3", "game", "wasm"],
     tools: [
-      "rea_web3_deep_inspect", "rea_evm_disasm", "rea_evm_stats", "rea_evm_selectors", "rea_evm_selector",
-      "rea_wasm_sections", "rea_wasm_imports", "rea_wasm_exports", "rea_wasm_decode",
-      "rea_game_archive_inspect", "rea_gpu_header_inspect", "rea_rom_inspect", "rea_beam_inspect",
+      "reaplus_web3_deep_inspect", "reaplus_evm_disasm", "reaplus_evm_stats", "reaplus_evm_selectors", "reaplus_evm_selector",
+      "reaplus_wasm_sections", "reaplus_wasm_imports", "reaplus_wasm_exports", "reaplus_wasm_decode",
+      "reaplus_game_archive_inspect", "reaplus_gpu_header_inspect", "reaplus_rom_inspect", "reaplus_beam_inspect",
     ],
   },
   {
@@ -171,10 +171,10 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["electron", "asar", "fuse", "ipc", "javascript", "js", "deobfuscate", "sourcemap", "vlq", "bundle", "sqlite", "database", "veritabani", "sql", "pcap", "pcapng", "ja3", "sni", "tcp stream", "protobuf", "grpc", "har", "network", "browser", "web"],
     formats: ["sqlite"],
     tools: [
-      "rea_js_deobfuscate", "rea_electron_fuses", "rea_electron_ipc", "rea_electron_window",
-      "rea_js_bundle", "rea_js_sourcemap", "rea_js_require", "rea_js_export_shape",
-      "rea_sqlite_snapshot", "rea_sqlite_query", "rea_pcap_streams_ja3", "rea_pcap_packets",
-      "rea_protobuf_wire_decode", "rea_protocol_infer", "rea_browser_har_import", "rea_browser_caps",
+      "reaplus_js_deobfuscate", "reaplus_electron_fuses", "reaplus_electron_ipc", "reaplus_electron_window",
+      "reaplus_js_bundle", "reaplus_js_sourcemap", "reaplus_js_require", "reaplus_js_export_shape",
+      "reaplus_sqlite_snapshot", "reaplus_sqlite_query", "reaplus_pcap_streams_ja3", "reaplus_pcap_packets",
+      "reaplus_protobuf_wire_decode", "reaplus_protocol_infer", "reaplus_browser_har_import", "reaplus_browser_caps",
     ],
   },
   {
@@ -184,11 +184,11 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     keywords: ["packer", "packed", "upx", "themida", "vmprotect", "vmp", "entropy", "entropi", "unpack", "oep", "malware", "zararli", "yara", "imphash", "fuzzy", "capa", "att&ck", "mitre", "api hash", "ror13", "emulate", "ioc", "strings", "obfuscated", "findcrypt", "crypto", "aes", "chacha", "sbox", "anti-debug", "anti-vm", "anti-frida", "xor", "stack string", "deobfuscate"],
     formats: ["pe", "elf"],
     tools: [
-      "rea_capability_matrix", "rea_api_hash_emu", "rea_hook_yara_synth",
-      "rea_packer_identify", "rea_crypto_constants", "rea_anti_analysis_scan", "rea_string_deobfuscate",
-      "rea_byte_entropy", "rea_upx_info", "rea_upx_unpack",
-      "rea_unpack_try", "rea_unpack_hunt", "rea_yara_scan", "rea_file_strings",
-      "rea_legacy_native_inspect", "rea_pro_bridges_caps",
+      "reaplus_capability_matrix", "reaplus_api_hash_emu", "reaplus_hook_yara_synth",
+      "reaplus_packer_identify", "reaplus_crypto_constants", "reaplus_anti_analysis_scan", "reaplus_string_deobfuscate",
+      "reaplus_byte_entropy", "reaplus_upx_info", "reaplus_upx_unpack",
+      "reaplus_unpack_try", "reaplus_unpack_hunt", "reaplus_yara_scan", "reaplus_file_strings",
+      "reaplus_legacy_native_inspect", "reaplus_pro_bridges_caps",
     ],
   },
   {
@@ -197,9 +197,9 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     summary: "Interactive Conduit radare2/x64dbg/LLDB/GDB sessions, Frida API/Stalker tracing, r2 ESIL/callgraph, live process memory read/scan/write.",
     keywords: ["frida", "stalker", "hook", "debug", "debugger", "breakpoint", "registers", "x64dbg", "lldb", "gdb", "radare2", "r2", "esil", "session", "memory", "bellek", "pointer scan"],
     tools: [
-      "rea_frida_api", "rea_frida_stalker", "rea_frida_pause", "rea_frida_resume",
-      "rea_r2_callgraph", "rea_r2_esil", "rea_r2_debug",
-      "rea_mem_regions", "rea_mem_modules", "rea_mem_read", "rea_mem_scan", "rea_mem_pointers", "rea_mem_write",
+      "reaplus_frida_api", "reaplus_frida_stalker", "reaplus_frida_pause", "reaplus_frida_resume",
+      "reaplus_r2_callgraph", "reaplus_r2_esil", "reaplus_r2_debug",
+      "reaplus_mem_regions", "reaplus_mem_modules", "reaplus_mem_read", "reaplus_mem_scan", "reaplus_mem_pointers", "reaplus_mem_write",
     ],
   },
 ];
@@ -323,8 +323,8 @@ export function routeMoeExperts(
 
   return {
     ok: true as const,
-    tool: "rea_expert_gate" as const,
-    summary: `MoE Gate activated Top-${selected.length} expert(s): [${selected.map((s) => s.expert.id).join(", ")}] -> ${activeTools.length} tools ready via rea_expert_run.`,
+    tool: "reaplus_expert_gate" as const,
+    summary: `MoE Gate activated Top-${selected.length} expert(s): [${selected.map((s) => s.expert.id).join(", ")}] -> ${activeTools.length} tools ready via reaplus_expert_run.`,
     details: {
       total_experts_in_pool: MOE_EXPERTS.length,
       activated_experts: selected.map(({ expert, score, matched }) => ({
@@ -335,7 +335,7 @@ export function routeMoeExperts(
         tool_count: expert.tools.length,
       })),
       active_tools: activeTools,
-      how_to_invoke: "Call rea_expert_run({ tool: '<tool_name>', arguments: { ... } }) to execute any active expert tool without bloating tools/list.",
+      how_to_invoke: "Call reaplus_expert_run({ tool: '<tool_name>', arguments: { ... } }) to execute any active expert tool without bloating tools/list.",
       all_expert_ids: MOE_EXPERTS.map((e) => e.id),
     },
   };

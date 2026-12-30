@@ -730,7 +730,7 @@ export function comparePngScreenshots(pathA: string, pathB: string, opts: Screen
   const ratio = totalPixels > 0 ? Math.round((changedPixels / totalPixels) * 1000000) / 1000000 : 0;
   return {
     ok: true as const,
-    tool: "rea_browser_compare",
+    tool: "reaplus_browser_compare",
     summary: `PNG diff (${compW}x${compH}): ${changedPixels}/${totalPixels} px changed (${(ratio * 100).toFixed(2)}%), ${changedRegions.length} changed region(s)${writtenDiffPath ? `, diff=${writtenDiffPath}` : ""}`,
     details: {
       dimensions_a: { width: imgA.width, height: imgA.height },

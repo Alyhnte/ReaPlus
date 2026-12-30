@@ -6,10 +6,10 @@ import { createServer } from "node:http";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HOPPER_TOOLS, hopperDurumu, rea_hopper_istek, rea_hopper_tara } from "../dist/rea-domains/hopper/HopperProvider.js";
-import { IDA_TOOLS, rea_ida_flirt, rea_ida_idb } from "../dist/rea-domains/ida/IdaProvider.js";
-import { JEB_TOOLS, rea_jeb_sorgu } from "../dist/rea-domains/jeb/JebProvider.js";
-import { rea_crash_kayit_parse, rea_crash_ozet } from "../dist/rea-domains/crash/RecordedCrash.js";
+import { HOPPER_TOOLS, hopperDurumu, reaplus_hopper_istek, reaplus_hopper_tara } from "../dist/rea-domains/hopper/HopperProvider.js";
+import { IDA_TOOLS, reaplus_ida_flirt, reaplus_ida_idb } from "../dist/rea-domains/ida/IdaProvider.js";
+import { JEB_TOOLS, reaplus_jeb_sorgu } from "../dist/rea-domains/jeb/JebProvider.js";
+import { reaplus_crash_kayit_parse, reaplus_crash_ozet } from "../dist/rea-domains/crash/RecordedCrash.js";
 
 const YOK = "C:\\yok\\olmayan-hedef-rea-plus.bin";
 const TMP = mkdtempSync(join(tmpdir(), "rea-prov-crash-"));
@@ -45,28 +45,28 @@ before(async () => {
 after(async () => { await new Promise((ok) => srv.close(() => ok())); });
 
 describe("provider-crash kapıları (gerçek)", () => {
-  it("HOPPER_TOOLS 4 isimli, rea_hopper_ prefixli", () => {
+  it("HOPPER_TOOLS 4 isimli, reaplus_hopper_ prefixli", () => {
     assert.equal(HOPPER_TOOLS.length, 4);
-    for (const a of HOPPER_TOOLS) assert.ok(a.startsWith("rea_hopper_"));
+    for (const a of HOPPER_TOOLS) assert.ok(a.startsWith("reaplus_hopper_"));
   });
   it("hopper tara: düz string bulur (offline GERÇEK)", () => {
-    const s = rea_hopper_tara(SAHTE, "gcc:");
+    const s = reaplus_hopper_tara(SAHTE, "gcc:");
     assert.equal(s.ok, true);
     assert.ok(s.sayi >= 1);
     assert.ok(s.eslesmeler[0].metin.toLowerCase().includes("gcc"));
   });
   it("hopper tara: regex desen bulur", () => {
-    const s = rea_hopper_tara(SAHTE, "0x[0-9a-f]+", true);
+    const s = reaplus_hopper_tara(SAHTE, "0x[0-9a-f]+", true);
     assert.equal(s.ok, true);
     assert.ok(s.sayi >= 2);
   });
   it("hopper tara: olmayan hedef unsupported", () => {
-    const s = rea_hopper_tara(YOK, "x");
+    const s = reaplus_hopper_tara(YOK, "x");
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("hopper istek: kapı (yoksa fallbackli unsupported, varsa dosya üretir)", () => {
-    const s = rea_hopper_istek(SAHTE, ["0x401000"]);
+    const s = reaplus_hopper_istek(SAHTE, ["0x401000"]);
     if (!hopperDurumu().tamam) {
       assert.equal(s.ok, false);
       assert.match(s.neden, /fallback/i);
@@ -76,59 +76,59 @@ describe("provider-crash kapıları (gerçek)", () => {
       assert.ok(JSON.parse(readFileSync(s.istekDosyasi, "utf8")).hedef === SAHTE);
     }
   });
-  it("IDA_TOOLS 4 isimli, rea_ida_ prefixli", () => {
+  it("IDA_TOOLS 4 isimli, reaplus_ida_ prefixli", () => {
     assert.equal(IDA_TOOLS.length, 4);
-    for (const a of IDA_TOOLS) assert.ok(a.startsWith("rea_ida_"));
+    for (const a of IDA_TOOLS) assert.ok(a.startsWith("reaplus_ida_"));
   });
   it("ida flirt: sahte metinde derleyici izi bulur (offline GERÇEK)", () => {
-    const s = rea_ida_flirt(SAHTE);
+    const s = reaplus_ida_flirt(SAHTE);
     assert.equal(s.ok, true);
     assert.ok(s.eslesmeler.includes("MSVC"));
     assert.ok(s.surumler.some((v) => v.includes("GCC")));
   });
   it("ida flirt/idb: olmayan hedef unsupported", () => {
-    assert.equal(rea_ida_flirt(YOK).code, "capability_unsupported");
-    assert.equal(rea_ida_idb(YOK, join(TMP, "c.idb")).code, "capability_unsupported");
+    assert.equal(reaplus_ida_flirt(YOK).code, "capability_unsupported");
+    assert.equal(reaplus_ida_idb(YOK, join(TMP, "c.idb")).code, "capability_unsupported");
   });
   it("ida idb: boş cikti yolu unsupported (idat koşmaz)", () => {
-    const s = rea_ida_idb(SAHTE, "   ");
+    const s = reaplus_ida_idb(SAHTE, "   ");
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
-  it("JEB_TOOLS rea_jeb_ prefixli, sorgu dahil", () => {
-    for (const a of JEB_TOOLS) assert.ok(a.startsWith("rea_jeb_"));
-    assert.ok(JEB_TOOLS.includes("rea_jeb_sorgu"));
+  it("JEB_TOOLS reaplus_jeb_ prefixli, sorgu dahil", () => {
+    for (const a of JEB_TOOLS) assert.ok(a.startsWith("reaplus_jeb_"));
+    assert.ok(JEB_TOOLS.includes("reaplus_jeb_sorgu"));
   });
   it("jeb sorgu: URL yoksa unsupported", async () => {
-    const s = await rea_jeb_sorgu("", "tools/call", "{}");
+    const s = await reaplus_jeb_sorgu("", "tools/call", "{}");
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("jeb sorgu: yerel sahte MCP ucuna GERÇEK POST", async () => {
-    const s = await rea_jeb_sorgu(sahteUrl, "tools/call", JSON.stringify({ ping: 1 }));
+    const s = await reaplus_jeb_sorgu(sahteUrl, "tools/call", JSON.stringify({ ping: 1 }));
     assert.equal(s.ok, true);
     assert.equal(s.durum, 200);
     assert.ok(s.govde.includes("ping"));
   });
   it("crash parse: sahte not sinyal+thread+register verir", () => {
-    const s = rea_crash_kayit_parse(NOT);
+    const s = reaplus_crash_kayit_parse(NOT);
     assert.equal(s.ok, true);
     assert.match(s.sinyal, /SIGSEGV/i);
     assert.equal(s.threadSayisi, 2);
     assert.ok(s.registerlar.length >= 2);
   });
   it("crash özet: thread sayısı, sinyal, ilk frame", () => {
-    const s = rea_crash_ozet(NOT);
+    const s = reaplus_crash_ozet(NOT);
     assert.equal(s.ok, true);
     assert.equal(s.threadSayisi, 2);
     assert.match(s.sinyal, /SIGSEGV/i);
     assert.ok(s.ilkFrame.includes("0x401005"));
   });
   it("crash: dosya yolu desteği + boş girdi kapısı", () => {
-    const d = rea_crash_ozet(NOT_DOSYA);
+    const d = reaplus_crash_ozet(NOT_DOSYA);
     assert.equal(d.ok, true);
     assert.equal(d.threadSayisi, 2);
-    const b = rea_crash_kayit_parse("   ");
+    const b = reaplus_crash_kayit_parse("   ");
     assert.equal(b.ok, false);
     assert.equal(b.code, "capability_unsupported");
   });

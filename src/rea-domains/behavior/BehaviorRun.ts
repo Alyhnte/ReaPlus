@@ -1,5 +1,5 @@
 // rea-domains/behavior: tek çağrıda uçtan uca davranış koşusu (spawn+api+net birleşimi).
-// rea_behavior_full hazır olay listelerini birleştirir; bu koşucu olayları kendisi toplar:
+// reaplus_behavior_full hazır olay listelerini birleştirir; bu koşucu olayları kendisi toplar:
 // hedef süreç gerçekten koşar (spawn), api/net katmanları enjekte toplayıcıdan ya da netUrl
 // ile gerçek yakalamadan gelir, hepsi tek profilde birleşir. Kayıt dosyası yazılmaz.
 // Kurallar: zaman aşımı zorunlu (varsayılan 30sn) → kısmi profil + işaret (sahte tam yok);
@@ -9,10 +9,10 @@ import { addAbortListener } from "node:events";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_behavior_full } from "./BehaviorFull.js";
-import { rea_behavior_timeline, type DavranışOlay } from "./BehaviorTimeline.js";
+import { reaplus_behavior_full } from "./BehaviorFull.js";
+import { reaplus_behavior_timeline, type DavranışOlay } from "./BehaviorTimeline.js";
 import type { ApiOlay } from "./FileRegProfiles.js";
-import { rea_net_capture } from "./NetCapture.js";
+import { reaplus_net_capture } from "./NetCapture.js";
 
 // Tek koşu kaydı: komut + pid + süre + çıkış (sinyal ölüm dahil).
 export interface BehaviorRunKaydı {
@@ -32,8 +32,8 @@ export interface BehaviorRunKısmi {
 }
 // Sonuç: tam profilde ok:true; zaman aşımı/çöküş/eksik backend ok:false + işaret + kısmi.
 export type BehaviorRunSonucu =
-  | { ok: true; tool: "rea_behavior_run"; cizelge: DavranışOlay[]; ozet: string; bulgular: string[]; kayıt: BehaviorRunKaydı; eksik_katmanlar: string[]; zaman_aşımı: false; crash: false }
-  | { ok: false; code: "zaman_aşımı" | "crash" | "capability_unsupported"; reason: string; tool: "rea_behavior_run"; zaman_aşımı: boolean; crash: boolean; eksik_katmanlar: string[]; kismi: BehaviorRunKısmi };
+  | { ok: true; tool: "reaplus_behavior_run"; cizelge: DavranışOlay[]; ozet: string; bulgular: string[]; kayıt: BehaviorRunKaydı; eksik_katmanlar: string[]; zaman_aşımı: false; crash: false }
+  | { ok: false; code: "zaman_aşımı" | "crash" | "capability_unsupported"; reason: string; tool: "reaplus_behavior_run"; zaman_aşımı: boolean; crash: boolean; eksik_katmanlar: string[]; kismi: BehaviorRunKısmi };
 
 // Canlı hedefe kanca atan api toplayıcı (pid ile çağrılır); null = backend yok.
 export type ApiToplayıcı = (pid: number) => Promise<ApiOlay[] | null>;
@@ -45,7 +45,7 @@ export interface BehaviorRunSeçenek {
   apiOlaylari?: ApiOlay[] | ApiToplayıcı; // Verilmezse api katmanı eksik sayılır (sahte iz yok).
   netOlaylari?: DavranışOlay[] | NetToplayıcı; // Verilmezse net eksik; netUrl varsa gerçek yakalama denenir.
   netUrl?: string; // Yalnız localhost/data: (NetCapture kapısı dışını reddeder).
-  dosyaProfili?: boolean; // rea_behavior_full'a geçirilir (varsayılan true).
+  dosyaProfili?: boolean; // reaplus_behavior_full'a geçirilir (varsayılan true).
   signal?: AbortSignal; // İptalde çocuk süreç ağacı anında öldürülür (RP-ASYNC-01).
 }
 
@@ -54,7 +54,7 @@ export const VARSAYILAN_KOŞU_ZAMAN_AŞIMI_MS = 30_000;
 const EN_KISA_MS = 200;
 const EN_UZUN_MS = 120_000;
 const ÖLDÜRME_PAYI_MS = 3000;
-const ARAÇ = "rea_behavior_run";
+const ARAÇ = "reaplus_behavior_run";
 
 // Çocuk süreç ağacını öldürür (Windows: taskkill /T /F, POSIX: grup SIGKILL); hatayı yutar.
 function ağacıÖldür(child: ChildProcess): Promise<void> {
@@ -104,7 +104,7 @@ async function netUrlYakala(url: string, ms: number): Promise<DavranışOlay[] |
   const har = join(tmpdir(), `rea-davranis-${process.pid}-${Date.now()}.har`);
   try {
     const sn = Math.min(Math.max(Math.ceil(ms / 1000), 3), 15);
-    const r = await rea_net_capture(url, sn, har);
+    const r = await reaplus_net_capture(url, sn, har);
     if (!r.ok) return null;
     return [{ kaynak: "net", zaman: Date.now(), detay: r.summary }];
   } catch {
@@ -115,7 +115,7 @@ async function netUrlYakala(url: string, ms: number): Promise<DavranışOlay[] |
 }
 
 // Tek çağrıda uçtan uca koşu: spawn + api/net toplama + birleşik profil.
-export async function rea_behavior_run(komut: string, seçenek: BehaviorRunSeçenek = {}): Promise<BehaviorRunSonucu> {
+export async function reaplus_behavior_run(komut: string, seçenek: BehaviorRunSeçenek = {}): Promise<BehaviorRunSonucu> {
   const args = [...(seçenek.args ?? [])];
   const boşKayıt = (pid: number | null, süre_ms = 0): BehaviorRunKaydı => ({ komut: String(komut ?? ""), args, pid, süre_ms, çıkış_kodu: null, sinyal: null });
   const boşKısmi = (neden: string, kayıt: BehaviorRunKaydı): BehaviorRunKısmi => ({ cizelge: [], bulgular: [neden], ozet: `koşu yok: ${neden}`, kayıt });
@@ -223,12 +223,12 @@ export async function rea_behavior_run(komut: string, seçenek: BehaviorRunSeçe
 
   // Birleşim: önce api+net raporu (mevcut saf mantık), üstüne process kanıtı eklenip yeniden dizilir.
   const dosyaProfili = seçenek.dosyaProfili ?? true;
-  const rapor = apiOlaylar.length > 0 ? rea_behavior_full(apiOlaylar, netOlaylar.length > 0 ? netOlaylar : undefined, dosyaProfili) : null;
+  const rapor = apiOlaylar.length > 0 ? reaplus_behavior_full(apiOlaylar, netOlaylar.length > 0 ? netOlaylar : undefined, dosyaProfili) : null;
   const tabanCizelge: DavranışOlay[] = rapor && rapor.ok ? rapor.cizelge : [];
   const tabanBulgular: string[] = rapor && rapor.ok ? [...rapor.bulgular] : [`olay=${olaylar.length + netOlaylar.length}`];
   const tabanÖzet = rapor && rapor.ok ? rapor.ozet : "";
   const hepsi = [...tabanCizelge, ...olaylar];
-  const dizili = rea_behavior_timeline(hepsi);
+  const dizili = reaplus_behavior_timeline(hepsi);
   const cizelge = dizili.ok ? dizili.details.sıralı : hepsi;
   const kayıt: BehaviorRunKaydı = { komut, args, pid, süre_ms, çıkış_kodu: kod, sinyal };
   const damga = `komut=${komut}`, sonuç = `çıkış=${sinyal ?? kod}`;

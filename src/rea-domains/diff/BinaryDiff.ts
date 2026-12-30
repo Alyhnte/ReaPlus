@@ -10,7 +10,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, openSync, readSync, statSync } from "node:fs";
 
-export const BINDIFF_TOOLS = ["rea_bindiff_fonksiyonlar", "rea_bindiff_karsilastir"] as const;
+export const BINDIFF_TOOLS = ["reaplus_bindiff_fonksiyonlar", "reaplus_bindiff_karsilastir"] as const;
 
 const PENCERE = 65536; // tek okuma üst sınırı (streaming tavanı)
 const IMZA_BAYT = 16; // imza = fonksiyonun ilk 16 baytı (hex)
@@ -258,7 +258,7 @@ function retBol(akis: Akis, aralik: MetinAraligi): FonkDesc[] {
 }
 
 // Dosyadaki fonksiyonları listele: sembol varsa adla, yoksa adresle.
-export function rea_bindiff_fonksiyonlar(yol: string) {
+export function reaplus_bindiff_fonksiyonlar(yol: string) {
   if (!yol) return engel("yol boş");
   if (!existsSync(yol)) return engel(`dosya yok: ${yol}`);
   let akis: Akis;
@@ -279,7 +279,7 @@ export function rea_bindiff_fonksiyonlar(yol: string) {
       if ("hata" in m) return engel(m.hata);
       const fonksiyonlar = retBol(akis, m);
       return {
-        ok: true as const, arac: "rea_bindiff_fonksiyonlar", dosya: yol, bicim: "pe" as const,
+        ok: true as const, arac: "reaplus_bindiff_fonksiyonlar", dosya: yol, bicim: "pe" as const,
         sembollu: false, fonksiyonlar, sayi: fonksiyonlar.length,
         istatistik: { okunanBayt: akis.okunan, azamiBellekBayt: akis.tavan } satisfies Istatistik,
       };
@@ -297,14 +297,14 @@ export function rea_bindiff_fonksiyonlar(yol: string) {
         };
       });
       return {
-        ok: true as const, arac: "rea_bindiff_fonksiyonlar", dosya: yol, bicim: "elf" as const,
+        ok: true as const, arac: "reaplus_bindiff_fonksiyonlar", dosya: yol, bicim: "elf" as const,
         sembollu: true, fonksiyonlar, sayi: fonksiyonlar.length,
         istatistik: { okunanBayt: akis.okunan, azamiBellekBayt: akis.tavan } satisfies Istatistik,
       };
     }
     const fonksiyonlar = retBol(akis, aralik);
     return {
-      ok: true as const, arac: "rea_bindiff_fonksiyonlar", dosya: yol, bicim: "elf" as const,
+      ok: true as const, arac: "reaplus_bindiff_fonksiyonlar", dosya: yol, bicim: "elf" as const,
       sembollu: false, fonksiyonlar, sayi: fonksiyonlar.length,
       istatistik: { okunanBayt: akis.okunan, azamiBellekBayt: akis.tavan } satisfies Istatistik,
     };
@@ -314,10 +314,10 @@ export function rea_bindiff_fonksiyonlar(yol: string) {
 }
 
 // İki sürümü karşılaştır: eklenen / çıkarılan / değişen / aynen.
-export function rea_bindiff_karsilastir(eskiYol: string, yeniYol: string) {
-  const e = rea_bindiff_fonksiyonlar(eskiYol);
+export function reaplus_bindiff_karsilastir(eskiYol: string, yeniYol: string) {
+  const e = reaplus_bindiff_fonksiyonlar(eskiYol);
   if (!e.ok) return e;
-  const y = rea_bindiff_fonksiyonlar(yeniYol);
+  const y = reaplus_bindiff_fonksiyonlar(yeniYol);
   if (!y.ok) return y;
   const tuketilen = new Set<FonkDesc>();
   const yeniKuyruk = new Map<string, FonkDesc[]>();
@@ -359,7 +359,7 @@ export function rea_bindiff_karsilastir(eskiYol: string, yeniYol: string) {
   cikarilan.sort((a, b) => a.offset - b.offset);
   degisen.sort((a, b) => (a.kimlik < b.kimlik ? -1 : a.kimlik > b.kimlik ? 1 : 0));
   return {
-    ok: true as const, arac: "rea_bindiff_karsilastir", eski: eskiYol, yeni: yeniYol,
+    ok: true as const, arac: "reaplus_bindiff_karsilastir", eski: eskiYol, yeni: yeniYol,
     eklenen, cikarilan, degisen, aynen,
     ozet: { eklenen: eklenen.length, cikarilan: cikarilan.length, degisen: degisen.length, aynen: aynen.length },
     istatistik: {

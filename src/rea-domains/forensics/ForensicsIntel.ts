@@ -7,11 +7,11 @@ import { inflateRawSync } from "node:zlib";
 import { extractX509Names } from "../binary-intel/BinaryIntel.js";
 
 export const FORENSICS_INTEL_TOOLS = [
-  "rea_apk_signature",
-  "rea_model_inspect",
-  "rea_wheel_inspect",
-  "rea_evtx_inspect",
-  "rea_yara_scan",
+  "reaplus_apk_signature",
+  "reaplus_model_inspect",
+  "reaplus_wheel_inspect",
+  "reaplus_evtx_inspect",
+  "reaplus_yara_scan",
 ] as const;
 
 const MAX_READ_BYTES = 32 * 1024 * 1024;
@@ -125,7 +125,7 @@ function readZipEntryData(buf: Buffer, e: ZipEntry): Buffer | null {
 }
 
 // ---------------------------------------------------------------------------
-// 1. rea_apk_signature: APK Signature Scheme v1 / v2 / v3 / v3.1 + cert info
+// 1. reaplus_apk_signature: APK Signature Scheme v1 / v2 / v3 / v3.1 + cert info
 // ---------------------------------------------------------------------------
 
 const APK_SIG_MAGIC = Buffer.from("APK Sig Block 42", "ascii");
@@ -185,7 +185,7 @@ function extractApkBlockCerts(blockVal: Buffer, scheme: "v2" | "v3" | "v3.1"): A
   return out;
 }
 
-export function rea_apk_signature(yol: string) {
+export function reaplus_apk_signature(yol: string) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -282,7 +282,7 @@ export function rea_apk_signature(yol: string) {
 
   return {
     ok: true as const,
-    tool: "rea_apk_signature" as const,
+    tool: "reaplus_apk_signature" as const,
     summary: `APK signatures=${activeSchemes.length ? activeSchemes.join("+") : "unsigned"} signers=${signers.length} anomalies=${anomalies.length}`,
     details: {
       signed: activeSchemes.length > 0,
@@ -300,7 +300,7 @@ export function rea_apk_signature(yol: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. rea_model_inspect: GGUF / Safetensors / Safe Static Pickle Auditor
+// 2. reaplus_model_inspect: GGUF / Safetensors / Safe Static Pickle Auditor
 // ---------------------------------------------------------------------------
 
 const DANGEROUS_PICKLE_MODULES = new Set([
@@ -441,7 +441,7 @@ function walkPickleStatic(data: Buffer): {
   return { protocol, imports, reduce_count: reduceCount, build_count: buildCount, risk, findings };
 }
 
-export function rea_model_inspect(yol: string) {
+export function reaplus_model_inspect(yol: string) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -471,7 +471,7 @@ export function rea_model_inspect(yol: string) {
     }
     return {
       ok: true as const,
-      tool: "rea_model_inspect" as const,
+      tool: "reaplus_model_inspect" as const,
       summary: `GGUF v${version} tensors=${tensorCount} kv_pairs=${kvCount} risk=clean`,
       details: {
         format: "gguf",
@@ -507,7 +507,7 @@ export function rea_model_inspect(yol: string) {
         }
         return {
           ok: true as const,
-          tool: "rea_model_inspect" as const,
+          tool: "reaplus_model_inspect" as const,
           summary: `Safetensors tensors=${tensorNames.length} dtypes=${[...dtypes].join(",") || "none"} risk=clean`,
           details: {
             format: "safetensors",
@@ -546,7 +546,7 @@ export function rea_model_inspect(yol: string) {
       }
       return {
         ok: true as const,
-        tool: "rea_model_inspect" as const,
+        tool: "reaplus_model_inspect" as const,
         summary: `PyTorch ZIP pickle_files=${pklEntries.length} imports=${allImports.length} risk=${risk}`,
         details: {
           format: "pytorch-zip",
@@ -569,7 +569,7 @@ export function rea_model_inspect(yol: string) {
     const w = walkPickleStatic(buf);
     return {
       ok: true as const,
-      tool: "rea_model_inspect" as const,
+      tool: "reaplus_model_inspect" as const,
       summary: `Raw Pickle proto=${w.protocol ?? 0} imports=${w.imports.length} reduce=${w.reduce_count} risk=${w.risk}`,
       details: {
         format: "pickle",
@@ -589,7 +589,7 @@ export function rea_model_inspect(yol: string) {
   if (buf.length >= 16 && buf.subarray(4, 8).toString("ascii") === "ORTM") {
     return {
       ok: true as const,
-      tool: "rea_model_inspect" as const,
+      tool: "reaplus_model_inspect" as const,
       summary: `ONNX Runtime (.ort FlatBuffers ORTM) size=${size} risk=clean`,
       details: {
         format: "onnx-runtime-ort",
@@ -607,7 +607,7 @@ export function rea_model_inspect(yol: string) {
   if (onnx) {
     return {
       ok: true as const,
-      tool: "rea_model_inspect" as const,
+      tool: "reaplus_model_inspect" as const,
       summary: `ONNX ir_version=${onnx.ir_version ?? "?"} producer=${onnx.producer_name ?? "unknown"} nodes=${onnx.graph_node_count} initializers=${onnx.graph_initializer_count} risk=clean`,
       details: {
         format: "onnx",
@@ -740,12 +740,12 @@ function parseOnnxModelProto(buf: Buffer): {
 }
 
 // ---------------------------------------------------------------------------
-// 3. rea_wheel_inspect: Python .whl (RECORD SHA-256 verification) & PyInstaller
+// 3. reaplus_wheel_inspect: Python .whl (RECORD SHA-256 verification) & PyInstaller
 // ---------------------------------------------------------------------------
 
 const PYINSTALLER_MAGIC = Buffer.from([0x4d, 0x45, 0x49, 0x0c, 0x0b, 0x0a, 0x0b, 0x0e]);
 
-export function rea_wheel_inspect(yol: string) {
+export function reaplus_wheel_inspect(yol: string) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -795,7 +795,7 @@ export function rea_wheel_inspect(yol: string) {
     const hasPyz315 = pyver >= 315 || (buf.includes(Buffer.from("PYZ\0", "ascii")) && pyver >= 314);
     return {
       ok: true as const,
-      tool: "rea_wheel_inspect" as const,
+      tool: "reaplus_wheel_inspect" as const,
       summary: `PyInstaller pyver=${pyver} entries=${entries.length} unaccounted=${unaccountedArchiveBytes}B${hasPyz315 ? " pyz315_compat=yes" : ""}`,
       details: {
         format: "pyinstaller",
@@ -891,7 +891,7 @@ export function rea_wheel_inspect(yol: string) {
 
   return {
     ok: true as const,
-    tool: "rea_wheel_inspect" as const,
+    tool: "reaplus_wheel_inspect" as const,
     summary: `wheel ${metadata.Name?.[0] ?? "unknown"}==${metadata.Version?.[0] ?? "?"} verified=${verified.length} mismatched=${mismatched.length} size_mismatches=${sizeMismatches.length} native=${nativeExtensions.length}`,
     details: {
       format: "python-wheel",
@@ -917,7 +917,7 @@ export function rea_wheel_inspect(yol: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. rea_evtx_inspect: Windows Event Log (.evtx) binary inspector
+// 4. reaplus_evtx_inspect: Windows Event Log (.evtx) binary inspector
 // ---------------------------------------------------------------------------
 
 const EVTX_FILE_MAGIC = Buffer.from("ElfFile\0", "ascii");
@@ -1040,7 +1040,7 @@ export function parseK8sAuditLog(text: string, maxEvents = 100): Record<string, 
   };
 }
 
-export function rea_evtx_inspect(yol: string, limit = 100) {
+export function reaplus_evtx_inspect(yol: string, limit = 100) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -1052,7 +1052,7 @@ export function rea_evtx_inspect(yol: string, limit = 100) {
     if (k8s) {
       return {
         ok: true as const,
-        tool: "rea_evtx_inspect" as const,
+        tool: "reaplus_evtx_inspect" as const,
         summary: `K8s Audit Log: ${k8s.total_events} event(s), ${(k8s.security_findings as unknown[]).length} security hit(s)`,
         details: { ...k8s, truncated, file_size: size },
       };
@@ -1129,7 +1129,7 @@ export function rea_evtx_inspect(yol: string, limit = 100) {
 
   return {
     ok: true as const,
-    tool: "rea_evtx_inspect" as const,
+    tool: "reaplus_evtx_inspect" as const,
     summary: `EVTX v${majorVer}.${minorVer} chunks=${chunksParsed} records=${totalRecords} security_hits=${securityHits.length}`,
     details: {
       version: `${majorVer}.${minorVer}`,
@@ -1153,7 +1153,7 @@ export function rea_evtx_inspect(yol: string, limit = 100) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. rea_yara_scan: Native YARA-X (yr) / YARA + Pure-TS YARA-Lite Fallback
+// 5. reaplus_yara_scan: Native YARA-X (yr) / YARA + Pure-TS YARA-Lite Fallback
 // ---------------------------------------------------------------------------
 
 interface YaraLiteRule {
@@ -1317,7 +1317,7 @@ function findNativeYara(): { bin: string; engine: "yara-x" | "yara" } | null {
   return null;
 }
 
-export function rea_yara_scan(yol: string, ruleTextOrPath: string) {
+export function reaplus_yara_scan(yol: string, ruleTextOrPath: string) {
   if (!yol || !existsSync(yol)) return engel(`hedef dosya yok: ${yol}`);
   if (!ruleTextOrPath || typeof ruleTextOrPath !== "string") return engel("YARA kuralı veya kural dosya yolu boş");
 
@@ -1338,7 +1338,7 @@ export function rea_yara_scan(yol: string, ruleTextOrPath: string) {
           .map((l) => ({ rule: l.split(/\s+/)[0] ?? l, offsets: [] as number[] }));
         return {
           ok: true as const,
-          tool: "rea_yara_scan" as const,
+          tool: "reaplus_yara_scan" as const,
           summary: `${native.engine}: ${matches.length} rule match(es)`,
           details: {
             engine: native.engine,
@@ -1387,7 +1387,7 @@ export function rea_yara_scan(yol: string, ruleTextOrPath: string) {
 
   return {
     ok: true as const,
-    tool: "rea_yara_scan" as const,
+    tool: "reaplus_yara_scan" as const,
     summary: `yara-lite: ${matches.length}/${rules.length} rule match(es)`,
     details: {
       engine: "yara-lite-ts" as const,

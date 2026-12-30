@@ -3,7 +3,7 @@
 // Kapsam: (1) AsyncJobManager birimi (kuyruk/es-zamanlilik tavani, kuyrukta
 // ve calisirken iptal, hata sonucu), (2) gercek stdio JSON-RPC (opt-in
 // yuzey 176 arac, whitelist disi isError, job yasam dongusu, calisan
-// rea_process_run job'inin cocuk surec agacini oldurerek iptali).
+// reaplus_process_run job'inin cocuk surec agacini oldurerek iptali).
 // Canli debugger/ag yok; dogan her surec test sonunda oldurulur.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -23,9 +23,9 @@ describe("AsyncJobManager (birim)", () => {
   it("whitelist yalniz AbortSignal alan guvenli uzun araclari icerir; opt-in yalniz '1'", () => {
     // Dalga E/2: pilot + tarama (is-yuzu hizli iptal, salt-okur) + davranis kosusu
     // (async-ozel; iptalde hizli cancelled, artik surec kendi timeout'uyla temizlenir).
-    // Elenen: rea_jadx_full (spawnSync event-loop'u kilitler + cocuk handle'i yok,
-    // iptal ortada islemez), rea_behavior_full (saf senkron hesap, uzun degil).
-    assert.deepEqual([...ASYNC_JOB_TOOLS], ["rea_process_run", "rea_scan_repo", "rea_behavior_run"]);
+    // Elenen: reaplus_jadx_full (spawnSync event-loop'u kilitler + cocuk handle'i yok,
+    // iptal ortada islemez), reaplus_behavior_full (saf senkron hesap, uzun degil).
+    assert.deepEqual([...ASYNC_JOB_TOOLS], ["reaplus_process_run", "reaplus_scan_repo", "reaplus_behavior_run"]);
     assert.equal(asyncJobsEnabled({ REA_ASYNC_JOBS: "1" }), true);
     assert.equal(asyncJobsEnabled({ REA_ASYNC_JOBS: "true" }), false);
     assert.equal(asyncJobsEnabled({}), false);
@@ -35,9 +35,9 @@ describe("AsyncJobManager (birim)", () => {
     const m = new AsyncJobManager({ maxConcurrent: 2 });
     const baslayan = [];
     const gecikmeli = (ad, ms) => async () => { baslayan.push(ad); await bekle(ms); return { ok: true, ad }; };
-    const a = m.start("rea_process_run", gecikmeli("a", 60));
-    const b = m.start("rea_process_run", gecikmeli("b", 60));
-    const c = m.start("rea_process_run", gecikmeli("c", 5));
+    const a = m.start("reaplus_process_run", gecikmeli("a", 60));
+    const b = m.start("reaplus_process_run", gecikmeli("b", 60));
+    const c = m.start("reaplus_process_run", gecikmeli("c", 5));
     assert.equal(m.status(c.id).status, "queued");
     assert.deepEqual(baslayan, ["a", "b"]);
     assert.equal((await m.wait(c.id)).status, "succeeded");
@@ -50,8 +50,8 @@ describe("AsyncJobManager (birim)", () => {
   it("kuyruktaki is calismadan cancelled olur ve runner hic cagrilmaz", async () => {
     const m = new AsyncJobManager({ maxConcurrent: 1 });
     let cagrildi = false;
-    const uzun = m.start("rea_process_run", async () => { await bekle(80); return { ok: true }; });
-    const bekleyen = m.start("rea_process_run", async () => { cagrildi = true; return { ok: true }; });
+    const uzun = m.start("reaplus_process_run", async () => { await bekle(80); return { ok: true }; });
+    const bekleyen = m.start("reaplus_process_run", async () => { cagrildi = true; return { ok: true }; });
     assert.equal(m.cancel(bekleyen.id).status, "cancelled");
     assert.equal((await m.wait(bekleyen.id)).status, "cancelled");
     assert.equal(m.result(bekleyen.id).ready, true);
@@ -68,7 +68,7 @@ describe("AsyncJobManager (birim)", () => {
     try {
       for (let i = 0; i < 3000; i += 1) writeFileSync(join(dir, `f${i}.js`), `const v${i} = ${i};\n`);
       const m = new AsyncJobManager({ maxConcurrent: 1 });
-      const job = m.start("rea_scan_repo", (signal) => reaScanRepoStaged({ path: dir }, { mcpReq: { signal } }));
+      const job = m.start("reaplus_scan_repo", (signal) => reaScanRepoStaged({ path: dir }, { mcpReq: { signal } }));
       assert.equal(m.status(job.id).status, "running");
       const t0 = Date.now();
       m.cancel(job.id);
@@ -83,10 +83,10 @@ describe("AsyncJobManager (birim)", () => {
 
   it("calisan is AbortSignal ile cancelled olur; firlatan is failed + error tasir", async () => {
     const m = new AsyncJobManager();
-    const uyuyan = m.start("rea_process_run", (signal) => new Promise((resolve) => {
+    const uyuyan = m.start("reaplus_process_run", (signal) => new Promise((resolve) => {
       signal.addEventListener("abort", () => resolve({ ok: false, code: "cancelled", reason: "iptal" }), { once: true });
     }));
-    const bozuk = m.start("rea_process_run", async () => { throw new Error("patladi"); });
+    const bozuk = m.start("reaplus_process_run", async () => { throw new Error("patladi"); });
     m.cancel(uyuyan.id);
     assert.equal((await m.wait(uyuyan.id)).status, "cancelled");
     const b = await m.wait(bozuk.id);
@@ -139,7 +139,7 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
   async function durumuBekle(jobId, hedef, ms = 10000) {
     const son = Date.now() + ms;
     for (;;) {
-      const s = govde(await cagir("rea_job_status", { job_id: jobId }));
+      const s = govde(await cagir("reaplus_job_status", { job_id: jobId }));
       if (s.job.status === hedef) return s.job;
       if (Date.now() > son) throw new Error(`job ${hedef} olmadi, son durum: ${s.job.status}`);
       await bekle(50);
@@ -191,26 +191,26 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
   it("opt-in yuzey 301 arac: 296 + 5 job araci", async () => {
     const sayfa = await istek("tools/list", {});
     assert.equal(sayfa.tools.length, 301);
-    for (const ad of ["rea_job_start", "rea_job_status", "rea_job_result", "rea_job_cancel", "rea_job_list"]) {
+    for (const ad of ["reaplus_job_start", "reaplus_job_status", "reaplus_job_result", "reaplus_job_cancel", "reaplus_job_list"]) {
       assert.ok(sayfa.tools.some((t) => t.name === ad), `${ad} listede olmali`);
     }
   });
 
   it("whitelist disi arac job olarak baslatilamaz (isError)", async () => {
-    const sonuc = await cagir("rea_job_start", { tool: "rea_coverage", arguments: { incelenen: 1, toplam: 2 } });
+    const sonuc = await cagir("reaplus_job_start", { tool: "reaplus_coverage", arguments: { incelenen: 1, toplam: 2 } });
     assert.equal(sonuc.isError, true);
     assert.equal(govde(sonuc).code, "async_job_tool_not_whitelisted");
   });
 
   it("iptal edilemeyen adaylar whitelist disidir: jadx_full + behavior_full reddedilir", async () => {
-    // rea_jadx_full: senkron spawnSync (600sn tavan) event-loop'u kilitler; abort
+    // reaplus_jadx_full: senkron spawnSync (600sn tavan) event-loop'u kilitler; abort
     // ortada islenemez, cocuk handle'i disari acilmaz -> whitelist'e girmez.
-    const jadx = await cagir("rea_job_start", { tool: "rea_jadx_full", arguments: { apk_path: "x.apk", out: "out" } });
+    const jadx = await cagir("reaplus_job_start", { tool: "reaplus_jadx_full", arguments: { apk_path: "x.apk", out: "out" } });
     assert.equal(jadx.isError, true);
     assert.equal(govde(jadx).code, "async_job_tool_not_whitelisted");
-    // rea_behavior_full: saf senkron birlestirme (uzun degil); ayrica "behavior run"
-    // ile karismamali — whitelist'teki ad rea_behavior_run'dur (async-ozel).
-    const full = await cagir("rea_job_start", { tool: "rea_behavior_full", arguments: { api: "[]" } });
+    // reaplus_behavior_full: saf senkron birlestirme (uzun degil); ayrica "behavior run"
+    // ile karismamali — whitelist'teki ad reaplus_behavior_run'dur (async-ozel).
+    const full = await cagir("reaplus_job_start", { tool: "reaplus_behavior_full", arguments: { api: "[]" } });
     assert.equal(full.isError, true);
     assert.equal(govde(full).code, "async_job_tool_not_whitelisted");
   });
@@ -220,16 +220,16 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
     try {
       writeFileSync(join(dir, "a.js"), "const a = 1;\n");
       writeFileSync(join(dir, "b.mjs"), "export const b = 2;\n");
-      const baslat = govde(await cagir("rea_job_start", { tool: "rea_scan_repo", arguments: { path: dir } }));
+      const baslat = govde(await cagir("reaplus_job_start", { tool: "reaplus_scan_repo", arguments: { path: dir } }));
       assert.equal(baslat.ok, true);
       assert.ok(baslat.job.id.startsWith("job_"));
       const job = await durumuBekle(baslat.job.id, "succeeded");
       assert.ok(job.finishedAt);
-      const sonuc = govde(await cagir("rea_job_result", { job_id: baslat.job.id }));
+      const sonuc = govde(await cagir("reaplus_job_result", { job_id: baslat.job.id }));
       assert.equal(sonuc.ready, true);
       const icGovde = JSON.parse(sonuc.result.content.find((c) => c.type === "text").text);
       assert.equal(icGovde.ok, true);
-      assert.equal(icGovde.tool, "rea_scan_repo");
+      assert.equal(icGovde.tool, "reaplus_scan_repo");
       assert.ok(Array.isArray(icGovde.details.dosyalar) && icGovde.details.dosyalar.length >= 2);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -237,8 +237,8 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
   });
 
   it("job yasam dongusu (behavior): start -> succeeded -> ic govde davranis raporudur", async () => {
-    const baslat = govde(await cagir("rea_job_start", {
-      tool: "rea_behavior_run",
+    const baslat = govde(await cagir("reaplus_job_start", {
+      tool: "reaplus_behavior_run",
       arguments: {
         cmd: process.execPath,
         timeout_ms: 8000,
@@ -249,21 +249,21 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
     assert.equal(baslat.ok, true);
     const job = await durumuBekle(baslat.job.id, "succeeded");
     assert.ok(job.finishedAt);
-    const sonuc = govde(await cagir("rea_job_result", { job_id: baslat.job.id }));
+    const sonuc = govde(await cagir("reaplus_job_result", { job_id: baslat.job.id }));
     assert.equal(sonuc.ready, true);
     const icGovde = JSON.parse(sonuc.result.content.find((c) => c.type === "text").text);
     assert.equal(icGovde.ok, true);
-    assert.equal(icGovde.tool, "rea_behavior_run");
+    assert.equal(icGovde.tool, "reaplus_behavior_run");
   });
 
   it("behavior job bos komutta succeeded biter ama ic govde capability_unsupported tasir", async () => {
     // Yonetici sozlesmesi: kosucu FIRLATMADI (deger dondu), abort yok -> succeeded;
     // handler-seviyesi ok:false zarfi sonuc govdesinde tasinir (sync cagriyla ayni).
-    const baslat = govde(await cagir("rea_job_start", { tool: "rea_behavior_run", arguments: { cmd: "" } }));
+    const baslat = govde(await cagir("reaplus_job_start", { tool: "reaplus_behavior_run", arguments: { cmd: "" } }));
     assert.equal(baslat.ok, true);
     const job = await durumuBekle(baslat.job.id, "succeeded");
     assert.ok(job.finishedAt);
-    const sonuc = govde(await cagir("rea_job_result", { job_id: baslat.job.id }));
+    const sonuc = govde(await cagir("reaplus_job_result", { job_id: baslat.job.id }));
     assert.equal(sonuc.ready, true);
     const icGovde = JSON.parse(sonuc.result.content.find((c) => c.type === "text").text);
     assert.equal(icGovde.ok, false);
@@ -278,8 +278,8 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
     // dogasi geregi yarislidir; bkz. rapordaki loop-doygunlugu bulgusu).
     writeFileSync(gateYol, "1");
     const kucuk = mkdtempSync(join(tmpdir(), "rea-asyncscan-kucuk-"));
-    const uyuyanBaslat = () => cagir("rea_job_start", {
-      tool: "rea_behavior_run",
+    const uyuyanBaslat = () => cagir("reaplus_job_start", {
+      tool: "reaplus_behavior_run",
       arguments: { cmd: process.execPath, timeout_ms: 6000 },
     });
     const pidBekle = async () => {
@@ -303,16 +303,16 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
       assert.ok(canli(pid2), "ikinci uyuyan canli olmali");
       assert.notEqual(pid2, pid1);
       // Iki worker da dolu: ucuncu is kuyrukta bekler (hizli loop'ta durum gunceldir).
-      const bekleyen = govde(await cagir("rea_job_start", { tool: "rea_scan_repo", arguments: { path: kucuk } }));
+      const bekleyen = govde(await cagir("reaplus_job_start", { tool: "reaplus_scan_repo", arguments: { path: kucuk } }));
       assert.equal(bekleyen.ok, true);
-      assert.equal(govde(await cagir("rea_job_status", { job_id: bekleyen.job.id })).job.status, "queued");
-      const iptal = govde(await cagir("rea_job_cancel", { job_id: bekleyen.job.id }));
+      assert.equal(govde(await cagir("reaplus_job_status", { job_id: bekleyen.job.id })).job.status, "queued");
+      const iptal = govde(await cagir("reaplus_job_cancel", { job_id: bekleyen.job.id }));
       assert.equal(iptal.ok, true);
       await durumuBekle(bekleyen.job.id, "cancelled", 10000);
-      assert.equal(govde(await cagir("rea_job_result", { job_id: bekleyen.job.id })).ready, true);
+      assert.equal(govde(await cagir("reaplus_job_result", { job_id: bekleyen.job.id })).ready, true);
       // Kosan uyuyanlar hizli iptal edilir; artik surecler kendi timeout'uyla temizlenir.
-      assert.equal(govde(await cagir("rea_job_cancel", { job_id: s1.job.id })).ok, true);
-      assert.equal(govde(await cagir("rea_job_cancel", { job_id: s2.job.id })).ok, true);
+      assert.equal(govde(await cagir("reaplus_job_cancel", { job_id: s1.job.id })).ok, true);
+      assert.equal(govde(await cagir("reaplus_job_cancel", { job_id: s2.job.id })).ok, true);
       await durumuBekle(s1.job.id, "cancelled", 10000);
       await durumuBekle(s2.job.id, "cancelled", 10000);
       const olumSon = Date.now() + 15000;
@@ -320,7 +320,7 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
       assert.equal(canli(pid1), false, "birinci artik surec olmeli (sizinti yok)");
       assert.equal(canli(pid2), false, "ikinci artik surec olmeli (sizinti yok)");
       uyuyanPid = undefined;
-      const liste = govde(await cagir("rea_job_list", {}));
+      const liste = govde(await cagir("reaplus_job_list", {}));
       assert.ok(liste.jobs.some((j) => j.id === bekleyen.job.id));
     } finally {
       try { rmSync(gateYol, { force: true }); } catch { /* yok */ }
@@ -329,19 +329,19 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
   });
 
   it("job yasam dongusu: start -> succeeded -> result govdesi handler zarfidir", async () => {
-    const baslat = govde(await cagir("rea_job_start", { tool: "rea_process_run", arguments: { cmd: process.execPath } }));
+    const baslat = govde(await cagir("reaplus_job_start", { tool: "reaplus_process_run", arguments: { cmd: process.execPath } }));
     assert.equal(baslat.ok, true);
     assert.ok(baslat.job.id.startsWith("job_"));
     const job = await durumuBekle(baslat.job.id, "succeeded");
     assert.ok(job.finishedAt);
-    const sonuc = govde(await cagir("rea_job_result", { job_id: baslat.job.id }));
+    const sonuc = govde(await cagir("reaplus_job_result", { job_id: baslat.job.id }));
     assert.equal(sonuc.ready, true);
     const icGovde = JSON.parse(sonuc.result.content.find((c) => c.type === "text").text);
     assert.equal(icGovde.ok, true);
-    assert.equal(icGovde.tool, "rea_process_run");
-    const liste = govde(await cagir("rea_job_list", {}));
+    assert.equal(icGovde.tool, "reaplus_process_run");
+    const liste = govde(await cagir("reaplus_job_list", {}));
     assert.ok(liste.jobs.some((j) => j.id === baslat.job.id));
-    const yok = await cagir("rea_job_status", { job_id: "job_yok" });
+    const yok = await cagir("reaplus_job_status", { job_id: "job_yok" });
     assert.equal(yok.isError, true);
     assert.equal(govde(yok).code, "async_job_not_found");
   });
@@ -350,8 +350,8 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
     writeFileSync(gateYol, "1");
     try {
       try { rmSync(pidYol, { force: true }); } catch { /* eski pid kalmasin */ }
-      const baslat = govde(await cagir("rea_job_start", {
-        tool: "rea_behavior_run",
+      const baslat = govde(await cagir("reaplus_job_start", {
+        tool: "reaplus_behavior_run",
         arguments: { cmd: process.execPath, timeout_ms: 8000 },
       }));
       assert.equal(baslat.ok, true);
@@ -361,12 +361,12 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
       uyuyanPid = Number(readFileSync(pidYol, "utf8").trim());
       assert.ok(canli(uyuyanPid), "iptal oncesi cocuk canli olmali");
       const t0 = Date.now();
-      const iptal = govde(await cagir("rea_job_cancel", { job_id: baslat.job.id }));
+      const iptal = govde(await cagir("reaplus_job_cancel", { job_id: baslat.job.id }));
       assert.equal(iptal.ok, true);
       // Is-yuzu iptal hizli gorunur (kosucu abort yarisini kazanir).
       await durumuBekle(baslat.job.id, "cancelled", 10000);
       assert.ok(Date.now() - t0 < 10000, "job iptali hizli gorunmeli");
-      const sonuc = govde(await cagir("rea_job_result", { job_id: baslat.job.id }));
+      const sonuc = govde(await cagir("reaplus_job_result", { job_id: baslat.job.id }));
       assert.equal(sonuc.ready, true);
       // Artik hedef, davranis kosusunun kendi zaman asimi temizligiyle olur
       // (8sn timeout + oldurme payi); beklenti 20sn tavan.
@@ -375,7 +375,7 @@ describe("stdio JSON-RPC: async jobs (REA_ASYNC_JOBS=1)", () => {
       assert.equal(canli(uyuyanPid), false, "artik surec timeout temizligiyle olmeli (sizinti yok)");
       uyuyanPid = undefined;
       // Sunucu saglikli: liste calisir.
-      const liste = govde(await cagir("rea_job_list", {}));
+      const liste = govde(await cagir("reaplus_job_list", {}));
       assert.ok(liste.jobs.some((j) => j.id === baslat.job.id));
     } finally {
       try { rmSync(gateYol, { force: true }); } catch { /* yok */ }

@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseDotnetDepsJson } from "../re-workbench/AppEcosystemIntel.js";
 
-// Facade prefix kuralı: rea_ öneki zorunlu.
-export const DOTNET_TOOLS = ["rea_dotnet_metadata", "rea_dotnet_cil"] as const;
+// Facade prefix kuralı: reaplus_ öneki zorunlu.
+export const DOTNET_TOOLS = ["reaplus_dotnet_metadata", "reaplus_dotnet_cil"] as const;
 
 // Metadata okuyucu var mı? (dotnet SDK veya monodis/ikdasm).
 function okuyucuBul(): string | null {
@@ -72,11 +72,11 @@ function clrDurumu(yol: string): "dotnet" | "native" | "pe-degil" {
 }
 
 // Assembly metadata: hedef çalıştırılmadan başlık okuma + kardeş .deps.json NuGet ilişkilendirmesi (#15793, #19155).
-export function rea_dotnet_metadata(dllYolu: string) {
+export function reaplus_dotnet_metadata(dllYolu: string) {
   if (dllYolu.toLowerCase().endsWith(".deps.json") && existsSync(dllYolu)) {
     const parsed = parseDotnetDepsJson(readFileSync(dllYolu, "utf8"));
     if (parsed) {
-      return { ok: true as const, arac: "rea_dotnet_metadata", dosya: dllYolu, clr: true as const, deps_json: parsed, not: ".deps.json NuGet paket-DLL eşlemesi okundu" };
+      return { ok: true as const, arac: "reaplus_dotnet_metadata", dosya: dllYolu, clr: true as const, deps_json: parsed, not: ".deps.json NuGet paket-DLL eşlemesi okundu" };
     }
   }
   const okuyucu = okuyucuBul(); // bilgi amaçlı; karar CLR kontrolünde, şart değil
@@ -96,7 +96,7 @@ export function rea_dotnet_metadata(dllYolu: string) {
   // Not: burada sadece bilgi okunur, assembly yüklenip çalıştırılmaz.
   return {
     ok: true as const,
-    arac: "rea_dotnet_metadata",
+    arac: "reaplus_dotnet_metadata",
     dosya: dllYolu,
     clr: true as const,
     okuyucu,
@@ -114,8 +114,8 @@ function pyBul(): string | null {
 }
 
 // CIL dökümü: dnfile ile gerçek metadata okuma, kod yürütülmez.
-export function rea_dotnet_cil(dllYolu: string, tipFiltre?: string) {
-  const meta = rea_dotnet_metadata(dllYolu);
+export function reaplus_dotnet_cil(dllYolu: string, tipFiltre?: string) {
+  const meta = reaplus_dotnet_metadata(dllYolu);
   if (!meta.ok) return meta;
   // dnfile yoksa kapı: sahte liste dönülmez.
   const py = pyBul();
@@ -126,7 +126,7 @@ export function rea_dotnet_cil(dllYolu: string, tipFiltre?: string) {
     const cikti = execFileSync(py, ["-c", betik, dllYolu, tipFiltre ?? ""], { encoding: "utf8", timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
     const ham = String(cikti);
     const veri = JSON.parse(ham.slice(ham.indexOf("{")));
-    return { ok: true as const, arac: "rea_dotnet_cil", dosya: dllYolu, filtre: tipFiltre ?? null, assembly: veri.assembly, method_sayisi: veri.method_sayisi, methods: veri.methods, not: "CIL salt-okunur, yürütme yok" };
+    return { ok: true as const, arac: "reaplus_dotnet_cil", dosya: dllYolu, filtre: tipFiltre ?? null, assembly: veri.assembly, method_sayisi: veri.method_sayisi, methods: veri.methods, not: "CIL salt-okunur, yürütme yok" };
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported", neden: `CIL okunamadı: ${(e as Error)?.message ?? e}` };
   }
@@ -161,7 +161,7 @@ export interface Il2cppBudgetOpts {
 }
 
 // Metadata sayımı: sınıf (TypeDefinition) + metod (MethodDef) başlık sayıları + ayarlanabilir çağrı bütçeleri (#14872).
-export function rea_il2cpp_metadata(datYolu: string, opts: Il2cppBudgetOpts = {}) {
+export function reaplus_il2cpp_metadata(datYolu: string, opts: Il2cppBudgetOpts = {}) {
   if (opts.max_native_link_bytes !== undefined && !opts.binary_path) {
     return { ok: false as const, code: "invalid_argument" as const, neden: "max_native_link_bytes requires binary_path" };
   }
@@ -259,7 +259,7 @@ export function rea_il2cpp_metadata(datYolu: string, opts: Il2cppBudgetOpts = {}
   }
 
   return {
-    ok: true as const, arac: "rea_il2cpp_metadata", dosya: datYolu, surum,
+    ok: true as const, arac: "reaplus_il2cpp_metadata", dosya: datYolu, surum,
     sinifSayisi, metodSayisi, goruntuSayisi, assemblySayisi,
     ...(baytBoyutuMu ? { metodBaytBoyutu: metodHam } : {}),
     ...(nativeLink ? { native_link: nativeLink } : {}),
@@ -268,7 +268,7 @@ export function rea_il2cpp_metadata(datYolu: string, opts: Il2cppBudgetOpts = {}
   };
 }
 // Il2CppDumper: araç yoksa dürüst kapı + kurulum ipucu; varsa timeout'lu gerçek çağrı.
-export function rea_il2cpp_dump(metaYolu: string, assemblyYolu?: string) {
+export function reaplus_il2cpp_dump(metaYolu: string, assemblyYolu?: string) {
   if (!existsSync(metaYolu)) return il2cppKapi(`Dosya yok: ${metaYolu}`);
   const arac = disAracBul("REA_IL2CPPDUMPER_BIN", ["Il2CppDumper", "il2cppdumper"]);
   if (!arac) return il2cppKapi("Il2CppDumper yok (kurulum: https://github.com/Perfare/Il2CppDumper ; bulunan exe yolunu REA_IL2CPPDUMPER_BIN ile ver)");
@@ -277,7 +277,7 @@ export function rea_il2cpp_dump(metaYolu: string, assemblyYolu?: string) {
   try {
     const log = execFileSync(arac, [assemblyYolu, metaYolu, cikti], { encoding: "utf8", timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
     const dosyalar = readdirSync(cikti);
-    return { ok: true as const, arac: "rea_il2cpp_dump", dosya: metaYolu, cikti, dosyaSayisi: dosyalar.length, ozet: `${dosyalar.length} döküm dosyası`, log: String(log).slice(-2000) };
+    return { ok: true as const, arac: "reaplus_il2cpp_dump", dosya: metaYolu, cikti, dosyaSayisi: dosyalar.length, ozet: `${dosyalar.length} döküm dosyası`, log: String(log).slice(-2000) };
   } catch (e) {
     return il2cppKapi(`Il2CppDumper çalışmadı: ${(e as Error)?.message ?? e}`);
   }
@@ -297,13 +297,13 @@ const IL2CPP_METHOD_GIRDI = 32;
 
 export interface Il2cppImza { ad: string; nameIndex: number; declaringType: number; returnType: number }
 
-export function rea_il2cpp_methods(datYolu: string, limit = 200) {
-  const meta = rea_il2cpp_metadata(datYolu);
+export function reaplus_il2cpp_methods(datYolu: string, limit = 200) {
+  const meta = reaplus_il2cpp_metadata(datYolu);
   if (!meta.ok) return meta;
   const surum = meta.surum;
   const metodSayisi = meta.metodSayisi;
   const bos = (imzalar: Il2cppImza[], sinirli: boolean, not: string) => ({
-    ok: true as const, arac: "rea_il2cpp_methods", dosya: datYolu, surum, metodSayisi,
+    ok: true as const, arac: "reaplus_il2cpp_methods", dosya: datYolu, surum, metodSayisi,
     imzalar, imzaSayisi: imzalar.length, sinirli, not,
   });
   if (surum < IL2CPP_IMZA_SURUM_ENAZ || surum > IL2CPP_IMZA_SURUM_ENCOK) {

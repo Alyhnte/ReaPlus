@@ -8,7 +8,7 @@ import { GHIDRA_TOOLS, ghidraDurumu } from "./GhidraProvider.js";
 import { getCacheSlot, markCacheReady, touchCacheHit } from "../re-workbench/ProjectCache.js";
 import { detectElfGhidraProfile, type ElfGhidraProfile } from "../binary-intel/BinaryIntel.js";
 // Yeni araçlar Provider dosyasına dokunulmadan çalışırken listeye eklenir.
-for (const ad of ["rea_ghidra_vt", "rea_ghidra_trace"] as const) {
+for (const ad of ["reaplus_ghidra_vt", "reaplus_ghidra_trace"] as const) {
   if (!(GHIDRA_TOOLS as readonly string[]).includes(ad)) {
     (GHIDRA_TOOLS as unknown as string[]).push(ad);
   }
@@ -16,7 +16,7 @@ for (const ad of ["rea_ghidra_vt", "rea_ghidra_trace"] as const) {
 // Üst sınırlar: büyük binary analizinde takılmasın (300sn), çıktı sığsın (16MB).
 const ZAMAN_ASIMI = 300_000;
 const MAKS_TAMPON = 16 * 1024 * 1024;
-const PROJE_ADI = "rea_tmp";
+const PROJE_ADI = "reaplus_tmp";
 const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
 const GUVENLI_ADDR = /^[0-9A-Za-z_.:+\-]+$/;
 const GUVENLI_PROCESSOR = /^[A-Za-z0-9:_-]{3,64}$/;
@@ -165,7 +165,7 @@ function hata(neden: string, e: unknown, elapsedMs?: number, isElf?: boolean): E
   const timedOut = /ETIMEDOUT|timed out|timeout/i.test(msg);
   const guidance: string[] = [];
   if (timedOut) {
-    guidance.push(`Ghidra headless timed out after ${elapsedMs ?? ZAMAN_ASIMI} ms; set REA_GHIDRA_DISABLED_ANALYZERS or use rea_project_cache.`);
+    guidance.push(`Ghidra headless timed out after ${elapsedMs ?? ZAMAN_ASIMI} ms; set REA_GHIDRA_DISABLED_ANALYZERS or use reaplus_project_cache.`);
   }
   if (process.platform === "win32" && isElf) {
     guidance.push("Windows Ghidra ELF issue detected: consider running ELF analysis under WSL2 or passing explicit -processor.");
@@ -219,7 +219,7 @@ export function runHeadless(hedef: string, betik: string, betikArgumanlari: stri
     const cacheExtra = `${g.bin}:${effectiveProcessor ?? ""}:${effectiveCspec ?? ""}:${elfProfile?.profile_key ?? ""}:${disabledAnalyzers.join("|")}:${slicePrep.sliceInfo?.arch ?? ""}`;
     const slot = getCacheSlot("ghidra", actualTarget, cacheExtra);
     if (slot.enabled) {
-      const cachedProj = "rea_cached";
+      const cachedProj = "reaplus_cached";
       const gprFile = join(slot.dir, `${cachedProj}.gpr`);
       const progName = slot.meta?.programName ?? basename(actualTarget);
       if (slot.ready && existsSync(gprFile)) {
@@ -266,7 +266,7 @@ function ciktiOku(yol: string): string {
   try { return readFileSync(yol, "utf8"); } finally { try { rmSync(yol, { force: true }); } catch { /* kalıntı sorun değil */ } }
 }
 // Analiz: betiksiz import (varsayılan analizörler çalışır; ELF ABI oto-algılama + isteğe bağlı -processor), proje silinir.
-export function rea_ghidra_analyze(hedef: string, processor?: string) {
+export function reaplus_ghidra_analyze(hedef: string, processor?: string) {
   if (processor !== undefined && !GUVENLI_PROCESSOR.test(processor)) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `geçersiz processor dil kimliği: ${processor}` };
   }
@@ -283,7 +283,7 @@ export function rea_ghidra_analyze(hedef: string, processor?: string) {
     const log = calistir(g.bin, [projeDizin, PROJE_ADI, "-import", hedef, ...procArgs, "-overwrite", "-deleteProject"]);
     return {
       ok: true as const,
-      arac: "rea_ghidra_analyze",
+      arac: "reaplus_ghidra_analyze",
       hedef,
       ...(effectiveProc ? { processor: effectiveProc } : {}),
       ...(elfProfile ? { abi_profile: elfProfile } : {}),
@@ -294,48 +294,48 @@ export function rea_ghidra_analyze(hedef: string, processor?: string) {
   finally { try { rmSync(projeDizin, { recursive: true, force: true }); } catch { /* temizlik */ } }
 }
 // Fonksiyon listesi: DumpFuncs.py JSON'unu parse eder.
-export function rea_ghidra_funcs(hedef: string) {
+export function reaplus_ghidra_funcs(hedef: string) {
   const g = giris(hedef); if ("neden" in g) return g;
   const cikti = geciciCikti();
   try {
     runHeadless(hedef, "DumpFuncs", [cikti]);
     const fonksiyonlar = JSON.parse(ciktiOku(cikti)) as unknown[];
-    return { ok: true as const, arac: "rea_ghidra_funcs", hedef, fonksiyonlar };
+    return { ok: true as const, arac: "reaplus_ghidra_funcs", hedef, fonksiyonlar };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("DumpFuncs hatası", e); }
 }
 // Decompile: DumpDecompile.py pseudo-C metnini dosyaya yazar.
-export function rea_ghidra_decompile(hedef: string, addr: string) {
+export function reaplus_ghidra_decompile(hedef: string, addr: string) {
   if (!addr || !GUVENLI_ADDR.test(addr.trim())) return { ok: false as const, code: "capability_unsupported" as const, neden: "geçersiz addr" };
   const g = giris(hedef); if ("neden" in g) return g;
   const cikti = geciciCikti();
   try {
     runHeadless(hedef, "DumpDecompile", [addr.trim(), cikti]);
-    return { ok: true as const, arac: "rea_ghidra_decompile", hedef, addr, kod: ciktiOku(cikti) };
+    return { ok: true as const, arac: "reaplus_ghidra_decompile", hedef, addr, kod: ciktiOku(cikti) };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("DumpDecompile hatası", e); }
 }
 // Xref listesi: DumpXrefs.py getReferencesTo dökümü.
-export function rea_ghidra_xrefs(hedef: string, addr: string) {
+export function reaplus_ghidra_xrefs(hedef: string, addr: string) {
   if (!addr || !GUVENLI_ADDR.test(addr.trim())) return { ok: false as const, code: "capability_unsupported" as const, neden: "geçersiz addr" };
   const g = giris(hedef); if ("neden" in g) return g;
   const cikti = geciciCikti();
   try {
     runHeadless(hedef, "DumpXrefs", [addr.trim(), cikti]);
     const xrefs = JSON.parse(ciktiOku(cikti)) as unknown[];
-    return { ok: true as const, arac: "rea_ghidra_xrefs", hedef, addr, xrefs };
+    return { ok: true as const, arac: "reaplus_ghidra_xrefs", hedef, addr, xrefs };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("DumpXrefs hatası", e); }
 }
 // String listesi: DumpStrings.py tanımlı stringler (ilk 500).
-export function rea_ghidra_strings(hedef: string) {
+export function reaplus_ghidra_strings(hedef: string) {
   const g = giris(hedef); if ("neden" in g) return g;
   const cikti = geciciCikti();
   try {
     runHeadless(hedef, "DumpStrings", [cikti]);
     const strings = JSON.parse(ciktiOku(cikti)) as unknown[];
-    return { ok: true as const, arac: "rea_ghidra_strings", hedef, strings };
+    return { ok: true as const, arac: "reaplus_ghidra_strings", hedef, strings };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("DumpStrings hatası", e); }
 }
 // Disas: DumpDisasm.py Listing getInstructions aralığını mnemonic+bytes JSON döker.
-export function rea_ghidra_disasm(hedef: string, addr: string, len = 50) {
+export function reaplus_ghidra_disasm(hedef: string, addr: string, len = 50) {
   if (!addr || !addr.trim() || !GUVENLI_ADDR.test(addr.trim())) return { ok: false as const, code: "capability_unsupported" as const, neden: "geçersiz veya boş addr" };
   const g = giris(hedef); if ("neden" in g) return g;
   const ham = Math.trunc(len);
@@ -345,16 +345,16 @@ export function rea_ghidra_disasm(hedef: string, addr: string, len = 50) {
     runHeadless(hedef, "DumpDisasm", [addr.trim(), String(sayi), cikti]);
     const talimatlar = JSON.parse(ciktiOku(cikti)) as { addr: string; mnemonic: string; bytes: string; length: number; text: string }[];
     const kod = talimatlar.map((t) => `${t.addr} ${t.mnemonic} ${t.text}`).join("\n");
-    return { ok: true as const, arac: "rea_ghidra_disasm", hedef, addr, sayi, talimatlar, kod };
+    return { ok: true as const, arac: "reaplus_ghidra_disasm", hedef, addr, sayi, talimatlar, kod };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("DumpDisasm hatası", e); }
 }
 // Sürüm farkı (vt): iki headless funcs dökümü + TS diff (eklenen/silinen/değişen isim+boyut).
-export function rea_ghidra_vt(eskiYol: string, yeniYol: string) {
+export function reaplus_ghidra_vt(eskiYol: string, yeniYol: string) {
   const g1 = giris(eskiYol); if ("neden" in g1) return g1;
   const g2 = giris(yeniYol); if ("neden" in g2) return g2;
-  const eskiR = rea_ghidra_funcs(eskiYol);
+  const eskiR = reaplus_ghidra_funcs(eskiYol);
   if (!eskiR.ok) return eskiR;
-  const yeniR = rea_ghidra_funcs(yeniYol);
+  const yeniR = reaplus_ghidra_funcs(yeniYol);
   if (!yeniR.ok) return yeniR;
   type F = { name: string; entry: string; size: number };
   const eskiListe = eskiR.fonksiyonlar as F[];
@@ -370,10 +370,10 @@ export function rea_ghidra_vt(eskiYol: string, yeniYol: string) {
     const e = eskiHarita.get(f.name) as F;
     return { name: f.name, eskiEntry: e.entry, yeniEntry: f.entry, eskiBoyut: e.size, yeniBoyut: f.size };
   });
-  return { ok: true as const, arac: "rea_ghidra_vt", eski: eskiYol, yeni: yeniYol, eklenen, silinen, degisen, ozet: { eklenen: eklenen.length, silinen: silinen.length, degisen: degisen.length } };
+  return { ok: true as const, arac: "reaplus_ghidra_vt", eski: eskiYol, yeni: yeniYol, eklenen, silinen, degisen, ozet: { eklenen: eklenen.length, silinen: silinen.length, degisen: degisen.length } };
 }
 // İz snapshot: adres->hex baytları ImportTrace.py ile TraceManager izine yazar, geri okuyup doğrular.
-export function rea_ghidra_trace(hedef: string, kayitJson: string) {
+export function reaplus_ghidra_trace(hedef: string, kayitJson: string) {
   const g = giris(hedef); if ("neden" in g) return g;
   let snapshot: unknown;
   try {
@@ -400,7 +400,7 @@ export function rea_ghidra_trace(hedef: string, kayitJson: string) {
     writeFileSync(snapYol, JSON.stringify(snapshot), "utf8");
     runHeadless(hedef, "ImportTrace", [snapYol, cikti]);
     const sonuc = JSON.parse(ciktiOku(cikti)) as { trace: string; bolge: string; yazilan: number; adresSayisi: number; dogrulama: Record<string, boolean>; tamam: boolean };
-    return { ok: true as const, arac: "rea_ghidra_trace", hedef, sonuc };
+    return { ok: true as const, arac: "reaplus_ghidra_trace", hedef, sonuc };
   } catch (e) { return hata("ImportTrace hatası", e); }
   finally { try { rmSync(snapYol, { force: true }); } catch { /* yoksay */ } try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } }
 }
@@ -430,7 +430,7 @@ function imzaDogruMu(addr: unknown, signature: unknown): string | null {
   return null;
 }
 
-export function rea_ghidra_apply_signature(hedef: string, addr: string, signature: string) {
+export function reaplus_ghidra_apply_signature(hedef: string, addr: string, signature: string) {
   const bozuk = imzaDogruMu(addr, signature);
   if (bozuk) return ret(`imza reddedildi: ${bozuk}`);
   const g = giris(hedef); if ("neden" in g) return g;
@@ -438,7 +438,7 @@ export function rea_ghidra_apply_signature(hedef: string, addr: string, signatur
   try {
     runHeadless(hedef, "ApplySignature", [addr, signature.trim(), cikti]);
     const sonuc = JSON.parse(ciktiOku(cikti)) as unknown;
-    return { ok: true as const, arac: "rea_ghidra_apply_signature", hedef, addr, sonuc };
+    return { ok: true as const, arac: "reaplus_ghidra_apply_signature", hedef, addr, sonuc };
   } catch (e) { try { rmSync(cikti, { force: true }); } catch { /* yoksay */ } return hata("ApplySignature hatası", e); }
 }
 
@@ -481,7 +481,7 @@ export function ghidraDefineTypeScript(spec: GhidraTypeSpec): string {
   return "# DefineType function (signature only): " + spec.name + " " + spec.signature + "\n# FunctionSignature dogrulamasi";
 }
 
-export function rea_ghidra_define_type(hedef: string, specJsonText: string) {
+export function reaplus_ghidra_define_type(hedef: string, specJsonText: string) {
   let spec: unknown;
   try { spec = JSON.parse(specJsonText); } catch { return ret("tip tanımı JSON değil"); }
   const bozuk = specDogruMu(spec);
@@ -493,7 +493,7 @@ export function rea_ghidra_define_type(hedef: string, specJsonText: string) {
     writeFileSync(girdi, JSON.stringify(spec), "utf8");
     runHeadless(hedef, "DefineType", [girdi, cikti]);
     const sonuc = JSON.parse(ciktiOku(cikti)) as unknown;
-    return { ok: true as const, arac: "rea_ghidra_define_type", hedef, sonuc };
+    return { ok: true as const, arac: "reaplus_ghidra_define_type", hedef, sonuc };
   } catch (e) {
     return hata("DefineType hatası", e);
   } finally {
@@ -502,7 +502,7 @@ export function rea_ghidra_define_type(hedef: string, specJsonText: string) {
   }
 }
 
-export function rea_ghidra_batch_decompile(hedef: string, addrsJsonText: string) {
+export function reaplus_ghidra_batch_decompile(hedef: string, addrsJsonText: string) {
   let parsed: unknown;
   try { parsed = JSON.parse(addrsJsonText); } catch { return ret("adres listesi JSON değil"); }
   if (!Array.isArray(parsed) || parsed.length === 0) return ret("adres listesi boş");
@@ -518,7 +518,7 @@ export function rea_ghidra_batch_decompile(hedef: string, addrsJsonText: string)
     writeFileSync(girdi, JSON.stringify(parsed), "utf8");
     runHeadless(hedef, "DumpBatchDecompile", [girdi, cikti]);
     const sonuclar = JSON.parse(ciktiOku(cikti)) as Array<{ addr: string; ok: boolean; kod?: string; hata?: string }>;
-    return { ok: true as const, arac: "rea_ghidra_batch_decompile", hedef, sonuclar };
+    return { ok: true as const, arac: "reaplus_ghidra_batch_decompile", hedef, sonuclar };
   } catch (e) {
     return hata("DumpBatchDecompile hatası", e);
   } finally {

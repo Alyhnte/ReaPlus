@@ -12,19 +12,19 @@ import { enforceInputBudget } from "../dist/facade/compactSchema.js";
 import { onAbort } from "../dist/server/progress.js";
 import { verifyEvidenceBundleDetailed } from "../dist/facade/evidenceBundle.js";
 import { SessionQueue } from "../dist/server/sessionQueue.js";
-import { rea_sqlite_snapshot } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
-import { pcapAkislar, rea_pcap_packets } from "../dist/rea-domains/behavior/PcapBridge.js";
-import { rea_flutter_aot_header, rea_flutter_snapshot } from "../dist/rea-domains/flutter/Flutter.js";
-import { rea_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
-import { rea_uefi_inspect } from "../dist/rea-domains/artifact/UefiTools.js";
-import { rea_devicetree_inspect } from "../dist/rea-domains/artifact/FirmwareImageTools.js";
-import { rea_pkg_inspect } from "../dist/rea-domains/artifact/DebPkgTools.js";
-import { rea_macho_info, rea_macho_loads } from "../dist/rea-domains/apple/MachoBridge.js";
+import { reaplus_sqlite_snapshot } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
+import { pcapAkislar, reaplus_pcap_packets } from "../dist/rea-domains/behavior/PcapBridge.js";
+import { reaplus_flutter_aot_header, reaplus_flutter_snapshot } from "../dist/rea-domains/flutter/Flutter.js";
+import { reaplus_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
+import { reaplus_uefi_inspect } from "../dist/rea-domains/artifact/UefiTools.js";
+import { reaplus_devicetree_inspect } from "../dist/rea-domains/artifact/FirmwareImageTools.js";
+import { reaplus_pkg_inspect } from "../dist/rea-domains/artifact/DebPkgTools.js";
+import { reaplus_macho_info, reaplus_macho_loads } from "../dist/rea-domains/apple/MachoBridge.js";
 import { parseRizinJson } from "../dist/rea-domains/cutter/CutterBridge.js";
-import { rea_r2_esil } from "../dist/rea-domains/r2plus/R2Plus.js";
-import { rea_pdb_indir } from "../dist/rea-domains/typedef/PdbReader.js";
-import { rea_behavior_run } from "../dist/rea-domains/behavior/BehaviorRun.js";
-import { rea_process_run_async } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
+import { reaplus_r2_esil } from "../dist/rea-domains/r2plus/R2Plus.js";
+import { reaplus_pdb_indir } from "../dist/rea-domains/typedef/PdbReader.js";
+import { reaplus_behavior_run } from "../dist/rea-domains/behavior/BehaviorRun.js";
+import { reaplus_process_run_async } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
 
 let DIR = "";
 before(() => { DIR = mkdtempSync(join(tmpdir(), "rea-p1-parity-")); });
@@ -56,12 +56,12 @@ describe("P1 MCP & Lifecycle hardening", () => {
     const prev = process.env.REA_MCP_INPUT_SCHEMA_PROFILE;
     try {
       process.env.REA_MCP_INPUT_SCHEMA_PROFILE = "compact";
-      const big = enforceInputBudget("rea_demo", { payload: "x".repeat(20_000) });
+      const big = enforceInputBudget("reaplus_demo", { payload: "x".repeat(20_000) });
       assert.ok(big !== null);
       assert.equal(big.reason, "too_many_bytes");
       // Deeply nested inline JSON must not throw RangeError (stack overflow)
       const deep = `${"[".repeat(120)}1${"]".repeat(120)}`;
-      const deepRes = enforceInputBudget("rea_demo", { payload: deep }, "full");
+      const deepRes = enforceInputBudget("reaplus_demo", { payload: deep }, "full");
       assert.ok(deepRes === null || deepRes.ok === false);
     } finally {
       if (prev === undefined) delete process.env.REA_MCP_INPUT_SCHEMA_PROFILE;
@@ -97,11 +97,11 @@ describe("P1 MCP & Lifecycle hardening", () => {
     assert.equal(res, "ok");
   });
 
-  it("rea_behavior_run kills child immediately when AbortSignal fires", async () => {
+  it("reaplus_behavior_run kills child immediately when AbortSignal fires", async () => {
     const ac = new AbortController();
     const start = Date.now();
     setTimeout(() => ac.abort(), 150);
-    const res = await rea_behavior_run(process.execPath, {
+    const res = await reaplus_behavior_run(process.execPath, {
       args: ["-e", "setTimeout(() => {}, 30000)"],
       timeout_ms: 15_000,
       signal: ac.signal,
@@ -111,9 +111,9 @@ describe("P1 MCP & Lifecycle hardening", () => {
     assert.ok(elapsed < 5_000, `cancel took too long: ${elapsed}ms`);
   });
 
-  it("rea_process_run_async handles clean short process with AbortSignal and huge timeout clamp", async () => {
+  it("reaplus_process_run_async handles clean short process with AbortSignal and huge timeout clamp", async () => {
     const ac = new AbortController();
-    const res = await rea_process_run_async(process.execPath, {
+    const res = await reaplus_process_run_async(process.execPath, {
       args: ["-e", "console.log('p1-ok')"],
       zaman_aşımı_ms: 3_000_000_000,
       signal: ac.signal,
@@ -127,13 +127,13 @@ describe("P1 Parser & Domain parity", () => {
   it("SQLite distinguishes truncated SQLite header from foreign file and rejects usable < 480", () => {
     const trunc = join(DIR, "trunc.db");
     writeFileSync(trunc, Buffer.from("SQLite format 3\0short", "utf8"));
-    const r1 = rea_sqlite_snapshot(trunc);
+    const r1 = reaplus_sqlite_snapshot(trunc);
     assert.equal(r1.ok, false);
     assert.match(r1.neden, /kesik|hasarlı/i);
 
     const foreign = join(DIR, "foreign.bin");
     writeFileSync(foreign, Buffer.from("NOT_SQLITE_AT_ALL"));
-    const r2 = rea_sqlite_snapshot(foreign);
+    const r2 = reaplus_sqlite_snapshot(foreign);
     assert.equal(r2.ok, false);
     assert.match(r2.neden, /yabancı|sihiri yok/i);
 
@@ -145,7 +145,7 @@ describe("P1 Parser & Domain parity", () => {
     badRes.writeUInt32BE(1, 56);
     const badResPath = join(DIR, "badres.db");
     writeFileSync(badResPath, badRes);
-    const r3 = rea_sqlite_snapshot(badResPath);
+    const r3 = reaplus_sqlite_snapshot(badResPath);
     assert.equal(r3.ok, false);
     assert.match(r3.neden, /ayrılmış/i);
   });
@@ -177,7 +177,7 @@ describe("P1 Parser & Domain parity", () => {
     writeFileSync(p, Buffer.concat([gh, ph1, shortFrame, ph2, badIpFrame]));
     const streamRes = await pcapAkislar(p);
     assert.equal(streamRes.ok, true);
-    const invRes = rea_pcap_packets(p);
+    const invRes = reaplus_pcap_packets(p);
     assert.equal(invRes.ok, true);
     assert.equal(invRes.details.packets[0].family, "Ethernet");
     assert.equal(invRes.details.packets[1].family, "IPv4");
@@ -192,11 +192,11 @@ describe("P1 Parser & Domain parity", () => {
     elf.writeUInt32LE(2, 160 + 12); // Snapshot kind
     const p = join(DIR, "libapp.so");
     writeFileSync(p, elf);
-    const hdr = rea_flutter_aot_header(p);
+    const hdr = reaplus_flutter_aot_header(p);
     assert.equal(hdr.ok, true);
     assert.equal(hdr.details.magic, "f5f5dcdc");
     assert.equal(hdr.details.magic_kind, "dart_snapshot_f5f5dcdc");
-    const snap = rea_flutter_snapshot(p);
+    const snap = reaplus_flutter_snapshot(p);
     assert.equal(snap.ok, true);
     assert.ok(snap.details.build_identity.aot_header !== null);
   });
@@ -204,15 +204,15 @@ describe("P1 Parser & Domain parity", () => {
   it("ReleaseExposure reports no_exposure_observed_in_assessed_checks honestly (null on empty dir, true on clean, false on finding)", () => {
     const emptyDir = join(DIR, "empty-rel");
     mkdirSync(emptyDir);
-    const r0 = rea_release_exposure({ path: emptyDir });
+    const r0 = reaplus_release_exposure({ path: emptyDir });
     assert.equal(r0.ok, true);
     assert.equal(r0.details.no_exposure_observed_in_assessed_checks, null);
 
-    const rClean = rea_release_exposure({ text: "hello world" });
+    const rClean = reaplus_release_exposure({ text: "hello world" });
     assert.equal(rClean.ok, true);
     assert.equal(rClean.details.no_exposure_observed_in_assessed_checks, true);
 
-    const rHit = rea_release_exposure({ text: "api_key=1234" });
+    const rHit = reaplus_release_exposure({ text: "api_key=1234" });
     assert.equal(rHit.ok, true);
     assert.equal(rHit.details.no_exposure_observed_in_assessed_checks, false);
   });
@@ -227,7 +227,7 @@ describe("P1 Parser & Domain parity", () => {
     buf.writeUInt16LE(72, volStart + 48);
     const p = join(DIR, "stray-fvh.fd");
     writeFileSync(p, buf);
-    const r = rea_uefi_inspect(p);
+    const r = reaplus_uefi_inspect(p);
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.details.volumes.length, 1);
     assert.equal(r.details.volumes[0].offset, volStart);
@@ -251,7 +251,7 @@ describe("P1 Parser & Domain parity", () => {
     hdr.writeUInt32BE(struct.length, 36);
     const p = join(DIR, "utf8.dtb");
     writeFileSync(p, Buffer.concat([hdr, struct]));
-    const r = rea_devicetree_inspect(p);
+    const r = reaplus_devicetree_inspect(p);
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.details.truncated, false);
     assert.deepEqual(r.details.nodes, ["çğ", "child"]);
@@ -273,13 +273,13 @@ describe("P1 Parser & Domain parity", () => {
     hdr.writeBigUInt64BE(BigInt(xml.length), 16);
     const p = join(DIR, "nested.pkg");
     writeFileSync(p, Buffer.concat([hdr, zxml]));
-    const r = rea_pkg_inspect(p);
+    const r = reaplus_pkg_inspect(p);
     assert.equal(r.ok, true, JSON.stringify(r));
     const names = r.details.members.map((m) => m.name);
     assert.deepEqual(names, ["App.pkg", "Payload"]);
   });
 
-  it("Mach-O detects arm64e subtype and rea_macho_loads rejects Java class magic & truncated FAT", () => {
+  it("Mach-O detects arm64e subtype and reaplus_macho_loads rejects Java class magic & truncated FAT", () => {
     // 64-bit LE Mach-O with cputype=0x0100000c (arm64), cpusubtype=0x80000002 (arm64e with PAC flag)
     const m = Buffer.alloc(64, 0);
     m.writeUInt32BE(0xcffaedfe, 0);
@@ -288,7 +288,7 @@ describe("P1 Parser & Domain parity", () => {
     m.writeUInt32LE(2, 12); // MH_EXECUTE
     const p = join(DIR, "arm64e.macho");
     writeFileSync(p, m);
-    const info = rea_macho_info(p);
+    const info = reaplus_macho_info(p);
     assert.equal(info.ok, true, JSON.stringify(info));
     assert.equal(info.details.arch, "arm64e");
 
@@ -299,12 +299,12 @@ describe("P1 Parser & Domain parity", () => {
     jc.writeUInt16BE(61, 6);
     const jp = join(DIR, "Fake.class");
     writeFileSync(jp, jc);
-    const loads = rea_macho_loads(jp);
+    const loads = reaplus_macho_loads(jp);
     assert.equal(loads.ok, false);
     assert.match(loads.neden, /Java class/i);
   });
 
-  it("parseRizinJson skips [x] log lines and rea_r2_esil rejects invalid step count", () => {
+  it("parseRizinJson skips [x] log lines and reaplus_r2_esil rejects invalid step count", () => {
     const out = "[x] Analyze all flags starting with sym. and entry0\n[x] Analyze function calls\n[{\"name\":\"main\",\"offset\":4096}]\n";
     const parsed = parseRizinJson(out);
     assert.equal(Array.isArray(parsed), true);
@@ -312,7 +312,7 @@ describe("P1 Parser & Domain parity", () => {
 
     const dummy = join(DIR, "dummy.bin");
     writeFileSync(dummy, Buffer.from("x"));
-    const badEsil = rea_r2_esil(dummy, "0x1000", -5);
+    const badEsil = reaplus_r2_esil(dummy, "0x1000", -5);
     assert.equal(badEsil.ok, false);
   });
 
@@ -352,7 +352,7 @@ describe("P1 Parser & Domain parity", () => {
     writeFileSync(pePath, b);
 
     let seenUrl = "";
-    const res = await rea_pdb_indir(pePath, {
+    const res = await reaplus_pdb_indir(pePath, {
       cacheDir: join(DIR, "symcache"),
       serverUrl: "https://symbols.invalid",
       fetchFn: async (url) => {

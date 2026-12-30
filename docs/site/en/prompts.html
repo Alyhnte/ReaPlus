@@ -35,14 +35,14 @@ resources, 7 prompts.</p>
 <h2 id="1-triage--what-is-this-file-where-do-i-start">1) Triage — &quot;what is this file, where do I start?&quot;</h2>
 <p><strong>Goal:</strong> Classify an unknown file in one call and get the next-step plan.</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
 <p><strong>Expected output:</strong> object with <code>ok/plan/skor/tip/motor/yedekler</code> fields
 (<code>outputSchema</code> fields: <code>arac, motor, ok, plan, skor, tip, yedekler</code>); type
 (pe/elf/apk/…), confidence score, and suggested engine + fallback plan list.</p>
 <h2 id="2-manifest--what-are-this-apks-package-permissions-activities">2) Manifest — &quot;what are this APK's package, permissions, activities?&quot;</h2>
 <p><strong>Goal:</strong> Resolve the APK's <code>AndroidManifest.xml</code> identity with jadx.</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
 <p><strong>Expected output:</strong> object with <code>ok/paket/izinler/aktiviteler</code> fields;
 without jadx, <code>capability_unsupported</code> + install hint instead of a fabricated
 manifest.</p>
@@ -50,7 +50,7 @@ manifest.</p>
 <p><strong>Goal:</strong> Produce a source-priority summary from API/syscall/net/file/process
 events (no execution, pure function).</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.rea_behavior_timeline([
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.reaplus_behavior_timeline([
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:3,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
  {\&quot;kaynak\&quot;:\&quot;net\&quot;,\&quot;zaman\&quot;:1,\&quot;detay\&quot;:\&quot;dns:ornek.test\&quot;},
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:2,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
@@ -64,7 +64,7 @@ empty list.</p>
 <p><strong>Goal:</strong> Detect PE/ELF/APK/JS/WASM files in a directory via magic bytes and
 get a per-file next-tool plan.</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;target-dir&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;target-dir&gt;&quot; } }</code></pre>
 <p><strong>Expected output:</strong> <code>summary</code> text (in the <code>5 dosya, 5 tip …</code> form) +
 <code>details.tipler</code> counts + <code>details.planlar</code> (file → suggested engine); empty
 list for a targetless directory (<code>ok:true</code>).</p>
@@ -72,27 +72,27 @@ list for a targetless directory (<code>ok:true</code>).</p>
 <p><strong>Goal:</strong> Resolve the PDB identity from the PE's CodeView RSDS record,
 download in Microsoft symbol server layout (integrity-checked + cached).</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.rea_pdb_yolu('&lt;debug-info.exe&gt;'))))&quot;</code></pre>
-<p><strong>Expected output:</strong> in step 1, <code>pdb/guid/yas</code> (<code>rea_pdb_yolu</code> fields:
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_pdb_yolu('&lt;debug-info.exe&gt;'))))&quot;</code></pre>
+<p><strong>Expected output:</strong> in step 1, <code>pdb/guid/yas</code> (<code>reaplus_pdb_yolu</code> fields:
 <code>arac, dosya, guid, ok, pdb, yas</code>); in step 2, a
-<code>Ad/GUID-tiresiz+YAŞ/Ad</code>-layout URL with <code>yol/cache</code> info (<code>rea_pdb_indir</code>
+<code>Ad/GUID-tiresiz+YAŞ/Ad</code>-layout URL with <code>yol/cache</code> info (<code>reaplus_pdb_indir</code>
 fields: <code>arac, cache, dosya, guid, ok, pdb, url, yas, yol</code>);
 <code>butunluk_hatasi</code> on corrupt content, <code>cache:true</code> on the second call.</p>
 <h2 id="6-diff--what-is-the-function-diff-between-two-versions">6) Diff — &quot;what is the function diff between two versions?&quot;</h2>
 <p><strong>Goal:</strong> Compare two binary versions' function lists and get the
 added/removed/changed/unchanged sets (N-day review input).</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;rea_bindiff_fonksiyonlar output&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;reaplus_bindiff_fonksiyonlar output&gt;&quot; } }</code></pre>
 <p><strong>Expected output:</strong> object with
 <code>aynen/cikarilan/degisen/eklenen/eski/yeni/istatistik/ozet</code> fields; the input
-is <code>rea_bindiff_fonksiyonlar</code> (<code>path</code> required) output.</p>
+is <code>reaplus_bindiff_fonksiyonlar</code> (<code>path</code> required) output.</p>
 <h2 id="7-pcap--which-streams-are-in-this-capture-does-tls-decrypt">7) Pcap — &quot;which streams are in this capture, does TLS decrypt?&quot;</h2>
 <p><strong>Goal:</strong> Reassemble the streams in a PCAP file; decrypt TLS content if a
 keylog is present.</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
 <p>With keylog:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
 <p><strong>Expected output:</strong> reassembled stream list inside <code>details/summary</code>
 (<code>outputSchema</code> present); <code>keylog</code> is optional — without it, meta-streams are
 returned with encrypted content undecrypted.</p>
@@ -100,9 +100,9 @@ returned with encrypted content undecrypted.</p>
 <p><strong>Goal:</strong> Generate a dry-validated dynamic analysis recipe from an APK path
 (no execution, plan + validation).</p>
 <p><strong>Sample call:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
 <p>Then, with the recipe text:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recipe-text&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recipe-text&gt;&quot; } }</code></pre>
 <p><strong>Expected output:</strong> the first returns an object with a <code>recete</code> field; the
 second a validation result with <code>adim_sayisi/ok</code> fields.</p>
 <h2 id="9-fuzz--do-parsers-survive-malformed-input">9) Fuzz — &quot;do parsers survive malformed input?&quot;</h2>
@@ -133,10 +133,10 @@ in order; when there is no crash record, state the gap without inventing
 behavior.</p>
 <p><strong>Sample call:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;pe-crash-triage&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot;, &quot;focus&quot;: &quot;high entropy&quot; } }</code></pre>
-<p><strong>Expected output:</strong> text flow: <code>rea_investigate</code> → <code>rea_pe_info</code> /
-<code>rea_pe_sections</code> / <code>rea_pe_imports</code> → <code>rea_crash_kayit_parse</code> /
-<code>rea_crash_ozet</code> / <code>rea_crash_timeline</code> / <code>rea_crash_hint</code> →
-<code>rea_behavior_full</code> / <code>rea_behavior_timeline</code> → <code>rea_pdb_yolu</code> (if present);
+<p><strong>Expected output:</strong> text flow: <code>reaplus_investigate</code> → <code>reaplus_pe_info</code> /
+<code>reaplus_pe_sections</code> / <code>reaplus_pe_imports</code> → <code>reaplus_crash_kayit_parse</code> /
+<code>reaplus_crash_ozet</code> / <code>reaplus_crash_timeline</code> / <code>reaplus_crash_hint</code> →
+<code>reaplus_behavior_full</code> / <code>reaplus_behavior_timeline</code> → <code>reaplus_pdb_yolu</code> (if present);
 the result includes the triage item, static findings, the strength of the
 crash evidence, and the behavior summary + a confidence level per finding.</p>
 <h3 id="12-elflinux-triage---how-do-i-scan-an-elf-target-for-symbols-and-gadgets">12) ELF/Linux triage - &quot;how do I scan an ELF target for symbols and gadgets?&quot;</h3>
@@ -144,10 +144,10 @@ crash evidence, and the behavior summary + a confidence level per finding.</p>
 gadget candidates for an ELF/Linux target in order.</p>
 <p><strong>Sample call:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;elf-linux-triage&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;target.elf&quot; } }</code></pre>
-<p><strong>Expected output:</strong> text flow: <code>rea_investigate</code> → <code>rea_pwn_elf_layout</code> →
-<code>rea_dwarf_ozet</code> → <code>rea_go_buildinfo</code> / <code>rea_go_funclines</code> (if Go) →
-<code>rea_cutter_funcs</code> / <code>rea_cutter_strings</code> (or Ghidra: <code>rea_ghidra_analyze</code> →
-<code>rea_ghidra_funcs</code> / <code>rea_ghidra_strings</code>) → <code>rea_pwn_gadgets</code>; the result
+<p><strong>Expected output:</strong> text flow: <code>reaplus_investigate</code> → <code>reaplus_pwn_elf_layout</code> →
+<code>reaplus_dwarf_ozet</code> → <code>reaplus_go_buildinfo</code> / <code>reaplus_go_funclines</code> (if Go) →
+<code>reaplus_cutter_funcs</code> / <code>reaplus_cutter_strings</code> (or Ghidra: <code>reaplus_ghidra_analyze</code> →
+<code>reaplus_ghidra_funcs</code> / <code>reaplus_ghidra_strings</code>) → <code>reaplus_pwn_gadgets</code>; the result
 includes the ELF type + mitigation state (NX/PIE/RELRO/canary), symbol/gadget
 evidence, and a confidence level.</p>
 <h3 id="13-binary-diff---what-changed-between-two-versions-and-what-is-the-patch-impact">13) Binary diff - &quot;what changed between two versions, and what is the patch impact?&quot;</h3>
@@ -155,10 +155,10 @@ evidence, and a confidence level.</p>
 changed functions to determine the patch's impact area.</p>
 <p><strong>Sample call:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;binary-diff&quot;, &quot;arguments&quot;: { &quot;eski&quot;: &quot;v1.exe&quot;, &quot;yeni&quot;: &quot;v2.exe&quot;, &quot;focus&quot;: &quot;patch diff&quot; } }</code></pre>
-<p><strong>Expected output:</strong> text flow: <code>rea_investigate</code> (both versions) →
-<code>rea_bindiff_fonksiyonlar</code> (old + new) → <code>rea_bindiff_karsilastir</code> (input
-JSON: <code>{&quot;eski&quot;: &quot;&lt;old&gt;&quot;, &quot;yeni&quot;: &quot;&lt;new&gt;&quot;}</code>) → <code>rea_ghidra_vt</code> (if Ghidra is
-available) → <code>rea_ghidra_decompile</code> (changed function addresses); the result
+<p><strong>Expected output:</strong> text flow: <code>reaplus_investigate</code> (both versions) →
+<code>reaplus_bindiff_fonksiyonlar</code> (old + new) → <code>reaplus_bindiff_karsilastir</code> (input
+JSON: <code>{&quot;eski&quot;: &quot;&lt;old&gt;&quot;, &quot;yeni&quot;: &quot;&lt;new&gt;&quot;}</code>) → <code>reaplus_ghidra_vt</code> (if Ghidra is
+available) → <code>reaplus_ghidra_decompile</code> (changed function addresses); the result
 includes added / removed / changed functions + evidence per function
 (hash/signature/address) and the patch impact area.</p>
 <h3 id="14-evidence-report---how-do-i-turn-collected-evidence-into-a-report">14) Evidence report - &quot;how do I turn collected evidence into a report?&quot;</h3>
@@ -167,10 +167,10 @@ chain with the obligation ledger, and report the readiness score + coverage
 ratio.</p>
 <p><strong>Sample call:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;evidence-report&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.bin&quot;, &quot;focus&quot;: &quot;report coverage&quot; } }</code></pre>
-<p><strong>Expected output:</strong> text flow: <code>rea_investigate</code> → <code>rea_evidence_bundle</code> →
-<code>rea_evidence_verify</code> → <code>rea_obligation_ledger</code> / <code>rea_obligation_advance</code> /
-<code>rea_obligation_verify</code> / <code>rea_obligation_close</code> → <code>rea_readiness</code> /
-<code>rea_coverage</code> → <code>rea_missing_reason</code> (missing tool); the result includes an
+<p><strong>Expected output:</strong> text flow: <code>reaplus_investigate</code> → <code>reaplus_evidence_bundle</code> →
+<code>reaplus_evidence_verify</code> → <code>reaplus_obligation_ledger</code> / <code>reaplus_obligation_advance</code> /
+<code>reaplus_obligation_verify</code> / <code>reaplus_obligation_close</code> → <code>reaplus_readiness</code> /
+<code>reaplus_coverage</code> → <code>reaplus_missing_reason</code> (missing tool); the result includes an
 executive summary, a finding list (finding + evidence + confidence), the
 evidence digest, obligation-chain state, the readiness score, and the coverage
 ratio.</p>

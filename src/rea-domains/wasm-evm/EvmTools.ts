@@ -10,12 +10,12 @@ function adaylar(): string[] {
   return e ? [e, "wasm-validate"] : ["wasm-validate"];
 }
 // WASM doğrulama: yoksa kapı, bozuksa invalid_wasm, sağlamsa geçerli.
-export function rea_wasm_validate(yol: string): EvmSonuc {
+export function reaplus_wasm_validate(yol: string): EvmSonuc {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", neden: `Dosya yok: ${yol}` };
   for (const bin of adaylar()) {
     try {
       execFileSync(bin, [yol], { stdio: "ignore", timeout: 15000 });
-      return { ok: true, arac: "rea_wasm_validate", ozet: "geçerli", detay: { dosya: yol, gecerli: true } };
+      return { ok: true, arac: "reaplus_wasm_validate", ozet: "geçerli", detay: { dosya: yol, gecerli: true } };
     } catch (e: unknown) {
       const kod = (e as { status?: number })?.status;
       if (typeof kod === "number" && kod !== 0) return { ok: false, code: "invalid_wasm", neden: `kal: ${yol}` };
@@ -34,7 +34,7 @@ function aralikAd(b: number): string | null {
   return null;
 }
 // Saf EVM disas: her bayt pc+opcode+operand ile çözülür, yürütme yok.
-export function rea_evm_disasm(hex: string): EvmSonuc {
+export function reaplus_evm_disasm(hex: string): EvmSonuc {
   const s = hex.startsWith("0x") ? hex.slice(2) : hex;
   if (!s || s.length % 2 !== 0 || /[^0-9a-fA-F]/.test(s)) return { ok: false, code: "capability_unsupported", neden: "boş/geçersiz hex" };
   const bayt = Buffer.from(s, "hex");
@@ -57,5 +57,5 @@ export function rea_evm_disasm(hex: string): EvmSonuc {
     ops.push({ pc: baslangic, opcode: "0x" + b.toString(16).padStart(2, "0"), ad, operand, ...(truncated ? { truncated } : {}) });
     pc += 1;
   }
-  return { ok: true, arac: "rea_evm_disasm", ozet: `${ops.length} op`, detay: { ops, truncatedOps } };
+  return { ok: true, arac: "reaplus_evm_disasm", ozet: `${ops.length} op`, detay: { ops, truncatedOps } };
 }

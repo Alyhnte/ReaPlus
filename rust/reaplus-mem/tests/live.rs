@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-fn rea_mem(cmd: &str, req: Value) -> Value {
+fn reaplus_mem(cmd: &str, req: Value) -> Value {
     let mut child = Command::new(env!("CARGO_BIN_EXE_reaplus-mem"))
         .arg(cmd)
         .stdin(Stdio::piped())
@@ -20,7 +20,7 @@ fn rea_mem(cmd: &str, req: Value) -> Value {
 #[test]
 fn live_commands_are_unsupported_off_windows() {
     for cmd in ["regions", "modules", "read"] {
-        let reply = rea_mem(cmd, json!({ "pid": 1, "address": "0x1000", "length": 1 }));
+        let reply = reaplus_mem(cmd, json!({ "pid": 1, "address": "0x1000", "length": 1 }));
         assert_eq!(reply["code"], "capability_unsupported", "{cmd}: {reply}");
     }
 }
@@ -102,23 +102,23 @@ mod windows {
         let pid = target.0.id();
         let signature = base + (PAGE - SIGNATURE.len()) as u64;
 
-        let reply = rea_mem("read", json!({ "pid": pid, "address": at(signature), "length": SIGNATURE.len() }));
+        let reply = reaplus_mem("read", json!({ "pid": pid, "address": at(signature), "length": SIGNATURE.len() }));
         assert_eq!(reply["ok"], true, "{reply}");
         assert_eq!(reply["address"], at(signature));
         assert_eq!(reply["hex"], hex(SIGNATURE));
         assert_eq!(reply["length"], SIGNATURE.len());
 
         // Running into the guard page gives a short read with the real length.
-        let reply = rea_mem("read", json!({ "pid": pid, "address": at(signature), "length": 65536 }));
+        let reply = reaplus_mem("read", json!({ "pid": pid, "address": at(signature), "length": 65536 }));
         assert_eq!(reply["length"], SIGNATURE.len(), "{reply}");
         assert_eq!(reply["hex"], hex(SIGNATURE));
 
         for unreadable in [base + PAGE as u64, base + 2 * PAGE as u64, 0] {
-            let reply = rea_mem("read", json!({ "pid": pid, "address": at(unreadable), "length": 16 }));
+            let reply = reaplus_mem("read", json!({ "pid": pid, "address": at(unreadable), "length": 16 }));
             assert_eq!(reply["code"], "read_failed", "{reply}");
         }
 
-        let reply = rea_mem("regions", json!({ "pid": pid }));
+        let reply = reaplus_mem("regions", json!({ "pid": pid }));
         assert_eq!(reply["ok"], true, "{reply}");
         assert_eq!(reply["truncated"], false);
         assert_eq!(region_at(&reply, base)["protect"], "rw-");
@@ -128,7 +128,7 @@ mod windows {
         assert_eq!(region_at(&reply, base + PAGE as u64)["guard"], true);
         assert_eq!(region_at(&reply, base + 2 * PAGE as u64)["protect"], "---");
 
-        let reply = rea_mem("modules", json!({ "pid": pid }));
+        let reply = reaplus_mem("modules", json!({ "pid": pid }));
         assert_eq!(reply["ok"], true, "{reply}");
         let exe = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().to_lowercase();
         let module = reply["modules"]
@@ -139,7 +139,7 @@ mod windows {
             .expect("own module missing");
         assert!(module["size"].as_u64().unwrap() > 0);
         assert!(module["path"].as_str().unwrap().to_lowercase().ends_with(&exe));
-        let reply = rea_mem("read", json!({ "pid": pid, "address": module["base"], "length": 2 }));
+        let reply = reaplus_mem("read", json!({ "pid": pid, "address": module["base"], "length": 2 }));
         assert_eq!(reply["hex"], "4d5a", "{reply}");
     }
 
@@ -157,7 +157,7 @@ mod windows {
         target.0.stdout.as_mut().unwrap().read_exact(&mut [0u8; 1]).unwrap();
         let pid = target.0.id();
 
-        let reply = rea_mem("modules", json!({ "pid": pid }));
+        let reply = reaplus_mem("modules", json!({ "pid": pid }));
         assert_eq!(reply["ok"], true, "{reply}");
         let exe = reply["modules"]
             .as_array()
@@ -167,21 +167,21 @@ mod windows {
             .expect("32-bit cmd.exe missing");
         assert!(u64::from_str_radix(&exe["base"].as_str().unwrap()[2..], 16).unwrap() < 1 << 32);
 
-        let reply = rea_mem("read", json!({ "pid": pid, "address": exe["base"], "length": 2 }));
+        let reply = reaplus_mem("read", json!({ "pid": pid, "address": exe["base"], "length": 2 }));
         assert_eq!(reply["hex"], "4d5a", "{reply}");
-        let reply = rea_mem("regions", json!({ "pid": pid }));
+        let reply = reaplus_mem("regions", json!({ "pid": pid }));
         assert!(reply["regions"].as_array().unwrap().iter().any(|r| r["base"] == exe["base"] && r["type"] == "image"));
     }
 
     #[test]
     fn rejects_bad_requests() {
         for length in [json!(0), json!(65537), Value::Null] {
-            let reply = rea_mem("read", json!({ "pid": std::process::id(), "address": "0x1000", "length": length }));
+            let reply = reaplus_mem("read", json!({ "pid": std::process::id(), "address": "0x1000", "length": length }));
             assert_eq!(reply["code"], "invalid_argument", "{reply}");
         }
-        assert_eq!(rea_mem("regions", json!({}))["code"], "invalid_argument");
+        assert_eq!(reaplus_mem("regions", json!({}))["code"], "invalid_argument");
         // Windows process ids are multiples of four, so this one never exists.
-        let reply = rea_mem("regions", json!({ "pid": u32::MAX - 2 }));
+        let reply = reaplus_mem("regions", json!({ "pid": u32::MAX - 2 }));
         assert_eq!(reply["code"], "not_found", "{reply}");
     }
 }

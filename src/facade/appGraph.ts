@@ -75,7 +75,7 @@ function readEdges(input: GraphInput): AppGraphEdge[] {
   return out;
 }
 
-export function projectApplicationGraph(input: unknown): { ok: true; tool: "rea_app_graph"; summary: string; details: AppGraphProjection } {
+export function projectApplicationGraph(input: unknown): { ok: true; tool: "reaplus_app_graph"; summary: string; details: AppGraphProjection } {
   if (!input || typeof input !== "object") throw new Error("graph girdisi nesne olmalı");
   const nodes = readNodes(input as GraphInput);
   const edges = readEdges(input as GraphInput);
@@ -120,7 +120,7 @@ export function projectApplicationGraph(input: unknown): { ok: true; tool: "rea_
 
   return {
     ok: true,
-    tool: "rea_app_graph",
+    tool: "reaplus_app_graph",
     summary: `nodes=${nodes.length} edges=${keptEdges.length} dangling=${dangling} components=${components}`,
     details: {
       nodes,

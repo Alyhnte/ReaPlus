@@ -9,10 +9,10 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
-  rea_native_authority_check,
-  rea_native_caps,
-  rea_native_fs_snapshot,
-  rea_native_process_info,
+  reaplus_native_authority_check,
+  reaplus_native_caps,
+  reaplus_native_fs_snapshot,
+  reaplus_native_process_info,
 } from "../dist/native-windows/addon.js";
 
 const WIN32 = process.platform === "win32";
@@ -54,13 +54,13 @@ function çocukAç(marker) {
   });
 }
 
-describe("rea_native win32 dışı", { skip: WIN32 }, () => {
+describe("reaplus_native win32 dışı", { skip: WIN32 }, () => {
   it("süreç, yetki, anlık görüntü ve caps capability_unsupported döner", () => {
     for (const r of [
-      rea_native_process_info(process.pid),
-      rea_native_authority_check(process.pid),
-      rea_native_fs_snapshot(tmpdir(), 1),
-      rea_native_caps(),
+      reaplus_native_process_info(process.pid),
+      reaplus_native_authority_check(process.pid),
+      reaplus_native_fs_snapshot(tmpdir(), 1),
+      reaplus_native_caps(),
     ]) {
       assert.equal(r.ok, false);
       assert.equal(r.code, "capability_unsupported");
@@ -68,18 +68,18 @@ describe("rea_native win32 dışı", { skip: WIN32 }, () => {
   });
 });
 
-describe("rea_native_process_info", { skip: !WIN32 }, () => {
+describe("reaplus_native_process_info", { skip: !WIN32 }, () => {
   it("canlı sürecin adını ve komut satırını okur", async () => {
     const marker = `rea-native-${process.pid}-${Date.now()}`;
     const çocuk = await çocukAç(marker);
     try {
       const önceki = process.env.REA_NATIVE_PREBUILD;
       delete process.env.REA_NATIVE_PREBUILD;
-      const r = rea_native_process_info(çocuk.pid);
+      const r = reaplus_native_process_info(çocuk.pid);
       if (önceki === undefined) delete process.env.REA_NATIVE_PREBUILD;
       else process.env.REA_NATIVE_PREBUILD = önceki;
       assert.equal(r.ok, true);
-      assert.equal(r.tool, "rea_native_process_info");
+      assert.equal(r.tool, "reaplus_native_process_info");
       assert.equal(r.veri.iskelet, undefined);
       assert.equal(r.veri.ad, basename(process.execPath));
       assert.match(r.veri.komut, new RegExp(marker));
@@ -90,23 +90,23 @@ describe("rea_native_process_info", { skip: !WIN32 }, () => {
 
   it("geçersiz ve olmayan pid capability_unsupported döner", () => {
     for (const pid of [0, -1, 1.5, Number.NaN]) {
-      const r = rea_native_process_info(pid);
+      const r = reaplus_native_process_info(pid);
       assert.equal(r.ok, false, `pid ${pid}`);
       assert.equal(r.code, "capability_unsupported");
     }
-    const yok = rea_native_process_info(2147483647);
+    const yok = reaplus_native_process_info(2147483647);
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
     assert.match(yok.reason, /Win32_Process|ProcessId|yok|not found/i);
   });
 });
 
-describe("rea_native_authority_check", { skip: !WIN32 }, () => {
+describe("reaplus_native_authority_check", { skip: !WIN32 }, () => {
   it("geçerli sürecin bütünlüğünü whoami ile aynı okur", () => {
     const beklenen = whoamiBütünlük();
     const önceki = process.env.REA_NATIVE_PREBUILD;
     delete process.env.REA_NATIVE_PREBUILD;
-    const r = rea_native_authority_check(process.pid);
+    const r = reaplus_native_authority_check(process.pid);
     if (önceki === undefined) delete process.env.REA_NATIVE_PREBUILD;
     else process.env.REA_NATIVE_PREBUILD = önceki;
     assert.equal(r.ok, true);
@@ -118,7 +118,7 @@ describe("rea_native_authority_check", { skip: !WIN32 }, () => {
   });
 
   it("görülemeyen süreç başarı nesnesi değil, gerçek hatayı döner", () => {
-    const r = rea_native_authority_check(4);
+    const r = reaplus_native_authority_check(4);
     if (r.ok) {
       assert.equal(r.veri.bütünlük, "system");
       assert.equal(r.veri.elevated, true);
@@ -130,7 +130,7 @@ describe("rea_native_authority_check", { skip: !WIN32 }, () => {
   });
 });
 
-describe("rea_native_fs_snapshot", { skip: !WIN32 }, () => {
+describe("reaplus_native_fs_snapshot", { skip: !WIN32 }, () => {
   it("derinliğe kadar göreli yolları ve sha256 üretir", () => {
     const dir = mkdtempSync(join(tmpdir(), "rea-native-fs-"));
     try {
@@ -139,13 +139,13 @@ describe("rea_native_fs_snapshot", { skip: !WIN32 }, () => {
       writeFileSync(join(dir, "alt", "a.txt"), "alfa");
       mkdirSync(join(dir, "alt", "derin"));
       writeFileSync(join(dir, "alt", "derin", "c.txt"), "gama");
-      const kök = rea_native_fs_snapshot(dir, 0);
+      const kök = reaplus_native_fs_snapshot(dir, 0);
       assert.equal(kök.ok, true);
       assert.deepEqual(kök.veri.dosyalar.map((d) => d.yol), ["b.txt"]);
       assert.equal(kök.veri.dosyalar[0].sha256, sha256("beta"));
-      const bir = rea_native_fs_snapshot(dir, 1);
+      const bir = reaplus_native_fs_snapshot(dir, 1);
       assert.deepEqual(bir.veri.dosyalar.map((d) => d.yol), ["alt/a.txt", "b.txt"]);
-      const iki = rea_native_fs_snapshot(dir, 2);
+      const iki = reaplus_native_fs_snapshot(dir, 2);
       assert.deepEqual(iki.veri.dosyalar.map((d) => d.yol), ["alt/a.txt", "alt/derin/c.txt", "b.txt"]);
       assert.equal(iki.veri.dosyalar[1].sha256, sha256("gama"));
       assert.equal(iki.veri.kirpildi, false);
@@ -159,7 +159,7 @@ describe("rea_native_fs_snapshot", { skip: !WIN32 }, () => {
     const dir = mkdtempSync(join(tmpdir(), "rea-native-cap-"));
     try {
       for (let i = 0; i < 201; i++) writeFileSync(join(dir, `f${String(i).padStart(3, "0")}.txt`), `n${i}`);
-      const r = rea_native_fs_snapshot(dir, 0);
+      const r = reaplus_native_fs_snapshot(dir, 0);
       assert.equal(r.ok, true);
       assert.equal(r.veri.dosyalar.length, 200);
       assert.equal(r.veri.kirpildi, true);
@@ -172,22 +172,22 @@ describe("rea_native_fs_snapshot", { skip: !WIN32 }, () => {
   });
 
   it("boş dizin ve aralık dışı derinlik capability_unsupported döner", () => {
-    const boş = rea_native_fs_snapshot("", 2);
+    const boş = reaplus_native_fs_snapshot("", 2);
     assert.equal(boş.ok, false);
     assert.equal(boş.code, "capability_unsupported");
     for (const d of [-1, 6]) {
-      const r = rea_native_fs_snapshot(tmpdir(), d);
+      const r = reaplus_native_fs_snapshot(tmpdir(), d);
       assert.equal(r.ok, false, `derinlik ${d}`);
       assert.equal(r.code, "capability_unsupported");
     }
   });
 });
 
-describe("rea_native_caps", { skip: !WIN32 }, () => {
+describe("reaplus_native_caps", { skip: !WIN32 }, () => {
   it("prebuild bayrağı değil, çalışan komutları raporlar", () => {
     const önceki = process.env.REA_NATIVE_PREBUILD;
     delete process.env.REA_NATIVE_PREBUILD;
-    const r = rea_native_caps();
+    const r = reaplus_native_caps();
     if (önceki === undefined) delete process.env.REA_NATIVE_PREBUILD;
     else process.env.REA_NATIVE_PREBUILD = önceki;
     assert.equal(r.ok, true);

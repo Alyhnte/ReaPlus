@@ -50,19 +50,19 @@ Makineye okunur hali:</p>
 <h2 id="2-apk-manifest--bu-paketin-adı-izinleri-aktiviteleri">2) APK manifest — &quot;bu paketin adı, izinleri, aktiviteleri?&quot;</h2>
 <p><code>jadx</code> kuruluysa (yoksa <code>capability_unsupported</code> + kurulum ipucu döner,
 uydurma manifest üretilmez):</p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
 <p>Beklenen çıktı (gerçek koşu, jadx 1.x):</p>
-<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;rea_jadx_manifest&quot;,&quot;apk&quot;:&quot;tests/corpus/sahte.apk&quot;,
+<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;reaplus_jadx_manifest&quot;,&quot;apk&quot;:&quot;tests/corpus/sahte.apk&quot;,
  &quot;paket&quot;:&quot;com.ornek.sahte&quot;,&quot;izinler&quot;:[],&quot;aktiviteler&quot;:[]}</code></pre>
 <p>Ne anlama gelir: jadx <code>--no-src</code> ile kaynakları açıp <code>AndroidManifest.xml</code>'i
 parse eder; sahte korpus APK'sında paket adı var ama izin/aktivite yok —
 gerçek bir uygulamada burada <code>INTERNET</code> gibi izinler ve <code>.MainActivity</code>
-gibi aktiviteler listelenir. <code>rea_jadx_classes</code> ile sınıf listesine,
-<code>rea_jadx_decompile</code> ile tek sınıf kaynağına inilir.</p>
+gibi aktiviteler listelenir. <code>reaplus_jadx_classes</code> ile sınıf listesine,
+<code>reaplus_jadx_decompile</code> ile tek sınıf kaynağına inilir.</p>
 <h2 id="3-davranış-profili--olayları-zaman-çizgisine-diz">3) Davranış profili — &quot;olayları zaman çizgisine diz&quot;</h2>
 <p>Saf fonksiyon, yürütme yok — API/syscall/net/dosya/process olaylarını
 kaynak önceliğine dizer, ilk/son + top-5 API özeti üretir:</p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.rea_behavior_timeline([
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.reaplus_behavior_timeline([
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:3,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
  {\&quot;kaynak\&quot;:\&quot;net\&quot;,\&quot;zaman\&quot;:1,\&quot;detay\&quot;:\&quot;dns:ornek.test\&quot;},
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:2,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
@@ -77,8 +77,8 @@ listede <code>capability_unsupported</code> döner — boş timeline uydurulmaz.
 <h2 id="4-repo-tarama--bu-dizinde-ne-tür-dosyalar-var">4) Repo tarama — &quot;bu dizinde ne tür dosyalar var?&quot;</h2>
 <p>Sihir bayt + uzantı ipucuyla PE/ELF/APK/JS/WASM tespiti, motor önerisi ve
 5 dosyalık plan (tamamen offline, <code>.git</code>/<code>node_modules</code>/<code>dist</code> atlanır):</p>
-<pre><code class="language-bash">node -e &quot;import('node:fs').then(async fs=&gt;{const {rea_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
-const r=await rea_scan_repo('&lt;hedef-dizin&gt;');console.log(r.summary,JSON.stringify(r.details.tipler));})&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('node:fs').then(async fs=&gt;{const {reaplus_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
+const r=await reaplus_scan_repo('&lt;hedef-dizin&gt;');console.log(r.summary,JSON.stringify(r.details.tipler));})&quot;</code></pre>
 <p>5 sihirli dosyalı bir dizinde gerçek koşu:</p>
 <pre><code class="language-text">5 dosya, 5 tip {&quot;pe&quot;:1,&quot;elf&quot;:1,&quot;apk&quot;:1,&quot;js&quot;:1,&quot;wasm&quot;:1}</code></pre>
 <p>Ne anlama gelir: her dosya <code>yol/tip/motor</code> üçlüsüyle listelenir
@@ -88,9 +88,9 @@ Hedefsiz/boş dizinde boş liste (<code>ok:true</code>), yok dizinde
 <code>capability_unsupported</code>.</p>
 <h2 id="5-pdb-indirme--debug-kaydından-sembole">5) PDB indirme — &quot;debug kaydından sembole&quot;</h2>
 <p>Adım 1 — CodeView RSDS kaydından PDB kimliğini çöz (salt okunur):</p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.rea_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
 <p>Debug bilgili bir PE'de gerçek koşu (yerel üretilmiş örnek):</p>
-<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;rea_pdb_yolu&quot;,&quot;pdb&quot;:&quot;ornek_test.pdb&quot;,
+<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;reaplus_pdb_yolu&quot;,&quot;pdb&quot;:&quot;ornek_test.pdb&quot;,
  &quot;guid&quot;:&quot;ABCDEF01-2345-6789-ABCD-EF0123456789&quot;,&quot;yas&quot;:1}</code></pre>
 <p>Debug kaydı yoksa <code>bulunamadi</code> döner (<code>PDB debug kaydı yok</code>) — uydurma
 GUID üretilmez.</p>

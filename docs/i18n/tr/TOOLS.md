@@ -292,7 +292,7 @@ Check the programs Conduit uses (radare2, x64dbg, cdb, Python, Frida, Graphviz, 
 - outputSchema: var (alanlar: araclar, ozet)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=true, readOnlyHint=true)
 
-### `rea_adb_devices`
+### `reaplus_adb_devices`
 
 Bağlı cihaz listesi.
 
@@ -300,7 +300,7 @@ Bağlı cihaz listesi.
 - outputSchema: var (alanlar: arac, cihazlar, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_install`
+### `reaplus_adb_install`
 
 APK cihaza kurulum.
 
@@ -310,7 +310,7 @@ APK cihaza kurulum.
 - outputSchema: var (alanlar: apk, arac, ok, sonuc)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_logcat`
+### `reaplus_adb_logcat`
 
 Cihaz logcat dökümü.
 
@@ -319,7 +319,7 @@ Cihaz logcat dökümü.
 - outputSchema: var (alanlar: arac, ok, satirlar, toplam_satir)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_ls`
+### `reaplus_adb_ls`
 
 List a remote directory via adb shell ls (bounded paging).
 
@@ -332,7 +332,7 @@ List a remote directory via adb shell ls (bounded paging).
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_adb_packages`
+### `reaplus_adb_packages`
 
 Yüklü paket listesi.
 
@@ -342,7 +342,7 @@ Yüklü paket listesi.
 - outputSchema: var (alanlar: arac, ok, paketler)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_pull`
+### `reaplus_adb_pull`
 
 adb pull ile yerel bir dosyaya çek (REA_ADB_BIN veya PATH üzerindeki adb).
 
@@ -353,7 +353,7 @@ adb pull ile yerel bir dosyaya çek (REA_ADB_BIN veya PATH üzerindeki adb).
 - outputSchema: var (alanlar: `arac`, `bayt`, `cikis`, `ok`, `uzak`, `yerel`)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_screencap`
+### `reaplus_adb_screencap`
 
 Cihaz ekran görüntüsü.
 
@@ -363,7 +363,7 @@ Cihaz ekran görüntüsü.
 - outputSchema: var (alanlar: arac, bayt, ok, yol)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_afl_fuzz`
+### `reaplus_afl_fuzz`
 
 REA_AFL_BIN --version çalıştır ve afl-fuzz++ sürümü ile execs_done satırını ayrıştır. Fuzz kampanyası başlatmaz ve hedef geçmez. İkili yoksa veya execs_done satırı yoksa capability_unsupported.
 
@@ -371,7 +371,7 @@ REA_AFL_BIN --version çalıştır ve afl-fuzz++ sürümü ile execs_done satır
 - outputSchema: var (alanlar: `arac`, `execs_done`, `ok`, `version`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_analysis_settings`
+### `reaplus_analysis_settings`
 
 Effective analysis settings from the real env parsers (per-section errors, no silent defaults).
 
@@ -380,7 +380,7 @@ Effective analysis settings from the real env parsers (per-section errors, no si
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_analysis_settings_validate`
+### `reaplus_analysis_settings_validate`
 
 Validate proposed setting changes with the real parsers (never mutates process.env).
 
@@ -390,7 +390,7 @@ Validate proposed setting changes with the real parsers (never mutates process.e
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_android_dinamik_recete`
+### `reaplus_android_dinamik_recete`
 
 Android dinamik analiz reçetesi üretimi.
 
@@ -399,7 +399,7 @@ Android dinamik analiz reçetesi üretimi.
 - outputSchema: var (alanlar: arac, ok, recete)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_android_jni`
+### `reaplus_android_jni`
 
 Extract static JNI bindings from native source text (offline).
 
@@ -412,7 +412,7 @@ Extract static JNI bindings from native source text (offline).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_android_recete_dogrula`
+### `reaplus_android_recete_dogrula`
 
 Reçete kuru-doğrulaması.
 
@@ -421,7 +421,7 @@ Reçete kuru-doğrulaması.
 - outputSchema: var (alanlar: adim_sayisi, arac, ok)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_angr_explore`
+### `reaplus_angr_explore`
 
 REA_ANGR_BIN (veya PATH üzerindeki python) komutunu `<bin> --explore <path>` olarak çalıştır ve tek JSON satırını {ok,paths,constraints} ayrıştır. İkili yoksa, stdout JSON değilse veya çıkış sıfır değilse capability_unsupported. Yol sayısı uydurmaz.
 
@@ -430,7 +430,7 @@ REA_ANGR_BIN (veya PATH üzerindeki python) komutunu `<bin> --explore <path>` ol
 - outputSchema: var (alanlar: `arac`, `constraints`, `ok`, `paths`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_detect`
+### `reaplus_aot_detect`
 
 NativeAOT sinyali.
 
@@ -440,7 +440,7 @@ NativeAOT sinyali.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_objc`
+### `reaplus_aot_objc`
 
 ObjC dispatch izleri.
 
@@ -449,7 +449,7 @@ ObjC dispatch izleri.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_profile`
+### `reaplus_aot_profile`
 
 AOT profili.
 
@@ -459,7 +459,7 @@ AOT profili.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_swift`
+### `reaplus_aot_swift`
 
 Swift dispatch izleri.
 
@@ -468,7 +468,7 @@ Swift dispatch izleri.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apk_splits`
+### `reaplus_apk_splits`
 
 Bir dizindeki split APK rollerini ve zip girdi sayılarını oku. apktool çalıştırmaz.
 
@@ -477,7 +477,7 @@ Bir dizindeki split APK rollerini ve zip girdi sayılarını oku. apktool çalı
 - outputSchema: var (alanlar: `apkler`, `arac`, `dizin`, `ok`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apktool_build`
+### `reaplus_apktool_build`
 
 Decode dizinden APK rebuild.
 
@@ -487,7 +487,7 @@ Decode dizinden APK rebuild.
 - outputSchema: var (alanlar: arac, ciktiApk, ok, proje)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_caps`
+### `reaplus_apktool_caps`
 
 apktool yetenek yoklaması.
 
@@ -495,7 +495,7 @@ apktool yetenek yoklaması.
 - outputSchema: var (alanlar: aapt2, aapt2Tamam, apktool, arac, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_decode`
+### `reaplus_apktool_decode`
 
 APK decode (resource).
 
@@ -505,7 +505,7 @@ APK decode (resource).
 - outputSchema: var (alanlar: apk, arac, ciktiDir, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_framework`
+### `reaplus_apktool_framework`
 
 Framework APK kurulumu.
 
@@ -514,7 +514,7 @@ Framework APK kurulumu.
 - outputSchema: var (alanlar: apk, arac, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_info`
+### `reaplus_apktool_info`
 
 apktool+aapt2 sürümleri.
 
@@ -522,7 +522,7 @@ apktool+aapt2 sürümleri.
 - outputSchema: var (alanlar: arac, ok, surum)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_resources`
+### `reaplus_apktool_resources`
 
 List apktool res/values locale tables with bounded paging.
 
@@ -535,7 +535,7 @@ List apktool res/values locale tables with bounded paging.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_app_graph`
+### `reaplus_app_graph`
 
 Project an application graph from supplied nodes/edges JSON (bounded).
 
@@ -545,7 +545,7 @@ Project an application graph from supplied nodes/edges JSON (bounded).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_apple_bundle`
+### `reaplus_apple_bundle`
 
 Bundle anatomisi.
 
@@ -554,7 +554,7 @@ Bundle anatomisi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apple_macho`
+### `reaplus_apple_macho`
 
 Mach-O sihir + dyld listesi.
 
@@ -563,7 +563,7 @@ Mach-O sihir + dyld listesi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apple_plist`
+### `reaplus_apple_plist`
 
 Info.plist anahtar okuma.
 
@@ -572,7 +572,7 @@ Info.plist anahtar okuma.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_auditlog_inspect`
+### `reaplus_auditlog_inspect`
 
 Inspect an auditd text log offline: record count, types and timestamps.
 
@@ -582,7 +582,7 @@ Inspect an auditd text log offline: record count, types and timestamps.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_beam_inspect`
+### `reaplus_beam_inspect`
 
 Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
 
@@ -592,7 +592,7 @@ Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_behavior_full`
+### `reaplus_behavior_full`
 
 Tek çağrıda davranış raporu.
 
@@ -602,7 +602,7 @@ Tek çağrıda davranış raporu.
 - outputSchema: var (alanlar: bulgular, cizelge, ok, ozet, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_behavior_timeline`
+### `reaplus_behavior_timeline`
 
 Olay çizelgesi + özet.
 
@@ -611,7 +611,7 @@ Olay çizelgesi + özet.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_best_motor`
+### `reaplus_best_motor`
 
 Hedef tip için en iyi motor (skor).
 
@@ -621,7 +621,7 @@ Hedef tip için en iyi motor (skor).
 - outputSchema: yok
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_bindiff_fonksiyonlar`
+### `reaplus_bindiff_fonksiyonlar`
 
 Binary fonksiyon listesi (ad/adres + hash).
 
@@ -630,7 +630,7 @@ Binary fonksiyon listesi (ad/adres + hash).
 - outputSchema: var (alanlar: arac, bicim, dosya, fonksiyonlar, istatistik, ok, sayi, sembollu)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_bindiff_karsilastir`
+### `reaplus_bindiff_karsilastir`
 
 İki sürüm arası fonksiyon farkı.
 
@@ -639,7 +639,7 @@ Binary fonksiyon listesi (ad/adres + hash).
 - outputSchema: var (alanlar: arac, aynen, cikarilan, degisen, eklenen, eski, istatistik, ok, ozet, yeni)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_browser_caps`
+### `reaplus_browser_caps`
 
 Browser yetenek yoklaması.
 
@@ -647,7 +647,7 @@ Browser yetenek yoklaması.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_click`
+### `reaplus_browser_click`
 
 Tıklama + sonrası durum.
 
@@ -657,7 +657,7 @@ Tıklama + sonrası durum.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_compare`
+### `reaplus_browser_compare`
 
 Compare two offline HAR captures by method+URL.
 
@@ -670,7 +670,7 @@ Compare two offline HAR captures by method+URL.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_browser_har_import`
+### `reaplus_browser_har_import`
 
 HAR içe aktarma.
 
@@ -679,7 +679,7 @@ HAR içe aktarma.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_nav`
+### `reaplus_browser_nav`
 
 Sayfa açma + başlık.
 
@@ -688,7 +688,7 @@ Sayfa açma + başlık.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_scenario`
+### `reaplus_browser_scenario`
 
 Senaryo kaydı.
 
@@ -697,7 +697,7 @@ Senaryo kaydı.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_shot`
+### `reaplus_browser_shot`
 
 Tam sayfa ekran görüntüsü.
 
@@ -707,7 +707,7 @@ Tam sayfa ekran görüntüsü.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_targets`
+### `reaplus_browser_targets`
 
 List CDP targets from the configured endpoint (no browser launch).
 
@@ -716,7 +716,7 @@ List CDP targets from the configured endpoint (no browser launch).
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_config_suggest`
+### `reaplus_config_suggest`
 
 Bulunan araçlara MCP config snippet.
 
@@ -725,7 +725,7 @@ Bulunan araçlara MCP config snippet.
 - outputSchema: var (alanlar: snippet)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_console_yakala`
+### `reaplus_console_yakala`
 
 Konsol mesajları.
 
@@ -734,7 +734,7 @@ Konsol mesajları.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_coverage`
+### `reaplus_coverage`
 
 Kapsama oranı.
 
@@ -744,7 +744,7 @@ Kapsama oranı.
 - outputSchema: var (alanlar: arac, kalan, ok, oran)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_append`
+### `reaplus_crash_append`
 
 Crash olayı ekleme.
 
@@ -754,7 +754,7 @@ Crash olayı ekleme.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_hint`
+### `reaplus_crash_hint`
 
 Crash ipucu.
 
@@ -763,7 +763,7 @@ Crash ipucu.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_kayit_parse`
+### `reaplus_crash_kayit_parse`
 
 Crash notu parse.
 
@@ -772,7 +772,7 @@ Crash notu parse.
 - outputSchema: var (alanlar: arac, ok, registerlar, sinyal, threadSayisi, threadler)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_ozet`
+### `reaplus_crash_ozet`
 
 Crash özeti.
 
@@ -781,7 +781,7 @@ Crash özeti.
 - outputSchema: var (alanlar: arac, ilkFrame, ok, registerSayisi, sinyal, threadSayisi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_timeline`
+### `reaplus_crash_timeline`
 
 Crash timeline.
 
@@ -790,7 +790,7 @@ Crash timeline.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_cutter_caps`
+### `reaplus_cutter_caps`
 
 Cutter/rizin yetenek yoklaması.
 
@@ -798,7 +798,7 @@ Cutter/rizin yetenek yoklaması.
 - outputSchema: var (alanlar: arac, ok, pdc, surum)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_decompile`
+### `reaplus_cutter_decompile`
 
 Cutter sözde-derleme.
 
@@ -808,7 +808,7 @@ Cutter sözde-derleme.
 - outputSchema: var (alanlar: addr, arac, hedef, kaynak, kod, not, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_disasm`
+### `reaplus_cutter_disasm`
 
 Cutter/rizin disassembly.
 
@@ -818,7 +818,7 @@ Cutter/rizin disassembly.
 - outputSchema: var (alanlar: addr, arac, hedef, ok, ops)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_funcs`
+### `reaplus_cutter_funcs`
 
 Cutter/rizin fonksiyon listesi.
 
@@ -827,7 +827,7 @@ Cutter/rizin fonksiyon listesi.
 - outputSchema: var (alanlar: arac, fonksiyonlar, hedef, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_strings`
+### `reaplus_cutter_strings`
 
 Cutter/rizin string listesi.
 
@@ -836,7 +836,7 @@ Cutter/rizin string listesi.
 - outputSchema: var (alanlar: arac, hedef, ok, strings)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_xrefs`
+### `reaplus_cutter_xrefs`
 
 Cutter/rizin xref listesi.
 
@@ -846,7 +846,7 @@ Cutter/rizin xref listesi.
 - outputSchema: var (alanlar: addr, arac, hedef, ok, xrefs)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_deb_inspect`
+### `reaplus_deb_inspect`
 
 Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
 
@@ -856,7 +856,7 @@ Inspect a Debian .deb package offline: ar members and control.tar file list. Doe
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_devicetree_inspect`
+### `reaplus_devicetree_inspect`
 
 Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.
 
@@ -866,7 +866,7 @@ Inspect a devicetree blob (DTB) offline: node names and properties with bounds c
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_diff_match`
+### `reaplus_diff_match`
 
 Fonksiyon eşleme (JSON diziler).
 
@@ -876,7 +876,7 @@ Fonksiyon eşleme (JSON diziler).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_diff_summary`
+### `reaplus_diff_summary`
 
 Eklenen/silinen özeti.
 
@@ -886,7 +886,7 @@ Eklenen/silinen özeti.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_com`
+### `reaplus_dos_com`
 
 COM tespiti.
 
@@ -895,7 +895,7 @@ COM tespiti.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_int21`
+### `reaplus_dos_int21`
 
 INT21 çağrı taraması.
 
@@ -904,7 +904,7 @@ INT21 çağrı taraması.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_mz`
+### `reaplus_dos_mz`
 
 MZ başlık kontrolü.
 
@@ -913,7 +913,7 @@ MZ başlık kontrolü.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_psp`
+### `reaplus_dos_psp`
 
 PSP struct parse.
 
@@ -922,7 +922,7 @@ PSP struct parse.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dosya_izi`
+### `reaplus_dosya_izi`
 
 API olaylarından dosya yazma/okuma.
 
@@ -931,7 +931,7 @@ API olaylarından dosya yazma/okuma.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dotnet_cil`
+### `reaplus_dotnet_cil`
 
 CIL method dökümü (dnfile).
 
@@ -941,7 +941,7 @@ CIL method dökümü (dnfile).
 - outputSchema: var (alanlar: arac, assembly, dosya, filtre, method_sayisi, methods, not, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_dotnet_metadata`
+### `reaplus_dotnet_metadata`
 
 Assembly metadata okuma.
 
@@ -950,7 +950,7 @@ Assembly metadata okuma.
 - outputSchema: var (alanlar: arac, clr, dosya, not, ok, okuyucu)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_dwarf_ozet`
+### `reaplus_dwarf_ozet`
 
 ELF DWARF özeti.
 
@@ -959,7 +959,7 @@ ELF DWARF özeti.
 - outputSchema: var (alanlar: arac, dosya, fonksiyonAdlari, ok, subprogramSayisi, unitSayisi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_electron_fuses`
+### `reaplus_electron_fuses`
 
 Fuse sentinel sonrasındaki Electron fuse wire baytlarını oku. Electron başlatmaz.
 
@@ -968,7 +968,7 @@ Fuse sentinel sonrasındaki Electron fuse wire baytlarını oku. Electron başla
 - outputSchema: var (alanlar: `arac`, `dosya`, `fuses`, `ok`, `surum`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_electron_ipc`
+### `reaplus_electron_ipc`
 
 Extract static IPC channels from Electron source text (offline, no execution).
 
@@ -979,7 +979,7 @@ Extract static IPC channels from Electron source text (offline, no execution).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_electron_window`
+### `reaplus_electron_window`
 
 BrowserWindow kurucu seçenek anahtarlarını sınıfla. Pencere açmaz.
 
@@ -988,7 +988,7 @@ BrowserWindow kurucu seçenek anahtarlarını sınıfla. Pencere açmaz.
 - outputSchema: var (alanlar: `arac`, `bilinen`, `bilinmeyen`, `calisiyor`, `ok`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evidence_bundle`
+### `reaplus_evidence_bundle`
 
 Kanıt paketi derleme.
 
@@ -998,7 +998,7 @@ Kanıt paketi derleme.
 - outputSchema: var (alanlar: digest, items, retained, tools_sha256)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evidence_verify`
+### `reaplus_evidence_verify`
 
 Kanıt paketi doğrulama.
 
@@ -1007,7 +1007,7 @@ Kanıt paketi doğrulama.
 - outputSchema: var (alanlar: ok)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_disasm`
+### `reaplus_evm_disasm`
 
 EVM bytecode disassembly (offline).
 
@@ -1016,7 +1016,7 @@ EVM bytecode disassembly (offline).
 - outputSchema: var (alanlar: arac, detay, ok, ozet)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_selector`
+### `reaplus_evm_selector`
 
 EVM 4-byte selector (keccak, offline).
 
@@ -1025,7 +1025,7 @@ EVM 4-byte selector (keccak, offline).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_selectors`
+### `reaplus_evm_selectors`
 
 EVM seçici adayları.
 
@@ -1034,7 +1034,7 @@ EVM seçici adayları.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_stats`
+### `reaplus_evm_stats`
 
 EVM opcode istatistiği.
 
@@ -1043,7 +1043,7 @@ EVM opcode istatistiği.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_fallback`
+### `reaplus_fallback`
 
 Birincil yoksa yedek zincir.
 
@@ -1053,7 +1053,7 @@ Birincil yoksa yedek zincir.
 - outputSchema: yok
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_firmware_caps`
+### `reaplus_firmware_caps`
 
 Firmware yetenek yoklaması.
 
@@ -1061,7 +1061,7 @@ Firmware yetenek yoklaması.
 - outputSchema: var (alanlar: ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_firmware_extract`
+### `reaplus_firmware_extract`
 
 Firmware çıkarma.
 
@@ -1070,7 +1070,7 @@ Firmware çıkarma.
 - outputSchema: var (alanlar: ok, summary, tool)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_firmware_handoff`
+### `reaplus_firmware_handoff`
 
 Firmware handoff notu.
 
@@ -1080,7 +1080,7 @@ Firmware handoff notu.
 - outputSchema: var (alanlar: handoff, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_aot_header`
+### `reaplus_flutter_aot_header`
 
 Dart AOT f5 snapshot header (magic/version/simulator, bounded).
 
@@ -1090,7 +1090,7 @@ Dart AOT f5 snapshot header (magic/version/simulator, bounded).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_flutter_blutter`
+### `reaplus_flutter_blutter`
 
 Blutter ile Dart analizi (yoksa dürüst hata).
 
@@ -1099,7 +1099,7 @@ Blutter ile Dart analizi (yoksa dürüst hata).
 - outputSchema: var (alanlar: izler, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_payload`
+### `reaplus_flutter_payload`
 
 Flutter payload izleri.
 
@@ -1108,7 +1108,7 @@ Flutter payload izleri.
 - outputSchema: var (alanlar: izler, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_scan`
+### `reaplus_flutter_scan`
 
 Flutter/Dart izi tarama.
 
@@ -1117,7 +1117,7 @@ Flutter/Dart izi tarama.
 - outputSchema: var (alanlar: buildId, dartMi, motor, ok, summary, tool, tur)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_snapshot`
+### `reaplus_flutter_snapshot`
 
 Flutter AOT snapshot bilgisi (Dart magic + sürüm).
 
@@ -1126,7 +1126,7 @@ Flutter AOT snapshot bilgisi (Dart magic + sürüm).
 - outputSchema: var (alanlar: dartMi, dartSurumu, izolasyon, magic, ok, summary, tool, tur)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_frida_api`
+### `reaplus_frida_api`
 
 API tracer (isim+args+retval).
 
@@ -1136,7 +1136,7 @@ API tracer (isim+args+retval).
 - outputSchema: var (alanlar: arac, cagrilar, ok, pid, sayi)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_cond`
+### `reaplus_frida_cond`
 
 Koşullu breakpoint.
 
@@ -1147,7 +1147,7 @@ Koşullu breakpoint.
 - outputSchema: var (alanlar: adres, arac, hitSayisi, ok, pid, tuttu)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_pause`
+### `reaplus_frida_pause`
 
 Hedef süreç duraklatma (NtSuspend).
 
@@ -1156,7 +1156,7 @@ Hedef süreç duraklatma (NtSuspend).
 - outputSchema: var (alanlar: arac, durum, ok, pid)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_resume`
+### `reaplus_frida_resume`
 
 Duraklatılmış süreci devam ettirme.
 
@@ -1165,7 +1165,7 @@ Duraklatılmış süreci devam ettirme.
 - outputSchema: var (alanlar: arac, durum, ok, pid)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_stalker`
+### `reaplus_frida_stalker`
 
 Stalker çağrı izleme.
 
@@ -1175,7 +1175,7 @@ Stalker çağrı izleme.
 - outputSchema: var (alanlar: arac, cagrilar, ok, pid, sayi)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_step`
+### `reaplus_frida_step`
 
 Sonraki-komut emülasyonu.
 
@@ -1185,7 +1185,7 @@ Sonraki-komut emülasyonu.
 - outputSchema: var (alanlar: adres, arac, ok, pid, sonraki, vurdu)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_fs_diff`
+### `reaplus_fs_diff`
 
 Snapshot diff.
 
@@ -1195,7 +1195,7 @@ Snapshot diff.
 - outputSchema: var (alanlar: kayıt, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_fs_snapshot`
+### `reaplus_fs_snapshot`
 
 Dizin snapshot.
 
@@ -1204,7 +1204,7 @@ Dizin snapshot.
 - outputSchema: var (alanlar: kayıt, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_fwimage_inspect`
+### `reaplus_fwimage_inspect`
 
 Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).
 
@@ -1214,7 +1214,7 @@ Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_ghidra_analyze`
+### `reaplus_ghidra_analyze`
 
 Ghidra headless import+analiz.
 
@@ -1223,7 +1223,7 @@ Ghidra headless import+analiz.
 - outputSchema: var (alanlar: arac, hedef, log, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_apply_signature`
+### `reaplus_ghidra_apply_signature`
 
 Apply a function prototype/name in the ephemeral Ghidra project (headless only).
 
@@ -1235,7 +1235,7 @@ Apply a function prototype/name in the ephemeral Ghidra project (headless only).
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_ghidra_batch_decompile`
+### `reaplus_ghidra_batch_decompile`
 
 Batch-decompile up to 50 addresses in one call (bounded headless runs).
 
@@ -1246,7 +1246,7 @@ Batch-decompile up to 50 addresses in one call (bounded headless runs).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_ghidra_decompile`
+### `reaplus_ghidra_decompile`
 
 Ghidra sözde-kod.
 
@@ -1256,7 +1256,7 @@ Ghidra sözde-kod.
 - outputSchema: var (alanlar: addr, arac, hedef, kod, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_define_type`
+### `reaplus_ghidra_define_type`
 
 Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.
 
@@ -1267,7 +1267,7 @@ Define a struct/typedef/function type in the ephemeral Ghidra project from JSON 
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_ghidra_disasm`
+### `reaplus_ghidra_disasm`
 
 Ghidra disassembly.
 
@@ -1277,7 +1277,7 @@ Ghidra disassembly.
 - outputSchema: var (alanlar: addr, arac, hedef, kod, ok, sayi, talimatlar)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_funcs`
+### `reaplus_ghidra_funcs`
 
 Ghidra fonksiyon listesi.
 
@@ -1286,7 +1286,7 @@ Ghidra fonksiyon listesi.
 - outputSchema: var (alanlar: arac, fonksiyonlar, hedef, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_strings`
+### `reaplus_ghidra_strings`
 
 Ghidra string listesi.
 
@@ -1295,7 +1295,7 @@ Ghidra string listesi.
 - outputSchema: var (alanlar: arac, hedef, ok, strings)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_trace`
+### `reaplus_ghidra_trace`
 
 Snapshot -> Ghidra Trace import.
 
@@ -1305,7 +1305,7 @@ Snapshot -> Ghidra Trace import.
 - outputSchema: var (alanlar: arac, hedef, ok, sonuc)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_vt`
+### `reaplus_ghidra_vt`
 
 İki binary fonksiyon diff (version tracking).
 
@@ -1315,7 +1315,7 @@ Snapshot -> Ghidra Trace import.
 - outputSchema: var (alanlar: arac, degisen, eklenen, eski, ok, ozet, silinen, yeni)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_xrefs`
+### `reaplus_ghidra_xrefs`
 
 Ghidra xref listesi.
 
@@ -1325,7 +1325,7 @@ Ghidra xref listesi.
 - outputSchema: var (alanlar: addr, arac, hedef, ok, xrefs)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_go_buildinfo`
+### `reaplus_go_buildinfo`
 
 Go build-id + modül bağımlılıkları.
 
@@ -1334,7 +1334,7 @@ Go build-id + modül bağımlılıkları.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_funclines`
+### `reaplus_go_funclines`
 
 Go fonksiyon + dosya:satır eşlemesi.
 
@@ -1343,7 +1343,7 @@ Go fonksiyon + dosya:satır eşlemesi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_goresym`
+### `reaplus_go_goresym`
 
 GoReSym analizi (yoksa dürüst hata).
 
@@ -1352,7 +1352,7 @@ GoReSym analizi (yoksa dürüst hata).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_module`
+### `reaplus_go_module`
 
 Go modül bilgisi.
 
@@ -1361,7 +1361,7 @@ Go modül bilgisi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_version`
+### `reaplus_go_version`
 
 Go sürüm izi.
 
@@ -1370,7 +1370,7 @@ Go sürüm izi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_gpu_header_inspect`
+### `reaplus_gpu_header_inspect`
 
 Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
 
@@ -1380,7 +1380,7 @@ Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_guided_workflows`
+### `reaplus_guided_workflows`
 
 List guided workflow descriptors over registered rea tools (no execution).
 
@@ -1392,7 +1392,7 @@ List guided workflow descriptors over registered rea tools (no execution).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_hap_liste`
+### `reaplus_hap_liste`
 
 HAP dosya listesi.
 
@@ -1401,7 +1401,7 @@ HAP dosya listesi.
 - outputSchema: var (alanlar: arac, dosya, dosyalar, ok, sayi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_hap_manifest`
+### `reaplus_hap_manifest`
 
 HAP manifest (bundle/version).
 
@@ -1410,7 +1410,7 @@ HAP manifest (bundle/version).
 - outputSchema: var (alanlar: arac, bundleName, dosya, kaynak, ok, version)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_hopper_istek`
+### `reaplus_hopper_istek`
 
 Hopper istek dosyası üretimi.
 
@@ -1419,7 +1419,7 @@ Hopper istek dosyası üretimi.
 - outputSchema: var (alanlar: adresler, arac, hedef, hopper, istekDosyasi, ok)
 - annotations: var (destructiveHint=true, readOnlyHint=false)
 
-### `rea_hopper_tara`
+### `reaplus_hopper_tara`
 
 Dosyada string/regex tarama.
 
@@ -1429,16 +1429,16 @@ Dosyada string/regex tarama.
 - outputSchema: var (alanlar: arac, desen, eslesmeler, hedef, ok, regex, sayi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_ida_flirt`
+### `reaplus_ida_flirt`
 
-String-tabanlı derleyici/kütüphane tahmini (gerçek FLIRT imzası değil; IDA kuruluysa doğrulama için rea_ida_idb çıktısını IDA'da imza uygulayarak kullanın).
+String-tabanlı derleyici/kütüphane tahmini (gerçek FLIRT imzası değil; IDA kuruluysa doğrulama için reaplus_ida_idb çıktısını IDA'da imza uygulayarak kullanın).
 
 - Girdi alanları:
   - `path` (string, zorunlu)
 - outputSchema: var (alanlar: arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_ida_hexrays_caps`
+### `reaplus_ida_hexrays_caps`
 
 Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).
 
@@ -1447,7 +1447,7 @@ Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_ida_idb`
+### `reaplus_ida_idb`
 
 IDB batch üretimi (idat).
 
@@ -1457,7 +1457,7 @@ IDB batch üretimi (idat).
 - outputSchema: var (alanlar: arac, hedef, idat, idb, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_il2cpp_dump`
+### `reaplus_il2cpp_dump`
 
 Il2CppDumper ile döküm (yoksa dürüst hata).
 
@@ -1466,7 +1466,7 @@ Il2CppDumper ile döküm (yoksa dürüst hata).
 - outputSchema: var (alanlar: arac, cikti, dosya, dosyaSayisi, log, ok, ozet)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_il2cpp_metadata`
+### `reaplus_il2cpp_metadata`
 
 IL2CPP global-metadata sınıf/metod sayımı.
 
@@ -1475,7 +1475,7 @@ IL2CPP global-metadata sınıf/metod sayımı.
 - outputSchema: var (alanlar: arac, assemblySayisi, dosya, goruntuSayisi, metodSayisi, not, ok, ozet, sinifSayisi, surum)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_il2cpp_methods`
+### `reaplus_il2cpp_methods`
 
 IL2CPP method imzaları (sınırlıysa dürüst işaret).
 
@@ -1484,7 +1484,7 @@ IL2CPP method imzaları (sınırlıysa dürüst işaret).
 - outputSchema: var (alanlar: arac, dosya, imzaSayisi, imzalar, metodSayisi, not, ok, sinirli, surum)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_ilspy_decompile`
+### `reaplus_ilspy_decompile`
 
 .NET C# decompile.
 
@@ -1494,7 +1494,7 @@ IL2CPP method imzaları (sınırlıysa dürüst işaret).
 - outputSchema: var (alanlar: arac, ciktiDir, cs_sayisi, dosya, not, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_investigate`
+### `reaplus_investigate`
 
 Otomatik soruşturma planı (sniff+skor+yedek).
 
@@ -1504,7 +1504,7 @@ Otomatik soruşturma planı (sniff+skor+yedek).
 - outputSchema: var (alanlar: arac, motor, ok, plan, skor, tip, yedekler)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jadx_class_view`
+### `reaplus_jadx_class_view`
 
 Bounded class view over existing jadx output (fields/methods pages).
 
@@ -1517,7 +1517,7 @@ Bounded class view over existing jadx output (fields/methods pages).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_jadx_classes`
+### `reaplus_jadx_classes`
 
 APK sınıf listesi.
 
@@ -1526,7 +1526,7 @@ APK sınıf listesi.
 - outputSchema: var (alanlar: arac, ok, siniflar, toplam_sinif)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_decompile`
+### `reaplus_jadx_decompile`
 
 APK tek sınıf decompile.
 
@@ -1537,7 +1537,7 @@ APK tek sınıf decompile.
 - outputSchema: var (alanlar: arac, bayt, ciktiDir, dosya, ok, sinif)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_full`
+### `reaplus_jadx_full`
 
 APK tam decompile.
 
@@ -1547,7 +1547,7 @@ APK tam decompile.
 - outputSchema: var (alanlar: arac, ciktiDir, java_dosya_sayisi, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_manifest`
+### `reaplus_jadx_manifest`
 
 APK manifest özeti.
 
@@ -1556,7 +1556,7 @@ APK manifest özeti.
 - outputSchema: var (alanlar: aktiviteler, apk, arac, izinler, ok, paket)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_method_view`
+### `reaplus_jadx_method_view`
 
 Bounded method body view over existing jadx output.
 
@@ -1570,7 +1570,7 @@ Bounded method body view over existing jadx output.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_jadx_methods`
+### `reaplus_jadx_methods`
 
 Decompile çıktıda method listesi.
 
@@ -1579,7 +1579,7 @@ Decompile çıktıda method listesi.
 - outputSchema: var (alanlar: arac, methodlar, ok)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jadx_read`
+### `reaplus_jadx_read`
 
 Decompile sınıf okuma (400 satır).
 
@@ -1589,7 +1589,7 @@ Decompile sınıf okuma (400 satır).
 - outputSchema: var (alanlar: arac, dosya, ok, satirlar, toplam_satir)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jadx_xrefs`
+### `reaplus_jadx_xrefs`
 
 Decompile çıktıda terim arama.
 
@@ -1599,7 +1599,7 @@ Decompile çıktıda terim arama.
 - outputSchema: var (alanlar: arac, kayitlar, ok)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jeb_sorgu`
+### `reaplus_jeb_sorgu`
 
 JEB MCP sorgusu.
 
@@ -1610,7 +1610,7 @@ JEB MCP sorgusu.
 - outputSchema: var (alanlar: arac, durum, govde, ok, url, yontem)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_jeb_units`
+### `reaplus_jeb_units`
 
 List JEB units from a bridge script output file (bounded paging).
 
@@ -1622,7 +1622,7 @@ List JEB units from a bridge script output file (bounded paging).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_js_bundle`
+### `reaplus_js_bundle`
 
 Bundle özeti.
 
@@ -1631,7 +1631,7 @@ Bundle özeti.
 - outputSchema: var (alanlar: ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_js_export_shape`
+### `reaplus_js_export_shape`
 
 Export şekli.
 
@@ -1640,7 +1640,7 @@ Export şekli.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_js_require`
+### `reaplus_js_require`
 
 Require/import grafı.
 
@@ -1649,7 +1649,7 @@ Require/import grafı.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_js_runtime_observe`
+### `reaplus_js_runtime_observe`
 
 Statically observe JS tool registrations and fetch/XHR endpoints (no execution).
 
@@ -1662,7 +1662,7 @@ Statically observe JS tool registrations and fetch/XHR endpoints (no execution).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_js_source_bundle`
+### `reaplus_js_source_bundle`
 
 Compare source-map sources with bundle modules (added/removed/shared).
 
@@ -1675,7 +1675,7 @@ Compare source-map sources with bundle modules (added/removed/shared).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_js_sourcemap`
+### `reaplus_js_sourcemap`
 
 Source-map çözümleme.
 
@@ -1684,7 +1684,7 @@ Source-map çözümleme.
 - outputSchema: var (alanlar: ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_kuna_caps`
+### `reaplus_kuna_caps`
 
 Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
 
@@ -1693,7 +1693,7 @@ Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_kuna_selection`
+### `reaplus_kuna_selection`
 
 Kuna engine selection for a target (decision only; no analysis run).
 
@@ -1703,7 +1703,7 @@ Kuna engine selection for a target (decision only; no analysis run).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_lldb_script`
+### `reaplus_lldb_script`
 
 REA_LLDB_BIN --version çalıştır ve `stop reason = …` satırını ayrıştır. Bağlanmaz ve canlı hata ayıklama oturumu açmaz. İkili yoksa veya stop reason yoksa capability_unsupported.
 
@@ -1711,7 +1711,7 @@ REA_LLDB_BIN --version çalıştır ve `stop reason = …` satırını ayrışt�
 - outputSchema: var (alanlar: `arac`, `ok`, `stop_reason`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_classdump`
+### `reaplus_macho_classdump`
 
 class-dump çıktısı (yoksa dürüst hata).
 
@@ -1720,7 +1720,7 @@ class-dump çıktısı (yoksa dürüst hata).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_function_starts`
+### `reaplus_macho_function_starts`
 
 Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
 
@@ -1730,7 +1730,7 @@ Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_macho_info`
+### `reaplus_macho_info`
 
 Mach-O başlık (mimari + dosya tipi).
 
@@ -1739,7 +1739,7 @@ Mach-O başlık (mimari + dosya tipi).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_loads`
+### `reaplus_macho_loads`
 
 Mach-O load komutları (segment/dylib).
 
@@ -1748,7 +1748,7 @@ Mach-O load komutları (segment/dylib).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_objc`
+### `reaplus_macho_objc`
 
 ObjC sınıf/kategori listesi (saf okuma).
 
@@ -1757,7 +1757,7 @@ ObjC sınıf/kategori listesi (saf okuma).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_otool`
+### `reaplus_macho_otool`
 
 otool çıktısı (yoksa dürüst hata).
 
@@ -1766,7 +1766,7 @@ otool çıktısı (yoksa dürüst hata).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_managed_compare`
+### `reaplus_managed_compare`
 
 Managed üye diff.
 
@@ -1776,7 +1776,7 @@ Managed üye diff.
 - outputSchema: var (alanlar: arac, detay, ok, ozet)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_managed_import`
+### `reaplus_managed_import`
 
 Reconstruction kaydı.
 
@@ -1785,7 +1785,7 @@ Reconstruction kaydı.
 - outputSchema: var (alanlar: arac, detay, ok, ozet)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_managed_verify`
+### `reaplus_managed_verify`
 
 Native bağımlılık doğrulama.
 
@@ -1795,7 +1795,7 @@ Native bağımlılık doğrulama.
 - outputSchema: var (alanlar: arac, detay, ok, ozet)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_mips_funcs`
+### `reaplus_mips_funcs`
 
 MIPS fonksiyon ön-tarama.
 
@@ -1804,7 +1804,7 @@ MIPS fonksiyon ön-tarama.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_mips_psp_profile`
+### `reaplus_mips_psp_profile`
 
 MIPS/PSP profili.
 
@@ -1813,7 +1813,7 @@ MIPS/PSP profili.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_missing_reason`
+### `reaplus_missing_reason`
 
 Eksik araç + kur komutu.
 
@@ -1823,7 +1823,7 @@ Eksik araç + kur komutu.
 - outputSchema: var (alanlar: alternatif, eksik, kur, neden)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_net_capture`
+### `reaplus_net_capture`
 
 Yerel ağ yakalama (HAR).
 
@@ -1832,7 +1832,7 @@ Yerel ağ yakalama (HAR).
 - outputSchema: var (alanlar: kayıt, ok, summary, tool)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_obligation_advance`
+### `reaplus_obligation_advance`
 
 Halka ilerletme.
 
@@ -1843,7 +1843,7 @@ Halka ilerletme.
 - outputSchema: var (alanlar: links)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_obligation_close`
+### `reaplus_obligation_close`
 
 Defter mühürleme.
 
@@ -1852,7 +1852,7 @@ Defter mühürleme.
 - outputSchema: var (alanlar: kapatıldı, links)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_obligation_ledger`
+### `reaplus_obligation_ledger`
 
 Defter kurma.
 
@@ -1863,7 +1863,7 @@ Defter kurma.
 - outputSchema: var (alanlar: evidence_digest, kapatıldı, ledger_id, links, tools_sha256)
 - annotations: var (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)
 
-### `rea_obligation_summary`
+### `reaplus_obligation_summary`
 
 Ledger state counts, coverage and open findings.
 
@@ -1873,7 +1873,7 @@ Ledger state counts, coverage and open findings.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_obligation_verify`
+### `reaplus_obligation_verify`
 
 Zincir doğrulama.
 
@@ -1882,7 +1882,7 @@ Zincir doğrulama.
 - outputSchema: var (alanlar: eksik, ok)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_oci_inspect`
+### `reaplus_oci_inspect`
 
 Inspect an OCI image layout offline: layout version, index manifests and blob digest verification. Does not pull.
 
@@ -1892,7 +1892,7 @@ Inspect an OCI image layout offline: layout version, index manifests and blob di
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_pcap_oku`
+### `reaplus_pcap_oku`
 
 PCAP akış birleştirme + keylog TLS çözme.
 
@@ -1902,7 +1902,7 @@ PCAP akış birleştirme + keylog TLS çözme.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pcap_packets`
+### `reaplus_pcap_packets`
 
 Bounded classic-pcap packet inventory (producer limits explicit).
 
@@ -1917,7 +1917,7 @@ Bounded classic-pcap packet inventory (producer limits explicit).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_pdb_indir`
+### `reaplus_pdb_indir`
 
 PE debug dizinindeki CodeView RSDS kaydından Microsoft symbol server'dan PDB indirme + bütünlük + önbellek.
 
@@ -1926,7 +1926,7 @@ PE debug dizinindeki CodeView RSDS kaydından Microsoft symbol server'dan PDB in
 - outputSchema: var (alanlar: arac, cache, dosya, guid, ok, pdb, url, yas, yol)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_pdb_yolu`
+### `reaplus_pdb_yolu`
 
 PE debug dizininden PDB yolu.
 
@@ -1935,7 +1935,7 @@ PE debug dizininden PDB yolu.
 - outputSchema: var (alanlar: arac, dosya, guid, ok, pdb, yas)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pe_imports`
+### `reaplus_pe_imports`
 
 PE import listesi.
 
@@ -1944,7 +1944,7 @@ PE import listesi.
 - outputSchema: var (alanlar: arac, dlls, dosya, fonksiyonlar, not, ok, sayi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pe_info`
+### `reaplus_pe_info`
 
 PE başlık bilgisi.
 
@@ -1953,7 +1953,7 @@ PE başlık bilgisi.
 - outputSchema: var (alanlar: arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pe_overlay`
+### `reaplus_pe_overlay`
 
 PE overlay size, certificate table and load-config summary (offline, bounded).
 
@@ -1963,7 +1963,7 @@ PE overlay size, certificate table and load-config summary (offline, bounded).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_pe_sections`
+### `reaplus_pe_sections`
 
 PE section tablosu.
 
@@ -1972,7 +1972,7 @@ PE section tablosu.
 - outputSchema: var (alanlar: arac, bolumler, dosya, ok, sayi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pkg_inspect`
+### `reaplus_pkg_inspect`
 
 Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.
 
@@ -1982,7 +1982,7 @@ Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Doe
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_process_caps`
+### `reaplus_process_caps`
 
 Süreç yetenek yoklaması.
 
@@ -1990,7 +1990,7 @@ Süreç yetenek yoklaması.
 - outputSchema: var (alanlar: kayıt, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_process_compare`
+### `reaplus_process_compare`
 
 Pipe/PTY karşılaştırma.
 
@@ -1999,7 +1999,7 @@ Pipe/PTY karşılaştırma.
 - outputSchema: yok
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_process_run`
+### `reaplus_process_run`
 
 Süreç koşusu kaydı.
 
@@ -2008,7 +2008,7 @@ Süreç koşusu kaydı.
 - outputSchema: var (alanlar: kayıt, ok, summary, tool)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_pwn_elf_layout`
+### `reaplus_pwn_elf_layout`
 
 ELF layout + mitigation.
 
@@ -2017,7 +2017,7 @@ ELF layout + mitigation.
 - outputSchema: yok
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pwn_gadgets`
+### `reaplus_pwn_gadgets`
 
 Gadget ipucu.
 
@@ -2026,7 +2026,7 @@ Gadget ipucu.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pyc_inspect`
+### `reaplus_pyc_inspect`
 
 Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
 
@@ -2036,7 +2036,7 @@ Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_r2_callgraph`
+### `reaplus_r2_callgraph`
 
 r2 fonksiyon çağrı grafı.
 
@@ -2045,7 +2045,7 @@ r2 fonksiyon çağrı grafı.
 - outputSchema: var (alanlar: arac, fonksiyonlar, hedef, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_r2_debug`
+### `reaplus_r2_debug`
 
 r2 toplu debug (bp+regs).
 
@@ -2055,7 +2055,7 @@ r2 toplu debug (bp+regs).
 - outputSchema: var (alanlar: arac, bpAddr, cikti, hedef, not, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_r2_esil`
+### `reaplus_r2_esil`
 
 r2 ESIL emülasyon regs.
 
@@ -2065,7 +2065,7 @@ r2 ESIL emülasyon regs.
 - outputSchema: var (alanlar: addr, adim, arac, hedef, ok, regs)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_readiness`
+### `reaplus_readiness`
 
 Reconstruction hazırlık skoru.
 
@@ -2074,7 +2074,7 @@ Reconstruction hazırlık skoru.
 - outputSchema: var (alanlar: arac, eksik, ok, seviye, skor)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_recon_funcs`
+### `reaplus_recon_funcs`
 
 Pseudo-code fonksiyon listesi.
 
@@ -2083,7 +2083,7 @@ Pseudo-code fonksiyon listesi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_recon_harness`
+### `reaplus_recon_harness`
 
 C harness iskeleti.
 
@@ -2092,7 +2092,7 @@ C harness iskeleti.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_recon_tag`
+### `reaplus_recon_tag`
 
 Vaka etiketi.
 
@@ -2100,7 +2100,7 @@ Vaka etiketi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_registry_izi`
+### `reaplus_registry_izi`
 
 API olaylarından registry yazma.
 
@@ -2109,7 +2109,7 @@ API olaylarından registry yazma.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_release_exposure`
+### `reaplus_release_exposure`
 
 Scan a file/dir inventory for exposure facts (credential names, home paths, signing fields; values never returned).
 
@@ -2124,7 +2124,7 @@ Scan a file/dir inventory for exposure facts (credential names, home paths, sign
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_rom_inspect`
+### `reaplus_rom_inspect`
 
 Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
 
@@ -2134,7 +2134,7 @@ Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_scan_repo`
+### `reaplus_scan_repo`
 
 Repo taraması (tip+plan).
 
@@ -2143,7 +2143,7 @@ Repo taraması (tip+plan).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_scan_repo_paralel`
+### `reaplus_scan_repo_paralel`
 
 Paralel repo taraması (4'lü havuz, iptalli).
 
@@ -2153,7 +2153,7 @@ Paralel repo taraması (4'lü havuz, iptalli).
 - outputSchema: var (alanlar: details, iptalEdildi, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_session_snapshot`
+### `reaplus_session_snapshot`
 
 Bounded snapshot of a conduit session event buffer (in-process only).
 
@@ -2166,7 +2166,7 @@ Bounded snapshot of a conduit session event buffer (in-process only).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_sniff`
+### `reaplus_sniff`
 
 Dosya tip + motor önerisi (magic-byte).
 
@@ -2175,7 +2175,7 @@ Dosya tip + motor önerisi (magic-byte).
 - outputSchema: var (alanlar: motor, tip)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_sqlite_snapshot`
+### `reaplus_sqlite_snapshot`
 
 Bir veritabanı dosyasından SQLite başlığını ve şema tablo adlarını oku.
 
@@ -2184,7 +2184,7 @@ Bir veritabanı dosyasından SQLite başlığını ve şema tablo adlarını oku
 - outputSchema: var (alanlar: `arac`, `dosya`, `ok`, `sayfaBoyutu`, `tablolar`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_storage_dump`
+### `reaplus_storage_dump`
 
 Cookies + localStorage.
 
@@ -2193,7 +2193,7 @@ Cookies + localStorage.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ttd_info`
+### `reaplus_ttd_info`
 
 REA_TTD_BIN --version çalıştır ve ModuleCount değerini ayrıştır. Time-travel oturumu açmaz. İkili yoksa veya ModuleCount yoksa capability_unsupported.
 
@@ -2201,7 +2201,7 @@ REA_TTD_BIN --version çalıştır ve ModuleCount değerini ayrıştır. Time-tr
 - outputSchema: var (alanlar: `arac`, `module_count`, `ok`)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_typedef_oner`
+### `reaplus_typedef_oner`
 
 Argüman adı önerisi + yayılım.
 
@@ -2210,7 +2210,7 @@ Argüman adı önerisi + yayılım.
 - outputSchema: var (alanlar: arac, ok, oneriler, sayi)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_uefi_extract`
+### `reaplus_uefi_extract`
 
 Extract one FFS file payload from a UEFI image to a new output path (never overwrites).
 
@@ -2222,7 +2222,7 @@ Extract one FFS file payload from a UEFI image to a new output path (never overw
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_uefi_inspect`
+### `reaplus_uefi_inspect`
 
 Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not flash or execute.
 
@@ -2232,7 +2232,7 @@ Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not fl
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_uefi_nvram_inspect`
+### `reaplus_uefi_nvram_inspect`
 
 Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. Does not write variables.
 
@@ -2242,7 +2242,7 @@ Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. 
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_unpack_hunt`
+### `reaplus_unpack_hunt`
 
 Bilinmeyen packer rehberli akışı.
 
@@ -2251,7 +2251,7 @@ Bilinmeyen packer rehberli akışı.
 - outputSchema: var (alanlar: adimlar, arac, karar, ok)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_unpack_try`
+### `reaplus_unpack_try`
 
 Otomatik unpack yönlendirme.
 
@@ -2260,7 +2260,7 @@ Otomatik unpack yönlendirme.
 - outputSchema: var (alanlar: sonuc, yontem)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_upx_info`
+### `reaplus_upx_info`
 
 UPX sıkışık mı bilgisi.
 
@@ -2269,7 +2269,7 @@ UPX sıkışık mı bilgisi.
 - outputSchema: var (alanlar: arac, cikti, dosya, not, ok, sikisik)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_upx_unpack`
+### `reaplus_upx_unpack`
 
 UPX açma.
 
@@ -2279,7 +2279,7 @@ UPX açma.
 - outputSchema: var (alanlar: arac, cikti, dosya, log, ok)
 - annotations: var (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_v8cache_inspect`
+### `reaplus_v8cache_inspect`
 
 Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.
 
@@ -2289,7 +2289,7 @@ Report V8 code-cache size and first bytes with explicit unknown coverage. Does n
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_vsix_inspect`
+### `reaplus_vsix_inspect`
 
 Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.
 
@@ -2299,7 +2299,7 @@ Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_wasm_decode`
+### `reaplus_wasm_decode`
 
 WASM/WAT çözümleme (wabt).
 
@@ -2308,7 +2308,7 @@ WASM/WAT çözümleme (wabt).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (openWorldHint=true, readOnlyHint=false)
 
-### `rea_wasm_exports`
+### `reaplus_wasm_exports`
 
 WAT export listesi (offline).
 
@@ -2317,7 +2317,7 @@ WAT export listesi (offline).
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_wasm_imports`
+### `reaplus_wasm_imports`
 
 WASM import listesi.
 
@@ -2326,7 +2326,7 @@ WASM import listesi.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_wasm_sections`
+### `reaplus_wasm_sections`
 
 WASM section tablosu.
 
@@ -2335,7 +2335,7 @@ WASM section tablosu.
 - outputSchema: var (alanlar: details, ok, summary, tool)
 - annotations: var (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_wasm_validate`
+### `reaplus_wasm_validate`
 
 WASM doğrulama (wasm-validate).
 

@@ -1,18 +1,18 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v0.25.1. 296 MCP tools (30 frozen conduit + 266 `rea_*`), 293 `outputSchema`s, 296 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`rea_artifact_query`), and 25+ scenario `rea_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v0.25.1. 296 MCP tools (30 frozen conduit + 266 `reaplus_*`), 293 `outputSchema`s, 296 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.3 KB), Zero-Loss Artifact Spillover (`reaplus_artifact_query`), and 25+ scenario `reaplus_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 > Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 
 ## Current surface
 
-- 296 tools: 30 frozen conduit names plus 266 `rea_*` tools. 293 `outputSchema`, 296 annotations, 2 resources, 7 prompts.
-- Three tools stay schema-less: `rea_best_motor`, `rea_fallback`, `rea_process_compare`.
+- 296 tools: 30 frozen conduit names plus 266 `reaplus_*` tools. 293 `outputSchema`, 296 annotations, 2 resources, 7 prompts.
+- Three tools stay schema-less: `reaplus_best_motor`, `reaplus_fallback`, `reaplus_process_compare`.
 - `all` is 296. Named profiles: `minimal` 8, **`moe` 8** (Shared Expert spine with on-demand access to all 296 tools), **`autopilot` 16**, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50.
 - With the session queue enabled, the status tool makes the list 297; with opt-in async jobs enabled, 301.
 - Schema budget last measured on this surface: 301,125 list bytes, 159,816 schema bytes, **539.9 bytes per tool** (under 307,200 / 161,792 / 600 ceilings).
-- `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, and `rea_ttd_info` execute REAVM, REAFZ, REALDB, and REATD in process.
+- `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, and `reaplus_ttd_info` execute REAVM, REAFZ, REALDB, and REATD in process.
 - 175 Node test files + 43 Rust crate tests (`rea-formats`, `rea-bounds`, `rea-supervise`) pass cleanly.
 
 ## Shipped after the 191-tool plateau
@@ -21,18 +21,18 @@
 |---|---|
 | v0.13.0 | ELF `e_machine` including Hexagon, PE ARMNT/ARM64, lossless plist values, JS cross-bundle `iliskiler`, apktool version observation, raw m68k Ghidra profile, nine version carriers. Surface still 191. |
 | v0.13.1 | GitHub-facing docs in English. Roadmap table matched CI, Pages, provenance, and 7 prompts. |
-| v0.14.0 | `rea_pwn_elf_layout` reads program headers (PIE, NX, RELRO). `rea_pwn_gadgets` keeps `ret`/`retn`/`retf` sequences. Frida tracer only hooks. `sniff` tests run in the default lane. 188 schemas. |
+| v0.14.0 | `reaplus_pwn_elf_layout` reads program headers (PIE, NX, RELRO). `reaplus_pwn_gadgets` keeps `ret`/`retn`/`retf` sequences. Frida tracer only hooks. `sniff` tests run in the default lane. 188 schemas. |
 | v0.15.0 | Live Win32 process, integrity, and directory snapshot in `addon.ts` (not an MCP tool). JS walk includes `.mts`/`.cts` and reads `exports` before `main`. AOT and MIPS profiles declare `details.iskelet: true`. |
-| v0.16.0 | `rea_electron_fuses`, `rea_electron_window`, `rea_apk_splits`, `rea_adb_pull`, `rea_sqlite_snapshot`. `all` only. 196 tools, 193 schemas. |
-| v0.17.0 | `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`. Each parses stdout and returns `capability_unsupported` when the program or the contract is missing. 200 tools, 197 schemas. |
+| v0.16.0 | `reaplus_electron_fuses`, `reaplus_electron_window`, `reaplus_apk_splits`, `reaplus_adb_pull`, `reaplus_sqlite_snapshot`. `all` only. 196 tools, 193 schemas. |
+| v0.17.0 | `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`. Each parses stdout and returns `capability_unsupported` when the program or the contract is missing. 200 tools, 197 schemas. |
 | v0.18.0 | Wave 25 protocol hardening: unknown-tool suggestions, 1024-element transport budget, `REA_MCP_OUTPUT_SCHEMA_PROFILE`, `MCP_ALLOWED_HOSTS`, typed evidence errors, process-wide async job manager, TTL expiry. |
 | v0.19.0 | Waves 26–28: `rea-bounds` + `rea-supervise` Rust crates, PE/ELF/FAT/JS/Electron parser parity, Frida/r2/session teardown ownership, typed process outcome tags. |
 | v0.20.0 | Waves 29–34: `discover_tools`, 19 tool families, retained Evidence detail/paging, DEB/PKG/VSIX/OCI/UEFI/ROM/audit/DTB/firmware/GPU/BEAM/pyc/V8/PCAP/Flutter/JEB/Kuna/ReleaseExposure tools. 243 tools, 240 schemas. |
-| v0.21.0 | Full P0/P1 security & upstream 7.1+ bug parity + 12 new deep binary intel, forensics, ML/Pickle safety, APK v1–v3.1, `.whl` SHA-256, EVTX, hybrid YARA-X/YARA-Lite, read-only `node:sqlite`, 50× Ghidra batch decompile, super-triage `rea_investigate`, 14-client `setup`. 255 tools, 252 schemas. |
-| v0.22.0 | MoE-MCP (`REA_TOOLSETS=moe` 8 Shared Experts + 14 Domain Experts), Zero-Loss Artifact Spillover (`rea_artifact_query`), 25+ scenario `rea_autopilot`, bilingual `rea_route_intent`, self-healing args/recovery, 12 NextGen tools, and Tier 3 upgrades. 272 tools, 269 schemas, 552.6 B/tool, 171 Node + 43 Rust tests. |
+| v0.21.0 | Full P0/P1 security & upstream 7.1+ bug parity + 12 new deep binary intel, forensics, ML/Pickle safety, APK v1–v3.1, `.whl` SHA-256, EVTX, hybrid YARA-X/YARA-Lite, read-only `node:sqlite`, 50× Ghidra batch decompile, super-triage `reaplus_investigate`, 14-client `setup`. 255 tools, 252 schemas. |
+| v0.22.0 | MoE-MCP (`REA_TOOLSETS=moe` 8 Shared Experts + 14 Domain Experts), Zero-Loss Artifact Spillover (`reaplus_artifact_query`), 25+ scenario `reaplus_autopilot`, bilingual `reaplus_route_intent`, self-healing args/recovery, 12 NextGen tools, and Tier 3 upgrades. 272 tools, 269 schemas, 552.6 B/tool, 171 Node + 43 Rust tests. |
 | v0.22.1 | MoE-MCP + zero-loss spillover ON by default, opt-in 24h update check (`REA_UPDATE_CHECK=1`), automated GHCR Docker tag publishing. |
 | v0.23.0 | RE Workbench (4 pillars, 11 new tools): Findcrypt 20+ crypto constants, Anti-Debug/VM/Frida, stack-string/XOR deobfuscator, schemaless Protobuf wire decoder, SHA-256 Ghidra/JADX cache, persistent RE Knowledge Base + Ghidra/IDA/x64dbg/r2 exporters, pure-TS .NET CIL, JS/ASAR/SourceMap, Android DEX↔JNI mapper, PCAP/PCAPNG TCP+JA3+DGA. 283 tools, 280 schemas, 545.1 B/tool, 173 Node + 43 Rust tests. |
-| v0.25.0 | **Apex RE Engine + `rea` 7.2.0 Parity & Leapfrog (5 new tools -> 288 total):** CAPA-Lite ATT&CK (`rea_capability_matrix`), Zero-Ghidra opcode-normalized N-day Patch Diff (`rea_patch_diff`), 400+ API Hash Resolver + pure-TS x86/x64 Micro-Emulator (`rea_api_hash_emu`), ImpHash/RichHash/256-bit FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth (`rea_hook_yara_synth`), Unknown Binary Protocol Inferencer (`rea_protocol_infer` -> Kaitai `.ksy` + Wireshark `.lua`), plus pure-TS Hermes HBC v74–v96+, stripped ELF `PT_DYNAMIC` + `.ko`, `romfs`/ISO9660/Amiga Hunk, Supabase/BaaS JWT audit, pure-TS PNG diff, and 16-client `setup`. 288 tools, 285 schemas, **542.2 B/tool**, 175 Node + 43 Rust tests. |
+| v0.25.0 | **Apex RE Engine + `rea` 7.2.0 Parity & Leapfrog (5 new tools -> 288 total):** CAPA-Lite ATT&CK (`reaplus_capability_matrix`), Zero-Ghidra opcode-normalized N-day Patch Diff (`reaplus_patch_diff`), 400+ API Hash Resolver + pure-TS x86/x64 Micro-Emulator (`reaplus_api_hash_emu`), ImpHash/RichHash/256-bit FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth (`reaplus_hook_yara_synth`), Unknown Binary Protocol Inferencer (`reaplus_protocol_infer` -> Kaitai `.ksy` + Wireshark `.lua`), plus pure-TS Hermes HBC v74–v96+, stripped ELF `PT_DYNAMIC` + `.ko`, `romfs`/ISO9660/Amiga Hunk, Supabase/BaaS JWT audit, pure-TS PNG diff, and 16-client `setup`. 288 tools, 285 schemas, **542.2 B/tool**, 175 Node + 43 Rust tests. |
 | `82946e6` on `main` | Linux-portable probe fakes, example counts, and the queue-on tool count (201). Not a new tag. |
 
 The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence is that era, not the current catalog.
@@ -41,7 +41,7 @@ The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence i
 
 - MCP surface: 191 tools + 2 resources + 7 prompts; generated full reference [`TOOLS.md`](TOOLS.md).
 - `REA_TOOLSETS` profiles: `all` 191 (default), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; comma-separated union, unknown profile is a startup error. New tools land in `all` only (fail-closed).
-- `REA_WORKSPACE_ROOT`: `rea_*` + conduit paths + user-visible derived writes stay inside the root; operator temp/cache surfaces are a deliberate exception. Roots (legacy + modern MRTR) only narrows.
+- `REA_WORKSPACE_ROOT`: `reaplus_*` + conduit paths + user-visible derived writes stay inside the root; operator temp/cache surfaces are a deliberate exception. Roots (legacy + modern MRTR) only narrows.
 - Tokenless HTTP: 44 read-only-tool allowlist (intersected with toolset) + `REA_AUDIT_LOG` (argument-free JSONL) + rate limit (120/min) + concurrency cap (16) + session TTL (30min).
 - Type base: 188 `outputSchema`s, 191 annotations (zero unannotated; 3 tools permanently schema-less).
 - Async jobs (5 tools, 177→192 surface) + session FIFO queue + full serialization + worker cache + progress generalization.

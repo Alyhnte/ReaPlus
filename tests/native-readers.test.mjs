@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_pe_overlay } from "../dist/rea-domains/winpe/PeReader.js";
-import { rea_pwn_elf_layout } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
-import { rea_macho_function_starts } from "../dist/rea-domains/apple/MachoBridge.js";
+import { reaplus_pe_overlay } from "../dist/rea-domains/winpe/PeReader.js";
+import { reaplus_pwn_elf_layout } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
+import { reaplus_macho_function_starts } from "../dist/rea-domains/apple/MachoBridge.js";
 
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), "rea-native-readers-")); });
@@ -131,7 +131,7 @@ function machoFixture() {
 
 describe("PE overlay / certificate / load config", () => {
   it("reports overlay excluding the certificate table", () => {
-    const r = rea_pe_overlay(yaz("a.exe", peFixture()));
+    const r = reaplus_pe_overlay(yaz("a.exe", peFixture()));
     assert.equal(r.ok, true);
     assert.equal(r.details.overlay_offset, 0x300);
     assert.equal(r.details.certificate.present, true);
@@ -140,13 +140,13 @@ describe("PE overlay / certificate / load config", () => {
     assert.equal(r.details.load_config.timedatestamp, 0x66000000);
   });
   it("rejects a non-PE file", () => {
-    assert.equal(rea_pe_overlay(yaz("x.bin", Buffer.from("nope"))).ok, false);
+    assert.equal(reaplus_pe_overlay(yaz("x.bin", Buffer.from("nope"))).ok, false);
   });
 });
 
 describe("ELF notes, dependencies and unwind header", () => {
   it("layout carries notes, needed libraries and eh_frame_hdr facts", () => {
-    const r = rea_pwn_elf_layout(yaz("a.elf", elfFixture()));
+    const r = reaplus_pwn_elf_layout(yaz("a.elf", elfFixture()));
     assert.equal(r.ok, true);
     assert.ok(Array.isArray(r.details.notes), "notes list present");
     const gn = r.details.notes.find((n) => n.name === "GNU");
@@ -160,7 +160,7 @@ describe("ELF notes, dependencies and unwind header", () => {
 
 describe("Mach-O function starts", () => {
   it("decodes ULEB128 cumulative addresses", () => {
-    const r = rea_macho_function_starts(yaz("a.macho", machoFixture()));
+    const r = reaplus_macho_function_starts(yaz("a.macho", machoFixture()));
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.addresses, [0x40, 0x50, 0x55]);
     assert.equal(r.details.count, 3);
@@ -168,7 +168,7 @@ describe("Mach-O function starts", () => {
   it("rejects a truncated function-starts stream honestly", () => {
     const bad = machoFixture();
     bad.writeUInt32LE(99, 32 + 12); // datasize beyond file
-    const r = rea_macho_function_starts(yaz("b.macho", bad));
+    const r = reaplus_macho_function_starts(yaz("b.macho", bad));
     assert.equal(r.ok, false);
   });
 });

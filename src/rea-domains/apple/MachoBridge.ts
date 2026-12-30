@@ -5,8 +5,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { isJavaClassMagic } from "./Apple.js";
 
-// Facade uyumu: rea_ prefix zorunlu.
-export const MACHO_TOOLS = ["rea_macho_info", "rea_macho_loads", "rea_macho_otool"] as const;
+// Facade uyumu: reaplus_ prefix zorunlu.
+export const MACHO_TOOLS = ["reaplus_macho_info", "reaplus_macho_loads", "reaplus_macho_otool"] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; reason: string; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", reason: neden, neden });
@@ -204,7 +204,7 @@ function fatOku(buf: Buffer, dv: DataView, sihir: string): { nfat: number; mimar
     const m: FatMimari = { cputype, cpusubtype, arch: archAdi(cputype, cpusubtype), offset, size };
     mimariler.push(m);
     // Slice tabloyu geçip dosya içinde bitmeli. Bozuk olan listelenir ama
-    // gecerli kümeye girmez; rea_macho_objc onu atlananDilimler olarak bildirir.
+    // gecerli kümeye girmez; reaplus_macho_objc onu atlananDilimler olarak bildirir.
     if (Number.isSafeInteger(offset) && Number.isSafeInteger(size) && size > 0 &&
         offset >= tabanSonu && offset + size <= buf.length) gecerli.push(m);
   }
@@ -215,7 +215,7 @@ function fatOku(buf: Buffer, dv: DataView, sihir: string): { nfat: number; mimar
 
 // Başlık bilgisi: ince için magic/cputype/filetype, yağlı için mimari listesi.
 // Otool yoksa saf okuma yine döner ama sinirli=true işaretlenir.
-export function rea_macho_info(yol: string) {
+export function reaplus_macho_info(yol: string) {
   const buf = hamOku(yol);
   if (!buf) return engel(`dosya yok/okunamadı: ${yol}`);
   if (buf.length < 4) return engel("dosya çok kısa");
@@ -234,7 +234,7 @@ export function rea_macho_info(yol: string) {
     const h = inceBaslikOku(buf, dv, 0, inceMi.le, inceMi.is64);
     if (!h) return engel("Mach-O başlığı kesik/bozuk (ncmds gerçekçi değil ya da dosya kısa)");
     return {
-      ok: true as const, tool: "rea_macho_info",
+      ok: true as const, tool: "reaplus_macho_info",
       summary: `arch=${archAdi(h.cputype, h.cpusubtype)} filetype=${h.filetype} ncmds=${h.ncmds}${sinirli ? " sinirli" : ""}`,
       details: {
         sihir, cputype: h.cputype, cpusubtype: h.cpusubtype, arch: archAdi(h.cputype, h.cpusubtype),
@@ -248,7 +248,7 @@ export function rea_macho_info(yol: string) {
     if (!f) return engel("fat başlığı kesik/bozuk");
     if (f.gecerli.length === 0) return engel("fat dilimleri dosya dışında/kesik");
     return {
-      ok: true as const, tool: "rea_macho_info",
+      ok: true as const, tool: "reaplus_macho_info",
       summary: `fat mimari=${f.gecerli.map((m) => m.arch).join(",")}${sinirli ? " sinirli" : ""}`,
       details: { sihir, fat: true, nfat: f.nfat, mimariler: f.gecerli, sinirli, otool },
     };
@@ -257,7 +257,7 @@ export function rea_macho_info(yol: string) {
 }
 
 // Load komut listesi: segment adları + dylib/id yolları. Yağlıda her dilim arch etiketiyle döner.
-export function rea_macho_loads(yol: string, limit = 100) {
+export function reaplus_macho_loads(yol: string, limit = 100) {
   const buf = hamOku(yol);
   if (!buf) return engel(`dosya yok/okunamadı: ${yol}`);
   if (buf.length < 4) return engel("dosya çok kısa");
@@ -278,7 +278,7 @@ export function rea_macho_loads(yol: string, limit = 100) {
     if (!komutlar) return engel("load komutları kesik/bozuk (cmdsize taşması)");
     const kes = komutlar.slice(0, Math.max(0, limit));
     return {
-      ok: true as const, tool: "rea_macho_loads",
+      ok: true as const, tool: "reaplus_macho_loads",
       summary: `komut=${kes.length}${sinirli ? " sinirli" : ""}`,
       details: { sihir, fat: false, arch: archAdi(h.cputype, h.cpusubtype), sayi: kes.length, komutlar: kes, sinirli },
     };
@@ -308,7 +308,7 @@ export function rea_macho_loads(yol: string, limit = 100) {
     }
     const kes = hepsi.slice(0, Math.max(0, limit));
     return {
-      ok: true as const, tool: "rea_macho_loads",
+      ok: true as const, tool: "reaplus_macho_loads",
       summary: `fat komut=${kes.length} mimari=${f.mimariler.length}${sinirli ? " sinirli" : ""}`,
       details: { sihir, fat: true, mimariler: f.mimariler, sayi: kes.length, komutlar: kes, sinirli },
     };
@@ -317,13 +317,13 @@ export function rea_macho_loads(yol: string, limit = 100) {
 }
 
 // Otool köprüsü: yoksa dürüst unsupported; varsa `otool -L` çıktısını döndürür (koşmazsa unsupported).
-export function rea_macho_otool(yol: string, ekstraArgs: string[] = []) {
+export function reaplus_macho_otool(yol: string, ekstraArgs: string[] = []) {
   if (!yol || !existsSync(yol)) return engel(`dosya yok: ${yol}`);
   const cmd = resolveOtoolCommand();
   if (!cmd) {
     return engel(
       "otool bulunamadı (Xcode Command Line Tools kurun: xcode-select --install; ya da REA_OTOOL_BIN ile otool yolunu verin; " +
-      "macOS dışında saf okuma (rea_macho_info/loads) kullanın — sınırlı kip)",
+      "macOS dışında saf okuma (reaplus_macho_info/loads) kullanın — sınırlı kip)",
     );
   }
   const args = [...cmd.onEkArgs, ...ekstraArgs, "-L", yol];
@@ -342,13 +342,13 @@ export function rea_macho_otool(yol: string, ekstraArgs: string[] = []) {
     if (err.code === "ENOENT") {
       return engel(
         `otool bulunamadı (ENOENT, kaynak: ${cmd.kaynak}) — Xcode Command Line Tools kurun: xcode-select --install; ` +
-        "macOS dışında saf okuma (rea_macho_info/loads) kullanın — sınırlı kip",
+        "macOS dışında saf okuma (reaplus_macho_info/loads) kullanın — sınırlı kip",
       );
     }
     return engel(`otool çalıştırma hatası: ${err.message}${kuyruk ? ` — ${kuyruk}` : ""}`);
   }
   if ((r.status ?? 1) !== 0) return engel(`otool başarısız (kod=${r.status ?? "?"})${kuyruk ? `: ${kuyruk}` : ""}`);
-  return { ok: true as const, tool: "rea_macho_otool", summary: `otool satir=${stdout.split("\n").length}`, details: { cikti: stdout.slice(0, 4000), satir: stdout.split("\n").length } };
+  return { ok: true as const, tool: "reaplus_macho_otool", summary: `otool satir=${stdout.split("\n").length}`, details: { cikti: stdout.slice(0, 4000), satir: stdout.split("\n").length } };
 }
 
 // ---------------------------------------------------------------- class-dump keşfi ----
@@ -378,13 +378,13 @@ export function resolveClassdumpCommand(
 }
 
 // Class-dump köprüsü: yoksa dürüst unsupported + kurulum ipucu; varsa gerçek çağrı.
-export function rea_macho_classdump(yol: string, ekstraArgs: string[] = []) {
+export function reaplus_macho_classdump(yol: string, ekstraArgs: string[] = []) {
   if (!yol || !existsSync(yol)) return engel(`dosya yok: ${yol}`);
   const cmd = resolveClassdumpCommand();
   if (!cmd) {
     return engel(
       "class-dump bulunamadı (kurulum: https://github.com/nygard/class-dump ; bulunan yolu REA_CLASSDUMP_BIN ile verin; " +
-      "saf okuma için rea_macho_objc kullanın — sınırlı kip)",
+      "saf okuma için reaplus_macho_objc kullanın — sınırlı kip)",
     );
   }
   const args = [...cmd.onEkArgs, ...ekstraArgs, yol];
@@ -403,13 +403,13 @@ export function rea_macho_classdump(yol: string, ekstraArgs: string[] = []) {
     if (err.code === "ENOENT") {
       return engel(
         `class-dump bulunamadı (ENOENT, kaynak: ${cmd.kaynak}) — kurulum: https://github.com/nygard/class-dump ; ` +
-        "saf okuma için rea_macho_objc kullanın — sınırlı kip",
+        "saf okuma için reaplus_macho_objc kullanın — sınırlı kip",
       );
     }
     return engel(`class-dump çalıştırma hatası: ${err.message}${kuyruk ? ` — ${kuyruk}` : ""}`);
   }
   if ((r.status ?? 1) !== 0) return engel(`class-dump başarısız (kod=${r.status ?? "?"})${kuyruk ? `: ${kuyruk}` : ""}`);
-  return { ok: true as const, tool: "rea_macho_classdump", summary: `class-dump satir=${stdout.split("\n").length}`, details: { cikti: stdout.slice(0, 4000), satir: stdout.split("\n").length } };
+  return { ok: true as const, tool: "reaplus_macho_classdump", summary: `class-dump satir=${stdout.split("\n").length}`, details: { cikti: stdout.slice(0, 4000), satir: stdout.split("\n").length } };
 }
 
 // ---------------------------------------------------------------- ObjC derinliği ----
@@ -551,7 +551,7 @@ function objcCozumle(buf: Buffer, dv: DataView, bolumler: Bolum[], le: boolean, 
 // ObjC bölümü yoksa boş liste + objc:"yok" döner (desteklenmiyor değil: dosya Mach-O ama ObjC'siz).
 // Yağlı (fat) girdide her 64-bit dilim bağımsız çözülür (arch kırılımlı toplama);
 // 32-bit/bozuk dilimler dürüstçe atlanır (nedeniyle), hiçbiri çözülemezse unsupported.
-export function rea_macho_objc(yol: string, limit = 200, arch?: string) {
+export function reaplus_macho_objc(yol: string, limit = 200, arch?: string) {
   const buf = hamOku(yol);
   if (!buf) return engel(`dosya yok/okunamadı: ${yol}`);
   if (buf.length < 4) return engel("dosya çok kısa");
@@ -567,7 +567,7 @@ export function rea_macho_objc(yol: string, limit = 200, arch?: string) {
     : null;
   if (!inceMi) {
     if (sihir === "cafebabe" || sihir === "bebafeca" || sihir === "cafebabf" || sihir === "bfbafeca") {
-      return rea_macho_objc_fat(buf, dv, sihir, limit, arch, classdump, sinirli);
+      return reaplus_macho_objc_fat(buf, dv, sihir, limit, arch, classdump, sinirli);
     }
     return engel(`Mach-O sihri yok: ${sihir}`);
   }
@@ -583,7 +583,7 @@ export function rea_macho_objc(yol: string, limit = 200, arch?: string) {
   const cozum = objcCozumle(buf, dv, bolumler, inceMi.le, lim);
   if (!cozum.objcVar) {
     return {
-      ok: true as const, tool: "rea_macho_objc",
+      ok: true as const, tool: "reaplus_macho_objc",
       summary: `objc yok${sinirli ? " sinirli" : ""}`,
       details: {
         sihir, arch: archAdi(h.cputype), objc: "yok",
@@ -596,7 +596,7 @@ export function rea_macho_objc(yol: string, limit = 200, arch?: string) {
   }
   const { siniflar, kategoriler, girisSayisi, kategoriGirisSayisi, cozulemeyen } = cozum;
   return {
-    ok: true as const, tool: "rea_macho_objc",
+    ok: true as const, tool: "reaplus_macho_objc",
     summary: `objc sinif=${siniflar.length} kategori=${kategoriler.length}${sinirli ? " sinirli" : ""}`,
     details: {
       sihir, arch: archAdi(h.cputype), objc: "var",
@@ -641,7 +641,7 @@ function objcDilimCoz(ds: Buffer, lim: number): { cozum: ObjcCozum } | { hata: s
 
 // Yağlı kip: her 64-bit dilim bağımsız saf okuma, arch kırılımlı toplama.
 // arch verilirse yalnız o mimari çözülür (yoksa mevcutlar listelenerek unsupported).
-function rea_macho_objc_fat(
+function reaplus_macho_objc_fat(
   buf: Buffer, dv: DataView, sihir: string, limit: number, arch: string | undefined,
   classdump: string, sinirli: boolean,
 ) {
@@ -686,7 +686,7 @@ function rea_macho_objc_fat(
   const cozulemeyen = dilimler.reduce((t, d) => t + d.cozulemeyen, 0);
   const objc = dilimler.some((d) => d.objc === "var") ? "var" : "yok";
   return {
-    ok: true as const, tool: "rea_macho_objc",
+    ok: true as const, tool: "reaplus_macho_objc",
     summary: `fat objc sinif=${siniflar.length} kategori=${kategoriler.length} dilim=${dilimler.length}/${secili.length}${sinirli ? " sinirli" : ""}`,
     details: {
       sihir, fat: true, mimariler: f.mimariler, seciliArch: arch ?? null,
@@ -702,7 +702,7 @@ function rea_macho_objc_fat(
 }
 
 // LC_FUNCTION_STARTS (0x26): linkedit verisindeki ULEB128 delta dizisi.
-export function rea_macho_function_starts(yol: string, limit = 1000) {
+export function reaplus_macho_function_starts(yol: string, limit = 1000) {
   const buf = hamOku(yol);
   if (!buf) return engel(`dosya yok/okunamadı: ${yol}`);
   if (buf.length < 4) return engel("dosya çok kısa");
@@ -777,7 +777,7 @@ export function rea_macho_function_starts(yol: string, limit = 1000) {
     if (addresses.length >= lim && lim > 0) { truncated = p < end; break; }
   }
   return {
-    ok: true as const, tool: "rea_macho_function_starts",
+    ok: true as const, tool: "reaplus_macho_function_starts",
     summary: `function_starts=${addresses.length}`,
     details: { count: addresses.length, addresses, truncated },
   };

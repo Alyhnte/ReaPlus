@@ -4,7 +4,7 @@
 > from the repo corpus — entry `0x400200`, one function `entry`, size 30 bytes).
 > Goal: import + automatic analysis + function/string/disasm/decompile output
 > **without running the target**. This session shows rea-plus's Ghidra bridge
-> (`rea_ghidra_*`) and the real `analyzeHeadless` flow behind it.
+> (`reaplus_ghidra_*`) and the real `analyzeHeadless` flow behind it.
 
 ## Prerequisites
 
@@ -33,14 +33,14 @@ a catalog link; nothing anywhere shows a fake "installed".
 ### 1) Import + automatic analysis (no script)
 
 ```powershell
-node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>{const r=m.rea_ghidra_analyze('tests/corpus/mini_branch.elf');console.log(r.ok, r.ok?String(r.log).split('\n').slice(-6).join('\n'):r.neden);})"
+node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>{const r=m.reaplus_ghidra_analyze('tests/corpus/mini_branch.elf');console.log(r.ok, r.ok?String(r.log).split('\n').slice(-6).join('\n'):r.neden);})"
 ```
 
 This call runs `analyzeHeadless.bat` with the following real argv (bridge source:
-`src/rea-domains/ghidra/GhidraBridge.ts`, `rea_ghidra_analyze`):
+`src/rea-domains/ghidra/GhidraBridge.ts`, `reaplus_ghidra_analyze`):
 
 ```text
-analyzeHeadless.bat <temp-project-dir> rea_tmp -import <target> -overwrite -deleteProject
+analyzeHeadless.bat <temp-project-dir> reaplus_tmp -import <target> -overwrite -deleteProject
 ```
 
 Expected output shape (the **tail** of the log; the first analysis can take 1-3 min):
@@ -51,7 +51,7 @@ true
      Total Time   1 secs
 -----------------------------------------------------
 INFO  REPORT: Analysis succeeded for file: file:///.../mini_branch.elf (HeadlessAnalyzer)
-INFO  REPORT: Save succeeded for: /mini_branch.elf (rea_tmp:/mini_branch.elf) (HeadlessAnalyzer)
+INFO  REPORT: Save succeeded for: /mini_branch.elf (reaplus_tmp:/mini_branch.elf) (HeadlessAnalyzer)
 INFO  REPORT: Import succeeded (HeadlessAnalyzer)
 ```
 
@@ -61,13 +61,13 @@ The project is temporary: it is reset on every run and removed with
 ### 2) Function list
 
 ```powershell
-node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>console.log(JSON.stringify(m.rea_ghidra_funcs('tests/corpus/mini_branch.elf'))))"
+node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_ghidra_funcs('tests/corpus/mini_branch.elf'))))"
 ```
 
 Expected output shape (`DumpFuncs.py` JSON — from a real run):
 
 ```json
-{"ok":true,"arac":"rea_ghidra_funcs","hedef":"tests/corpus/mini_branch.elf","fonksiyonlar":[{"name":"entry","entry":"00400200","size":30,"callingConvention":"processEntry"}]}
+{"ok":true,"arac":"reaplus_ghidra_funcs","hedef":"tests/corpus/mini_branch.elf","fonksiyonlar":[{"name":"entry","entry":"00400200","size":30,"callingConvention":"processEntry"}]}
 ```
 
 `entry` is in Ghidra's address format (`00400200`, no `0x`); `size` is bytes,
@@ -76,7 +76,7 @@ Expected output shape (`DumpFuncs.py` JSON — from a real run):
 ### 3) Disassembly (the address may be hex or a symbol name)
 
 ```powershell
-node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>{const r=m.rea_ghidra_disasm('tests/corpus/mini_branch.elf','0x400200',6);console.log(r.ok?r.kod:JSON.stringify(r));})"
+node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>{const r=m.reaplus_ghidra_disasm('tests/corpus/mini_branch.elf','0x400200',6);console.log(r.ok?r.kod:JSON.stringify(r));})"
 ```
 
 Expected output shape (the `kod` field, mnemonic + operand):
@@ -97,19 +97,19 @@ The raw form of the same call is the `talimatlar` array:
 ### 4) Defined strings
 
 ```powershell
-node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>console.log(JSON.stringify(m.rea_ghidra_strings('tests/corpus/mini_branch.elf'))))"
+node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_ghidra_strings('tests/corpus/mini_branch.elf'))))"
 ```
 
 Expected output shape (first records; `.shstrtab::*` records are section names):
 
 ```json
-{"ok":true,"arac":"rea_ghidra_strings","hedef":"tests/corpus/mini_branch.elf","strings":[{"address":"00400300","value":"HELLO-FIXTURE"},{"address":"0040030e","value":"mini-branch"},{"address":".shstrtab::00000001","value":".text"}]}
+{"ok":true,"arac":"reaplus_ghidra_strings","hedef":"tests/corpus/mini_branch.elf","strings":[{"address":"00400300","value":"HELLO-FIXTURE"},{"address":"0040030e","value":"mini-branch"},{"address":".shstrtab::00000001","value":".text"}]}
 ```
 
 ### 5) Decompiler (pseudo-C)
 
 ```powershell
-node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>{const r=m.rea_ghidra_decompile('tests/corpus/mini_branch.elf','0x400200');console.log(r.ok?r.kod:JSON.stringify(r));})"
+node -e "import('./dist/rea-domains/ghidra/GhidraBridge.js').then(m=>{const r=m.reaplus_ghidra_decompile('tests/corpus/mini_branch.elf','0x400200');console.log(r.ok?r.kod:JSON.stringify(r));})"
 ```
 
 Expected output shape (from a real run; the bridge falls back to disassembly when
@@ -138,13 +138,13 @@ There are two real paths the bridge uses, depending on script type:
 
 ```powershell
 # .java scripts (and scriptless import): analyzeHeadless
-& "$env:REA_GHIDRA_DIR\support\analyzeHeadless.bat" <projectDir> rea_tmp `
+& "$env:REA_GHIDRA_DIR\support\analyzeHeadless.bat" <projectDir> reaplus_tmp `
   -import tests\corpus\mini_branch.elf -overwrite `
   -postScript ReaDump <output.json> -scriptPath <repo>\src\rea-domains\ghidra\scripts `
   -deleteProject
 
 # .py scripts (no Jython in Ghidra 12): pyghidraRun in PyGhidra mode
-& "$env:REA_GHIDRA_DIR\support\pyghidraRun.bat" --headless <projectDir> rea_tmp `
+& "$env:REA_GHIDRA_DIR\support\pyghidraRun.bat" --headless <projectDir> reaplus_tmp `
   -import tests\corpus\mini_branch.elf -overwrite `
   -postScript DumpFuncs.py <output.json> -scriptPath <repo>\src\rea-domains\ghidra\scripts `
   -deleteProject

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_flutter_scan, rea_flutter_payload } from "../dist/rea-domains/flutter/Flutter.js";
+import { reaplus_flutter_scan, reaplus_flutter_payload } from "../dist/rea-domains/flutter/Flutter.js";
 // Geçici dizin + sahte ELF (Dart stringli) ve izsiz bozuk dosya.
 let DIR = "";
 let LIBAPP = "";
@@ -25,44 +25,44 @@ before(() => {
 after(() => { try { rmSync(DIR, { recursive: true, force: true }); } catch { /* temizlik en iyi efor */ } });
 describe("flutter tarama", () => {
   it("scan: Dart izli ELF ok, dartMi true", () => {
-    const s = rea_flutter_scan(LIBAPP);
+    const s = reaplus_flutter_scan(LIBAPP);
     assert.equal(s.ok, true);
     assert.equal(s.dartMi, true);
   });
   it("scan: tur libapp.so ayrımı", () => {
-    const s = rea_flutter_scan(LIBAPP);
+    const s = reaplus_flutter_scan(LIBAPP);
     assert.equal(s.ok, true);
     assert.equal(s.tur, "libapp.so");
   });
   it("scan: buildId hex + motor flutter/ yolu", () => {
-    const s = rea_flutter_scan(LIBAPP);
+    const s = reaplus_flutter_scan(LIBAPP);
     assert.equal(s.ok, true);
     assert.ok(typeof s.buildId === "string" && s.buildId.length >= 8);
     assert.ok(typeof s.motor === "string" && s.motor.includes("flutter/"));
   });
   it("payload: iz listesi snapshot içerir", () => {
-    const s = rea_flutter_payload(LIBAPP);
+    const s = reaplus_flutter_payload(LIBAPP);
     assert.equal(s.ok, true);
     assert.ok(s.izler.includes("kDartVmSnapshotData"));
     assert.ok(s.izler.length >= 3);
   });
   it("kapı: olmayan dosya scan unsupported", () => {
-    const s = rea_flutter_scan(YOK);
+    const s = reaplus_flutter_scan(YOK);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("kapı: olmayan dosya payload unsupported", () => {
-    const s = rea_flutter_payload(YOK);
+    const s = reaplus_flutter_payload(YOK);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("kapı: Dart izsiz ELF scan unsupported", () => {
-    const s = rea_flutter_scan(BOZUK);
+    const s = reaplus_flutter_scan(BOZUK);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("kapı: Dart izsiz ELF payload unsupported", () => {
-    const s = rea_flutter_payload(BOZUK);
+    const s = reaplus_flutter_payload(BOZUK);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });

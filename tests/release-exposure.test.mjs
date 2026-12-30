@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
+import { reaplus_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
 
 let DIR;
 before(() => { DIR = mkdtempSync(join(tmpdir(), "rea-exposure-")); });
@@ -14,7 +14,7 @@ after(() => { try { rmSync(DIR, { recursive: true, force: true }); } catch { /* 
 const SENTINEL_SECRET = "S3CR3T-SENTINEL-VALUE-9871";
 const SENTINEL_USER = "alice.kovacs";
 
-describe("rea_release_exposure (text)", () => {
+describe("reaplus_release_exposure (text)", () => {
   it("kimlik bilgisi degeri ve kullanici adi hicbir donuste gorunmez; yalniz adlar/kind doner", () => {
     const text = [
       `api_key=${SENTINEL_SECRET}`,
@@ -24,7 +24,7 @@ describe("rea_release_exposure (text)", () => {
       "signedBy=CN=Example Signing",
       "-----BEGIN PRIVATE KEY-----",
     ].join("\n");
-    const r = rea_release_exposure({ text });
+    const r = reaplus_release_exposure({ text });
     assert.equal(r.ok, true, JSON.stringify(r));
     const serialized = JSON.stringify(r);
     assert.ok(!serialized.includes(SENTINEL_SECRET), "gizli deger sızdı");
@@ -45,32 +45,32 @@ describe("rea_release_exposure (text)", () => {
 
   it("sayfalama: offset/limit + next_offset; gecersiz limit firlatir", () => {
     const text = Array.from({ length: 5 }, (_, i) => `api_key=val${i}`).join("\n");
-    const r1 = rea_release_exposure({ text, limit: 2 });
+    const r1 = reaplus_release_exposure({ text, limit: 2 });
     assert.equal(r1.details.page.total, 5);
     assert.equal(r1.details.page.items.length, 2);
     assert.equal(r1.details.page.next_offset, 2);
-    const r2 = rea_release_exposure({ text, offset: 4, limit: 2 });
+    const r2 = reaplus_release_exposure({ text, offset: 4, limit: 2 });
     assert.equal(r2.details.page.items.length, 1);
     assert.equal(r2.details.page.next_offset, null);
-    assert.throws(() => rea_release_exposure({ text, limit: 0 }), /limit/);
-    assert.throws(() => rea_release_exposure({ text, offset: -1 }), /offset/);
+    assert.throws(() => reaplus_release_exposure({ text, limit: 0 }), /limit/);
+    assert.throws(() => reaplus_release_exposure({ text, offset: -1 }), /offset/);
   });
 
   it("hicbir girdi yoksa invalid_argument; bos metin bos envanter doner", () => {
-    const bad = rea_release_exposure({});
+    const bad = reaplus_release_exposure({});
     assert.equal(bad.ok, false);
     assert.equal(bad.code, "invalid_argument");
-    const empty = rea_release_exposure({ text: "temiz metin, bulgu yok" });
+    const empty = reaplus_release_exposure({ text: "temiz metin, bulgu yok" });
     assert.equal(empty.ok, true);
     assert.equal(empty.details.page.total, 0);
   });
 });
 
-describe("rea_release_exposure (path)", () => {
+describe("reaplus_release_exposure (path)", () => {
   it("dosya modunda okur; dizin modunda sinirli tarar ve truncated bildirir", () => {
     const f1 = join(DIR, "a.txt");
     writeFileSync(f1, `password=${SENTINEL_SECRET}\n`);
-    const rf = rea_release_exposure({ path: f1 });
+    const rf = reaplus_release_exposure({ path: f1 });
     assert.equal(rf.ok, true, JSON.stringify(rf));
     assert.equal(rf.details.scanned_files, 1);
     assert.ok(!JSON.stringify(rf).includes(SENTINEL_SECRET));
@@ -78,14 +78,14 @@ describe("rea_release_exposure (path)", () => {
     mkdirSync(join(DIR, "sub"));
     writeFileSync(join(DIR, "sub", "b.txt"), "token=abc123\n");
     writeFileSync(join(DIR, "c.txt"), "secret=xyz\n");
-    const rd = rea_release_exposure({ path: DIR, max_files: 2 });
+    const rd = reaplus_release_exposure({ path: DIR, max_files: 2 });
     assert.equal(rd.ok, true, JSON.stringify(rd));
     assert.equal(rd.details.scanned_files, 2);
     assert.equal(rd.details.truncated_scan, true);
   });
 
   it("olmayan yol capability_unsupported doner (sahte ok:true yok)", () => {
-    const r = rea_release_exposure({ path: join(DIR, "yok-boyle.txt") });
+    const r = reaplus_release_exposure({ path: join(DIR, "yok-boyle.txt") });
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

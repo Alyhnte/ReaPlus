@@ -3,14 +3,14 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-// Facade prefix kuralı: rea_ öneki zorunlu.
+// Facade prefix kuralı: reaplus_ öneki zorunlu.
 export const APKTOOL_TOOLS = [
-  "rea_apktool_decode",
-  "rea_apktool_info",
-  "rea_apktool_build",
-  "rea_apktool_framework",
-  "rea_apktool_caps",
-  "rea_apktool_resources",
+  "reaplus_apktool_decode",
+  "reaplus_apktool_info",
+  "reaplus_apktool_build",
+  "reaplus_apktool_framework",
+  "reaplus_apktool_caps",
+  "reaplus_apktool_resources",
 ] as const;
 
 const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
@@ -72,7 +72,7 @@ function kapi() {
 }
 
 // APK'yı decode et: manifest + res/xml çıkarımı.
-export function rea_apktool_decode(apkYolu: string, ciktiDir: string, frameworkDir?: string) {
+export function reaplus_apktool_decode(apkYolu: string, ciktiDir: string, frameworkDir?: string) {
   const engel = kapi();
   if (engel) return engel;
   if (!existsSync(apkYolu)) return { ok: false as const, code: "capability_unsupported", neden: `APK yok: ${apkYolu}` };
@@ -80,7 +80,7 @@ export function rea_apktool_decode(apkYolu: string, ciktiDir: string, frameworkD
   if (frameworkDir) args.push("-p", frameworkDir);
   const { durum, cikti } = apktoolKos(args);
   if (durum !== 0) throw new Error(`apktool decode başarısız (kod=${durum}): ${cikti.trim().slice(-500)}`);
-  return { ok: true as const, arac: "rea_apktool_decode", apk: apkYolu, ciktiDir };
+  return { ok: true as const, arac: "reaplus_apktool_decode", apk: apkYolu, ciktiDir };
 }
 
 // Sürüm satırı GÖZLEMİ: ham metin aynen + (yalnız desene uyuyorsa) sayısal
@@ -103,13 +103,13 @@ export function apktoolSurumGozlem(surumSatiri: string): ApktoolSurumGozlem | un
 }
 
 // Ortam bilgisi: sürüm metni (launcher `pause` satırı ayıklanır, ilk dolu satır alınır).
-export function rea_apktool_info() {
+export function reaplus_apktool_info() {
   const engel = kapi();
   if (engel) return engel;
   const { cikti } = apktoolKos(["version"], 60_000);
   const surum = cikti.split("\n").map((s) => s.trim()).find((s) => s.length > 0) ?? "";
   const gozlem = apktoolSurumGozlem(surum);
-  return { ok: true as const, arac: "rea_apktool_info", surum, ...(gozlem ? { surumGozlem: gozlem } : {}) };
+  return { ok: true as const, arac: "reaplus_apktool_info", surum, ...(gozlem ? { surumGozlem: gozlem } : {}) };
 }
 
 // aapt2 yolu: REA_AAPT2_BIN önce (varsa ve mevcutsa), PATH sonra (dinamik env okuma).
@@ -148,7 +148,7 @@ function aapt2Surum(): string | null {
 
 // Decode edilmiş projeyi yeniden paketle: `apktool b -o <ciktiApk> <projeDir>`.
 // aapt2 yoksa derleme yapılamaz → capability_unsupported.
-export function rea_apktool_build(projeDir: string, ciktiApk: string) {
+export function reaplus_apktool_build(projeDir: string, ciktiApk: string) {
   if (!projeDir || !ciktiApk) return { ok: false as const, code: "capability_unsupported", neden: "Proje dizini ve çıktı APK yolu gerekli" };
   const engel = kapi();
   if (engel) return engel;
@@ -156,29 +156,29 @@ export function rea_apktool_build(projeDir: string, ciktiApk: string) {
   if (!existsSync(projeDir)) return { ok: false as const, code: "capability_unsupported", neden: `Proje dizini yok: ${projeDir}` };
   const { durum, cikti } = apktoolKos(["b", "-o", ciktiApk, projeDir]);
   if (durum !== 0) throw new Error(`apktool build başarısız (kod=${durum}): ${cikti.trim().slice(-500)}`);
-  return { ok: true as const, arac: "rea_apktool_build", proje: projeDir, ciktiApk };
+  return { ok: true as const, arac: "reaplus_apktool_build", proje: projeDir, ciktiApk };
 }
 
 // Framework APK kur: `apktool if <apkYolu>` (cihaz gerekmez, yalnız launcher + APK).
-export function rea_apktool_framework(apkYolu: string) {
+export function reaplus_apktool_framework(apkYolu: string) {
   if (!apkYolu) return { ok: false as const, code: "capability_unsupported", neden: "APK yolu boş" };
   const engel = kapi();
   if (engel) return engel;
   if (!existsSync(apkYolu)) return { ok: false as const, code: "capability_unsupported", neden: `APK yok: ${apkYolu}` };
   const { durum, cikti } = apktoolKos(["if", apkYolu]);
   if (durum !== 0) throw new Error(`apktool install-framework başarısız (kod=${durum}): ${cikti.trim().slice(-500)}`);
-  return { ok: true as const, arac: "rea_apktool_framework", apk: apkYolu };
+  return { ok: true as const, arac: "reaplus_apktool_framework", apk: apkYolu };
 }
 
 // Yetenek bilgisi: apktool + aapt2 gerçek sürümleri (ikisi de gerçekten çalıştırılır).
-export function rea_apktool_caps() {
+export function reaplus_apktool_caps() {
   const engel = kapi();
   if (engel) return engel;
   const { cikti } = apktoolKos(["version"], 60_000);
   const apktool = cikti.split("\n").map((s) => s.trim()).find((s) => s.length > 0) ?? "";
   const aapt2 = aapt2Surum();
   const gozlem = apktoolSurumGozlem(apktool);
-  return { ok: true as const, arac: "rea_apktool_caps", apktool, aapt2, aapt2Tamam: aapt2 !== null, ...(gozlem ? { surumGozlem: gozlem } : {}) };
+  return { ok: true as const, arac: "reaplus_apktool_caps", apktool, aapt2, aapt2Tamam: aapt2 !== null, ...(gozlem ? { surumGozlem: gozlem } : {}) };
 }
 
 // WP-32-D: decode edilmiş projenin res/values[-*] yerel kaynak tabloları.
@@ -186,7 +186,7 @@ export function rea_apktool_caps() {
 const KAYNAK_AD = /\<([A-Za-z_][\w-]*)\s+name\s*=\s*["']([^"']+)["']/g;
 type LocaleSec = { locale?: string; offset?: number; limit?: number };
 
-export function rea_apktool_resources(projeDir: string, sec: LocaleSec = {}) {
+export function reaplus_apktool_resources(projeDir: string, sec: LocaleSec = {}) {
   const engel = (neden: string) => ({ ok: false as const, code: "capability_unsupported", neden });
   if (!projeDir || !existsSync(projeDir)) return engel("Proje dizini yok");
   const res = join(projeDir, "res");
@@ -215,7 +215,7 @@ export function rea_apktool_resources(projeDir: string, sec: LocaleSec = {}) {
     return { ...l, dosyalar, kayitlar };
   });
   return {
-    ok: true as const, arac: "rea_apktool_resources", tool: "rea_apktool_resources",
+    ok: true as const, arac: "reaplus_apktool_resources", tool: "reaplus_apktool_resources",
     summary: `${tablolar.length} yerel tablo${sec.locale ? ` (${sec.locale})` : ""}`,
     details: {
       proje: projeDir, seciliLocale: sec.locale ?? null,

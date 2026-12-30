@@ -11,7 +11,7 @@ import {
   type ShippedServiceFinding,
 } from "../re-workbench/AppEcosystemIntel.js";
 
-export const RELEASE_EXPOSURE_TOOLS = ["rea_release_exposure"] as const;
+export const RELEASE_EXPOSURE_TOOLS = ["reaplus_release_exposure"] as const;
 
 export interface ReleaseExposureSec {
   offset?: number;
@@ -32,7 +32,7 @@ export interface ReleaseExposureBulgu {
 type Sonuc =
   | {
       ok: true;
-      tool: "rea_release_exposure";
+      tool: "reaplus_release_exposure";
       summary: string;
       details: {
         findings: ReleaseExposureBulgu[];
@@ -119,7 +119,7 @@ function dizinDosyalari(kok: string, azami: number): { dosyalar: string[]; trunc
   return { dosyalar: bulunan, truncated };
 }
 
-export function rea_release_exposure(
+export function reaplus_release_exposure(
   girdi: { path?: string; text?: string } & ReleaseExposureSec,
 ): Sonuc {
   const offset = girdi.offset ?? 0;
@@ -253,7 +253,7 @@ export function rea_release_exposure(
   const hasBaas = Boolean(baasIntel && (baasIntel.supabase_detected || baasIntel.other_baas.length > 0 || baasIntel.jwt_audits.length > 0));
   return {
     ok: true,
-    tool: "rea_release_exposure",
+    tool: "reaplus_release_exposure",
     summary: `${total} bulgu (taranan dosya: ${scannedFiles}${allServices.length ? `, ${allServices.length} servis` : ""}${baasIntel?.supabase_detected ? ", Supabase" : ""})`,
     details: {
       findings: dilim,

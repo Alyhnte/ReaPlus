@@ -58,7 +58,7 @@ describe("EventBuffer sequence-bounded snapshot", () => {
   });
 });
 
-// Not: rea_session_snapshot MCP kaydı entegrasyon dalgasında yapılır (234 araç
+// Not: reaplus_session_snapshot MCP kaydı entegrasyon dalgasında yapılır (234 araç
 // sözleşmesi sahiplik dışı testlerde sabit); bu iş yalnızca domain katmanını
 // (EventBuffer.snapshot + sessionSnapshot) teslim eder.
 

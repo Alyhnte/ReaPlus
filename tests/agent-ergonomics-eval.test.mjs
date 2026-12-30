@@ -7,14 +7,14 @@ import crypto from "node:crypto";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 
 import { createReaPlusMcpServer } from "../dist/server.js";
-import { rea_autopilot } from "../dist/facade/autopilot.js";
-import { rea_route_intent } from "../dist/facade/intentRouter.js";
+import { reaplus_autopilot } from "../dist/facade/autopilot.js";
+import { reaplus_route_intent } from "../dist/facade/intentRouter.js";
 import { normalizeToolArgs } from "../dist/server/argNormalizer.js";
 import { buildErrorRecovery } from "../dist/server/errorRecovery.js";
 import { compactToolPayload } from "../dist/server/responseCompactor.js";
 import { defaultToolInventory, discoverTools } from "../dist/server/catalogDiscovery.js";
 import { GUIDED_WORKFLOWS } from "../dist/rea-domains/application/GuidedWorkflows.js";
-import { maybeSpillLargeResponse, rea_artifact_query } from "../dist/server/artifactStore.js";
+import { maybeSpillLargeResponse, reaplus_artifact_query } from "../dist/server/artifactStore.js";
 
 function buildStoredZip(entries, trailingBytes = Buffer.alloc(0)) {
   const locals = [];
@@ -137,13 +137,13 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
   });
 
   // =========================================================================
-  // 1. AUTONOMOUS TRIAGE ENGINE (rea_autopilot) ACROSS SCENARIOS + ESCALATIONS
+  // 1. AUTONOMOUS TRIAGE ENGINE (reaplus_autopilot) ACROSS SCENARIOS + ESCALATIONS
   // =========================================================================
 
-  it("rea_autopilot runs full PE pipeline in 1 call, scores risk, escalates UPX packer, and builds verified evidence", async () => {
+  it("reaplus_autopilot runs full PE pipeline in 1 call, scores risk, escalates UPX packer, and builds verified evidence", async () => {
     const pePath = path.join(tmpDir, "packed_sample.exe");
     fs.writeFileSync(pePath, buildPackedPe());
-    const res = await rea_autopilot({ path: pePath, goal: "malware", include_evidence: true });
+    const res = await reaplus_autopilot({ path: pePath, goal: "malware", include_evidence: true });
     assert.equal(res.ok, true);
     assert.equal(res.details.detected.scenario, "pe_binary");
     assert.ok(res.details.executed_tools.length >= 6, "should auto-execute multiple PE offline tools");
@@ -153,18 +153,18 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     assert.ok(res.details.evidence?.digest && res.details.evidence?.markdown?.includes("VERIFIED"));
   });
 
-  it("rea_autopilot detects Pickle RCE opcodes and raises critical STOP escalation", async () => {
+  it("reaplus_autopilot detects Pickle RCE opcodes and raises critical STOP escalation", async () => {
     const pklPath = path.join(tmpDir, "evil.pkl");
     // Protocol 0 pickle: c os\nsystem\n(S'whoami'\ntR.
     fs.writeFileSync(pklPath, Buffer.from("cos\nsystem\n(S'whoami'\ntR.", "ascii"));
-    const res = await rea_autopilot({ path: pklPath, goal: "security" });
+    const res = await reaplus_autopilot({ path: pklPath, goal: "security" });
     assert.equal(res.ok, true);
     assert.equal(res.details.detected.scenario, "ml_model");
     assert.equal(res.details.risk.level, "critical");
     assert.ok(res.details.needs_agent_decision.some((e) => e.code === "critical_security_finding"));
   });
 
-  it("rea_autopilot detects tampered Python .whl (size mismatch + trailing ZIP bytes) and escalates supply_chain_tampering", async () => {
+  it("reaplus_autopilot detects tampered Python .whl (size mismatch + trailing ZIP bytes) and escalates supply_chain_tampering", async () => {
     const data = Buffer.from("x = 1\n");
     const sha = crypto.createHash("sha256").update(data).digest("base64url");
     const whlBuf = buildStoredZip([
@@ -176,14 +176,14 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     const whlPath = path.join(tmpDir, "m-1.0-py3-none-any.whl");
     fs.writeFileSync(whlPath, whlBuf);
 
-    const res = await rea_autopilot({ path: whlPath, goal: "supply_chain" });
+    const res = await reaplus_autopilot({ path: whlPath, goal: "supply_chain" });
     assert.equal(res.ok, true);
     assert.equal(res.details.detected.scenario, "python_wheel");
     assert.ok(res.details.risk.score >= 70);
     assert.ok(res.details.needs_agent_decision.some((e) => e.code === "supply_chain_tampering"));
   });
 
-  it("rea_autopilot audits Intel SPI IFD unlocked ME/Descriptor and escalates critical_security_finding", async () => {
+  it("reaplus_autopilot audits Intel SPI IFD unlocked ME/Descriptor and escalates critical_security_finding", async () => {
     const ifdPath = path.join(tmpDir, "bios_ifd.bin");
     const ifd = Buffer.alloc(0x200, 0xff);
     ifd.writeUInt32LE(0x0ff0a55a, 0x10);
@@ -195,25 +195,25 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     ifd.writeUInt32LE(0x05ff0000, 0x80); // Unlocked Descriptor & ME write
     fs.writeFileSync(ifdPath, ifd);
 
-    const res = await rea_autopilot({ path: ifdPath, goal: "firmware" });
+    const res = await reaplus_autopilot({ path: ifdPath, goal: "firmware" });
     assert.equal(res.ok, true);
     assert.equal(res.details.detected.scenario, "firmware_container");
     assert.ok(res.details.risk.score >= 70);
     assert.ok(res.details.needs_agent_decision.some((e) => e.code === "critical_security_finding"));
   });
 
-  it("rea_autopilot handles encrypted Android .ab backup, EVM EIP-1167 proxy hex, encrypted Unreal .pak, and unknown high-entropy blob", async () => {
+  it("reaplus_autopilot handles encrypted Android .ab backup, EVM EIP-1167 proxy hex, encrypted Unreal .pak, and unknown high-entropy blob", async () => {
     // 1) Encrypted Android .ab
     const abPath = path.join(tmpDir, "enc.ab");
     fs.writeFileSync(abPath, Buffer.from("ANDROID BACKUP\n5\n1\nAES-256\nAAAA\n", "ascii"));
-    const abRes = await rea_autopilot({ path: abPath });
+    const abRes = await reaplus_autopilot({ path: abPath });
     assert.equal(abRes.ok, true);
     assert.equal(abRes.details.detected.scenario, "android_backup_or_bugreport");
     assert.ok(abRes.details.needs_agent_decision.some((e) => e.code === "needs_secret_or_key"));
 
     // 2) EVM EIP-1167 proxy hex
     const proxyHex = "0x363d3d373d3d3d363d73deadbeefcafebabedeadbeefcafebabe123456785af43d82803e903d91602b57fd5bf3";
-    const evmRes = await rea_autopilot({ path: proxyHex });
+    const evmRes = await reaplus_autopilot({ path: proxyHex });
     assert.equal(evmRes.ok, true);
     assert.equal(evmRes.details.detected.scenario, "evm_hex");
     assert.ok(evmRes.details.needs_agent_decision.some((e) => e.code === "needs_decompilation"));
@@ -221,13 +221,13 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     // 3) Unknown high-entropy blob
     const unkPath = path.join(tmpDir, "mystery.dat");
     fs.writeFileSync(unkPath, crypto.randomBytes(2048));
-    const unkRes = await rea_autopilot({ path: unkPath });
+    const unkRes = await reaplus_autopilot({ path: unkPath });
     assert.equal(unkRes.ok, true);
     assert.equal(unkRes.details.detected.scenario, "unknown_blob");
     assert.ok(unkRes.details.needs_agent_decision.some((e) => e.code === "ambiguous_format"));
   });
 
-  it("rea_autopilot handles full release/app directory: scans secrets, sub-triages artifacts, and escalates extra targets", async () => {
+  it("reaplus_autopilot handles full release/app directory: scans secrets, sub-triages artifacts, and escalates extra targets", async () => {
     const relDir = path.join(tmpDir, "release_app");
     fs.mkdirSync(relDir, { recursive: true });
     fs.writeFileSync(path.join(relDir, "config.env"), "-----BEGIN OPENSSH PRIVATE KEY-----\n");
@@ -235,7 +235,7 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     fs.writeFileSync(path.join(relDir, "b.pkl"), Buffer.from("cos\nsystem\n(S'id'\ntR.", "ascii"));
     fs.writeFileSync(path.join(relDir, "c.exe"), buildPackedPe());
 
-    const res = await rea_autopilot({ path: relDir, goal: "release", max_dir_targets: 2 });
+    const res = await reaplus_autopilot({ path: relDir, goal: "release", max_dir_targets: 2 });
     assert.equal(res.ok, true);
     assert.equal(res.details.detected.scenario, "directory_workspace");
     assert.equal(res.details.digest.directory.auto_triaged_artifacts.length, 2);
@@ -247,44 +247,44 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
   // 2. BILINGUAL (TR + EN) INTENT ROUTER PASS@1 EVAL (>= 95% ACCURACY)
   // =========================================================================
 
-  it("rea_route_intent achieves >= 95% Pass@1 across 30 realistic TR and EN user queries", () => {
+  it("reaplus_route_intent achieves >= 95% Pass@1 across 30 realistic TR and EN user queries", () => {
     const cases = [
-      ["Bu APK hangi izinleri istiyor ve debuggable mi?", "rea_android_axml_inspect"],
-      ["Check AndroidManifest permissions without Java", "rea_android_axml_inspect"],
-      ["Verify APK v2/v3 signature and Janus anomaly", "rea_apk_signature"],
-      ["Bu Windows minidump .dmp dosyasi neden coktu?", "rea_minidump_inspect"],
-      ["Parse crash dump faulting module and RVA", "rea_minidump_inspect"],
-      ["Is this exe packed with UPX, Themida or VMProtect?", "rea_packer_identify"],
-      ["Bu dosya paketli mi hangi packer kullanilmis?", "rea_packer_identify"],
-      ["Extract strings and URL IOCs from this binary", "rea_file_strings"],
-      ["Ikili dosyadaki string ve URL IOC leri cikar", "rea_file_strings"],
-      ["Decode PE Rich Header and Authenticode signature", "rea_pe_deep"],
-      ["Check ASLR DEP PIE RELRO hardening score", "rea_binary_hardening"],
-      ["Which compiler or Rust/Go toolchain built this?", "rea_toolchain_identify"],
-      ["Bu firmware icinde Intel ME kilidi acik mi?", "rea_firmware_fs_inspect"],
-      ["Inspect SquashFS or initramfs cpio firmware image", "rea_firmware_fs_inspect"],
-      ["Scan ARM64 MMIO peripheral addresses with CMSIS SVD", "rea_firmware_mmio_scan"],
-      ["Bu PyTorch pickle model dosyasi guvenli mi RCE var mi?", "rea_model_inspect"],
-      ["Inspect ONNX model metadata and graph nodes", "rea_model_inspect"],
-      ["Verify Python wheel RECORD SHA-256 hashes", "rea_wheel_inspect"],
-      ["Inspect Windows EVTX Sysmon 4688 and 1102 events", "rea_evtx_inspect"],
-      ["Is this EVM smart contract an EIP-1167 proxy or ERC-1967?", "rea_web3_deep_inspect"],
-      ["Analyze Solana sBPF Anchor program syscalls", "rea_web3_deep_inspect"],
-      ["Inspect Unreal Engine .pak or UnityFS game archive", "rea_game_archive_inspect"],
-      ["Yayin oncesi sifre veya private key sizintisi var mi tara", "rea_release_exposure"],
-      ["Scan for leaked API keys and OpenSSH private keys", "rea_release_exposure"],
-      ["Show hex dump at offset and search hex wildcard bytes", "rea_raw_bytes_inspect"],
-      ["Run YARA rule signature scan on this sample", "rea_yara_scan"],
-      ["Inspect SQLite database tables", "rea_sqlite_snapshot"],
-      ["Inspect Erlang BEAM LocT local functions", "rea_beam_inspect"],
-      ["Inspect Android .ab backup or offline bugreport", "rea_android_forensics_inspect"],
-      ["Bu dosyayi tam analiz et ne oldugunu bul", "rea_autopilot"],
+      ["Bu APK hangi izinleri istiyor ve debuggable mi?", "reaplus_android_axml_inspect"],
+      ["Check AndroidManifest permissions without Java", "reaplus_android_axml_inspect"],
+      ["Verify APK v2/v3 signature and Janus anomaly", "reaplus_apk_signature"],
+      ["Bu Windows minidump .dmp dosyasi neden coktu?", "reaplus_minidump_inspect"],
+      ["Parse crash dump faulting module and RVA", "reaplus_minidump_inspect"],
+      ["Is this exe packed with UPX, Themida or VMProtect?", "reaplus_packer_identify"],
+      ["Bu dosya paketli mi hangi packer kullanilmis?", "reaplus_packer_identify"],
+      ["Extract strings and URL IOCs from this binary", "reaplus_file_strings"],
+      ["Ikili dosyadaki string ve URL IOC leri cikar", "reaplus_file_strings"],
+      ["Decode PE Rich Header and Authenticode signature", "reaplus_pe_deep"],
+      ["Check ASLR DEP PIE RELRO hardening score", "reaplus_binary_hardening"],
+      ["Which compiler or Rust/Go toolchain built this?", "reaplus_toolchain_identify"],
+      ["Bu firmware icinde Intel ME kilidi acik mi?", "reaplus_firmware_fs_inspect"],
+      ["Inspect SquashFS or initramfs cpio firmware image", "reaplus_firmware_fs_inspect"],
+      ["Scan ARM64 MMIO peripheral addresses with CMSIS SVD", "reaplus_firmware_mmio_scan"],
+      ["Bu PyTorch pickle model dosyasi guvenli mi RCE var mi?", "reaplus_model_inspect"],
+      ["Inspect ONNX model metadata and graph nodes", "reaplus_model_inspect"],
+      ["Verify Python wheel RECORD SHA-256 hashes", "reaplus_wheel_inspect"],
+      ["Inspect Windows EVTX Sysmon 4688 and 1102 events", "reaplus_evtx_inspect"],
+      ["Is this EVM smart contract an EIP-1167 proxy or ERC-1967?", "reaplus_web3_deep_inspect"],
+      ["Analyze Solana sBPF Anchor program syscalls", "reaplus_web3_deep_inspect"],
+      ["Inspect Unreal Engine .pak or UnityFS game archive", "reaplus_game_archive_inspect"],
+      ["Yayin oncesi sifre veya private key sizintisi var mi tara", "reaplus_release_exposure"],
+      ["Scan for leaked API keys and OpenSSH private keys", "reaplus_release_exposure"],
+      ["Show hex dump at offset and search hex wildcard bytes", "reaplus_raw_bytes_inspect"],
+      ["Run YARA rule signature scan on this sample", "reaplus_yara_scan"],
+      ["Inspect SQLite database tables", "reaplus_sqlite_snapshot"],
+      ["Inspect Erlang BEAM LocT local functions", "reaplus_beam_inspect"],
+      ["Inspect Android .ab backup or offline bugreport", "reaplus_android_forensics_inspect"],
+      ["Bu dosyayi tam analiz et ne oldugunu bul", "reaplus_autopilot"],
     ];
 
     let passed = 0;
     const misses = [];
     for (const [q, expectedTool] of cases) {
-      const r = rea_route_intent(q);
+      const r = reaplus_route_intent(q);
       assert.equal(r.ok, true);
       if (r.details.recommended_first === expectedTool) passed++;
       else misses.push({ q, expectedTool, got: r.details.recommended_first });
@@ -305,10 +305,10 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     const n2 = normalizeToolArgs({ path: "/tmp/app.apk" }, ["apk_path"]);
     assert.equal(n2.args.apk_path, "/tmp/app.apk");
 
-    // End-to-end MCP JSON-RPC call using WRONG parameter name `path` on rea_web3_deep_inspect (which expects `input`)!
+    // End-to-end MCP JSON-RPC call using WRONG parameter name `path` on reaplus_web3_deep_inspect (which expects `input`)!
     await withMcpClient({ REA_TOOLSETS: "all" }, async ({ send }) => {
       const proxyHex = "0x363d3d373d3d3d363d73deadbeefcafebabedeadbeefcafebabe123456785af43d82803e903d91602b57fd5bf3";
-      const res = await send("tools/call", { name: "rea_web3_deep_inspect", arguments: { path: proxyHex } });
+      const res = await send("tools/call", { name: "reaplus_web3_deep_inspect", arguments: { path: proxyHex } });
       assert.equal(res.result.isError, undefined, `expected auto-normalized success, got: ${JSON.stringify(res)}`);
       const body = JSON.parse(res.result.content[0].text);
       assert.equal(body.ok, true);
@@ -317,26 +317,26 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
   });
 
   it("errorRecovery attaches zero-dep offline try_instead fallbacks for missing external engines and sessionless calls", async () => {
-    const rJadx = buildErrorRecovery("rea_jadx_manifest", { code: "capability_unsupported", reason: "jadx missing" }, { path: "app.apk" });
-    assert.equal(rJadx.try_instead.tool, "rea_android_axml_inspect");
+    const rJadx = buildErrorRecovery("reaplus_jadx_manifest", { code: "capability_unsupported", reason: "jadx missing" }, { path: "app.apk" });
+    assert.equal(rJadx.try_instead.tool, "reaplus_android_axml_inspect");
 
-    const rUpx = buildErrorRecovery("rea_upx_info", { code: "capability_unsupported", reason: "upx missing" }, { path: "a.exe" });
-    assert.equal(rUpx.try_instead.tool, "rea_packer_identify");
+    const rUpx = buildErrorRecovery("reaplus_upx_info", { code: "capability_unsupported", reason: "upx missing" }, { path: "a.exe" });
+    assert.equal(rUpx.try_instead.tool, "reaplus_packer_identify");
 
-    // End-to-end MCP call: Conduit `strings` without session_open gets rea_file_strings fallback + required_sequence!
+    // End-to-end MCP call: Conduit `strings` without session_open gets reaplus_file_strings fallback + required_sequence!
     await withMcpClient({ REA_TOOLSETS: "all" }, async ({ send }) => {
       const res = await send("tools/call", { name: "strings", arguments: { session_id: "nonexistent-session" } });
       assert.equal(res.result.isError, true);
       const body = JSON.parse(res.result.content[0].text);
-      assert.equal(body.recovery?.try_instead?.tool, "rea_file_strings");
+      assert.equal(body.recovery?.try_instead?.tool, "reaplus_file_strings");
       assert.deepEqual(body.recovery?.required_sequence, ["session_open", "open_target", "strings"]);
 
-      // Unknown tool gets suggestions + recovery pointing to rea_route_intent
-      const unk = await send("tools/call", { name: "rea_totally_unknown_xyz", arguments: {} });
+      // Unknown tool gets suggestions + recovery pointing to reaplus_route_intent
+      const unk = await send("tools/call", { name: "reaplus_totally_unknown_xyz", arguments: {} });
       assert.equal(unk.result.isError, true);
       const uBody = JSON.parse(unk.result.content[0].text);
       assert.equal(uBody.code, "unknown_tool");
-      assert.equal(uBody.recovery?.try_instead?.tool, "rea_route_intent");
+      assert.equal(uBody.recovery?.try_instead?.tool, "reaplus_route_intent");
     });
   });
 
@@ -349,8 +349,8 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
     });
 
     // Compact mode preserves Array shape (schema-safe) while capping >25 items and recording _truncated_from
-    const big = { ok: true, tool: "rea_file_strings", summary: "ok", details: { strings: Array.from({ length: 100 }, (_, i) => `s${i}`) } };
-    const comp = compactToolPayload("rea_file_strings", big, "compact");
+    const big = { ok: true, tool: "reaplus_file_strings", summary: "ok", details: { strings: Array.from({ length: 100 }, (_, i) => `s${i}`) } };
+    const comp = compactToolPayload("reaplus_file_strings", big, "compact");
     assert.equal(Array.isArray(comp.details.strings), true);
     assert.equal(comp.details.strings.length, 25);
     assert.equal(comp.details.strings_truncated_from, 100);
@@ -360,10 +360,10 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
   it("semantic discover_tools finds tools by real descriptions & keywords, and GuidedWorkflows has 12 workflows with argument templates", () => {
     const inv = defaultToolInventory();
     const r1 = discoverTools(inv, { query: "permissions" });
-    assert.ok(r1.tools.some((t) => t.name === "rea_android_axml_inspect"), `expected rea_android_axml_inspect in ${r1.tools.map((t) => t.name)}`);
+    assert.ok(r1.tools.some((t) => t.name === "reaplus_android_axml_inspect"), `expected reaplus_android_axml_inspect in ${r1.tools.map((t) => t.name)}`);
 
     const r2 = discoverTools(inv, { query: "crash dump" });
-    assert.ok(r2.tools.some((t) => t.name === "rea_minidump_inspect"), `expected rea_minidump_inspect in ${r2.tools.map((t) => t.name)}`);
+    assert.ok(r2.tools.some((t) => t.name === "reaplus_minidump_inspect"), `expected reaplus_minidump_inspect in ${r2.tools.map((t) => t.name)}`);
 
     assert.ok(GUIDED_WORKFLOWS.length >= 12);
     for (const wf of GUIDED_WORKFLOWS) {
@@ -375,7 +375,7 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
   // 4. MOE-MCP (8 SHARED EXPERTS + 14 DOMAIN EXPERTS) & ZERO-LOSS ARTIFACT SPILLOVER
   // =========================================================================
 
-  it("REA_TOOLSETS=moe exposes ONLY 8 Shared Expert tools (<12KB), gates all domains, executes hidden tools via rea_expert_run, and tolerates free-text goal", async () => {
+  it("REA_TOOLSETS=moe exposes ONLY 8 Shared Expert tools (<12KB), gates all domains, executes hidden tools via reaplus_expert_run, and tolerates free-text goal", async () => {
     const pePath = path.join(tmpDir, "moe_sample.exe");
     fs.writeFileSync(pePath, buildPackedPe());
 
@@ -386,9 +386,9 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
       const bytes = Buffer.byteLength(JSON.stringify(list.result), "utf8");
       assert.ok(bytes < 12_000, `MoE Shared Expert tools/list should be <12KB, got ${bytes}B`);
 
-      // 2) Free-text goal on rea_autopilot succeeds without Zod enum rejection & returns recommended_experts!
+      // 2) Free-text goal on reaplus_autopilot succeeds without Zod enum rejection & returns recommended_experts!
       const ap = await send("tools/call", {
-        name: "rea_autopilot",
+        name: "reaplus_autopilot",
         arguments: { path: pePath, goal: "Complete security and malware triage of this executable" },
       });
       assert.equal(ap.result.isError, undefined, `free-text goal should succeed: ${JSON.stringify(ap)}`);
@@ -398,47 +398,47 @@ describe("Agent Ergonomics, Autonomous Triage & Token Reduction Eval Suite", () 
 
       // 3) MoE Gate activates Top-K experts across multiple domains (firmware, ml, web3, pe)
       const gateFw = await send("tools/call", {
-        name: "rea_expert_gate",
+        name: "reaplus_expert_gate",
         arguments: { intent: "Audit Intel SPI ME lock and ARM64 MMIO registers", top_k: 1 },
       });
       const gateFwBody = JSON.parse(gateFw.result.content[0].text);
       assert.equal(gateFwBody.details.activated_experts[0].id, "firmware-hw");
-      assert.ok(gateFwBody.details.active_tools.some((t) => t.name === "rea_firmware_fs_inspect"));
+      assert.ok(gateFwBody.details.active_tools.some((t) => t.name === "reaplus_firmware_fs_inspect"));
 
-      // 4) rea_expert_run invokes a HIDDEN tool (`rea_pe_deep`, NOT in 8-tool moe tools/list!) with alias healing (`file_path` -> `path`)!
+      // 4) reaplus_expert_run invokes a HIDDEN tool (`reaplus_pe_deep`, NOT in 8-tool moe tools/list!) with alias healing (`file_path` -> `path`)!
       const runHidden = await send("tools/call", {
-        name: "rea_expert_run",
-        arguments: { tool: "rea_pe_deep", arguments: { file_path: pePath } },
+        name: "reaplus_expert_run",
+        arguments: { tool: "reaplus_pe_deep", arguments: { file_path: pePath } },
       });
-      assert.equal(runHidden.result.isError, undefined, `rea_expert_run failed: ${JSON.stringify(runHidden)}`);
+      assert.equal(runHidden.result.isError, undefined, `reaplus_expert_run failed: ${JSON.stringify(runHidden)}`);
       const runBody = JSON.parse(runHidden.result.content[0].text);
       assert.equal(runBody.ok, true);
-      assert.equal(runBody.details.target_tool, "rea_pe_deep");
+      assert.equal(runBody.details.target_tool, "reaplus_pe_deep");
       assert.equal(runBody.details.result.ok, true);
     });
   });
 
-  it("Zero-Loss ArtifactStore spills giant outputs (arrays & fs_snapshot-like maps) losslessly and supports grep/path_prefix/pagination via rea_artifact_query", () => {
+  it("Zero-Loss ArtifactStore spills giant outputs (arrays & fs_snapshot-like maps) losslessly and supports grep/path_prefix/pagination via reaplus_artifact_query", () => {
     // Simulate a huge 500-entry fs_snapshot-style Record map across multiple directories
     const dosyalar = {};
     for (let i = 0; i < 480; i++) dosyalar[`sources/androidx/pkg/Class${i}.java`] = { boyut: 1000 + i, mtime: 1 };
     for (let i = 0; i < 20; i++) dosyalar[`sources/com/myapp/SecretService${i}.java`] = { boyut: 2048 + i, mtime: 2 };
-    const bigSnapshot = { ok: true, tool: "rea_fs_snapshot", summary: "500 files", kayıt: { dizin: "/tmp/out", dosyalar } };
+    const bigSnapshot = { ok: true, tool: "reaplus_fs_snapshot", summary: "500 files", kayıt: { dizin: "/tmp/out", dosyalar } };
 
-    const sp = maybeSpillLargeResponse("rea_fs_snapshot", bigSnapshot, { enabled: true, thresholdBytes: 4096 });
+    const sp = maybeSpillLargeResponse("reaplus_fs_snapshot", bigSnapshot, { enabled: true, thresholdBytes: 4096 });
     assert.equal(sp.spilled, true);
     assert.ok(sp.artifactId.startsWith("art_"));
     const indexBytes = Buffer.byteLength(JSON.stringify(sp.payload), "utf8");
     assert.ok(indexBytes < sp.rawBytes / 5, `index (${indexBytes}B) should be >5x smaller than raw (${sp.rawBytes}B)`);
 
     // Query ONLY `com/myapp` losslessly without losing a single entry!
-    const q1 = rea_artifact_query({ artifact_id: sp.artifactId, path_prefix: "com/myapp", limit: 50 });
+    const q1 = reaplus_artifact_query({ artifact_id: sp.artifactId, path_prefix: "com/myapp", limit: 50 });
     assert.equal(q1.ok, true);
     assert.equal(q1.details.matched_items, 20);
     assert.equal(q1.details.items.length, 20);
 
     // Grep for specific item inside the 500-entry map
-    const q2 = rea_artifact_query({ artifact_id: sp.artifactId, grep: "SecretService19" });
+    const q2 = reaplus_artifact_query({ artifact_id: sp.artifactId, grep: "SecretService19" });
     assert.equal(q2.ok, true);
     assert.equal(q2.details.matched_items, 1);
     assert.match(q2.details.items[0].key, /SecretService19/);

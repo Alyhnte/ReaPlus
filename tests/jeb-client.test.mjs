@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { JEB_TOOLS, parseJebUnits, rea_jeb_units } from "../dist/rea-domains/jeb/JebProvider.js";
+import { JEB_TOOLS, parseJebUnits, reaplus_jeb_units } from "../dist/rea-domains/jeb/JebProvider.js";
 
 let DIR;
 before(() => { DIR = mkdtempSync(join(tmpdir(), "rea-jeb-units-")); });
@@ -49,22 +49,22 @@ describe("parseJebUnits (JEB çıktı metni)", () => {
   });
 });
 
-describe("rea_jeb_units (script output dosyası)", () => {
+describe("reaplus_jeb_units (script output dosyası)", () => {
   it("dosyadaki birimleri okur", () => {
     const p = yaz("out.txt", 'unit: com.ornek.A (CLASS)\nunit: com.ornek.B (CLASS)\n');
-    const r = rea_jeb_units(p);
+    const r = reaplus_jeb_units(p);
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_jeb_units");
+    assert.equal(r.tool, "reaplus_jeb_units");
     assert.deepEqual(r.details.units.map((u) => u.name), ["com.ornek.A", "com.ornek.B"]);
   });
 
   it("dosya yoksa/boşsa JEB kapısı gibi capability_unsupported", () => {
-    const yok = rea_jeb_units(join(DIR, "yok.txt"));
+    const yok = reaplus_jeb_units(join(DIR, "yok.txt"));
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
-    const bos = rea_jeb_units(yaz("bos.txt", ""));
+    const bos = reaplus_jeb_units(yaz("bos.txt", ""));
     assert.equal(bos.ok, false);
     assert.equal(bos.code, "capability_unsupported");
-    assert.ok(JEB_TOOLS.includes("rea_jeb_sorgu"));
+    assert.ok(JEB_TOOLS.includes("reaplus_jeb_sorgu"));
   });
 });

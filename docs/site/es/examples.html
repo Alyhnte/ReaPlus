@@ -50,19 +50,19 @@ Su forma legible por máquina:</p>
 <h2 id="2-manifiesto-de-apk--nombre-permisos-y-actividades-de-este-paquete">2) Manifiesto de APK — &quot;¿nombre, permisos y actividades de este paquete?&quot;</h2>
 <p>Si <code>jadx</code> está instalado (si no, devuelve <code>capability_unsupported</code> + pista de
 instalación; no se inventa ningún manifiesto):</p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
 <p>Salida esperada (ejecución real, jadx 1.x):</p>
-<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;rea_jadx_manifest&quot;,&quot;apk&quot;:&quot;tests/corpus/sahte.apk&quot;,
+<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;reaplus_jadx_manifest&quot;,&quot;apk&quot;:&quot;tests/corpus/sahte.apk&quot;,
  &quot;paket&quot;:&quot;com.ornek.sahte&quot;,&quot;izinler&quot;:[],&quot;aktiviteler&quot;:[]}</code></pre>
 <p>Qué significa: jadx abre los recursos con <code>--no-src</code> y analiza
 <code>AndroidManifest.xml</code>; en el APK ficticio del corpus hay nombre de paquete pero
 sin permisos ni actividades — en una aplicación real aquí se listarían permisos
-como <code>INTERNET</code> y actividades como <code>.MainActivity</code>. Con <code>rea_jadx_classes</code> se baja
-a la lista de clases y con <code>rea_jadx_decompile</code> a la fuente de una sola clase.</p>
+como <code>INTERNET</code> y actividades como <code>.MainActivity</code>. Con <code>reaplus_jadx_classes</code> se baja
+a la lista de clases y con <code>reaplus_jadx_decompile</code> a la fuente de una sola clase.</p>
 <h2 id="3-perfil-de-comportamiento--ordena-los-eventos-en-una-línea-de-tiempo">3) Perfil de comportamiento — &quot;ordena los eventos en una línea de tiempo&quot;</h2>
 <p>Función pura, sin ejecución — ordena los eventos de api/syscall/net/archivo/proceso
 por prioridad de fuente y produce un resumen de primero/último + top-5 de API:</p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.rea_behavior_timeline([
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.reaplus_behavior_timeline([
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:3,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
  {\&quot;kaynak\&quot;:\&quot;net\&quot;,\&quot;zaman\&quot;:1,\&quot;detay\&quot;:\&quot;dns:ornek.test\&quot;},
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:2,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
@@ -77,8 +77,8 @@ lista vacía o incompleta devuelve <code>capability_unsupported</code> — no se
 <h2 id="4-escaneo-de-repo--qué-tipos-de-archivos-hay-en-este-directorio">4) Escaneo de repo — &quot;¿qué tipos de archivos hay en este directorio?&quot;</h2>
 <p>Detección de PE/ELF/APK/JS/WASM por bytes mágicos + pista de extensión, sugerencia de
 motor y plan de 5 archivos (totalmente offline; se omiten <code>.git</code>/<code>node_modules</code>/<code>dist</code>):</p>
-<pre><code class="language-bash">node -e &quot;import('node:fs').then(async fs=&gt;{const {rea_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
-const r=await rea_scan_repo('&lt;hedef-dizin&gt;');console.log(r.summary,JSON.stringify(r.details.tipler));})&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('node:fs').then(async fs=&gt;{const {reaplus_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
+const r=await reaplus_scan_repo('&lt;hedef-dizin&gt;');console.log(r.summary,JSON.stringify(r.details.tipler));})&quot;</code></pre>
 <p>Ejecución real en un directorio con 5 archivos mágicos:</p>
 <pre><code class="language-text">5 dosya, 5 tip {&quot;pe&quot;:1,&quot;elf&quot;:1,&quot;apk&quot;:1,&quot;js&quot;:1,&quot;wasm&quot;:1}</code></pre>
 <p>Qué significa: cada archivo se lista como trío <code>ruta/tipo/motor</code>
@@ -88,9 +88,9 @@ En un directorio vacío o sin objetivo, lista vacía (<code>ok:true</code>); en 
 inexistente, <code>capability_unsupported</code>.</p>
 <h2 id="5-descarga-de-pdb--del-registro-de-depuración-al-símbolo">5) Descarga de PDB — &quot;del registro de depuración al símbolo&quot;</h2>
 <p>Paso 1 — Resuelve la identidad del PDB desde el registro CodeView RSDS (solo lectura):</p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.rea_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
 <p>Ejecución real en un PE con información de depuración (muestra generada localmente):</p>
-<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;rea_pdb_yolu&quot;,&quot;pdb&quot;:&quot;ornek_test.pdb&quot;,
+<pre><code class="language-json">{&quot;ok&quot;:true,&quot;arac&quot;:&quot;reaplus_pdb_yolu&quot;,&quot;pdb&quot;:&quot;ornek_test.pdb&quot;,
  &quot;guid&quot;:&quot;ABCDEF01-2345-6789-ABCD-EF0123456789&quot;,&quot;yas&quot;:1}</code></pre>
 <p>Sin registro de depuración devuelve <code>bulunamadi</code> (<code>PDB debug kaydı yok</code> — sin registro
 de depuración PDB); no se inventa ningún GUID.</p>

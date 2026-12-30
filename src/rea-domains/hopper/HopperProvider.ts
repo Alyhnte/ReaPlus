@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Capabilities } from "../../conduit-core/engines/types.js";
 
-// Facade prefix kuralı: rea_ öneki zorunlu.
-export const HOPPER_TOOLS = ["rea_hopper_ac", "rea_hopper_semboller", "rea_hopper_istek", "rea_hopper_tara"] as const;
+// Facade prefix kuralı: reaplus_ öneki zorunlu.
+export const HOPPER_TOOLS = ["reaplus_hopper_ac", "reaplus_hopper_semboller", "reaplus_hopper_istek", "reaplus_hopper_tara"] as const;
 
 // Conduit engine tipiyle yapısal uyum (id radare2 dışında kalır).
 export interface StatikSaglayici {
@@ -40,7 +40,7 @@ export function hopperYolu(env = process.env): string | null {
 // toplu (batch) koşum ve makine-okunur CLI çıktısı yoktur. Topluluk dışa-aktarım
 // iş-akışı da Hopper İÇİNDE koşar (Scripts → Run Script, ör. hopper_export_*.py).
 // Hopper v4+ MCP sunucusu yapay-zekâ desteğidir, toplu sorgu API'si değildir.
-// Bu yüzden rea_hopper_istek Hopper KOŞMAZ: yalnız istek-hazırlama dosyası yazar.
+// Bu yüzden reaplus_hopper_istek Hopper KOŞMAZ: yalnız istek-hazırlama dosyası yazar.
 export const HOPPER_HEADLESS_ARASTIRMA = {
   headless: false as const,
   komut: null,
@@ -147,17 +147,17 @@ export class HopperProvider implements StatikSaglayici {
 // hedef + adresler JSON olarak yazılır (Hopper KOŞULMAZ, alt süreç YOK),
 // kullanıcı bu dosyayı Hopper v4 içinde açıp adreslere gider ya da Scripts
 // menüsünden dışa-aktarım betiği koşar.
-export function rea_hopper_istek(hedef: string, adresler: string[] = [], cikti?: string) {
+export function reaplus_hopper_istek(hedef: string, adresler: string[] = [], cikti?: string) {
   if (!hedef || !existsSync(hedef))
     return { ok: false as const, code: "capability_unsupported" as const, neden: `hedef yok: ${hedef}` };
   const durum = hopperDurumu();
   if (!durum.tamam)
-    return { ok: false as const, code: "capability_unsupported" as const, neden: `${durum.neden} — fallback: dosyayı rizin/cutter (rea_cutter_*) ya da Ghidra (rea_ghidra_*) ile açın; Hopper için REA_HOPPER_PATH tanımlayın` };
+    return { ok: false as const, code: "capability_unsupported" as const, neden: `${durum.neden} — fallback: dosyayı rizin/cutter (reaplus_cutter_*) ya da Ghidra (reaplus_ghidra_*) ile açın; Hopper için REA_HOPPER_PATH tanımlayın` };
   try {
     const dosya = cikti?.trim() ? cikti : join(tmpdir(), `rea-hopper-istek-${Date.now()}.json`);
-    const icerik = JSON.stringify({ arac: "rea_hopper_istek", hedef, adresler, hopper: durum.yol, not: "Hopper headless API yok (bkz. HOPPER_HEADLESS_ARASTIRMA); bu dosya yalnız istek-hazırlamadır, Hopper koşulmadı. Hopper v4+ içinde açıp adreslere gidin ya da Scripts menüsünden dışa-aktarım betiği koşun", uretildi: new Date().toISOString() }, null, 2);
+    const icerik = JSON.stringify({ arac: "reaplus_hopper_istek", hedef, adresler, hopper: durum.yol, not: "Hopper headless API yok (bkz. HOPPER_HEADLESS_ARASTIRMA); bu dosya yalnız istek-hazırlamadır, Hopper koşulmadı. Hopper v4+ içinde açıp adreslere gidin ya da Scripts menüsünden dışa-aktarım betiği koşun", uretildi: new Date().toISOString() }, null, 2);
     writeFileSync(dosya, icerik, "utf8");
-    return { ok: true as const, arac: "rea_hopper_istek", hedef, adresler, istekDosyasi: dosya, hopper: durum.yol };
+    return { ok: true as const, arac: "reaplus_hopper_istek", hedef, adresler, istekDosyasi: dosya, hopper: durum.yol };
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `istek dosyası yazılamadı: ${e instanceof Error ? e.message : String(e)}` };
   }
@@ -165,9 +165,9 @@ export function rea_hopper_istek(hedef: string, adresler: string[] = [], cikti?:
 
 // Çevrimdışı metin taraması (Hopper çalıştırılmaz, lisans gerekmez).
 // Dosya latin1 okunur; düz string ya da regex desenle satır satır taranır.
-// NOT: `rea_hopper_regex` adında bir araç YOKTUR (çalışan Hopper gerektirirdi);
+// NOT: `reaplus_hopper_regex` adında bir araç YOKTUR (çalışan Hopper gerektirirdi);
 // offline karşılığı budur.
-export function rea_hopper_tara(hedef: string, desen: string, regexMi = false, limit = 100) {
+export function reaplus_hopper_tara(hedef: string, desen: string, regexMi = false, limit = 100) {
   if (!hedef || !existsSync(hedef))
     return { ok: false as const, code: "capability_unsupported" as const, neden: `hedef yok: ${hedef}` };
   if (!desen)
@@ -195,7 +195,7 @@ export function rea_hopper_tara(hedef: string, desen: string, regexMi = false, l
       }
       offset += s.length + 1;
     }
-    return { ok: true as const, arac: "rea_hopper_tara", hedef, desen, regex: regexMi, sayi: eslesmeler.length, eslesmeler };
+    return { ok: true as const, arac: "reaplus_hopper_tara", hedef, desen, regex: regexMi, sayi: eslesmeler.length, eslesmeler };
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `tarama hatası: ${e instanceof Error ? e.message : String(e)}` };
   }

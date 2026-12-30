@@ -17,7 +17,7 @@ function needPseudo(pseudo: string): ReaReconResult | null {
 }
 
 // Fonksiyon iskeleti çıkarma: "sub_XXXX" ve "function name" kalıpları.
-export function rea_recon_funcs(pseudo: string): ReaReconResult {
+export function reaplus_recon_funcs(pseudo: string): ReaReconResult {
   const gate = needPseudo(pseudo);
   if (gate) return gate;
   // sub_ + function anahtarları decompiler çıktısının tipik sinyalidir.
@@ -25,26 +25,26 @@ export function rea_recon_funcs(pseudo: string): ReaReconResult {
   const fns = pseudo.match(/function\s+([A-Za-z0-9_]+)/g) ?? [];
   const total = subs.length + fns.length;
   if (!total) return { ok: false, code: "capability_unsupported", reason: "fonksiyon sinyali yok" };
-  return { ok: true, tool: "rea_recon_funcs", summary: `${total} fonksiyon adayı`, details: { subs: subs.slice(0, 10), fns: fns.slice(0, 10) } };
+  return { ok: true, tool: "reaplus_recon_funcs", summary: `${total} fonksiyon adayı`, details: { subs: subs.slice(0, 10), fns: fns.slice(0, 10) } };
 }
 
 // C harness üretimi: bulunan adları extern prototiplere çevirir.
-export function rea_recon_harness(pseudo: string, caseId = RECON_CASE): ReaReconResult {
+export function reaplus_recon_harness(pseudo: string, caseId = RECON_CASE): ReaReconResult {
   const gate = needPseudo(pseudo);
   if (gate) return gate;
   // Case kimliği boş olamaz; vaka takibi için zorunludur.
   if (!caseId) return { ok: false, code: "capability_unsupported", reason: "case kimliği yok" };
-  const found = rea_recon_funcs(pseudo);
+  const found = reaplus_recon_funcs(pseudo);
   if (!found.ok) return found;
   // Üretilen taslak derlenebilirlik iddiası taşımaz (iskelet).
   const names = [...(pseudo.match(/sub_[0-9A-Fa-f]+/g) ?? [])].slice(0, 20);
   const lines = [`/* case ${caseId} harness iskeleti (derlenebilirlik garantisi yok) */`, "#include <stdio.h>", ...names.map((n) => `void ${n}(void);`), "int main(void){puts(\"recon\");return 0;}"];
-  return { ok: true, tool: "rea_recon_harness", summary: `${names.length} prototipli harness`, details: { caseId, harness: lines.join("\n") } };
+  return { ok: true, tool: "reaplus_recon_harness", summary: `${names.length} prototipli harness`, details: { caseId, harness: lines.join("\n") } };
 }
 
 // Vaka etiketi: harness çıktısını 3205 şemasına uygun etiketler.
-export function rea_recon_tag(caseId = RECON_CASE, note?: string): ReaReconResult {
+export function reaplus_recon_tag(caseId = RECON_CASE, note?: string): ReaReconResult {
   // Bilinmeyen case kimliği etiketlenemez.
   if (!caseId) return { ok: false, code: "capability_unsupported", reason: "case kimliği yok" };
-  return { ok: true, tool: "rea_recon_tag", summary: `case ${caseId} etiketlendi`, details: { caseId, note: note ?? "" } };
+  return { ok: true, tool: "reaplus_recon_tag", summary: `case ${caseId} etiketlendi`, details: { caseId, note: note ?? "" } };
 }

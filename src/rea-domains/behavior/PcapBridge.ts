@@ -10,8 +10,8 @@ import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
-// Katalog/facade ile uyumlu araç adı (rea_ prefix zorunlu). Kayıt entegrasyonda.
-export const PCAP_TOOLS = ["rea_pcap_oku", "rea_pcap_packets"] as const;
+// Katalog/facade ile uyumlu araç adı (reaplus_ prefix zorunlu). Kayıt entegrasyonda.
+export const PCAP_TOOLS = ["reaplus_pcap_oku", "reaplus_pcap_packets"] as const;
 
 // Tek paket: L2/L3/L4 başlıklarından çıkarılan yön + ham yük.
 export type PcapPaket = {
@@ -143,7 +143,7 @@ export async function tsharkIleOku(pcapYol: string): Promise<TsharkSonuc> {
     if (r.error || r.status !== 0) return { ok: false, code: "sınırlı", reason: "tshark okuyamadı" };
     const n = String(r.stdout ?? "").split("\n").filter((s) => s.trim()).length;
     const verLabel = wsVer ? `tshark ${wsVer.major}.${wsVer.minor}` : "tshark";
-    return { ok: true, tool: "rea_pcap_oku", summary: `${pcapYol}: ${n} paket (${verLabel})`, details: { paketSayisi: n, tshark: true } };
+    return { ok: true, tool: "reaplus_pcap_oku", summary: `${pcapYol}: ${n} paket (${verLabel})`, details: { paketSayisi: n, tshark: true } };
   } catch {
     return { ok: false, code: "sınırlı", reason: "tshark çalıştırılamadı" };
   }
@@ -329,7 +329,7 @@ export async function pcapAkislar(
   const sifreliler = akislar.filter((a) => a.sifreli).length;
   return {
     ok: true,
-    tool: "rea_pcap_oku",
+    tool: "reaplus_pcap_oku",
     summary:
       `${pcapYol}: ${paketSayisi} paket, ${akislar.length} akış` +
       (cozulen ? `, ${cozulen} çözüldü (keylog)` : "") +
@@ -389,10 +389,10 @@ function frameOzet(frame: Buffer, linktype: number, index: number, offset: numbe
   return out;
 }
 
-// Klasik pcap global başlığı + paket listesi. rea_pcap_oku değişmez; bu ayrı,
+// Klasik pcap global başlığı + paket listesi. reaplus_pcap_oku değişmez; bu ayrı,
 // sayfalı ve üretici sınırları açık bir envanterdir. Sinyal kaydı formatı
 // depoda bulunmadığından uydurma bir okuyucu eklenmez.
-export function rea_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
+export function reaplus_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
   const engel = (reason: string) => ({ ok: false as const, code: "capability_unsupported" as const, reason });
   if (!pcapYol) return engel("pcap yolu boş");
   try {
@@ -461,7 +461,7 @@ export function rea_pcap_packets(pcapYol: string, sec: PcapPaketSec = {}) {
     if (packets.length >= maxPackets && off < son) { truncated.packets = true; limitStop = true; }
     if (off < son && !limitStop) return engel("kesik pcap paket başlığı");
     return {
-      ok: true as const, tool: "rea_pcap_packets",
+      ok: true as const, tool: "reaplus_pcap_packets",
       summary: `${pcapYol}: ${packets.length} paket${truncated.packets || truncated.scan ? " (kesik)" : ""}`,
       details: {
         header, packets, total_packets: packets.length, total_bytes: totalBytes, truncated,

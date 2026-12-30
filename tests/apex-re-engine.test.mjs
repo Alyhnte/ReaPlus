@@ -5,8 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { rea_capability_matrix } from "../dist/rea-domains/apex-re/CapabilityMatrix.js";
-import { normalizeMachineCode, rea_patch_diff } from "../dist/rea-domains/apex-re/PatchDiff.js";
+import { reaplus_capability_matrix } from "../dist/rea-domains/apex-re/CapabilityMatrix.js";
+import { normalizeMachineCode, reaplus_patch_diff } from "../dist/rea-domains/apex-re/PatchDiff.js";
 import {
   hashRor13,
   hashRor13ModFunc,
@@ -14,10 +14,10 @@ import {
   hashFnv1a32,
   scanApiHashes,
   emulateX86Block,
-  rea_api_hash_emu,
+  reaplus_api_hash_emu,
 } from "../dist/rea-domains/apex-re/ApiHashEmu.js";
-import { rea_hook_yara_synth } from "../dist/rea-domains/apex-re/HookYaraSynth.js";
-import { rea_protocol_infer } from "../dist/rea-domains/apex-re/ProtocolInfer.js";
+import { reaplus_hook_yara_synth } from "../dist/rea-domains/apex-re/HookYaraSynth.js";
+import { reaplus_protocol_infer } from "../dist/rea-domains/apex-re/ProtocolInfer.js";
 import { reaToolMetadata } from "../dist/server/toolMetadata.js";
 import { MOE_EXPERTS, routeMoeExperts } from "../dist/server/moeRouter.js";
 
@@ -52,7 +52,7 @@ function buildElf64WithCode(codeBytes) {
 }
 
 describe("Apex RE Engine (v0.25.0)", () => {
-  it("1. rea_capability_matrix detects multi-indicator ATT&CK behaviors", () => {
+  it("1. reaplus_capability_matrix detects multi-indicator ATT&CK behaviors", () => {
     const samplePath = path.join(tmp, "suspicious_sample.bin");
     const payload = Buffer.from([
       "VirtualAllocEx\0WriteProcessMemory\0CreateRemoteThread\0",
@@ -63,16 +63,16 @@ describe("Apex RE Engine (v0.25.0)", () => {
     ].join(""), "ascii");
     fs.writeFileSync(samplePath, payload);
 
-    const res = rea_capability_matrix(samplePath);
+    const res = reaplus_capability_matrix(samplePath);
     assert.equal(res.ok, true);
-    assert.equal(res.tool, "rea_capability_matrix");
+    assert.equal(res.tool, "reaplus_capability_matrix");
     assert.ok(res.details.capability_count >= 3, `expected >=3 capabilities, got ${res.details.capability_count}`);
     assert.ok(res.details.behavior_score >= 30, `expected elevated behavior_score, got ${res.details.behavior_score}`);
     const ids = new Set(res.details.attack_techniques);
     assert.ok(ids.has("T1055") || ids.has("T1622") || ids.has("T1486") || ids.has("T1547.001"), `unexpected attack IDs: ${[...ids]}`);
   });
 
-  it("2. rea_patch_diff normalizes rel32/imm32 and ranks security bounds-check patches", () => {
+  it("2. reaplus_patch_diff normalizes rel32/imm32 and ranks security bounds-check patches", () => {
     // Verify opcode normalization masks call rel32 displacement
     const callA = Buffer.from([0x55, 0x48, 0x89, 0xe5, 0xe8, 0x11, 0x22, 0x33, 0x44, 0x5d, 0xc3]);
     const callB = Buffer.from([0x55, 0x48, 0x89, 0xe5, 0xe8, 0xaa, 0xbb, 0xcc, 0xdd, 0x5d, 0xc3]);
@@ -110,9 +110,9 @@ describe("Apex RE Engine (v0.25.0)", () => {
     fs.writeFileSync(oldPath, buildElf64WithCode(Buffer.concat([unchangedOld, vulnFuncOld])));
     fs.writeFileSync(newPath, buildElf64WithCode(Buffer.concat([unchangedNew, patchedFuncNew])));
 
-    const diff = rea_patch_diff(oldPath, newPath);
+    const diff = reaplus_patch_diff(oldPath, newPath);
     assert.equal(diff.ok, true);
-    assert.equal(diff.tool, "rea_patch_diff");
+    assert.equal(diff.tool, "reaplus_patch_diff");
     assert.ok(
       diff.details.functions.modified_count >= 1 || diff.details.functions.top_patch_candidates.length >= 1,
       `expected at least one modified/patched function candidate, got ${JSON.stringify(diff.details.functions)}`,
@@ -120,7 +120,7 @@ describe("Apex RE Engine (v0.25.0)", () => {
     assert.ok(diff.details.functions.relocated_identical >= 1, "expected relocated identical function to be matched via normalized opcodes");
   });
 
-  it("3. rea_api_hash_emu resolves API hashes and emulates x86 stack-string decryption", () => {
+  it("3. reaplus_api_hash_emu resolves API hashes and emulates x86 stack-string decryption", () => {
     // Part A: API Hash resolution
     const hRor13 = hashRor13ModFunc("kernel32.dll", "VirtualAlloc");
     const hDjb2 = hashDjb2("LoadLibraryA");
@@ -160,13 +160,13 @@ describe("Apex RE Engine (v0.25.0)", () => {
     );
 
     // Full tool call with hex_code
-    const toolRes = rea_api_hash_emu("", { mode: "both", hex_code: Buffer.concat([hashBlob.subarray(0, 15), emuCode]).toString("hex") });
+    const toolRes = reaplus_api_hash_emu("", { mode: "both", hex_code: Buffer.concat([hashBlob.subarray(0, 15), emuCode]).toString("hex") });
     assert.equal(toolRes.ok, true);
-    assert.equal(toolRes.tool, "rea_api_hash_emu");
+    assert.equal(toolRes.tool, "reaplus_api_hash_emu");
     assert.ok(toolRes.details.api_hash_count >= 2, `expected >=2 API hashes, got ${toolRes.details.api_hash_count}`);
   });
 
-  it("4. rea_hook_yara_synth computes fuzzy similarity and self-verifies synthesized YARA rules", () => {
+  it("4. reaplus_hook_yara_synth computes fuzzy similarity and self-verifies synthesized YARA rules", () => {
     const binA = path.join(tmp, "beacon_a.bin");
     const binB = path.join(tmp, "beacon_b.bin");
     const baseData = Buffer.concat([
@@ -179,13 +179,13 @@ describe("Apex RE Engine (v0.25.0)", () => {
     fs.writeFileSync(binA, baseData);
     fs.writeFileSync(binB, modData);
 
-    const res = rea_hook_yara_synth(binA, {
+    const res = reaplus_hook_yara_synth(binA, {
       outputs: ["fingerprint", "yara", "frida", "x64dbg"],
       compare_with: binB,
       rule_name: "ReaPlus_TestBeacon",
     });
     assert.equal(res.ok, true);
-    assert.equal(res.tool, "rea_hook_yara_synth");
+    assert.equal(res.tool, "reaplus_hook_yara_synth");
     assert.ok(res.details.fingerprint.fuzzy_hash.length > 10);
     assert.ok((res.details.fingerprint.similarity_with_compare_pct ?? 0) >= 80, `expected >=80% fuzzy similarity, got ${res.details.fingerprint.similarity_with_compare_pct}`);
     assert.equal(res.details.yara.rule_name, "ReaPlus_TestBeacon");
@@ -194,7 +194,7 @@ describe("Apex RE Engine (v0.25.0)", () => {
     assert.ok(res.details.x64dbg.script.includes("ReaPlus analysis script"));
   });
 
-  it("5. rea_protocol_infer infers magic, length, sequence, Kaitai .ksy and Wireshark .lua", () => {
+  it("5. reaplus_protocol_infer infers magic, length, sequence, Kaitai .ksy and Wireshark .lua", () => {
     const mkPkt = (seq, bodyStr) => {
       const body = Buffer.from(bodyStr, "utf8");
       const hdr = Buffer.alloc(8);
@@ -210,9 +210,9 @@ describe("Apex RE Engine (v0.25.0)", () => {
       mkPkt(4, "telemetry-payload-xyz"),
     ];
 
-    const res = rea_protocol_infer({ samples, encoding: "hex", protocol_name: "reap_proto" });
+    const res = reaplus_protocol_infer({ samples, encoding: "hex", protocol_name: "reap_proto" });
     assert.equal(res.ok, true);
-    assert.equal(res.tool, "rea_protocol_infer");
+    assert.equal(res.tool, "reaplus_protocol_infer");
     assert.equal(res.details.sample_count, 4);
     assert.equal(res.details.framing.has_magic, true);
     assert.equal(res.details.framing.has_length_field, true);
@@ -226,11 +226,11 @@ describe("Apex RE Engine (v0.25.0)", () => {
 
   it("6. All 5 Apex RE tools are wired into toolMetadata & MoE router with 0 extra Shared Expert tokens", () => {
     const apexTools = [
-      "rea_capability_matrix",
-      "rea_patch_diff",
-      "rea_api_hash_emu",
-      "rea_hook_yara_synth",
-      "rea_protocol_infer",
+      "reaplus_capability_matrix",
+      "reaplus_patch_diff",
+      "reaplus_api_hash_emu",
+      "reaplus_hook_yara_synth",
+      "reaplus_protocol_infer",
     ];
     for (const t of apexTools) {
       assert.ok(reaToolMetadata(t), `missing reaToolMetadata for ${t}`);

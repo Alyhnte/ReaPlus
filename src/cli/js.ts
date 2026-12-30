@@ -1,7 +1,7 @@
 // cli/js: bundle + source-map dosya okuma (offline, gerçek)
 // JsAnalyzer köprüsü kullanılır, dosya IO burada yapılır.
 import { readFileSync, statSync } from "node:fs";
-import { rea_js_bundle } from "../rea-domains/javascript/JsAnalyzer.js";
+import { reaplus_js_bundle } from "../rea-domains/javascript/JsAnalyzer.js";
 
 // Yol var olan bir dizin mi: stat başarısızsa false (okuma kendi hatasını verir).
 function dizinMi(path: string): boolean {
@@ -31,7 +31,7 @@ export function dosyaOku(path: string): string {
 export function jsOzet(bundlePath: string, mapPath?: string): string {
   const bundle = dosyaOku(bundlePath);
   const mapText = mapPath ? dosyaOku(mapPath) : undefined;
-  const r = rea_js_bundle(bundle, mapText);
+  const r = reaplus_js_bundle(bundle, mapText);
   if (r.ok) return r.summary;
   throw new Error(r.reason);
 }

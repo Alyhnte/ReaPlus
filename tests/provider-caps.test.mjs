@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_kuna_caps, kunaYolu } from "../dist/rea-domains/providers/KunaProvider.js";
-import { rea_ida_hexrays_caps, hexraysRegistration } from "../dist/rea-domains/ida/IdaProvider.js";
+import { reaplus_kuna_caps, kunaYolu } from "../dist/rea-domains/providers/KunaProvider.js";
+import { reaplus_ida_hexrays_caps, hexraysRegistration } from "../dist/rea-domains/ida/IdaProvider.js";
 
 let dir;
 let fakeKuna;
@@ -23,7 +23,7 @@ describe("Kuna capability probe", () => {
     process.env.REA_KUNA_BIN = fakeKuna;
     try {
       assert.equal(kunaYolu(), fakeKuna);
-      const r = rea_kuna_caps();
+      const r = reaplus_kuna_caps();
       assert.equal(r.ok, true);
       assert.equal(r.kurulu, true);
       assert.match(String(r.surum), /1\.1000/);
@@ -35,7 +35,7 @@ describe("Kuna capability probe", () => {
     const prev = process.env.REA_KUNA_BIN;
     delete process.env.REA_KUNA_BIN;
     try {
-      const r = rea_kuna_caps();
+      const r = reaplus_kuna_caps();
       assert.equal(r.ok, true, "probe itself succeeds as an honest negative");
       assert.equal(typeof r.kurulu, "boolean");
       assert.ok(r.neden.length > 0);
@@ -53,7 +53,7 @@ describe("Hex-Rays IDA probe", () => {
     assert.equal(d.command, "C:\\IDA\\idat.exe");
   });
   it("caps report state without faking a live IDA", () => {
-    const r = rea_ida_hexrays_caps();
+    const r = reaplus_ida_hexrays_caps();
     assert.equal(r.ok, true);
     assert.equal(r.protocol, "hexrays");
     assert.equal(typeof r.kurulu, "boolean");

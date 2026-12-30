@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
-export const ADB_PULL_TOOLS = ["rea_adb_pull"] as const;
+export const ADB_PULL_TOOLS = ["reaplus_adb_pull"] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", neden });
@@ -52,7 +52,7 @@ function calistir(bin: string, args: string[]) {
   return spawnSync(bin, args, { encoding: "utf8", windowsHide: true, timeout: 20000 });
 }
 
-export function rea_adb_pull(uzak: string, yerel: string, seri?: string) {
+export function reaplus_adb_pull(uzak: string, yerel: string, seri?: string) {
   if (!uzak || !yerel) return engel("adb pull yolu boş");
   if (seri !== undefined && (!seri || seri.startsWith("-") || CMD_GUVENSIZ.test(seri))) {
     return engel(`geçersiz cihaz serisi: ${seri.slice(0, 80)}`);
@@ -72,5 +72,5 @@ export function rea_adb_pull(uzak: string, yerel: string, seri?: string) {
     return { ok: false as const, code: "adb_pull_failed" as const, cikis: 0, neden: "adb 0 döndü ama yerel dosya yok" };
   }
   const bayt = statSync(yerel).size;
-  return { ok: true as const, arac: "rea_adb_pull" as const, uzak, yerel, bayt, cikis: 0 as const };
+  return { ok: true as const, arac: "reaplus_adb_pull" as const, uzak, yerel, bayt, cikis: 0 as const };
 }

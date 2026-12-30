@@ -12,13 +12,13 @@
 ## 2. Attach with Frida discipline
 
 1. Bridge order: `FridaPlus` session -> `ApiTracer` span -> detach.
-2. Tracelist comes from static imports (`rea_pe_imports`, dyld list).
+2. Tracelist comes from static imports (`reaplus_pe_imports`, dyld list).
 3. Evidence: traced API names, hit counts, session duration.
 
 ## 3. Drive Android over ADB
 
 1. Bridge: `AdbBridge` for install/forward/logcat; keep commands read-only first.
-2. Pair logcat timestamps with `rea_crash_timeline` ordering.
+2. Pair logcat timestamps with `reaplus_crash_timeline` ordering.
 3. Evidence: device id, logcat window, crash-timeline correlation.
 
 ## 4. Capture process and network

@@ -14,9 +14,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rea_pe_info, rea_pe_imports, rea_pe_sections } from "../dist/rea-domains/winpe/PeReader.js";
-import { rea_wasm_sections, rea_wasm_imports } from "../dist/rea-domains/wasm-evm/WasmInfo.js";
-import { rea_dwarf_ozet } from "../dist/rea-domains/typedef/DwarfReader.js";
+import { reaplus_pe_info, reaplus_pe_imports, reaplus_pe_sections } from "../dist/rea-domains/winpe/PeReader.js";
+import { reaplus_wasm_sections, reaplus_wasm_imports } from "../dist/rea-domains/wasm-evm/WasmInfo.js";
+import { reaplus_dwarf_ozet } from "../dist/rea-domains/typedef/DwarfReader.js";
 
 const kok = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -133,12 +133,12 @@ export function varsayilanHedefler(calismaDir) {
   // taramayi tetikleyip ilk cagriyi saniyelerce geciktirir (olculdu: ~2.5sn) ve
   // CI smoke'u kararsizlastirir.
   return [
-    yolHedefi(dir, "pe-info", "pe", ".bin", (y) => rea_pe_info(y)),
-    yolHedefi(dir, "pe-imports", "pe", ".bin", (y) => rea_pe_imports(y)),
-    yolHedefi(dir, "pe-sections", "pe", ".bin", (y) => rea_pe_sections(y)),
-    yolHedefi(dir, "dwarf-ozet", "elf", ".bin", (y) => rea_dwarf_ozet(y)),
-    { ad: "wasm-sections", tur: "wasm", cagir: (g) => rea_wasm_sections(g.toString("base64")) },
-    { ad: "wasm-imports", tur: "wasm", cagir: (g) => rea_wasm_imports(g.toString("base64")) },
+    yolHedefi(dir, "pe-info", "pe", ".bin", (y) => reaplus_pe_info(y)),
+    yolHedefi(dir, "pe-imports", "pe", ".bin", (y) => reaplus_pe_imports(y)),
+    yolHedefi(dir, "pe-sections", "pe", ".bin", (y) => reaplus_pe_sections(y)),
+    yolHedefi(dir, "dwarf-ozet", "elf", ".bin", (y) => reaplus_dwarf_ozet(y)),
+    { ad: "wasm-sections", tur: "wasm", cagir: (g) => reaplus_wasm_sections(g.toString("base64")) },
+    { ad: "wasm-imports", tur: "wasm", cagir: (g) => reaplus_wasm_imports(g.toString("base64")) },
   ];
 }
 

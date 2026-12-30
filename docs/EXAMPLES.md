@@ -47,13 +47,13 @@ If `jadx` is installed (otherwise it returns `capability_unsupported` + an
 install hint; no fabricated manifest is generated):
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 Expected output (real run, jadx 1.x):
 
 ```json
-{"ok":true,"arac":"rea_jadx_manifest","apk":"tests/corpus/sahte.apk",
+{"ok":true,"arac":"reaplus_jadx_manifest","apk":"tests/corpus/sahte.apk",
  "paket":"com.ornek.sahte","izinler":[],"aktiviteler":[]}
 ```
 
@@ -61,8 +61,8 @@ What it means: jadx unpacks sources with `--no-src` and parses
 `AndroidManifest.xml`; the fake corpus APK has a package name but no
 permissions/activities — in a real app, permissions like `INTERNET` and
 activities like `.MainActivity` would be listed here. Drill into the class
-list with `rea_jadx_classes`, into a single class's source with
-`rea_jadx_decompile`.
+list with `reaplus_jadx_classes`, into a single class's source with
+`reaplus_jadx_decompile`.
 
 ## 3) Behavior profile — "lay events on a timeline"
 
@@ -70,7 +70,7 @@ Pure function, no execution — orders API/syscall/net/file/process events by
 source priority and produces a first/last + top-5 API summary:
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -97,8 +97,8 @@ suggestion, and a 5-file plan (fully offline; `.git`/`node_modules`/`dist`
 are skipped):
 
 ```bash
-node -e "import('node:fs').then(async fs=>{const {rea_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
-const r=await rea_scan_repo('<target-dir>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
+node -e "import('node:fs').then(async fs=>{const {reaplus_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
+const r=await reaplus_scan_repo('<target-dir>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
 ```
 
 Real run in a directory with 5 magic-byte files:
@@ -118,13 +118,13 @@ directory yields an empty list (`ok:true`); a missing directory yields
 Step 1 — Resolve the PDB identity from the CodeView RSDS record (read-only):
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-info.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-info.exe>'))))"
 ```
 
 Real run on a PE with debug info (locally generated sample):
 
 ```json
-{"ok":true,"arac":"rea_pdb_yolu","pdb":"ornek_test.pdb",
+{"ok":true,"arac":"reaplus_pdb_yolu","pdb":"ornek_test.pdb",
  "guid":"ABCDEF01-2345-6789-ABCD-EF0123456789","yas":1}
 ```
 

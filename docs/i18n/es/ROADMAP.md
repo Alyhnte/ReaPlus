@@ -6,7 +6,7 @@
 > ELF e_machine + Hexagon, valores plist sin pérdida con tipos, resolución JS
 > CJS/require + relaciones cross-bundle, observación de versión de apktool
 > (advisory), perfil Ghidra raw m68k y sincronía de portadores de versión
-> (9 comprobaciones). La superficie de v0.17.0 es de 200 herramientas, 197 outputSchema, 200 annotations, 2 recursos y 7 prompts. Las sondas nuevas son `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`.
+> (9 comprobaciones). La superficie de v0.17.0 es de 200 herramientas, 197 outputSchema, 200 annotations, 2 recursos y 7 prompts. Las sondas nuevas son `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`.
 > Los números provienen de la superficie real del servidor compilado (salida de producción de [`TOOLS.md`](TOOLS.md)).
 >
 > **Métricas:** Impacto = contribución al valor de usuario/agente · Esfuerzo = S (días) / M (1-2 semanas) / L (mes+) · Prioridad = P0 (puerta externa) → P3 (largo plazo).
@@ -15,7 +15,7 @@
 
 - Superficie MCP: 191 herramientas + 2 recursos + 7 prompts; referencia completa generada en [`TOOLS.md`](TOOLS.md).
 - Perfiles `REA_TOOLSETS`: `all` 191 (predeterminado), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; unión con comas, perfil desconocido = error de arranque. Herramienta nueva solo en `all` (fail-closed).
-- `REA_WORKSPACE_ROOT`: rutas `rea_*` + conduit + escrituras derivadas visibles al usuario dentro de la raíz; superficies temp/caché del operador como excepción consciente. Roots (legacy + modern MRTR) solo estrecha.
+- `REA_WORKSPACE_ROOT`: rutas `reaplus_*` + conduit + escrituras derivadas visibles al usuario dentro de la raíz; superficies temp/caché del operador como excepción consciente. Roots (legacy + modern MRTR) solo estrecha.
 - HTTP sin token: allowlist de 44 herramientas de solo lectura (intersección con toolset) + `REA_AUDIT_LOG` (JSONL sin argumentos) + límite de tasa (120/min) + techo de concurrencia (16) + TTL de sesión (30 min).
 - Base de tipos: 187 `outputSchema`, 191 annotations (cero sin marcar; 4 herramientas permanentemente sin esquema).
 - Jobs asíncronos (5 herramientas, superficie 177→192) + cola de sesiones FIFO + serialización total + caché de workers + generalización de progress.
@@ -63,7 +63,7 @@
 
 | Propuesta | Estado actual / brecha | Impacto | Esfuerzo | Prioridad |
 |---|---|---|---|---|
-| ✅ Restricción de raíz de trabajo (`REA_WORKSPACE_ROOT`) | CERRADO: rutas `rea_*` + conduit + escrituras derivadas dentro de la raíz con realpath; temp/caché del operador como excepción | Se cierra la superficie de prompt-injection | M | — |
+| ✅ Restricción de raíz de trabajo (`REA_WORKSPACE_ROOT`) | CERRADO: rutas `reaplus_*` + conduit + escrituras derivadas dentro de la raíz con realpath; temp/caché del operador como excepción | Se cierra la superficie de prompt-injection | M | — |
 | ✅ Modo solo lectura en HTTP sin token | CERRADO: sin token, allowlist de 44 herramientas; intersección con toolset | El puerto abierto se vuelve inofensivo | S | — |
 | ✅ Registro de auditoría (JSONL) | CERRADO: por línea `ts`/`transport`/`tool`/`durationMs`/`isError`; sin secretos | Revisión de incidentes | S | — |
 | ✅ Límite de tasa + concurrencia + TTL de sesión | CERRADO: 120/min + 16 concurrentes + TTL 30 min; valor inválido = error de arranque | Resistencia + higiene | S | — |

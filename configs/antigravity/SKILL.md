@@ -9,9 +9,9 @@ Use the `rea-plus` MCP server for offline static analysis, binary triage, firmwa
 
 ## Quick Triage Sequence
 
-1. Start with `rea_investigate` on any unknown binary/artifact for format sniffing, entropy, hardening, packer detection, and recommended next tools.
-2. For Windows binaries/crashes: `rea_pe_deep` (Authenticode + Load Config + Rich Header), `rea_packer_identify`, `rea_legacy_native_inspect`, `rea_minidump_inspect`, `rea_raw_bytes_inspect`.
-3. For Android/Mobile: `rea_android_axml_inspect` (zero-Java AXML + `resources.arsc`), `rea_apk_signature`, `rea_android_forensics_inspect` (`.ab` backups & bugreports).
-4. For Firmware & Hardware: `rea_firmware_fs_inspect` (SquashFS, cpio/initramfs, Intel IFD, Coreboot FMAP/CBFS, TRX, Zigbee/Matter OTA, FPGA bitstreams, Chromium `.pak`) and `rea_firmware_mmio_scan` (MMIO + CMSIS-SVD register mapping).
-5. For Web3 & Game Archives: `rea_web3_deep_inspect` (Solana sBPF + EVM EIP-1167/ERC-1967/CBOR) and `rea_game_archive_inspect` (Unreal `.pak`, UnityFS/Addressables, PSP PBP/`PARAM.SFO`).
-6. Finish with `rea_evidence_bundle` and `rea_evidence_markdown` to produce a verified, redacted Markdown triage report.
+1. Start with `reaplus_investigate` on any unknown binary/artifact for format sniffing, entropy, hardening, packer detection, and recommended next tools.
+2. For Windows binaries/crashes: `reaplus_pe_deep` (Authenticode + Load Config + Rich Header), `reaplus_packer_identify`, `reaplus_legacy_native_inspect`, `reaplus_minidump_inspect`, `reaplus_raw_bytes_inspect`.
+3. For Android/Mobile: `reaplus_android_axml_inspect` (zero-Java AXML + `resources.arsc`), `reaplus_apk_signature`, `reaplus_android_forensics_inspect` (`.ab` backups & bugreports).
+4. For Firmware & Hardware: `reaplus_firmware_fs_inspect` (SquashFS, cpio/initramfs, Intel IFD, Coreboot FMAP/CBFS, TRX, Zigbee/Matter OTA, FPGA bitstreams, Chromium `.pak`) and `reaplus_firmware_mmio_scan` (MMIO + CMSIS-SVD register mapping).
+5. For Web3 & Game Archives: `reaplus_web3_deep_inspect` (Solana sBPF + EVM EIP-1167/ERC-1967/CBOR) and `reaplus_game_archive_inspect` (Unreal `.pak`, UnityFS/Addressables, PSP PBP/`PARAM.SFO`).
+6. Finish with `reaplus_evidence_bundle` and `reaplus_evidence_markdown` to produce a verified, redacted Markdown triage report.

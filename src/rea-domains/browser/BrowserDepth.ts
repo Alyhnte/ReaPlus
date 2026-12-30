@@ -30,7 +30,7 @@ function gecerliUrl(url: string): boolean {
 const DEPO_BETİĞİ = "(() => { try { const o = {}; for (let i = 0; i < window.localStorage.length; i++) { const k = window.localStorage.key(i); if (k) o[k] = window.localStorage.getItem(k); } return o; } catch (e) { return {}; } })()";
 
 // Depolama dökümü: context çerezleri + sayfa localStorage (gerçek chromium).
-export async function rea_storage_dump(url: string): Promise<ReaBrDerinlikSonuç> {
+export async function reaplus_storage_dump(url: string): Promise<ReaBrDerinlikSonuç> {
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
   let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
   try {
@@ -40,13 +40,13 @@ export async function rea_storage_dump(url: string): Promise<ReaBrDerinlikSonuç
     await page.goto(url, { timeout: DERİNLİK_ZAMAN_AŞIMI, waitUntil: "domcontentloaded" });
     const cookies = await ctx.cookies(); // gerçek çerez listesi
     const depo = (await page.evaluate(DEPO_BETİĞİ)) as Record<string, string | null>;
-    return { ok: true, tool: "rea_storage_dump", summary: `${cookies.length} çerez, ${Object.keys(depo).length} depo girdisi`, details: { cookies, localStorage: depo } };
+    return { ok: true, tool: "reaplus_storage_dump", summary: `${cookies.length} çerez, ${Object.keys(depo).length} depo girdisi`, details: { cookies, localStorage: depo } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `depo okunamadı: ${(e as Error).message}` }; }
   finally { if (browser) { try { await browser.close(); } catch { /* kapatma hatası yoksayılır */ } } }
 }
 
 // Konsol yakalama: sayfa sure_ms boyunca dinlenir, tip+metin toplanır.
-export async function rea_console_yakala(url: string, sure_ms = 1000): Promise<ReaBrDerinlikSonuç> {
+export async function reaplus_console_yakala(url: string, sure_ms = 1000): Promise<ReaBrDerinlikSonuç> {
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
   if (!Number.isFinite(sure_ms) || sure_ms < 0 || sure_ms > DERİNLİK_ZAMAN_AŞIMI) return { ok: false, code: "capability_unsupported", reason: `sure_ms aralık dışı: ${sure_ms}` };
   let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
@@ -57,7 +57,7 @@ export async function rea_console_yakala(url: string, sure_ms = 1000): Promise<R
     page.on("console", (m) => { iletiler.push({ tip: m.type(), metin: m.text() }); }); // gerçek konsol akışı
     await page.goto(url, { timeout: DERİNLİK_ZAMAN_AŞIMI, waitUntil: "domcontentloaded" });
     await page.waitForTimeout(Math.min(sure_ms, DERİNLİK_ZAMAN_AŞIMI)); // betiklerin çalışması beklenir
-    return { ok: true, tool: "rea_console_yakala", summary: `${iletiler.length} konsol iletisi (${sure_ms}ms)`, details: { mesajlar: iletiler, sure_ms } };
+    return { ok: true, tool: "reaplus_console_yakala", summary: `${iletiler.length} konsol iletisi (${sure_ms}ms)`, details: { mesajlar: iletiler, sure_ms } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `konsol yakalanamadı: ${(e as Error).message}` }; }
   finally { if (browser) { try { await browser.close(); } catch { /* kapatma hatası yoksayılır */ } } }
 }

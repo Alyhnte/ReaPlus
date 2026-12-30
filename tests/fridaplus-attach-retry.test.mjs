@@ -3,7 +3,7 @@
 // Koş: node --test tests/fridaplus-attach-retry.test.mjs
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { __fridaPlusTestHooks, rea_frida_step } from "../dist/rea-domains/frida-plus/FridaPlus.js";
+import { __fridaPlusTestHooks, reaplus_frida_step } from "../dist/rea-domains/frida-plus/FridaPlus.js";
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -43,7 +43,7 @@ describe("RP-FRIDAPLUS-01: attach retry sahipliği", () => {
     __fridaPlusTestHooks.rpcTimeoutMs = 2000;
     __fridaPlusTestHooks.retryDelayMs = 0;
 
-    const r = await rea_frida_step(4242, "0x1000");
+    const r = await reaplus_frida_step(4242, "0x1000");
     assert.equal(r.ok, true);
     assert.equal(durum.attachCalls, 2);
     assert.equal(durum.live, 1, "yalnız ikinci oturum canlı kalmalı");

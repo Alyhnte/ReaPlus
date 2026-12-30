@@ -44,7 +44,7 @@ function motorBul(txt: string): string | null {
   return m ? m[0] : null;
 }
 // ELF + Dart taraması: snapshot türü, libapp/libflutter ayrımı, build-id, motor.
-export function rea_flutter_scan(yol: string): ReaFlutterResult {
+export function reaplus_flutter_scan(yol: string): ReaFlutterResult {
   const buf = hamOku(yol);
   // Dosya yoksa ya da okunamazsa kapıdan geçemez.
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
@@ -64,10 +64,10 @@ export function rea_flutter_scan(yol: string): ReaFlutterResult {
     : vm && iso ? "vm+isolate" : vm ? "vm" : iso ? "isolate" : "dart-iz";
   const buildId = txt.includes("build-id") || txt.includes("GNU") ? buildIdBul(buf, txt) : null;
   const motor = motorBul(txt);
-  return { ok: true, tool: "rea_flutter_scan", summary: `dart tur=${tur}`, dartMi: true, tur, buildId, motor };
+  return { ok: true, tool: "reaplus_flutter_scan", summary: `dart tur=${tur}`, dartMi: true, tur, buildId, motor };
 }
 // Yük izleri: bilinen Dart/Flutter stringlerinin bulunan alt kümesi.
-export function rea_flutter_payload(yol: string): ReaFlutterPayload {
+export function reaplus_flutter_payload(yol: string): ReaFlutterPayload {
   const buf = hamOku(yol);
   // Dosya yoksa iz listesi çıkarılamaz.
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
@@ -81,7 +81,7 @@ export function rea_flutter_payload(yol: string): ReaFlutterPayload {
   if (motor && !izler.includes(motor)) izler.push(motor);
   // Hiç iz yoksa kapı dışıdır.
   if (izler.length === 0) return { ok: false, code: "capability_unsupported", reason: "Flutter izi yok" };
-  return { ok: true, tool: "rea_flutter_payload", summary: `${izler.length} iz`, izler };
+  return { ok: true, tool: "reaplus_flutter_payload", summary: `${izler.length} iz`, izler };
 }
 
 // --- Dart AOT derinliği: snapshot magic + izolasyon bilgisi (saf TS, yürütme yok) ---
@@ -101,7 +101,7 @@ function flutterAracBul(envAd: string, adaylar: string[]): string | null {
   return null;
 }
 // Snapshot profili: magic alt kümesi + vm/isolate ayrımı + Dart sürüm dizesi.
-export function rea_flutter_snapshot(yol: string): ReaFlutterSnapshot {
+export function reaplus_flutter_snapshot(yol: string): ReaFlutterSnapshot {
   const buf = hamOku(yol);
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
   if (buf.length < 64 || buf[0] !== 0x7f || buf[1] !== 0x45 || buf[2] !== 0x4c || buf[3] !== 0x46)
@@ -116,10 +116,10 @@ export function rea_flutter_snapshot(yol: string): ReaFlutterSnapshot {
   const dartSurumu = txt.match(/Dart (?:VM )?version[: ]+([0-9][\w.+-]*)/)?.[1] ?? null;
   const izolasyon = { vm, isolate, talimat: txt.includes("Instructions") };
   const buildIdentity = flutterBuildIdentity(buf, txt);
-  return { ok: true, tool: "rea_flutter_snapshot", summary: `dart snapshot tur=${tur} magic=${magic.length}`, dartMi: true, tur, magic, izolasyon, dartSurumu, details: { build_identity: buildIdentity } };
+  return { ok: true, tool: "reaplus_flutter_snapshot", summary: `dart snapshot tur=${tur} magic=${magic.length}`, dartMi: true, tur, magic, izolasyon, dartSurumu, details: { build_identity: buildIdentity } };
 }
 // blutter: araç yoksa dürüst kapı + kurulum ipucu; varsa timeout'lu gerçek çağrı.
-export function rea_flutter_blutter(yol: string): ReaFlutterPayload {
+export function reaplus_flutter_blutter(yol: string): ReaFlutterPayload {
   const buf = hamOku(yol);
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
   const txt = metin(buf);
@@ -131,7 +131,7 @@ export function rea_flutter_blutter(yol: string): ReaFlutterPayload {
   try {
     const log = execFileSync(arac, [yol, cikti], { encoding: "utf8", timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
     const dosyalar = readdirSync(cikti);
-    return { ok: true, tool: "rea_flutter_blutter", summary: `${dosyalar.length} blutter çıktısı`, izler: dosyalar.slice(0, 50).concat([String(log).slice(-500)]) };
+    return { ok: true, tool: "reaplus_flutter_blutter", summary: `${dosyalar.length} blutter çıktısı`, izler: dosyalar.slice(0, 50).concat([String(log).slice(-500)]) };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `blutter çalışmadı: ${(e as Error)?.message ?? e}` };
   }
@@ -198,13 +198,13 @@ export function flutterBuildIdentity(buf: Buffer, txt: string): ReaFlutterBuildI
   }
   return { artifacts, aot_header, unknown_fields };
 }
-export function rea_flutter_aot_header(yol: string): ReaFlutterAotHeader {
+export function reaplus_flutter_aot_header(yol: string): ReaFlutterAotHeader {
   const buf = hamOku(yol);
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
   if (aotF5Mi(buf)) {
     const a = aotAlanlari(buf);
     return {
-      ok: true, tool: "rea_flutter_aot_header",
+      ok: true, tool: "reaplus_flutter_aot_header",
       summary: `dart aot f5 version=${a.version} simulator=${a.simulator}`,
       details: {
         magic: buf.subarray(0, 8).toString("hex"),
@@ -219,7 +219,7 @@ export function rea_flutter_aot_header(yol: string): ReaFlutterAotHeader {
   if (pos >= 0) {
     const a = dartSnapshotAlanlari(buf, pos);
     return {
-      ok: true, tool: "rea_flutter_aot_header",
+      ok: true, tool: "reaplus_flutter_aot_header",
       summary: `dart snapshot f5f5dcdc@${pos} kind=${a.version} simulator=${a.simulator}`,
       details: {
         magic: "f5f5dcdc",

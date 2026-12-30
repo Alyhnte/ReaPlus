@@ -2,7 +2,7 @@
 
 Date of the original pass: 2026-10-19. That pass compared ReaPlus `v0.12.0` (`9fd2057`) with upstream `rea-agents-6.7.0` (the latest release then). Sources: a live `gh` API read (releases, merged PRs, commits) plus ReaPlus grep evidence (2026-10-18/19).
 
-Status revised for v0.14.0 (191 tools, 188 `outputSchema`, 191 annotations, 2 resources, 7 prompts). The tool count did not change. `rea_pwn_elf_layout` now has an output schema. Rows that shipped are marked closed below. Rows that did not ship stay open.
+Status revised for v0.14.0 (191 tools, 188 `outputSchema`, 191 annotations, 2 resources, 7 prompts). The tool count did not change. `reaplus_pwn_elf_layout` now has an output schema. Rows that shipped are marked closed below. Rows that did not ship stay open.
 
 ## 1. Upstream releases (6.1.0 through 6.7.0) against ReaPlus
 
@@ -10,11 +10,11 @@ Status revised for v0.14.0 (191 tools, 188 `outputSchema`, 191 annotations, 2 re
 |---|---|---|
 | **6.7.0** (18 Oct) | Duplicate-member semantics: setup edits the last JSON/JSONC member (the one the client reads). Contains 6.6.0 (a tag that was not published to npm) | The setup/client-config surface does not exist in ReaPlus, so this is unrelated |
 | **6.6.0** (18 Oct) | **571 commits / 236 merged PRs**: Kuna SA provider; retained JS facts (paging plus row Evidence); multi-locale APK table; Ghidra Windows ARM PE (ARMNT/ARM64) plus raw m68k; JADX deadline env; Electron window options; about 40 fix categories (partial-fact retention, JS resolution, Apple plist, ADB, MCP contracts, SQLite/WASM/packet) | CLOSED in v0.13.0: PE ARMNT/ARM64, raw m68k, plist fidelity, apktool advisory. Still open: Electron fuses and BrowserWindow constants, SQLite snapshot, scoped package `exports`, `.mts`/`.cts` walk. Kuna stays optional and unwired. Breaking changes were upstream-internal; ReaPlus keeps its own Evidence schema |
-| **6.5.0** (14 Oct) | JS cross-bundle relationship recovery; retained Evidence summary/paging; SQLite snapshot, packet/signal, WASM, Rust dep metadata, Electron fuses offline inspect | JS: `rea_js_sourcemap` plus `rea_js_bundle_diff` are present. **Cross-bundle recovery CLOSED in v0.13.0** (`iliskiler`). SQLite snapshot is still absent. Electron fuses are still only a session-router type, not an offline fuse read. Those two stay open |
+| **6.5.0** (14 Oct) | JS cross-bundle relationship recovery; retained Evidence summary/paging; SQLite snapshot, packet/signal, WASM, Rust dep metadata, Electron fuses offline inspect | JS: `reaplus_js_sourcemap` plus `reaplus_js_bundle_diff` are present. **Cross-bundle recovery CLOSED in v0.13.0** (`iliskiler`). SQLite snapshot is still absent. Electron fuses are still only a session-router type, not an offline fuse read. Those two stay open |
 | **6.4.0** (11 Oct) | Android: device inspection, **split-APK**, log, **screenshot**, **file transfer**, lifecycle, plus Apktool manifest/localized strings; JEB unit browse; large analysis summaries | `AdbBridge` install/logcat/screencap plus `ApktoolBridge` are present. **split-APK is still absent. adb file transfer is still only the Frida recipe, not `adb pull`.** Screenshot stays on the firmware-browser side. Those stay open |
 | **6.3.0** (9 Oct) | BREAKING: capture accounting plus web-diff accessibility/storage dimensions; typed JSON shape paths | That capture/web-diff surface is **absent** here (domain split), so this is unrelated / low risk |
 | **6.2.0** (9 Oct) | BREAKING: canonical Evidence (`normalized_result`), migration-6.2.md; `always-bump-minor` | The Evidence facade has its own schema and does not adopt the upstream wrapper. That split is deliberate |
-| **6.1.0** (9 Oct) | BREAKING: Hopper regex to ECMAScript Unicode plus a 5s cancel worker; `set_current_document` removed; Grok Build/Bot setup | `rea_hopper_tara(regexMi)` is present. `set_current_document` is **already absent** here (no collision). Unicode/worker deadline coverage differs. Watch it |
+| **6.1.0** (9 Oct) | BREAKING: Hopper regex to ECMAScript Unicode plus a 5s cancel worker; `set_current_document` removed; Grok Build/Bot setup | `reaplus_hopper_tara(regexMi)` is present. `set_current_document` is **already absent** here (no collision). Unicode/worker deadline coverage differs. Watch it |
 
 ## 2. Recent merged PRs and the ReaPlus counterpart
 
@@ -80,7 +80,7 @@ v0.12.0: `63e775f` golden corpus (5 real gcc binaries plus 16 tests). `d5ef760` 
 
 v0.13.0 closed the static rows named above and locked version carriers (9 checks). The surface stayed 191 tools / 187 schemas / 191 annotations / 2 resources / 7 prompts. `ci.yml` runs `tests/schema-budget.test.mjs`. `pages.yml` deploys. `publish.yml` uses `npm publish --provenance`. Trusted Publisher account setup is still an external gap. Frida live VM approval is still open. CI is `ubuntu-latest` only.
 
-v0.14.0 (`0039bb3dbed5314c3485a4f04ac794e4706c4c14`) makes `rea_pwn_elf_layout` read program headers and `rea_pwn_gadgets` keep ret-terminated sequences. The surface is 191 tools / 188 schemas. The three schema-less tools are `rea_best_motor`, `rea_fallback`, and `rea_process_compare`.
+v0.14.0 (`0039bb3dbed5314c3485a4f04ac794e4706c4c14`) makes `reaplus_pwn_elf_layout` read program headers and `reaplus_pwn_gadgets` keep ret-terminated sequences. The surface is 191 tools / 188 schemas. The three schema-less tools are `reaplus_best_motor`, `reaplus_fallback`, and `reaplus_process_compare`.
 
 ## 6. Release-note cleanup (2026-10-19)
 

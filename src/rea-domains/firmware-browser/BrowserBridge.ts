@@ -176,7 +176,7 @@ function sayfaSec(sec: { offset?: number; limit?: number }, varsayilan: number):
 }
 
 // Gerçek CDP endpoint'inden /json/list okur (Electron loopback ws:// dahil, socket ID sansürlü, #19909/#19397).
-export async function rea_browser_targets(): Promise<ReaBrResult> {
+export async function reaplus_browser_targets(): Promise<ReaBrResult> {
   const raw = process.env.REA_CDP_URL;
   if (!raw || !raw.trim()) return kap(`REA_CDP_URL tanımlı değil; CDP hedef listesi alınamaz. ${ACCEPTED_CDP_FORMS}`);
   const endpoint = cdpDiscovery(raw);
@@ -197,7 +197,7 @@ export async function rea_browser_targets(): Promise<ReaBrResult> {
       };
     }).filter((t) => t.id !== "");
     return {
-      ok: true, tool: "rea_browser_targets", summary: `${targets.length} CDP hedefi`,
+      ok: true, tool: "reaplus_browser_targets", summary: `${targets.length} CDP hedefi`,
       details: { endpoint, count: targets.length, targets, truncated: govde.length > CDP_MAX },
     };
   } catch (e) {
@@ -241,7 +241,7 @@ function beklemeSuresi(adım: BrowserScenarioStep): number {
 // backend null ise ya da kapı düşerse dürüst capability_unsupported + kurulum ipucu.
 // dryRun: çalıştırmadan listeler/doğrular, backend'e dokunmaz.
 // Patlayan adımda durur, kalanlar durum:"calismadi" olur (sahte başarı yok).
-export async function rea_browser_scenario(stepsOrInput: BrowserScenarioInput, secenekler?: ScenarioOptions): Promise<ReaBrResult> {
+export async function reaplus_browser_scenario(stepsOrInput: BrowserScenarioInput, secenekler?: ScenarioOptions): Promise<ReaBrResult> {
   const girdi = Array.isArray(stepsOrInput) ? { steps: stepsOrInput, dryRun: secenekler?.dryRun ?? false }
     : (stepsOrInput && typeof stepsOrInput === "object" && Array.isArray((stepsOrInput as { steps?: unknown }).steps))
       ? { steps: (stepsOrInput as { steps: BrowserScenarioStep[] }).steps, dryRun: (stepsOrInput as { dryRun?: boolean }).dryRun ?? secenekler?.dryRun ?? false }
@@ -255,7 +255,7 @@ export async function rea_browser_scenario(stepsOrInput: BrowserScenarioInput, s
   }
   if (dryRun) {
     const results: ScenarioStepResult[] = steps.map((s, i) => ({ sira: i, action: s.action, target: s.target, ok: true, durum: "ok" as const, kanit: { dogrulandi: true } }));
-    return { ok: true, tool: "rea_browser_scenario", summary: `${steps.length} adım doğrulandı (dry-run, çalıştırılmadı)`, details: { dryRun: true, adimSayisi: steps.length, results } };
+    return { ok: true, tool: "reaplus_browser_scenario", summary: `${steps.length} adım doğrulandı (dry-run, çalıştırılmadı)`, details: { dryRun: true, adimSayisi: steps.length, results } };
   }
   // null backend = yok dalı (deterministik, gerçek tarayıcı açılmaz).
   if (secenekler && secenekler.backend === null) return { ok: false, code: "capability_unsupported", reason: BACKEND_YOK_IPUCU };
@@ -321,7 +321,7 @@ export async function rea_browser_scenario(stepsOrInput: BrowserScenarioInput, s
       return { ok: false, code: "scenario_step_failed", reason: `adım ${patladi + 1} (${p.action}) başarısız: ${p.hata ?? "bilinmeyen hata"}`, details: { results, file, dir } };
     }
     const kinds = [...new Set(steps.map((s) => s.action))].join(",");
-    return { ok: true, tool: "rea_browser_scenario", summary: `${okSayi}/${steps.length} adım ok (${kinds})${file ? ` -> ${file}` : ""}`, details: { results, file, dir } };
+    return { ok: true, tool: "reaplus_browser_scenario", summary: `${okSayi}/${steps.length} adım ok (${kinds})${file ? ` -> ${file}` : ""}`, details: { results, file, dir } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `senaryo çalıştırılamadı: ${(e as Error).message}. ${BACKEND_YOK_IPUCU}` };
   } finally {
@@ -334,7 +334,7 @@ export async function rea_browser_scenario(stepsOrInput: BrowserScenarioInput, s
 // HAR dosyasını gerçekten okur, request/response sayar.
 // WP-32-B: retained özet + WP-29-A detail/page alanları ADDITIVE; eski
 // summary/entries/requests/responses/offline sözleşmesi birebir korunur.
-export function rea_browser_har_import(harPath: string, secenek: BrowserHarImportOptions = {}): ReaBrResult {
+export function reaplus_browser_har_import(harPath: string, secenek: BrowserHarImportOptions = {}): ReaBrResult {
   // BR-1: HAR yerel bir dosyadır; CDP/Playwright kapısı burada uygulanmaz.
   const entries = harEntries(harPath);
   if (typeof entries === "object" && "hata" in entries) return kap(entries.hata);
@@ -359,7 +359,7 @@ export function rea_browser_har_import(harPath: string, secenek: BrowserHarImpor
     ? s
     : { method: s.method, url: s.url, status: s.status, mime: s.mime, credential_header_names: s.credential_header_names });
   return {
-    ok: true, tool: "rea_browser_har_import",
+    ok: true, tool: "reaplus_browser_har_import",
     summary: `${entries.length} girdi (${req} req/${res} resp)`,
     details: {
       entries: entries.length, requests: req, responses: res, file: harPath, offline: true,
@@ -375,7 +375,7 @@ export function rea_browser_har_import(harPath: string, secenek: BrowserHarImpor
 
 // İki HAR'ı çevrimdışı karşılaştırır: method+URL anahtarı, yalnız başlık ADLARI.
 // HAR veya PNG ekran görüntüsü karşılaştırması (#2988, #17033): iki PNG verilirse saf-TS piksel/bölge diff koşar.
-export function rea_browser_compare(a: string, b: string, secenek: BrowserCompareOptions & ScreenshotDiffOptions = {}): ReaBrResult {
+export function reaplus_browser_compare(a: string, b: string, secenek: BrowserCompareOptions & ScreenshotDiffOptions = {}): ReaBrResult {
   if ((a.toLowerCase().endsWith(".png") && b.toLowerCase().endsWith(".png"))) {
     return comparePngScreenshots(a, b, secenek);
   }
@@ -410,7 +410,7 @@ export function rea_browser_compare(a: string, b: string, secenek: BrowserCompar
     changed: limitSec.offset + limitSec.limit < changed.length,
   };
   return {
-    ok: true, tool: "rea_browser_compare",
+    ok: true, tool: "reaplus_browser_compare",
     summary: `+${added.length} -${removed.length} ~${changed.length}`,
     details: {
       added: kes(added), removed: kes(removed), changed: kes(changed),
@@ -419,17 +419,17 @@ export function rea_browser_compare(a: string, b: string, secenek: BrowserCompar
   };
 }
 // Sürücü durumunu gerçekten yoklar (CDP + Playwright sürümü).
-export function rea_browser_caps(): ReaBrResult {
+export function reaplus_browser_caps(): ReaBrResult {
   const cdp = Boolean(process.env.REA_CDP_URL);
   const pw = playwrightVer();
   if (!cdp && !pw) return { ok: false, code: "capability_unsupported", reason: "tarayıcı sürücüsü yok (REA_CDP_URL/Playwright)" };
-  return { ok: true, tool: "rea_browser_caps", summary: cdp ? `cdp + ${pw ?? "pw yok"}` : (pw as string), details: { cdp, playwright: pw } };
+  return { ok: true, tool: "reaplus_browser_caps", summary: cdp ? `cdp + ${pw ?? "pw yok"}` : (pw as string), details: { cdp, playwright: pw } };
 }
 
 // Tüm goto/click işlemleri için üst sınır (30sn); ağ yok, data: URL hızlı döner.
 const BROWSER_ZAMAN_ASIMI = 30_000;
 
-export function rea_browser_screenshot_diff(a: string, b: string, opts: ScreenshotDiffOptions = {}): ReaBrResult {
+export function reaplus_browser_screenshot_diff(a: string, b: string, opts: ScreenshotDiffOptions = {}): ReaBrResult {
   return comparePngScreenshots(a, b, opts);
 }
 
@@ -462,7 +462,7 @@ function ebeveynHazirla(dosya: string): void {
 
 // Gerçek chromium ile sayfaya gider, başlık+url döndürür, istenirse png yazar.
 // Her çağrıda browser kapatılır (sızıntı yok).
-export async function rea_browser_nav(url: string, ciktiShot?: string): Promise<ReaBrResult> {
+export async function reaplus_browser_nav(url: string, ciktiShot?: string): Promise<ReaBrResult> {
   const gate = needBrowser(); // kapı deseni korunur
   if (gate) return gate;
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
@@ -480,7 +480,7 @@ export async function rea_browser_nav(url: string, ciktiShot?: string): Promise<
       await page.screenshot({ path: ciktiShot }); // png gerçekten yazılır
       shot = ciktiShot;
     }
-    return { ok: true, tool: "rea_browser_nav", summary: `${baslik || "(basliksiz)"} -> ${oankiUrl}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, shot, icerik } };
+    return { ok: true, tool: "reaplus_browser_nav", summary: `${baslik || "(basliksiz)"} -> ${oankiUrl}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, shot, icerik } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `nav basarisiz: ${(e as Error).message}` };
   } finally {
@@ -490,7 +490,7 @@ export async function rea_browser_nav(url: string, ciktiShot?: string): Promise<
 
 // Gerçek chromium ile sayfaya gidip seçiciye tıklar, sonrası başlık/url/shot döndürür.
 // Her çağrıda browser kapatılır (sızıntı yok).
-export async function rea_browser_click(url: string, selector: string, ciktiShot?: string): Promise<ReaBrResult> {
+export async function reaplus_browser_click(url: string, selector: string, ciktiShot?: string): Promise<ReaBrResult> {
   const gate = needBrowser(); // kapı deseni korunur
   if (gate) return gate;
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
@@ -510,7 +510,7 @@ export async function rea_browser_click(url: string, selector: string, ciktiShot
       await page.screenshot({ path: ciktiShot }); // sonrası kare yazılır
       shot = ciktiShot;
     }
-    return { ok: true, tool: "rea_browser_click", summary: `click ${selector} -> ${baslik || "(basliksiz)"}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, selector, shot, icerik } };
+    return { ok: true, tool: "reaplus_browser_click", summary: `click ${selector} -> ${baslik || "(basliksiz)"}${shot ? ` + ${shot}` : ""}`, details: { title: baslik, url: oankiUrl, selector, shot, icerik } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `click basarisiz: ${(e as Error).message}` };
   } finally {
@@ -520,7 +520,7 @@ export async function rea_browser_click(url: string, selector: string, ciktiShot
 
 // Gerçek chromium ile sayfanın tam boy png görüntüsünü dosyaya yazar.
 // Her çağrıda browser kapatılır (sızıntı yok).
-export async function rea_browser_shot(url: string, cikti: string): Promise<ReaBrResult> {
+export async function reaplus_browser_shot(url: string, cikti: string): Promise<ReaBrResult> {
   const gate = needBrowser(); // kapı deseni korunur
   if (gate) return gate;
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
@@ -533,7 +533,7 @@ export async function rea_browser_shot(url: string, cikti: string): Promise<ReaB
     ebeveynHazirla(cikti);
     await page.screenshot({ path: cikti, fullPage: true }); // tam sayfa png
     const baslik = await page.title();
-    return { ok: true, tool: "rea_browser_shot", summary: `${cikti} (${baslik || "basliksiz"})`, details: { file: cikti, url: page.url(), title: baslik } };
+    return { ok: true, tool: "reaplus_browser_shot", summary: `${cikti} (${baslik || "basliksiz"})`, details: { file: cikti, url: page.url(), title: baslik } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `shot basarisiz: ${(e as Error).message}` };
   } finally {

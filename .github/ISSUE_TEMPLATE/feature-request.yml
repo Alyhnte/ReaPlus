@@ -19,7 +19,7 @@ body:
     attributes:
       label: "Proposed solution"
       description: "What should it look like? Describe the expected behavior, output, or interface."
-      placeholder: "Example: the rea_... tool returns a real result instead of capability_unsupported"
+      placeholder: "Example: the reaplus_... tool returns a real result instead of capability_unsupported"
     validations:
       required: true
   - type: textarea

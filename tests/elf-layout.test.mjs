@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_pwn_elf_layout, rea_pwn_gadgets } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
+import { reaplus_pwn_elf_layout, reaplus_pwn_gadgets } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
 
 const PT_LOAD = 1;
 const PT_DYNAMIC = 2;
@@ -73,7 +73,7 @@ function dynFull() {
   ]);
 }
 
-describe("rea_pwn_elf_layout", () => {
+describe("reaplus_pwn_elf_layout", () => {
   it("ET_DYN + NX stack + RELRO/BIND_NOW gerçek alanları döner", () => {
     const payload = dynFull();
     const dynOff = 64 + 56 * 4;
@@ -87,9 +87,9 @@ describe("rea_pwn_elf_layout", () => {
       ],
       payload,
     });
-    const r = rea_pwn_elf_layout(yaz("dyn-full.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("dyn-full.elf", buf));
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_pwn_elf_layout");
+    assert.equal(r.tool, "reaplus_pwn_elf_layout");
     assert.equal(r.details.class, 64);
     assert.equal(r.details.endian, "little");
     assert.equal(r.details.e_type, "ET_DYN");
@@ -110,7 +110,7 @@ describe("rea_pwn_elf_layout", () => {
         ph64(PT_GNU_STACK, PF_R | PF_W | PF_X, 0, 0),
       ],
     });
-    const r = rea_pwn_elf_layout(yaz("exec-nxoff.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("exec-nxoff.elf", buf));
     assert.equal(r.ok, true);
     assert.equal(r.details.e_type, "ET_EXEC");
     assert.equal(r.details.pie, false);
@@ -120,14 +120,14 @@ describe("rea_pwn_elf_layout", () => {
   });
 
   it("kesik başlık capability_unsupported", () => {
-    const r = rea_pwn_elf_layout(yaz("trunc.elf", Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0])));
+    const r = reaplus_pwn_elf_layout(yaz("trunc.elf", Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0])));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /truncat/i);
   });
 
   it("ELF olmayan dosya capability_unsupported", () => {
-    const r = rea_pwn_elf_layout(yaz("nope.bin", Buffer.from("not-elf")));
+    const r = reaplus_pwn_elf_layout(yaz("nope.bin", Buffer.from("not-elf")));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /ELF/);
@@ -135,7 +135,7 @@ describe("rea_pwn_elf_layout", () => {
 
   it("absürt program header sayısı capability_unsupported", () => {
     const buf = elf64({ type: 2, phdrs: [ph64(PT_LOAD, PF_R, 0, 0)], phnum: 0xffff });
-    const r = rea_pwn_elf_layout(yaz("absurd.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("absurd.elf", buf));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /program header/i);
@@ -143,7 +143,7 @@ describe("rea_pwn_elf_layout", () => {
 
   it("GNU_STACK yoksa nx null, GNU_RELRO yoksa relro none", () => {
     const buf = elf64({ type: 3, phdrs: [ph64(PT_LOAD, PF_R | PF_X, 0, 64)] });
-    const r = rea_pwn_elf_layout(yaz("nostack.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("nostack.elf", buf));
     assert.equal(r.ok, true);
     assert.equal(r.details.nx, null);
     assert.equal(r.details.relro, "none");
@@ -162,7 +162,7 @@ describe("rea_pwn_elf_layout", () => {
       ],
       payload,
     });
-    const r = rea_pwn_elf_layout(yaz("partial.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("partial.elf", buf));
     assert.equal(r.ok, true);
     assert.equal(r.details.relro, "partial");
   });
@@ -176,14 +176,14 @@ describe("rea_pwn_elf_layout", () => {
         ph64(PT_DYNAMIC, PF_R | PF_W, 99999, 32),
       ],
     });
-    const r = rea_pwn_elf_layout(yaz("dyn-bad.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("dyn-bad.elf", buf));
     assert.equal(r.ok, true);
     assert.equal(r.details.relro, "unknown");
   });
 
   it("tanınmayan e_machine adı eklemez, e_type unknown kalır", () => {
     const buf = elf64({ type: 0, machine: 0x999, phdrs: [ph64(PT_LOAD, PF_R, 0, 0)] });
-    const r = rea_pwn_elf_layout(yaz("unk.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("unk.elf", buf));
     assert.equal(r.ok, true);
     assert.equal(r.details.e_type, "unknown");
     assert.equal(r.details.e_machine, 0x999);
@@ -211,7 +211,7 @@ describe("rea_pwn_elf_layout", () => {
     buf.writeUInt16BE(64, 52);
     buf.writeUInt16BE(56, 54);
     buf.writeUInt16BE(2, 56);
-    const r = rea_pwn_elf_layout(yaz("be-ppc.elf", buf));
+    const r = reaplus_pwn_elf_layout(yaz("be-ppc.elf", buf));
     assert.equal(r.ok, true);
     assert.equal(r.details.endian, "big");
     assert.equal(r.details.e_type, "ET_EXEC");
@@ -223,32 +223,32 @@ describe("rea_pwn_elf_layout", () => {
   });
 
   it("dosya yok ve program başlığı sığmıyorsa capability_unsupported", () => {
-    const missing = rea_pwn_elf_layout(join(dir, "yok.elf"));
+    const missing = reaplus_pwn_elf_layout(join(dir, "yok.elf"));
     assert.equal(missing.ok, false);
     assert.equal(missing.code, "capability_unsupported");
     const short = elf64({ type: 2, phdrs: [ph64(PT_LOAD, PF_R, 0, 0), ph64(PT_LOAD, PF_R, 0, 0)] });
-    const r = rea_pwn_elf_layout(yaz("phdr-trunc.elf", short.subarray(0, 64 + 20)));
+    const r = reaplus_pwn_elf_layout(yaz("phdr-trunc.elf", short.subarray(0, 64 + 20)));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /truncat/i);
   });
 });
 
-describe("rea_pwn_gadgets", () => {
+describe("reaplus_pwn_gadgets", () => {
   it("gadget: satırlarından yalnız ret ile biten dizi bir gadgettir", () => {
-    const r = rea_pwn_gadgets("gadget: pop rdi\ngadget: ret\n");
+    const r = reaplus_pwn_gadgets("gadget: pop rdi\ngadget: ret\n");
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_pwn_gadgets");
+    assert.equal(r.tool, "reaplus_pwn_gadgets");
     assert.equal(r.details.n, 1);
     assert.deepEqual(r.details.gadgets, [{ text: "gadget: pop rdi; gadget: ret" }]);
   });
 
   it("noktalı virgül bir gadgettir, ret'siz mov desteklenmez", () => {
-    const bir = rea_pwn_gadgets("pop rdi; ret");
+    const bir = reaplus_pwn_gadgets("pop rdi; ret");
     assert.equal(bir.ok, true);
     assert.equal(bir.details.n, 1);
     assert.deepEqual(bir.details.gadgets, [{ text: "pop rdi; ret" }]);
-    const yok = rea_pwn_gadgets("mov eax, ebx");
+    const yok = reaplus_pwn_gadgets("mov eax, ebx");
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
     assert.match(yok.reason, /no ret-terminated gadget/);
@@ -256,24 +256,24 @@ describe("rea_pwn_gadgets", () => {
 
   it("yalnız gadget: satırı ve return kelimesi gadget değildir", () => {
     for (const text of ["gadget:", "return", "gadget:\nmov eax, ebx"]) {
-      const r = rea_pwn_gadgets(text);
+      const r = reaplus_pwn_gadgets(text);
       assert.equal(r.ok, false, text);
       assert.equal(r.code, "capability_unsupported");
     }
   });
 
   it("adres soyulur, retn/retf sayılır, pencere 5, 32'de kesilir", () => {
-    const adres = rea_pwn_gadgets("0x401000: pop rdi\n401001: ret");
+    const adres = reaplus_pwn_gadgets("0x401000: pop rdi\n401001: ret");
     assert.deepEqual(adres.details.gadgets, [{ text: "pop rdi; ret" }]);
-    const retn = rea_pwn_gadgets("RETN 8");
+    const retn = reaplus_pwn_gadgets("RETN 8");
     assert.equal(retn.details.n, 1);
     assert.deepEqual(retn.details.gadgets, [{ text: "RETN 8" }]);
-    const retf = rea_pwn_gadgets("pop ax; retf");
+    const retf = reaplus_pwn_gadgets("pop ax; retf");
     assert.deepEqual(retf.details.gadgets, [{ text: "pop ax; retf" }]);
-    const uzun = rea_pwn_gadgets("a\nb\nc\nd\ne\nf\nret");
+    const uzun = reaplus_pwn_gadgets("a\nb\nc\nd\ne\nf\nret");
     assert.deepEqual(uzun.details.gadgets, [{ text: "c; d; e; f; ret" }]);
     const cok = Array.from({ length: 40 }, (_, i) => `pop r${i}\nret`).join("\n");
-    const kes = rea_pwn_gadgets(cok);
+    const kes = reaplus_pwn_gadgets(cok);
     assert.equal(kes.ok, true);
     assert.equal(kes.details.n, 40);
     assert.equal(kes.details.gadgets.length, 32);

@@ -183,13 +183,13 @@ describe("MCP server integration: once-per-session update notice + server-info",
       await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test-update-client", version: "1.0.0" } });
       await ct.send({ jsonrpc: "2.0", method: "notifications/initialized", params: {} });
 
-      const r1 = await rpc("tools/call", { name: "rea_route_intent", arguments: { query: "analyze pe imports" } });
+      const r1 = await rpc("tools/call", { name: "reaplus_route_intent", arguments: { query: "analyze pe imports" } });
       assert.ok(Array.isArray(r1.content) && r1.content.length >= 2, "1st call appends update notice block");
       assert.ok(r1.structuredContent && typeof r1.structuredContent === "object", "structuredContent intact");
       assert.equal("update_notice" in r1.structuredContent, false, "structuredContent schema not mutated");
       assert.match(r1.content[r1.content.length - 1].text, /\[ReaPlus Update Available\] v9\.9\.9/);
 
-      const r2 = await rpc("tools/call", { name: "rea_route_intent", arguments: { query: "analyze apk manifest" } });
+      const r2 = await rpc("tools/call", { name: "reaplus_route_intent", arguments: { query: "analyze apk manifest" } });
       assert.equal(r2.content.length, 1, "2nd call in same session does NOT repeat update notice");
 
       const infoRes = await rpc("resources/read", { uri: REA_SERVER_INFO_URI });

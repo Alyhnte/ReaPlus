@@ -2,11 +2,11 @@
 // Kos: node --test tests/analysis-settings.test.mjs
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { rea_analysis_settings, rea_analysis_settings_validate } from "../dist/facade/analysisSettings.js";
+import { reaplus_analysis_settings, reaplus_analysis_settings_validate } from "../dist/facade/analysisSettings.js";
 
-describe("rea_analysis_settings (inspect)", () => {
+describe("reaplus_analysis_settings (inspect)", () => {
   it("varsayilan env'de gercek parser degerlerini doner", () => {
-    const r = rea_analysis_settings({});
+    const r = reaplus_analysis_settings({});
     assert.equal(r.ok, true, JSON.stringify(r));
     const s = r.details.settings;
     assert.equal(s.sessionTtlEnabled, true);
@@ -20,7 +20,7 @@ describe("rea_analysis_settings (inspect)", () => {
   });
 
   it("env override degerleri yansir", () => {
-    const r = rea_analysis_settings({
+    const r = reaplus_analysis_settings({
       REA_SESSION_TTL_MS: "0",
       REA_MCP_OUTPUT_SCHEMA_PROFILE: "compact",
       REA_TOOLSETS: "web,android",
@@ -39,7 +39,7 @@ describe("rea_analysis_settings (inspect)", () => {
   });
 
   it("bozuk env tek bolumu dusurur, diger bolumler errors ile surer (sessiz varsayilan yok)", () => {
-    const r = rea_analysis_settings({ REA_SESSION_TTL_MS: "abc", REA_TOOLSETS: "bogus-profil" });
+    const r = reaplus_analysis_settings({ REA_SESSION_TTL_MS: "abc", REA_TOOLSETS: "bogus-profil" });
     assert.equal(r.ok, true);
     const sections = r.details.errors.map((e) => e.section);
     assert.ok(sections.includes("sessionTtl"), sections.join(","));
@@ -48,10 +48,10 @@ describe("rea_analysis_settings (inspect)", () => {
   });
 });
 
-describe("rea_analysis_settings_validate", () => {
+describe("reaplus_analysis_settings_validate", () => {
   it("gecerli/gecersiz degerleri ayni parser hatalariyla bildirir, process.env degismez", () => {
     const before = { ...process.env };
-    const r = rea_analysis_settings_validate({
+    const r = reaplus_analysis_settings_validate({
       REA_SESSION_TTL_MS: "0",
       REA_HTTP_RATE_LIMIT_PER_MIN: "-3",
       REA_MCP_OUTPUT_SCHEMA_PROFILE: "bogus",
@@ -71,7 +71,7 @@ describe("rea_analysis_settings_validate", () => {
   });
 
   it("tum gecerli degisiklik valid:true doner", () => {
-    const r = rea_analysis_settings_validate({
+    const r = reaplus_analysis_settings_validate({
       REA_SESSION_TTL_MS: "60000",
       REA_SESSION_QUEUE_MAX: "16",
       REA_MCP_TOOL_CATALOG_PROFILE: "hot-cold",

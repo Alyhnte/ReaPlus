@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { deflateRawSync } from "node:zlib";
-import { rea_vsix_inspect, rea_oci_inspect } from "../dist/rea-domains/artifact/VsixOciTools.js";
+import { reaplus_vsix_inspect, reaplus_oci_inspect } from "../dist/rea-domains/artifact/VsixOciTools.js";
 
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), "rea-vsix-oci-")); });
@@ -94,7 +94,7 @@ describe("VSIX offline inventory", () => {
       { name: "extension/package.json", data: "{}" },
       { name: "bin/native.dll", data: Buffer.from([0x4d, 0x5a]) },
     ]));
-    const r = rea_vsix_inspect(p);
+    const r = reaplus_vsix_inspect(p);
     assert.equal(r.ok, true);
     assert.equal(r.details.identity.id, "acme.demo");
     assert.equal(r.details.identity.version, "1.2.3");
@@ -108,7 +108,7 @@ describe("VSIX offline inventory", () => {
       .replace(/<\/(PackageManifest|Metadata|Installation|Assets|Entrypoints)>/g, (m) => `</vs:${m.slice(2)}`);
     const p = join(dir, "prefixed.vsix");
     writeFileSync(p, zipOlustur([{ name: "extension.vsixmanifest", data: ns }]));
-    const r = rea_vsix_inspect(p);
+    const r = reaplus_vsix_inspect(p);
     assert.equal(r.ok, true);
     assert.equal(r.details.identity.id, "acme.demo");
   });
@@ -116,7 +116,7 @@ describe("VSIX offline inventory", () => {
   it("rejects a zip without a manifest honestly", () => {
     const p = join(dir, "nomanifest.vsix");
     writeFileSync(p, zipOlustur([{ name: "readme.txt", data: "hi" }]));
-    const r = rea_vsix_inspect(p);
+    const r = reaplus_vsix_inspect(p);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -124,7 +124,7 @@ describe("VSIX offline inventory", () => {
   it("rejects non-zip bytes", () => {
     const p = join(dir, "fake.vsix");
     writeFileSync(p, Buffer.from("PK yok"));
-    assert.equal(rea_vsix_inspect(p).ok, false);
+    assert.equal(reaplus_vsix_inspect(p).ok, false);
   });
 });
 
@@ -151,7 +151,7 @@ describe("OCI layout offline inventory", () => {
 
   it("reads layout version and verifies blob digests", () => {
     const { root, configDigest } = layout("layout-ok");
-    const r = rea_oci_inspect(root);
+    const r = reaplus_oci_inspect(root);
     assert.equal(r.ok, true);
     assert.equal(r.details.layout_version, "1.0.0");
     assert.equal(r.details.manifests.length, 1);
@@ -162,13 +162,13 @@ describe("OCI layout offline inventory", () => {
   it("reports a digest mismatch without faking success facts", () => {
     const { root, configDigest } = layout("layout-bad");
     writeFileSync(join(root, "blobs", "sha256", configDigest), Buffer.from("tampered"));
-    const r = rea_oci_inspect(root);
+    const r = reaplus_oci_inspect(root);
     assert.equal(r.ok, true);
     assert.equal(r.details.manifests[0].verified, false);
   });
 
   it("rejects a directory without oci-layout", () => {
-    const r = rea_oci_inspect(dir);
+    const r = reaplus_oci_inspect(dir);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

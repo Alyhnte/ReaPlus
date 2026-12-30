@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_gpu_header_inspect, rea_beam_inspect, rea_pyc_inspect, rea_v8cache_inspect } from "../dist/rea-domains/artifact/HeaderTools.js";
+import { reaplus_gpu_header_inspect, reaplus_beam_inspect, reaplus_pyc_inspect, reaplus_v8cache_inspect } from "../dist/rea-domains/artifact/HeaderTools.js";
 
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), "rea-fmt-headers-")); });
@@ -43,28 +43,28 @@ function glb() {
 
 describe("GPU header readers", () => {
   it("DDS: width/height from declared fields", () => {
-    const r = rea_gpu_header_inspect(yaz("a.dds", dds()));
+    const r = reaplus_gpu_header_inspect(yaz("a.dds", dds()));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "dds");
     assert.equal(r.details.width, 64);
     assert.equal(r.details.height, 32);
   });
   it("KTX2: pixel dimensions", () => {
-    const r = rea_gpu_header_inspect(yaz("a.ktx2", ktx2()));
+    const r = reaplus_gpu_header_inspect(yaz("a.ktx2", ktx2()));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "ktx2");
     assert.equal(r.details.width, 128);
     assert.equal(r.details.height, 64);
   });
   it("GLB: version and declared length", () => {
-    const r = rea_gpu_header_inspect(yaz("a.glb", glb()));
+    const r = reaplus_gpu_header_inspect(yaz("a.glb", glb()));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "glb");
     assert.equal(r.details.version, 2);
     assert.equal(r.details.declared_length, 64);
   });
   it("unknown magic fails honestly", () => {
-    const r = rea_gpu_header_inspect(yaz("a.bin", Buffer.from("NOPE........")));
+    const r = reaplus_gpu_header_inspect(yaz("a.bin", Buffer.from("NOPE........")));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -90,7 +90,7 @@ describe("BEAM chunk table", () => {
     return b;
   }
   it("lists chunk ids and sizes", () => {
-    const r = rea_beam_inspect(yaz("a.beam", beam([["AtU8", Buffer.from("hi")], ["Code", Buffer.from("12345678")]])));
+    const r = reaplus_beam_inspect(yaz("a.beam", beam([["AtU8", Buffer.from("hi")], ["Code", Buffer.from("12345678")]])));
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.chunks, [
       { id: "AtU8", size: 2 },
@@ -100,7 +100,7 @@ describe("BEAM chunk table", () => {
   });
   it("truncated chunk is flagged, not faked", () => {
     const b = beam([["AtU8", Buffer.from("hi")]]);
-    const r = rea_beam_inspect(yaz("t.beam", b.subarray(0, b.length - 1)));
+    const r = reaplus_beam_inspect(yaz("t.beam", b.subarray(0, b.length - 1)));
     assert.equal(r.ok, true);
     assert.equal(r.details.truncated, true);
   });
@@ -114,28 +114,28 @@ describe("pyc header", () => {
     b.writeUInt32LE(0, 4); // flags: timestamp based
     b.writeUInt32LE(1700000000, 8);
     b.writeUInt32LE(0, 12);
-    const r = rea_pyc_inspect(yaz("a.pyc", b));
+    const r = reaplus_pyc_inspect(yaz("a.pyc", b));
     assert.equal(r.ok, true);
     assert.equal(r.details.magic, 3425);
     assert.equal(r.details.timestamp, 1700000000);
     assert.equal(r.details.version_hint, "3.11");
   });
   it("short file fails honestly", () => {
-    const r = rea_pyc_inspect(yaz("s.pyc", Buffer.from([1, 2, 3])));
+    const r = reaplus_pyc_inspect(yaz("s.pyc", Buffer.from([1, 2, 3])));
     assert.equal(r.ok, false);
   });
 });
 
 describe("V8 code cache", () => {
   it("reports unknown coverage instead of inventing a parse", () => {
-    const r = rea_v8cache_inspect(yaz("a.blob", Buffer.from("v8cache-blob-bytes")));
+    const r = reaplus_v8cache_inspect(yaz("a.blob", Buffer.from("v8cache-blob-bytes")));
     assert.equal(r.ok, true);
     assert.equal(r.details.recognized, false);
     assert.equal(r.details.coverage, "unknown");
     assert.equal(r.details.size, 18);
   });
   it("empty file fails honestly", () => {
-    const r = rea_v8cache_inspect(yaz("e.blob", Buffer.alloc(0)));
+    const r = reaplus_v8cache_inspect(yaz("e.blob", Buffer.alloc(0)));
     assert.equal(r.ok, false);
   });
 });

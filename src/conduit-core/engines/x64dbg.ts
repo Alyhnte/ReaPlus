@@ -491,7 +491,7 @@ async function sha256Dosya(yol: string): Promise<{ boyut: number; sha256: string
 }
 
 /**
- * rea_x64dbg_doctor: bridge dosyaları nerede beklenir, hangisi var/yok/bozuk
+ * reaplus_x64dbg_doctor: bridge dosyaları nerede beklenir, hangisi var/yok/bozuk
  * raporlar. Eksik varken asla "hazır" denmez; her eksik ad + beklenen yol +
  * kaynak taşır. Debugger bulunamazsa pluginsDir/debuggerExe null olur ama
  * kaynak tarafı yine dürüst raporlanır. Hiçbir şey yazmaz, debugger açmaz.
@@ -546,7 +546,7 @@ export async function reaX64dbgDoctor(
 }
 
 /**
- * rea_x64dbg_setup: bridge dosyalarını kurar veya hash ile doğrular.
+ * reaplus_x64dbg_setup: bridge dosyalarını kurar veya hash ile doğrular.
  * Yazma hedefi YALNIZ çözümlenen debuggerExe'nin plugins/ dizinidir.
  * İkinci çalışta değişiklik yapmaz (alreadyReady). Kaynak eksikse sahte
  * "hazır" yerine engine_unavailable; hedef bozuksa force yokken açık

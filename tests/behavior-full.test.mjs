@@ -3,8 +3,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { SYSCALL_ADLARI, syscall_ad, syscall_biliniyor } from "../dist/rea-domains/behavior/SyscallTable.js";
-import { rea_dosya_izi, rea_registry_izi } from "../dist/rea-domains/behavior/FileRegProfiles.js";
-import { rea_behavior_full } from "../dist/rea-domains/behavior/BehaviorFull.js";
+import { reaplus_dosya_izi, reaplus_registry_izi } from "../dist/rea-domains/behavior/FileRegProfiles.js";
+import { reaplus_behavior_full } from "../dist/rea-domains/behavior/BehaviorFull.js";
 
 // Sahte api olayı kurucu.
 const api = (ad, ekstra = {}) => ({ api: ad, ...ekstra });
@@ -37,75 +37,75 @@ describe("syscall tablosu", () => {
   });
 });
 
-describe("rea_dosya_izi", () => {
+describe("reaplus_dosya_izi", () => {
   // CreateFileW/WriteFile yazma sayılır.
   it("yazılanları toplar", () => {
-    const r = rea_dosya_izi([api("CreateFileW", { yol: "C:\\a.txt" }), api("WriteFile", { args: ["C:\\a.txt"] })]);
+    const r = reaplus_dosya_izi([api("CreateFileW", { yol: "C:\\a.txt" }), api("WriteFile", { args: ["C:\\a.txt"] })]);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.yazilanDosyalar, ["C:\\a.txt"]);
   });
   // ReadFile okuma sayılır, yazmadan ayrı.
   it("okuma/yazma ayrımı", () => {
-    const r = rea_dosya_izi([api("WriteFile", { yol: "C:\\w.txt" }), api("ReadFile", { yol: "C:\\r.txt" })]);
+    const r = reaplus_dosya_izi([api("WriteFile", { yol: "C:\\w.txt" }), api("ReadFile", { yol: "C:\\r.txt" })]);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.yazilanDosyalar, ["C:\\w.txt"]);
     assert.deepEqual(r.details.okunanDosyalar, ["C:\\r.txt"]);
   });
   // Boş liste kapısı.
   it("boş kapı", () => {
-    const r = rea_dosya_izi([]);
+    const r = reaplus_dosya_izi([]);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 });
 
-describe("rea_registry_izi", () => {
+describe("reaplus_registry_izi", () => {
   // RegSetValue ailesi anahtar toplar.
   it("yazılan anahtarları toplar", () => {
-    const r = rea_registry_izi([api("RegSetValueExW", { anahtar: "HKLM\\Software\\X" }), api("NtSetValueKey", { args: ["HKCU\\Y"] })]);
+    const r = reaplus_registry_izi([api("RegSetValueExW", { anahtar: "HKLM\\Software\\X" }), api("NtSetValueKey", { args: ["HKCU\\Y"] })]);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.yazilanAnahtarlar, ["HKCU\\Y", "HKLM\\Software\\X"]);
   });
   // Boş liste kapısı.
   it("boş kapı", () => {
-    const r = rea_registry_izi([]);
+    const r = reaplus_registry_izi([]);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 });
 
-describe("rea_behavior_full", () => {
+describe("reaplus_behavior_full", () => {
   // Sahte girdilerle tek rapor: çizelge+özet+bulgular.
   it("sahte girdilerle rapor üretir", () => {
-    const r = rea_behavior_full([api("CreateFileW", { yol: "C:\\a.txt" }), api("ReadFile", { yol: "C:\\b.txt" })], [{ kaynak: "net", zaman: 5, detay: "n1" }]);
+    const r = reaplus_behavior_full([api("CreateFileW", { yol: "C:\\a.txt" }), api("ReadFile", { yol: "C:\\b.txt" })], [{ kaynak: "net", zaman: 5, detay: "n1" }]);
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_behavior_full");
+    assert.equal(r.tool, "reaplus_behavior_full");
     assert.ok(Array.isArray(r.cizelge) && r.cizelge.length === 3);
     assert.ok(typeof r.ozet === "string" && r.ozet.length > 0);
     assert.ok(r.bulgular.some((b) => b.includes("dosya_yazma=1")));
   });
   // no alanı syscall adını çözer.
   it("syscall no çözer", () => {
-    const r = rea_behavior_full([api("iz", { no: 0x55 })]);
+    const r = reaplus_behavior_full([api("iz", { no: 0x55 })]);
     assert.equal(r.ok, true);
     assert.ok(r.bulgular.includes("syscall:NtCreateFile"));
     assert.ok(r.cizelge.some((o) => o.kaynak === "syscall" && o.detay === "NtCreateFile"));
   });
   // Sayısal metin "85" de çözülür.
   it("sayısal metni çözer", () => {
-    const r = rea_behavior_full([{ api: "85" }]);
+    const r = reaplus_behavior_full([{ api: "85" }]);
     assert.equal(r.ok, true);
     assert.ok(r.bulgular.includes("syscall:NtCreateFile"));
   });
   // dosyaProfili=false dosya özetini atlar.
   it("dosyaProfili=false atlar", () => {
-    const r = rea_behavior_full([api("CreateFileW", { yol: "C:\\a.txt" })], [], false);
+    const r = reaplus_behavior_full([api("CreateFileW", { yol: "C:\\a.txt" })], [], false);
     assert.equal(r.ok, true);
     assert.equal(r.bulgular.some((b) => b.startsWith("dosya_")), false);
   });
   // Boş api kapısı.
   it("boş api kapısı", () => {
-    const r = rea_behavior_full([]);
+    const r = reaplus_behavior_full([]);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

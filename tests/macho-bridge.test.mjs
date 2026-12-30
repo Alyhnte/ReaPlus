@@ -7,9 +7,9 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  rea_macho_info,
-  rea_macho_loads,
-  rea_macho_otool,
+  reaplus_macho_info,
+  reaplus_macho_loads,
+  reaplus_macho_otool,
   resolveOtoolCommand,
 } from "../dist/rea-domains/apple/MachoBridge.js";
 
@@ -114,7 +114,7 @@ function otoolYokEnv(fn) {
 
 describe("macho başlık (saf okuma)", () => {
   it("(a) x86_64 header doğru", () => {
-    const r = rea_macho_info(X64);
+    const r = reaplus_macho_info(X64);
     assert.equal(r.ok, true);
     assert.equal(r.details.cputype, CPU_X86_64);
     assert.equal(r.details.arch, "x86_64");
@@ -123,7 +123,7 @@ describe("macho başlık (saf okuma)", () => {
     assert.equal(r.details.ncmds, 2);
   });
   it("(b) ARM64 header doğru", () => {
-    const r = rea_macho_info(ARM);
+    const r = reaplus_macho_info(ARM);
     assert.equal(r.ok, true);
     assert.equal(r.details.cputype, CPU_ARM64);
     assert.equal(r.details.arch, "arm64");
@@ -131,7 +131,7 @@ describe("macho başlık (saf okuma)", () => {
     assert.equal(r.details.ncmds, 1);
   });
   it("(c) fat binary mimarileri listelenir", () => {
-    const r = rea_macho_info(FAT);
+    const r = reaplus_macho_info(FAT);
     assert.equal(r.ok, true);
     assert.equal(r.details.fat, true);
     assert.equal(r.details.mimariler.length, 2);
@@ -139,15 +139,15 @@ describe("macho başlık (saf okuma)", () => {
     assert.deepEqual(adlar, ["arm64", "x86_64"]);
   });
   it("(d) bozuk dosya açık hata (throw yok)", () => {
-    const r = rea_macho_info(BOZUK);
+    const r = reaplus_macho_info(BOZUK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
-    const r2 = rea_macho_loads(BOZUK);
+    const r2 = reaplus_macho_loads(BOZUK);
     assert.equal(r2.ok, false);
     assert.equal(r2.code, "capability_unsupported");
   });
   it("(d2) olmayan dosya açık hata", () => {
-    const r = rea_macho_info(YOK);
+    const r = reaplus_macho_info(YOK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -155,7 +155,7 @@ describe("macho başlık (saf okuma)", () => {
 
 describe("macho load komutları", () => {
   it("x86_64 segment + dylib listelenir", () => {
-    const r = rea_macho_loads(X64);
+    const r = reaplus_macho_loads(X64);
     assert.equal(r.ok, true);
     assert.equal(r.details.sayi, 2);
     const turler = r.details.komutlar.map((k) => k.tur);
@@ -167,7 +167,7 @@ describe("macho load komutları", () => {
     assert.ok(String(dy.yol).includes("libSystem"));
   });
   it("arm64 tek segment", () => {
-    const r = rea_macho_loads(ARM);
+    const r = reaplus_macho_loads(ARM);
     assert.equal(r.ok, true);
     assert.equal(r.details.sayi, 1);
     assert.equal(r.details.komutlar[0].tur, "segment_64");
@@ -178,7 +178,7 @@ describe("macho otool dürüst dalı", () => {
   it("(e) otool yoksa capability_unsupported + kurulum ipucu", () => {
     otoolYokEnv(() => {
       assert.equal(resolveOtoolCommand(), null);
-      const r = rea_macho_otool(X64);
+      const r = reaplus_macho_otool(X64);
       assert.equal(r.ok, false);
       assert.equal(r.code, "capability_unsupported");
       const ipucu = String(r.reason ?? r.neden ?? "");

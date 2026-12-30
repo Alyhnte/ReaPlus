@@ -1,8 +1,8 @@
 // Harmony HAP: HAP=zip, saf TS (EOCD->central, node:zlib inflate).
 import { existsSync, readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
-// Facade uyumu: rea_ prefix zorunlu.
-export const HARMONY_TOOLS = ["rea_hap_liste", "rea_hap_manifest"] as const;
+// Facade uyumu: reaplus_ prefix zorunlu.
+export const HARMONY_TOOLS = ["reaplus_hap_liste", "reaplus_hap_manifest"] as const;
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", neden });
 // EOCD konumu: sondan PK\x05\x06 tara (yorumsuz kuyruk).
@@ -45,14 +45,14 @@ function hapOku(yol: string): Buffer | Engel {
   return b;
 }
 // HAP liste: central directory dosya adları (offline, yürütme yok).
-export function rea_hap_liste(yol: string) {
+export function reaplus_hap_liste(yol: string) {
   const r = hapOku(yol); if (Buffer.isBuffer(r) === false) return r;
   const b = r as Buffer, m = merkez(b);
   if (!m) return engel("HAP değil (EOCD/central çözülemedi)");
-  return { ok: true as const, arac: "rea_hap_liste", dosya: yol, dosyalar: m.map((g) => g.ad), sayi: m.length };
+  return { ok: true as const, arac: "reaplus_hap_liste", dosya: yol, dosyalar: m.map((g) => g.ad), sayi: m.length };
 }
 // HAP manifest: config.json (yedek module.json) parse, bundle+version.
-export function rea_hap_manifest(yol: string) {
+export function reaplus_hap_manifest(yol: string) {
   const r = hapOku(yol); if (Buffer.isBuffer(r) === false) return r;
   const b = r as Buffer, m = merkez(b);
   if (!m) return engel("HAP değil (EOCD/central çözülemedi)");
@@ -66,7 +66,7 @@ export function rea_hap_manifest(yol: string) {
       const ad = a.bundleName ?? j.bundleName ?? j.package ?? "?";
       const sur = a.version?.name ?? a.versionName ?? j.version?.name ?? j.versionName ?? j.version ?? "?";
       if (ad === "?" || sur === "?") continue;
-      return { ok: true as const, arac: "rea_hap_manifest", dosya: yol, kaynak: g.ad, bundleName: String(ad), version: String(sur) };
+      return { ok: true as const, arac: "reaplus_hap_manifest", dosya: yol, kaynak: g.ad, bundleName: String(ad), version: String(sur) };
     } catch { continue; }
   }
   return engel("manifest yok (config.json/module.json çözülemedi)");

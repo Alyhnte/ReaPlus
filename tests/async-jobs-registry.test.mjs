@@ -13,16 +13,16 @@ describe("shared async job registry", () => {
   it("a job started through one handle is visible through another", () => {
     const a = getSharedAsyncJobManager();
     const b = getSharedAsyncJobManager();
-    const snap = a.start("rea_scan_repo", async () => ({ ok: true, tool: "rea_scan_repo" }));
+    const snap = a.start("reaplus_scan_repo", async () => ({ ok: true, tool: "reaplus_scan_repo" }));
     assert.ok(b.status(snap.id), "the second handle must see the job");
-    assert.equal(b.status(snap.id).tool, "rea_scan_repo");
+    assert.equal(b.status(snap.id).tool, "reaplus_scan_repo");
   });
 
   it("a real failure during abort stays failed and keeps the physical error", async () => {
     const manager = getSharedAsyncJobManager();
     let release;
     const gate = new Promise((r) => { release = r; });
-    const snap = manager.start("rea_scan_repo", async () => {
+    const snap = manager.start("reaplus_scan_repo", async () => {
       await gate;
       throw new Error("host_io_failed");
     });
@@ -38,9 +38,9 @@ describe("shared async job registry", () => {
     const manager = getSharedAsyncJobManager();
     let release;
     const gate = new Promise((r) => { release = r; });
-    const snap = manager.start("rea_behavior_run", async () => {
+    const snap = manager.start("reaplus_behavior_run", async () => {
       await gate;
-      return { ok: true, tool: "rea_behavior_run", summary: "done" };
+      return { ok: true, tool: "reaplus_behavior_run", summary: "done" };
     });
     manager.cancel(snap.id);
     release();

@@ -6,9 +6,9 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rea_pdb_yolu } from "../dist/rea-domains/typedef/PdbReader.js";
-import { rea_dwarf_ozet } from "../dist/rea-domains/typedef/DwarfReader.js";
-import { rea_typedef_oner } from "../dist/rea-domains/typedef/TypeSpread.js";
+import { reaplus_pdb_yolu } from "../dist/rea-domains/typedef/PdbReader.js";
+import { reaplus_dwarf_ozet } from "../dist/rea-domains/typedef/DwarfReader.js";
+import { reaplus_typedef_oner } from "../dist/rea-domains/typedef/TypeSpread.js";
 
 // Gerçek fixture: debug dizinsiz mini PE (PDB kaydı yok -> bulunamadı notu).
 const PE = join(dirname(fileURLToPath(import.meta.url)), "corpus", "mini_pe_x64.exe");
@@ -43,65 +43,65 @@ before(() => {
   BOS_ELF = join(d, "bos.elf"); writeFileSync(BOS_ELF, sahteElf(true));
 });
 
-describe("rea_pdb_yolu (gerçek mini PE)", () => {
+describe("reaplus_pdb_yolu (gerçek mini PE)", () => {
   // Mini PE'de debug dizini yok -> fırlatma değil, bulunamadı notu.
   it("debug dizini yoksa ok:false + neden döner", () => {
-    const r = rea_pdb_yolu(PE);
+    const r = reaplus_pdb_yolu(PE);
     assert.equal(r.ok, false);
     assert.match(r.neden, /PDB debug kaydı yok/);
   });
   // Düz metin MZ kapısına takılır.
   it("düz metin PE-değil kapısı verir", () => {
-    const r = rea_pdb_yolu(DUZ);
+    const r = reaplus_pdb_yolu(DUZ);
     assert.equal(r.ok, false);
     assert.match(r.neden, /PE değil/);
   });
   // Olmayan dosya aynı kapı ailesinden döner.
   it("olmayan dosya ok:false verir", () => {
-    const r = rea_pdb_yolu("yok/boyle/bir.exe");
+    const r = reaplus_pdb_yolu("yok/boyle/bir.exe");
     assert.equal(r.ok, false);
     assert.ok(r.neden.length > 0);
   });
 });
 
-describe("rea_dwarf_ozet (sahte DWARF'lı ELF)", () => {
+describe("reaplus_dwarf_ozet (sahte DWARF'lı ELF)", () => {
   // Tek CU başlığı sayılmalı.
   it("unitSayisi 1 döner", () => {
-    const r = rea_dwarf_ozet(ELF);
+    const r = reaplus_dwarf_ozet(ELF);
     assert.equal(r.ok, true);
     assert.equal(r.unitSayisi, 1);
   });
   // İki DW_TAG_subprogram sayılmalı.
   it("subprogramSayisi 2 döner", () => {
-    const r = rea_dwarf_ozet(ELF);
+    const r = reaplus_dwarf_ozet(ELF);
     assert.equal(r.ok, true);
     assert.equal(r.subprogramSayisi, 2);
   });
   // Ad strlen taraması iki adı da yakalamalı.
   it("fonksiyon adlarını listeler", () => {
-    const r = rea_dwarf_ozet(ELF);
+    const r = reaplus_dwarf_ozet(ELF);
     assert.equal(r.ok, true);
     assert.ok(r.fonksiyonAdlari.includes("main_urun"));
     assert.ok(r.fonksiyonAdlari.includes("yardimci_is"));
   });
   // Debug bölümsüz ELF bölüm kapısına takılır.
   it("bölüm yoksa ok:false + neden verir", () => {
-    const r = rea_dwarf_ozet(BOS_ELF);
+    const r = reaplus_dwarf_ozet(BOS_ELF);
     assert.equal(r.ok, false);
     assert.match(r.neden, /DWARF bölümü yok/);
   });
   // Düz metin ELF kapısına takılır.
   it("düz metin ELF-değil kapısı verir", () => {
-    const r = rea_dwarf_ozet(DUZ);
+    const r = reaplus_dwarf_ozet(DUZ);
     assert.equal(r.ok, false);
     assert.match(r.neden, /ELF değil/);
   });
 });
 
-describe("rea_typedef_oner (imza + yayılım)", () => {
+describe("reaplus_typedef_oner (imza + yayılım)", () => {
   // Bilinen API: ilk arg adı tablodan gelmeli.
   it("CreateFileW rcx->lpFileName önerir (imza)", () => {
-    const r = rea_typedef_oner({ cagrilar: [{ api: "CreateFileW", args: [{ reg: "rcx" }, { reg: "rdx" }] }] });
+    const r = reaplus_typedef_oner({ cagrilar: [{ api: "CreateFileW", args: [{ reg: "rcx" }, { reg: "rdx" }] }] });
     assert.equal(r.ok, true);
     const ilk = r.oneriler.find((o) => o.reg === "rcx");
     assert.equal(ilk.oneri, "lpFileName");
@@ -109,13 +109,13 @@ describe("rea_typedef_oner (imza + yayılım)", () => {
   });
   // İkinci bilinen API tablosu da çalışmalı.
   it("ReadFile rdx->lpBuffer önerir (imza)", () => {
-    const r = rea_typedef_oner(JSON.stringify({ cagrilar: [{ api: "ReadFile", args: [{ reg: "rcx" }, { reg: "rdx" }] }] }));
+    const r = reaplus_typedef_oner(JSON.stringify({ cagrilar: [{ api: "ReadFile", args: [{ reg: "rcx" }, { reg: "rdx" }] }] }));
     assert.equal(r.ok, true);
     assert.equal(r.oneriler.find((o) => o.reg === "rdx").oneri, "lpBuffer");
   });
   // Aynı register bilinmeyen çağrıda aynı adı taşımalı.
   it("bilinmeyen API'ye register yayılımı yapar", () => {
-    const r = rea_typedef_oner({ cagrilar: [{ api: "CreateFileW", args: [{ reg: "rcx" }] }, { api: "BilinmeyenApi", args: [{ reg: "rcx" }] }] });
+    const r = reaplus_typedef_oner({ cagrilar: [{ api: "CreateFileW", args: [{ reg: "rcx" }] }, { api: "BilinmeyenApi", args: [{ reg: "rcx" }] }] });
     assert.equal(r.ok, true);
     const y = r.oneriler.find((o) => o.api === "BilinmeyenApi");
     assert.equal(y.oneri, "lpFileName");
@@ -123,12 +123,12 @@ describe("rea_typedef_oner (imza + yayılım)", () => {
   });
   // Bozuk JSON girdi kapısı.
   it("bozuk JSON ok:false verir", () => {
-    const r = rea_typedef_oner("{bozuk json");
+    const r = reaplus_typedef_oner("{bozuk json");
     assert.equal(r.ok, false);
   });
   // Boş çağrı listesi kapısı.
   it("boş liste ok:false verir", () => {
-    const r = rea_typedef_oner({ cagrilar: [] });
+    const r = reaplus_typedef_oner({ cagrilar: [] });
     assert.equal(r.ok, false);
   });
 });

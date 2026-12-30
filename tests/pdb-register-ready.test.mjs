@@ -1,4 +1,4 @@
-// pdb-register-ready.test.mjs: Dalga E/3 — rea_pdb_indir MCP kayıt HAZIRLIĞI (TDD).
+// pdb-register-ready.test.mjs: Dalga E/3 — reaplus_pdb_indir MCP kayıt HAZIRLIĞI (TDD).
 // KAYIT YOK: taslak (ad/açıklama/inputSchema/outputSchema/annotations) SAHTE
 // sunucuya kaydedilir + şema doğrulanır; registerReaTools.ts'ye dokunulmaz.
 // Koş: önce `npm run build`, sonra `node --test tests/pdb-register-ready.test.mjs`.
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  rea_pdb_indir,
+  reaplus_pdb_indir,
   REA_PDB_INDIR_ARAC,
   REA_PDB_INDIR_ACIKLAMA,
   reaPdbIndirInputSchema,
@@ -106,9 +106,9 @@ function sahteMcp() {
   };
 }
 
-describe("rea_pdb_indir kayıt taslağı (sahte sunucu)", () => {
+describe("reaplus_pdb_indir kayıt taslağı (sahte sunucu)", () => {
   it("(a) taslak sahte sunucuya eksiksiz kaydedilir", () => {
-    assert.equal(REA_PDB_INDIR_ARAC, "rea_pdb_indir");
+    assert.equal(REA_PDB_INDIR_ARAC, "reaplus_pdb_indir");
     assert.ok(typeof REA_PDB_INDIR_ACIKLAMA === "string" && REA_PDB_INDIR_ACIKLAMA.length > 10);
     const sunucu = sahteMcp();
     sunucu.registerTool(
@@ -123,7 +123,7 @@ describe("rea_pdb_indir kayıt taslağı (sahte sunucu)", () => {
     );
     assert.equal(sunucu.kayitlar.length, 1);
     const [kayit] = sunucu.kayitlar;
-    assert.equal(kayit.ad, "rea_pdb_indir");
+    assert.equal(kayit.ad, "reaplus_pdb_indir");
     assert.equal(typeof kayit.handler, "function");
     assert.equal(kayit.cfg.description, REA_PDB_INDIR_ACIKLAMA);
     assert.equal(kayit.cfg.inputSchema, reaPdbIndirInputSchema);
@@ -159,7 +159,7 @@ describe("rea_pdb_indir kayıt taslağı (sahte sunucu)", () => {
     const pe = join(KOK, "indir.exe");
     writeFileSync(pe, minimalPe({ debug: true }));
     const srv = sahteSunucu(sahtePdb());
-    const r = await rea_pdb_indir(pe, { cacheDir: join(KOK, "cache-sema"), fetchFn: srv.fn });
+    const r = await reaplus_pdb_indir(pe, { cacheDir: join(KOK, "cache-sema"), fetchFn: srv.fn });
     assert.equal(r.ok, true);
     assert.equal(srv.sayac(), 1);
     const dogrulama = reaPdbIndirOutputSchema.safeParse(r);
@@ -169,6 +169,6 @@ describe("rea_pdb_indir kayıt taslağı (sahte sunucu)", () => {
   it("KAYIT YAPILDI: registerReaTools.ts taslağı kaydeder (entegrasyon tamamlandı)", () => {
     const kok = dirname(dirname(fileURLToPath(import.meta.url)));
     const kayitJs = readFileSync(join(kok, "dist", "server", "registerReaTools.js"), "utf8");
-    assert.ok(kayitJs.includes("rea_pdb_indir"), "entegrasyonda gerçek kayıt yapıldı");
+    assert.ok(kayitJs.includes("reaplus_pdb_indir"), "entegrasyonda gerçek kayıt yapıldı");
   });
 });

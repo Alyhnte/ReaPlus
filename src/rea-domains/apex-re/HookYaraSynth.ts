@@ -4,13 +4,13 @@ import { basOku } from "../basOku.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { rea_pe_imports } from "../winpe/PeReader.js";
-import { rea_pe_deep, rea_elf_deep, rea_file_strings } from "../binary-intel/BinaryIntel.js";
-import { rea_yara_scan } from "../forensics/ForensicsIntel.js";
-import { rea_crypto_constants } from "../re-workbench/CoreReIntel.js";
-import { rea_android_jni_map } from "../re-workbench/DeepDomainUpgrades.js";
+import { reaplus_pe_imports } from "../winpe/PeReader.js";
+import { reaplus_pe_deep, reaplus_elf_deep, reaplus_file_strings } from "../binary-intel/BinaryIntel.js";
+import { reaplus_yara_scan } from "../forensics/ForensicsIntel.js";
+import { reaplus_crypto_constants } from "../re-workbench/CoreReIntel.js";
+import { reaplus_android_jni_map } from "../re-workbench/DeepDomainUpgrades.js";
 
-export const HOOK_YARA_SYNTH_TOOLS = ["rea_hook_yara_synth"] as const;
+export const HOOK_YARA_SYNTH_TOOLS = ["reaplus_hook_yara_synth"] as const;
 
 // Canonical ws2_32/wsock32 ordinals (Mandiant/pefile ImpHash standard)
 const WS2_ORDINALS: Readonly<Record<number, string>> = {
@@ -23,7 +23,7 @@ const WS2_ORDINALS: Readonly<Record<number, string>> = {
 
 /** Compute Mandiant/pefile canonical ImpHash (MD5 over normalized `dll.func` CSV). */
 export function computePeImphash(targetPath: string): { imphash: string | null; import_count: number; normalized_sample: string[] } {
-  const imp = rea_pe_imports(targetPath);
+  const imp = reaplus_pe_imports(targetPath);
   if (!imp.ok || !Array.isArray(imp.fonksiyonlar) || imp.fonksiyonlar.length === 0) {
     return { imphash: null, import_count: 0, normalized_sample: [] };
   }
@@ -115,7 +115,7 @@ export function computeBinaryFingerprint(targetPath: string, compareWithPath?: s
   const imp = isPe ? computePeImphash(targetPath) : { imphash: null, import_count: 0, normalized_sample: [] };
   let richHash: string | null = null;
   if (isPe) {
-    const peDeep = rea_pe_deep(targetPath);
+    const peDeep = reaplus_pe_deep(targetPath);
     if (peDeep.ok && peDeep.details.rich_header && typeof peDeep.details.rich_header["rich_hash_md5"] === "string") {
       richHash = peDeep.details.rich_header["rich_hash_md5"] as string;
     }
@@ -140,7 +140,7 @@ export function computeBinaryFingerprint(targetPath: string, compareWithPath?: s
   };
 }
 
-export function rea_hook_yara_synth(
+export function reaplus_hook_yara_synth(
   targetPath: string,
   opts: {
     outputs?: Array<"fingerprint" | "yara" | "frida" | "x64dbg">;
@@ -157,7 +157,7 @@ export function rea_hook_yara_synth(
   const safeRuleName = (opts.rule_name ?? `ReaPlus_${baseName.replace(/[^A-Za-z0-9_]/g, "_")}_${fp.sha256.slice(0, 8)}`).replace(/^[^A-Za-z_]/, "R_");
 
   // Gather real offline indicators for high-precision synthesis
-  const strRes = rea_file_strings(targetPath, { minLength: 8, limit: 200 });
+  const strRes = reaplus_file_strings(targetPath, { minLength: 8, limit: 200 });
   const rawStrings: string[] = strRes.ok && Array.isArray(strRes.details.items)
     ? strRes.details.items.map((x) => x.value)
     : [];
@@ -170,7 +170,7 @@ export function rea_hook_yara_synth(
     .filter((v, i, a) => a.indexOf(v) === i)
     .slice(0, 8);
 
-  const cryptoRes = rea_crypto_constants(targetPath);
+  const cryptoRes = reaplus_crypto_constants(targetPath);
   const cryptoHits: Array<{ algorithm: string; offset: string; rva?: string }> = cryptoRes.ok && Array.isArray((cryptoRes.details as { hits?: unknown[] }).hits)
     ? (cryptoRes.details as { hits: Array<{ algorithm: string; offset: string; rva?: string }> }).hits.slice(0, 8)
     : [];
@@ -203,7 +203,7 @@ export function rea_hook_yara_synth(
     ].join("\n");
 
     // Self-verify the synthesized rule directly on the target file!
-    const verify = rea_yara_scan(targetPath, ruleText);
+    const verify = reaplus_yara_scan(targetPath, ruleText);
     const verifiedMatch = Boolean(verify.ok && Array.isArray(verify.details.matches) && verify.details.matches.length > 0);
     yaraOut = {
       rule_name: safeRuleName,
@@ -232,7 +232,7 @@ export function rea_hook_yara_synth(
 
     const hookedTargets: string[] = [];
     if (fp.format === "PE") {
-      const imp = rea_pe_imports(targetPath);
+      const imp = reaplus_pe_imports(targetPath);
       const interesting = new Set([
         "CreateFileA", "CreateFileW", "WriteFile", "CryptEncrypt", "CryptDecrypt", "BCryptEncrypt", "BCryptDecrypt",
         "InternetOpenUrlA", "HttpSendRequestA", "WinHttpSendRequest", "connect", "send", "recv",
@@ -250,7 +250,7 @@ export function rea_hook_yara_synth(
         }
       }
     } else if (fp.format === "ELF") {
-      const ed = rea_elf_deep(targetPath);
+      const ed = reaplus_elf_deep(targetPath);
       const interesting = new Set(["connect", "send", "recv", "SSL_write", "SSL_read", "open", "open64", "execve", "dlopen", "EVP_EncryptUpdate", "EVP_DecryptUpdate"]);
       if (ed.ok && ed.details.dynamic_symbols) {
         for (const sym of ed.details.dynamic_symbols.symbols) {
@@ -261,7 +261,7 @@ export function rea_hook_yara_synth(
         }
       }
     } else if (fp.format === "APK/ZIP") {
-      const jni = rea_android_jni_map(targetPath);
+      const jni = reaplus_android_jni_map(targetPath);
       if (jni.ok && Array.isArray(jni.details.matched_bridges)) {
         for (const b of jni.details.matched_bridges.slice(0, 15)) {
           const libName = b.libs[0] ? path.basename(b.libs[0]) : null;
@@ -289,7 +289,7 @@ export function rea_hook_yara_synth(
     ];
     for (const c of cryptoHits.slice(0, 10)) {
       if (c.rva) {
-        lines.push(`lblset mod.base()+${c.rva}, "rea_crypto_${c.algorithm.replace(/[^A-Za-z0-9_]/g, "_")}"`);
+        lines.push(`lblset mod.base()+${c.rva}, "reaplus_crypto_${c.algorithm.replace(/[^A-Za-z0-9_]/g, "_")}"`);
         lines.push(`bphws mod.base()+${c.rva}, r, 4`);
       }
     }
@@ -301,7 +301,7 @@ export function rea_hook_yara_synth(
 
   return {
     ok: true as const,
-    tool: "rea_hook_yara_synth" as const,
+    tool: "reaplus_hook_yara_synth" as const,
     path: path.resolve(targetPath),
     summary: `Synthesized fingerprint (imphash=${fp.imphash ?? "n/a"}, fuzzy=${fp.fuzzy_hash.slice(0, 20)}…)${yaraOut ? `, YARA(verified=${yaraOut.self_test_verified})` : ""}${fridaOut ? `, Frida(${fridaOut.hooked_count} hooks)` : ""}${x64dbgOut ? `, x64dbg(${x64dbgOut.line_count} lines)` : ""}.`,
     details: {

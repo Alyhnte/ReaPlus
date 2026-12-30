@@ -5,8 +5,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Capabilities } from "../../conduit-core/engines/types.js";
 
-// Facade prefix kuralı: rea_ öneki zorunlu.
-export const GHIDRA_TOOLS = ["rea_ghidra_ac", "rea_ghidra_semboller", "rea_ghidra_analyze", "rea_ghidra_funcs", "rea_ghidra_decompile", "rea_ghidra_xrefs", "rea_ghidra_strings", "rea_ghidra_disasm"] as const;
+// Facade prefix kuralı: reaplus_ öneki zorunlu.
+export const GHIDRA_TOOLS = ["reaplus_ghidra_ac", "reaplus_ghidra_semboller", "reaplus_ghidra_analyze", "reaplus_ghidra_funcs", "reaplus_ghidra_decompile", "reaplus_ghidra_xrefs", "reaplus_ghidra_strings", "reaplus_ghidra_disasm"] as const;
 
 export interface StatikSaglayici {
   readonly id: string;

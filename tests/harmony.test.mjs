@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { rea_hap_liste, rea_hap_manifest } from "../dist/rea-domains/harmony/Harmony.js";
+import { reaplus_hap_liste, reaplus_hap_manifest } from "../dist/rea-domains/harmony/Harmony.js";
 
 let DIR = "";
 // Fixture HAP'ı test içinde kur: config.json deflate, module.json stored.
@@ -50,37 +50,37 @@ before(() => {
   writeFileSync(join(DIR, "kesik.hap"), Buffer.concat([Buffer.from("PK\x03\x04"), Buffer.alloc(100)]));
 });
 
-describe("rea_hap_liste", () => {
+describe("reaplus_hap_liste", () => {
   // Central directory iki adı da sırasıyla vermeli.
   it("iki dosya adını listeler", () => {
-    const r = rea_hap_liste(join(DIR, "ornek.hap"));
+    const r = reaplus_hap_liste(join(DIR, "ornek.hap"));
     assert.equal(r.ok, true);
     assert.deepEqual(r.dosyalar, ["config.json", "module.json"]);
   });
   // Özet sayacı central adet alanıyla tutarlı olmalı.
   it("sayi alanını taşır", () => {
-    const r = rea_hap_liste(join(DIR, "ornek.hap"));
+    const r = reaplus_hap_liste(join(DIR, "ornek.hap"));
     assert.equal(r.ok, true);
     assert.equal(r.sayi, 2);
   });
   // PK imzası yoksa HAP değildir: sessiz kapı.
   it("zip olmayan dosya capability_unsupported verir", () => {
-    const r = rea_hap_liste(join(DIR, "duz.txt"));
+    const r = reaplus_hap_liste(join(DIR, "duz.txt"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   // Olmayan yol dosya kapısına takılır.
   it("olmayan dosya capability_unsupported verir", () => {
-    const r = rea_hap_liste(join(DIR, "yok.hap"));
+    const r = reaplus_hap_liste(join(DIR, "yok.hap"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 });
 
-describe("rea_hap_manifest", () => {
+describe("reaplus_hap_manifest", () => {
   // Deflate config.json inflate edilip bundle+version çözülmeli.
   it("config.json'dan bundleName/version çözer", () => {
-    const r = rea_hap_manifest(join(DIR, "ornek.hap"));
+    const r = reaplus_hap_manifest(join(DIR, "ornek.hap"));
     assert.equal(r.ok, true);
     assert.equal(r.bundleName, "com.ornek.hap");
     assert.equal(r.version, "1.2.3");
@@ -88,14 +88,14 @@ describe("rea_hap_manifest", () => {
   });
   // config yoksa alt dizindeki module.json yedeğe düşmeli.
   it("config yoksa module.json yedeğini kullanır", () => {
-    const r = rea_hap_manifest(join(DIR, "yedek.hap"));
+    const r = reaplus_hap_manifest(join(DIR, "yedek.hap"));
     assert.equal(r.ok, true);
     assert.equal(r.bundleName, "com.ornek.yedek");
     assert.equal(r.version, "9.9.9");
   });
   // EOCD'siz kesik dosya manifest kapısına takılır, fırlatmaz.
   it("kesik HAP capability_unsupported verir", () => {
-    const r = rea_hap_manifest(join(DIR, "kesik.hap"));
+    const r = reaplus_hap_manifest(join(DIR, "kesik.hap"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

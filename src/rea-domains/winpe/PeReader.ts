@@ -1,7 +1,7 @@
 // WinPE saf okuyucu: DataView little-endian (MZ->e_lfanew->PE, COFF, import thunk).
 import { existsSync, readFileSync } from "node:fs";
-// Facade uyumu: rea_ prefix zorunlu.
-export const WINPE_TOOLS = ["rea_pe_info", "rea_pe_imports", "rea_pe_sections", "rea_pe_overlay"] as const;
+// Facade uyumu: reaplus_ prefix zorunlu.
+export const WINPE_TOOLS = ["reaplus_pe_info", "reaplus_pe_imports", "reaplus_pe_sections", "reaplus_pe_overlay"] as const;
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", neden });
 // PE başlığı: MZ + e_lfanew + PE sig + COFF + optional magic (DataView LE).
@@ -100,18 +100,18 @@ function peOku(yol: string): PeHam | Engel {
   return r;
 }
 // PE bilgi: machine, bölüm sayısı, 32/64, entry (yürütme yok).
-export function rea_pe_info(yol: string) {
+export function reaplus_pe_info(yol: string) {
   const r = peOku(yol); if (!("b" in r)) return r;
   const h = peBaslikOku(r.b, r.dv);
   if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
-  return { ok: true as const, arac: "rea_pe_info", dosya: yol, machine: h.machine, machine_hex: `0x${h.machine.toString(16)}`, bit: h.is64 ? "64" as const : "32" as const, section_sayisi: h.nsec, entry: h.entry, entry_hex: `0x${h.entry.toString(16)}` };
+  return { ok: true as const, arac: "reaplus_pe_info", dosya: yol, machine: h.machine, machine_hex: `0x${h.machine.toString(16)}`, bit: h.is64 ? "64" as const : "32" as const, section_sayisi: h.nsec, entry: h.entry, entry_hex: `0x${h.entry.toString(16)}` };
 }
 // PE import: RVA->bölümden thunk adları (dll+fonksiyon, ilk 200).
-export function rea_pe_imports(yol: string) {
+export function reaplus_pe_imports(yol: string) {
   const r = peOku(yol); if (!("b" in r)) return r;
   const { b, dv } = r, h = peBaslikOku(b, dv);
   if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
-  if (!h.impRVA || !h.impBoy) return { ok: true as const, arac: "rea_pe_imports", dosya: yol, dlls: [] as string[], fonksiyonlar: [] as string[], sayi: 0, not: "import dizini yok" };
+  if (!h.impRVA || !h.impBoy) return { ok: true as const, arac: "reaplus_pe_imports", dosya: yol, dlls: [] as string[], fonksiyonlar: [] as string[], sayi: 0, not: "import dizini yok" };
   const dlls: string[] = [], fns: string[] = [], adim = h.is64 ? 8 : 4;
   const sinir = peImportSinir(h.impBoy);
   for (let k = 0; k < sinir && fns.length < 200; k++) {
@@ -132,10 +132,10 @@ export function rea_pe_imports(yol: string) {
       const fn = peCstr(b, ho + 2); if (fn) fns.push(`${dll}!${fn}`);
     }
   }
-  return { ok: true as const, arac: "rea_pe_imports", dosya: yol, dlls: [...new Set(dlls)], fonksiyonlar: fns.slice(0, 200), sayi: Math.min(fns.length, 200) };
+  return { ok: true as const, arac: "reaplus_pe_imports", dosya: yol, dlls: [...new Set(dlls)], fonksiyonlar: fns.slice(0, 200), sayi: Math.min(fns.length, 200) };
 }
 // PE bölümleri: ad, vsize, vaddr (salt-okunur tablo).
-export function rea_pe_sections(yol: string) {
+export function reaplus_pe_sections(yol: string) {
   const r = peOku(yol); if (!("b" in r)) return r;
   const { b, dv } = r, h = peBaslikOku(b, dv);
   if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
@@ -144,11 +144,11 @@ export function rea_pe_sections(yol: string) {
     const o = h.secOff + i * 40;
     out.push({ ad: String(b.subarray(o, o + 8)).replace(/\0.*$/, ""), vsize: dv.getUint32(o + 8, true), vaddr: dv.getUint32(o + 12, true) });
   }
-  return { ok: true as const, arac: "rea_pe_sections", dosya: yol, sayi: out.length, bolumler: out };
+  return { ok: true as const, arac: "reaplus_pe_sections", dosya: yol, sayi: out.length, bolumler: out };
 }
 
 // PE overlay + sertifika tablosu + load config ozeti (salt okuma).
-export function rea_pe_overlay(yol: string) {
+export function reaplus_pe_overlay(yol: string) {
   const r = peOku(yol); if (!("b" in r)) return r;
   const { b, dv } = r, h = peBaslikOku(b, dv);
   if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
@@ -172,7 +172,7 @@ export function rea_pe_overlay(yol: string) {
   const certInOverlay = certPresent && h.certOff >= rawEnd;
   const overlaySize = Math.max(0, b.length - rawEnd - (certInOverlay ? h.certBoy : 0));
   return {
-    ok: true as const, arac: "rea_pe_overlay", dosya: yol,
+    ok: true as const, arac: "reaplus_pe_overlay", dosya: yol,
     details: {
       overlay_offset: rawEnd,
       overlay_size: overlaySize,

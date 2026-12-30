@@ -2,7 +2,7 @@
 // Koş: node --test tests/electron-ipc.test.mjs
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { rea_electron_ipc } from "../dist/rea-domains/electron/ElectronIpc.js";
+import { reaplus_electron_ipc } from "../dist/rea-domains/electron/ElectronIpc.js";
 
 const KAYNAK = [
   "ipcMain.handle('get-user', (e, id) => {});",
@@ -14,11 +14,11 @@ const KAYNAK = [
   "// ipcRenderer.send('yorum-kanali');",
 ].join("\n");
 
-describe("rea_electron_ipc (statik, canlı değil)", () => {
+describe("reaplus_electron_ipc (statik, canlı değil)", () => {
   it("main/renderer/bridge kanallarını offset ile raporlar", () => {
-    const r = rea_electron_ipc(KAYNAK, "main.js");
+    const r = reaplus_electron_ipc(KAYNAK, "main.js");
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_electron_ipc");
+    assert.equal(r.tool, "reaplus_electron_ipc");
     const c = r.details.channels;
     assert.ok(c.some((x) => x.kind === "main" && x.channel === "get-user"));
     assert.ok(c.some((x) => x.kind === "main" && x.channel === "log:event"));
@@ -31,7 +31,7 @@ describe("rea_electron_ipc (statik, canlı değil)", () => {
   });
 
   it("dinamik/değişken ifadeler unknown, kanal uydurulmaz", () => {
-    const r = rea_electron_ipc(KAYNAK);
+    const r = reaplus_electron_ipc(KAYNAK);
     const json = JSON.stringify(r);
     assert.doesNotMatch(json, /ns:id/);
     assert.doesNotMatch(json, /yorum-kanali/);
@@ -41,8 +41,8 @@ describe("rea_electron_ipc (statik, canlı değil)", () => {
   });
 
   it("boş girdi ve yorum-only kaynak kapıdan döner", () => {
-    assert.equal(rea_electron_ipc("").ok, false);
-    const yorum = rea_electron_ipc("// ipcMain.on('x');\n/* ipcRenderer.send('y') */");
+    assert.equal(reaplus_electron_ipc("").ok, false);
+    const yorum = reaplus_electron_ipc("// ipcMain.on('x');\n/* ipcRenderer.send('y') */");
     assert.equal(yorum.ok, true);
     assert.deepEqual(yorum.details.channels, []);
   });

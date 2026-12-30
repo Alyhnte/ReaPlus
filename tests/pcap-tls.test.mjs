@@ -198,17 +198,17 @@ describe("PcapBridge TLS keylog", () => {
 });
 
 describe("PcapBridge tshark + büyük pcap", () => {
-  it("araç adı rea_pcap_oku", () => {
-    assert.ok(PCAP_TOOLS.includes("rea_pcap_oku"));
+  it("araç adı reaplus_pcap_oku", () => {
+    assert.ok(PCAP_TOOLS.includes("reaplus_pcap_oku"));
   });
 
-  it("WP-33-B: rea_pcap_oku sözleşmesi additive (eski alanlar aynen)", async () => {
+  it("WP-33-B: reaplus_pcap_oku sözleşmesi additive (eski alanlar aynen)", async () => {
     await withTmp(async (dir) => {
       const yol = join(dir, "uyum.pcap");
       writeFileSync(yol, pcapYaz([tcpFrame("127.0.0.1", "127.0.0.1", 40007, 80, 0, Buffer.from("x"))]));
       const r = await pcapAkislar(yol);
       assert.equal(r.ok, true);
-      assert.equal(r.tool, "rea_pcap_oku");
+      assert.equal(r.tool, "reaplus_pcap_oku");
       assert.equal(r.details.paketSayisi, 1);
       assert.equal(r.details.akisSayisi, 1);
       assert.equal(typeof r.details.sinirli, "boolean");

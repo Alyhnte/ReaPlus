@@ -1,10 +1,10 @@
-// REA_WORKSPACE_ROOT: rea_* yol parametrelerini handler oncesi kok icinde tutar.
+// REA_WORKSPACE_ROOT: reaplus_* yol parametrelerini handler oncesi kok icinde tutar.
 // Tanimli degilse hicbir seye dokunulmaz; tanimliyken her yol mutlak + realpath kanitli dondurulur.
-// KAPSAM: merkezi kayittaki rea_* argumanlari + conduit open_target/debug_open path'i
+// KAPSAM: merkezi kayittaki reaplus_* argumanlari + conduit open_target/debug_open path'i
 // (conduit handler'lari motor cagrisindan once ayni applyWorkspaceRoot'u kosar; bagimsiz
 // conduit server da ayni registerTools'u kullandigindan o da kapsanir) + kullanici gorunur
-// turev yazmalar (rea_unpack_try ".unpacked", rea_firmware_extract ".extracted",
-// rea_net_capture HAR ciktisi).
+// turev yazmalar (reaplus_unpack_try ".unpacked", reaplus_firmware_extract ".extracted",
+// reaplus_net_capture HAR ciktisi).
 // ACIK ISTISNA (bu dilimde kok icine zorlanmaz): operator temp/cache yuzeyleri — browser
 // artifacts dizini (REA_ARTIFACTS env), Ghidra tmp proje/girdi dizinleri, hopper tmp istek
 // dosyasi, apktool framework cache'i. Bunlar operatorun env/cache secimidir, tasinmaz.
@@ -23,19 +23,19 @@ export type WorkspacePathKind = "read" | "dir" | "write";
 
 // Dizin bekleyen path parametreli araclar; digerlerinde path dosya okumadir.
 export const DIRECTORY_PATH_TOOLS: ReadonlySet<string> = new Set([
-  "rea_apple_bundle",
-  "rea_apk_splits",
-  "rea_fs_snapshot",
-  "rea_js_require",
-  "rea_scan_repo",
-  "rea_scan_repo_paralel",
+  "reaplus_apple_bundle",
+  "reaplus_apk_splits",
+  "reaplus_fs_snapshot",
+  "reaplus_js_require",
+  "reaplus_scan_repo",
+  "reaplus_scan_repo_paralel",
 ]);
 
 // Bu araclar bilincli olarak kok sinirinin disinda birakilir.
 export const WORKSPACE_SKIP_TOOLS: ReadonlySet<string> = new Set([
-  "rea_managed_import",
-  "rea_managed_verify",
-  "rea_firmware_handoff",
+  "reaplus_managed_import",
+  "reaplus_managed_verify",
+  "reaplus_firmware_handoff",
 ]);
 
 const YOL_OLABILEN: ReadonlySet<string> = new Set(["rules", "input", "target", "sourcemap_path"]);
@@ -45,10 +45,10 @@ const YOL_OLABILEN: ReadonlySet<string> = new Set(["rules", "input", "target", "
 function paramKind(tool: string, key: string): WorkspacePathKind | null {
   switch (key) {
     case "path":
-      if (tool === "rea_adb_ls") return null; // uzak Android cihaz yolu, host yolu değil
+      if (tool === "reaplus_adb_ls") return null; // uzak Android cihaz yolu, host yolu değil
       return DIRECTORY_PATH_TOOLS.has(tool) ? "dir" : "read";
     case "script":
-      return tool === "rea_lldb_script" ? "read" : null;
+      return tool === "reaplus_lldb_script" ? "read" : null;
     case "apk_path":
     case "eski":
     case "yeni":
@@ -63,7 +63,7 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
       return "read";
     case "a":
     case "b":
-      return tool === "rea_browser_compare" ? "read" : null;
+      return tool === "reaplus_browser_compare" ? "read" : null;
     case "dir":
     case "ciktiDir":
     case "projeDir":
@@ -249,7 +249,7 @@ export function resolveDerivedWorkspacePath(
   return resolveWorkspacePath(turev, "write", env, cwd);
 }
 
-// Cikti yolu secimi (orn. rea_net_capture HAR): kok tanimsizsa girdi aynen doner (cwd davranisi).
+// Cikti yolu secimi (orn. reaplus_net_capture HAR): kok tanimsizsa girdi aynen doner (cwd davranisi).
 // Kok tanimliysa goreli cikti ilk koke capalanir ve kok icinde uretilir; mutlak cikti
 // oldugu gibi dogrulanir (kok disiyse WorkspaceRootError).
 export function resolveWorkspaceOutputPath(

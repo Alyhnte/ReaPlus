@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_scan_repo } from "../dist/rea-domains/reposcan/RepoScan.js";
+import { reaplus_scan_repo } from "../dist/rea-domains/reposcan/RepoScan.js";
 
 // Taze tmp dizini üretir (repo kirlenmez).
 function taze(one) {
@@ -33,12 +33,12 @@ function bul(dosyalar, yol) {
   return k;
 }
 
-describe("rea_scan_repo sahte dosyalar", () => {
+describe("reaplus_scan_repo sahte dosyalar", () => {
   // MZ başlıklı .exe PE sayılıp motor önerisi almalı.
   it("PE dosyasını tip+motor ile listeler", async () => {
     const dir = karışıkSahne();
     try {
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.equal(bul(r.details.dosyalar, "uygulama.exe").tip, "pe");
       assert.ok(bul(r.details.dosyalar, "uygulama.exe").motor.length > 0);
@@ -49,7 +49,7 @@ describe("rea_scan_repo sahte dosyalar", () => {
   it("ELF dosyasını tanır", async () => {
     const dir = karışıkSahne();
     try {
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.equal(bul(r.details.dosyalar, "kitaplik.elf").tip, "elf");
       assert.equal(bul(r.details.dosyalar, "kitaplik.elf").motor, "radare2");
@@ -60,7 +60,7 @@ describe("rea_scan_repo sahte dosyalar", () => {
   it("APK dosyasını tanır", async () => {
     const dir = karışıkSahne();
     try {
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.equal(bul(r.details.dosyalar, "mobil.apk").tip, "apk");
       assert.equal(bul(r.details.dosyalar, "mobil.apk").motor, "jadx");
@@ -71,7 +71,7 @@ describe("rea_scan_repo sahte dosyalar", () => {
   it("JS dosyasını uzantı ipucuyla tanır", async () => {
     const dir = karışıkSahne();
     try {
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.equal(bul(r.details.dosyalar, "index.js").tip, "js");
       assert.equal(bul(r.details.dosyalar, "index.js").motor, "js");
@@ -82,7 +82,7 @@ describe("rea_scan_repo sahte dosyalar", () => {
   it("WASM dosyasını tanır", async () => {
     const dir = karışıkSahne();
     try {
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.equal(bul(r.details.dosyalar, "mod.wasm").tip, "wasm");
       assert.ok(bul(r.details.dosyalar, "mod.wasm").motor.length > 0);
@@ -93,7 +93,7 @@ describe("rea_scan_repo sahte dosyalar", () => {
   it("tip sayılarını ve planları üretir", async () => {
     const dir = karışıkSahne();
     try {
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.deepEqual(r.details.tipler, { pe: 1, elf: 1, apk: 1, js: 1, wasm: 1 });
       assert.equal(r.details.planlar.length, 5);
@@ -106,9 +106,9 @@ describe("rea_scan_repo sahte dosyalar", () => {
     const dir = karışıkSahne();
     try {
       const t0 = Date.now();
-      await rea_scan_repo(dir);
+      await reaplus_scan_repo(dir);
       const t1 = Date.now();
-      await rea_scan_repo(dir);
+      await reaplus_scan_repo(dir);
       const t2 = Date.now();
       assert.ok(t2 - t1 <= (t1 - t0) + 20, `ikinci tur (${t2 - t1}ms) birinciden (${t1 - t0}ms) yavaş olmamalı`);
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -123,7 +123,7 @@ describe("rea_scan_repo sahte dosyalar", () => {
         writeFileSync(join(dir, d, "gizli.exe"), b("4d5a900003000000"));
       }
       writeFileSync(join(dir, "görünür.exe"), b("4d5a900003000000"));
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.equal(r.details.dosyalar.length, 1);
       assert.equal(r.details.dosyalar[0].yol, "görünür.exe");
@@ -135,7 +135,7 @@ describe("rea_scan_repo sahte dosyalar", () => {
     const dir = taze("bos");
     try {
       writeFileSync(join(dir, "not.txt"), "desteklenmeyen uzantı");
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.deepEqual(r.details.dosyalar, []);
       assert.deepEqual(r.details.tipler, {});
@@ -145,10 +145,10 @@ describe("rea_scan_repo sahte dosyalar", () => {
 
   // Yok dizin + boş girdi kapıdan dönmeli.
   it("yok dizin ve boş girdi unsupported verir", async () => {
-    const yok = await rea_scan_repo(join(tmpdir(), "rea-reposcan-olmayan-12345"));
+    const yok = await reaplus_scan_repo(join(tmpdir(), "rea-reposcan-olmayan-12345"));
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
-    const bos = await rea_scan_repo("");
+    const bos = await reaplus_scan_repo("");
     assert.equal(bos.ok, false);
     assert.equal(bos.code, "capability_unsupported");
   });

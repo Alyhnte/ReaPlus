@@ -34,21 +34,21 @@ Yüzey: <strong>191 araç</strong>, <strong>187 outputSchema</strong>, <strong>1
 <h2 id="1-triage--bu-dosya-nedir-nereden-başlarım">1) Triage — &quot;bu dosya nedir, nereden başlarım?&quot;</h2>
 <p><strong>Amaç:</strong> Bilinmeyen bir dosyayı tek çağrıda sınıfla ve sonraki adım planını al.</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
 <p><strong>Beklenen çıktı:</strong> <code>ok/plan/skor/tip/motor/yedekler</code> alanlı nesne (<code>outputSchema</code>
 alanları: <code>arac, motor, ok, plan, skor, tip, yedekler</code>); tip (pe/elf/apk/…),
 güven skoru ve önerilen motor + yedek plan listesi.</p>
 <h2 id="2-manifest--bu-apknın-paketi-izinleri-aktiviteleri">2) Manifest — &quot;bu APK'nın paketi, izinleri, aktiviteleri?&quot;</h2>
 <p><strong>Amaç:</strong> APK'nın <code>AndroidManifest.xml</code> kimliğini jadx ile çöz.</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
 <p><strong>Beklenen çıktı:</strong> <code>ok/paket/izinler/aktiviteler</code> alanlı nesne; jadx yoksa
 uydurma manifest yerine <code>capability_unsupported</code> + kurulum ipucu.</p>
 <h2 id="3-davranış--olayları-zaman-çizgisine-diz">3) Davranış — &quot;olayları zaman çizgisine diz&quot;</h2>
 <p><strong>Amaç:</strong> API/syscall/net/dosya/process olaylarından kaynak-öncelikli özet üret
 (yürütme yok, saf fonksiyon).</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.rea_behavior_timeline([
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.reaplus_behavior_timeline([
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:3,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
  {\&quot;kaynak\&quot;:\&quot;net\&quot;,\&quot;zaman\&quot;:1,\&quot;detay\&quot;:\&quot;dns:ornek.test\&quot;},
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:2,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
@@ -61,7 +61,7 @@ biçimi) + <code>sıralı/sayılar/top_api/ilk/son</code> detayları; boş liste
 <p><strong>Amaç:</strong> Bir dizindeki PE/ELF/APK/JS/WASM dosyalarını sihir baytla tespit edip
 dosya başına sonraki-araç planı al.</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;hedef-dizin&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;hedef-dizin&gt;&quot; } }</code></pre>
 <p><strong>Beklenen çıktı:</strong> <code>summary</code> metni (<code>5 dosya, 5 tip …</code> biçimi) +
 <code>details.tipler</code> sayımı + <code>details.planlar</code> (dosya → önerilen motor);
 hedefsiz dizinde boş liste (<code>ok:true</code>).</p>
@@ -69,25 +69,25 @@ hedefsiz dizinde boş liste (<code>ok:true</code>).</p>
 <p><strong>Amaç:</strong> PE'nin CodeView RSDS kaydından PDB kimliğini çöz, Microsoft symbol
 server düzeninde indir (bütünlüklü + önbellekli).</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.rea_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
-<p><strong>Beklenen çıktı:</strong> Adım 1'de <code>pdb/guid/yas</code> (<code>rea_pdb_yolu</code> alanları:
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
+<p><strong>Beklenen çıktı:</strong> Adım 1'de <code>pdb/guid/yas</code> (<code>reaplus_pdb_yolu</code> alanları:
 <code>arac, dosya, guid, ok, pdb, yas</code>); adım 2'de <code>Ad/GUID-tiresiz+YAŞ/Ad</code>
-düzenli URL, <code>yol/cache</code> bilgisi (<code>rea_pdb_indir</code> alanları:
+düzenli URL, <code>yol/cache</code> bilgisi (<code>reaplus_pdb_indir</code> alanları:
 <code>arac, cache, dosya, guid, ok, pdb, url, yas, yol</code>); bozuk içerikte
 <code>butunluk_hatasi</code>, ikinci çağrıda <code>cache:true</code>.</p>
 <h2 id="6-diff--iki-sürüm-arasında-fonksiyon-farkı-ne">6) Diff — &quot;iki sürüm arasında fonksiyon farkı ne?&quot;</h2>
 <p><strong>Amaç:</strong> İki ikili sürümün fonksiyon listelerini karşılaştırıp
 eklenen/çıkarılan/değişen/aynen kalan kümeleri al (N-day incelemesi girişi).</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;rea_bindiff_fonksiyonlar çıktısı&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;reaplus_bindiff_fonksiyonlar çıktısı&gt;&quot; } }</code></pre>
 <p><strong>Beklenen çıktı:</strong> <code>aynen/cikarilan/degisen/eklenen/eski/yeni/istatistik/ozet</code>
-alanlı nesne; girdi <code>rea_bindiff_fonksiyonlar</code> (<code>path</code> zorunlu) çıktısıdır.</p>
+alanlı nesne; girdi <code>reaplus_bindiff_fonksiyonlar</code> (<code>path</code> zorunlu) çıktısıdır.</p>
 <h2 id="7-pcap--bu-yakalamada-hangi-akışlar-var-tls-çözülür-mü">7) Pcap — &quot;bu yakalamada hangi akışlar var, TLS çözülür mü?&quot;</h2>
 <p><strong>Amaç:</strong> PCAP dosyasındaki akışları birleştir; keylog varsa TLS içeriğini çöz.</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
 <p>Keylog ile:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
 <p><strong>Beklenen çıktı:</strong> <code>details/summary</code> içinde birleştirilmiş akış listesi
 (<code>outputSchema</code> var); <code>keylog</code> opsiyoneldir, verilmezse şifreli içerik
 çözülmeden meta-akışlar döner.</p>
@@ -95,9 +95,9 @@ alanlı nesne; girdi <code>rea_bindiff_fonksiyonlar</code> (<code>path</code> zo
 <p><strong>Amaç:</strong> APK yolundan kuru-doğrulamalı dinamik analiz reçetesi üret
 (çalıştırma yok, plan + doğrulama).</p>
 <p><strong>Örnek çağrı:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
 <p>Ardından reçete metniyle:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recete-metni&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recete-metni&gt;&quot; } }</code></pre>
 <p><strong>Beklenen çıktı:</strong> İlki <code>recete</code> alanlı nesne; ikincisi <code>adim_sayisi/ok</code>
 alanlı doğrulama sonucu.</p>
 <h2 id="9-fuzz--ayrıştırıcılar-bozuk-girdide-çökmüyor-mu">9) Fuzz — &quot;ayrıştırıcılar bozuk girdide çökmüyor mu?&quot;</h2>
@@ -127,10 +127,10 @@ isteyen canlı-debug adımlarını atlar ve örneği asla çalıştırmaz.</p>
 ilerlet; crash kaydı yoksa davranışı uydurmadan eksikliği yaz.</p>
 <p><strong>Örnek çağrı:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;pe-crash-triage&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.exe&quot;, &quot;focus&quot;: &quot;yuksek entropi&quot; } }</code></pre>
-<p><strong>Beklenen çıktı:</strong> metin akışı: <code>rea_investigate</code> → <code>rea_pe_info</code> /
-<code>rea_pe_sections</code> / <code>rea_pe_imports</code> → <code>rea_crash_kayit_parse</code> /
-<code>rea_crash_ozet</code> / <code>rea_crash_timeline</code> / <code>rea_crash_hint</code> →
-<code>rea_behavior_full</code> / <code>rea_behavior_timeline</code> → <code>rea_pdb_yolu</code> (varsa);
+<p><strong>Beklenen çıktı:</strong> metin akışı: <code>reaplus_investigate</code> → <code>reaplus_pe_info</code> /
+<code>reaplus_pe_sections</code> / <code>reaplus_pe_imports</code> → <code>reaplus_crash_kayit_parse</code> /
+<code>reaplus_crash_ozet</code> / <code>reaplus_crash_timeline</code> / <code>reaplus_crash_hint</code> →
+<code>reaplus_behavior_full</code> / <code>reaplus_behavior_timeline</code> → <code>reaplus_pdb_yolu</code> (varsa);
 sonuçta triage öğesi, statik bulgular, crash kanıtının derecesi ve
 davranış özeti + her bulgu için güven düzeyi.</p>
 <h3 id="12-elflinux-triage---elf-hedefi-sembolekipman-açısından-nasıl-taranır">12) ELF/Linux triage - &quot;ELF hedefi sembol/ekipman açısından nasıl taranır?&quot;</h3>
@@ -138,10 +138,10 @@ davranış özeti + her bulgu için güven düzeyi.</p>
 derleme bilgisi ve gadget adaylarını sırayla topla.</p>
 <p><strong>Örnek çağrı:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;elf-linux-triage&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;hedef.elf&quot; } }</code></pre>
-<p><strong>Beklenen çıktı:</strong> metin akışı: <code>rea_investigate</code> → <code>rea_pwn_elf_layout</code> →
-<code>rea_dwarf_ozet</code> → <code>rea_go_buildinfo</code> / <code>rea_go_funclines</code> (Go ise) →
-<code>rea_cutter_funcs</code> / <code>rea_cutter_strings</code> (veya Ghidra: <code>rea_ghidra_analyze</code> →
-<code>rea_ghidra_funcs</code> / <code>rea_ghidra_strings</code>) → <code>rea_pwn_gadgets</code>; sonuçta ELF
+<p><strong>Beklenen çıktı:</strong> metin akışı: <code>reaplus_investigate</code> → <code>reaplus_pwn_elf_layout</code> →
+<code>reaplus_dwarf_ozet</code> → <code>reaplus_go_buildinfo</code> / <code>reaplus_go_funclines</code> (Go ise) →
+<code>reaplus_cutter_funcs</code> / <code>reaplus_cutter_strings</code> (veya Ghidra: <code>reaplus_ghidra_analyze</code> →
+<code>reaplus_ghidra_funcs</code> / <code>reaplus_ghidra_strings</code>) → <code>reaplus_pwn_gadgets</code>; sonuçta ELF
 tipi + mitigation (NX/PIE/RELRO/canary) durumu, sembol/gadget kanıtları ve
 güven düzeyi.</p>
 <h3 id="13-binary-diff---iki-sürüm-arasında-ne-değişmiş-yamanın-etkisi-ne">13) Binary diff - &quot;iki sürüm arasında ne değişmiş, yamanın etkisi ne?&quot;</h3>
@@ -149,10 +149,10 @@ güven düzeyi.</p>
 decompile ederek yamanın etki alanını belirle.</p>
 <p><strong>Örnek çağrı:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;binary-diff&quot;, &quot;arguments&quot;: { &quot;eski&quot;: &quot;v1.exe&quot;, &quot;yeni&quot;: &quot;v2.exe&quot;, &quot;focus&quot;: &quot;acik yamasi&quot; } }</code></pre>
-<p><strong>Beklenen çıktı:</strong> metin akışı: <code>rea_investigate</code> (iki sürüm) →
-<code>rea_bindiff_fonksiyonlar</code> (eski+yeni) → <code>rea_bindiff_karsilastir</code> (girdi
-JSON: <code>{&quot;eski&quot;: &quot;&lt;eski&gt;&quot;, &quot;yeni&quot;: &quot;&lt;yeni&gt;&quot;}</code>) → <code>rea_ghidra_vt</code> (Ghidra varsa) →
-<code>rea_ghidra_decompile</code> (değişen fonksiyon adresleri); sonuçta eklenen /
+<p><strong>Beklenen çıktı:</strong> metin akışı: <code>reaplus_investigate</code> (iki sürüm) →
+<code>reaplus_bindiff_fonksiyonlar</code> (eski+yeni) → <code>reaplus_bindiff_karsilastir</code> (girdi
+JSON: <code>{&quot;eski&quot;: &quot;&lt;eski&gt;&quot;, &quot;yeni&quot;: &quot;&lt;yeni&gt;&quot;}</code>) → <code>reaplus_ghidra_vt</code> (Ghidra varsa) →
+<code>reaplus_ghidra_decompile</code> (değişen fonksiyon adresleri); sonuçta eklenen /
 çıkarılan / değişen fonksiyonlar + her biri için kanıt (hash/imza/adres) ve
 yamanın etki alanı.</p>
 <h3 id="14-evidence-report---topladığım-kanıtları-rapora-nasıl-dönüştürürüm">14) Evidence report - &quot;topladığım kanıtları rapora nasıl dönüştürürüm?&quot;</h3>
@@ -160,10 +160,10 @@ yamanın etki alanı.</p>
 bulgunun kanıt zincirini kapat, hazırlık skoru + kapsam oranını raporla.</p>
 <p><strong>Örnek çağrı:</strong></p>
 <pre><code class="language-json">{ &quot;name&quot;: &quot;evidence-report&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.bin&quot;, &quot;focus&quot;: &quot;rapor kapsami&quot; } }</code></pre>
-<p><strong>Beklenen çıktı:</strong> metin akışı: <code>rea_investigate</code> → <code>rea_evidence_bundle</code> →
-<code>rea_evidence_verify</code> → <code>rea_obligation_ledger</code> / <code>rea_obligation_advance</code> /
-<code>rea_obligation_verify</code> / <code>rea_obligation_close</code> → <code>rea_readiness</code> /
-<code>rea_coverage</code> → <code>rea_missing_reason</code> (eksik araç); sonuçta yönetici özeti,
+<p><strong>Beklenen çıktı:</strong> metin akışı: <code>reaplus_investigate</code> → <code>reaplus_evidence_bundle</code> →
+<code>reaplus_evidence_verify</code> → <code>reaplus_obligation_ledger</code> / <code>reaplus_obligation_advance</code> /
+<code>reaplus_obligation_verify</code> / <code>reaplus_obligation_close</code> → <code>reaplus_readiness</code> /
+<code>reaplus_coverage</code> → <code>reaplus_missing_reason</code> (eksik araç); sonuçta yönetici özeti,
 bulgu listesi (bulgu + kanıt + güven), kanıt digest'i, obligation zincir
 durumu, hazırlık skoru ve kapsam oranı.</p>
 </div></main>

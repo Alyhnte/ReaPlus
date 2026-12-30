@@ -7,17 +7,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   APKTOOL_TOOLS,
-  rea_apktool_build,
-  rea_apktool_caps,
-  rea_apktool_decode,
-  rea_apktool_framework,
+  reaplus_apktool_build,
+  reaplus_apktool_caps,
+  reaplus_apktool_decode,
+  reaplus_apktool_framework,
 } from "../dist/rea-domains/android/ApktoolBridge.js";
 import {
   ADB_TOOLS,
-  rea_adb_devices,
-  rea_adb_install,
-  rea_adb_logcat,
-  rea_adb_screencap,
+  reaplus_adb_devices,
+  reaplus_adb_install,
+  reaplus_adb_logcat,
+  reaplus_adb_screencap,
 } from "../dist/rea-domains/android/AdbBridge.js";
 
 // Var olmayan yollar (arg/kapı doğrulaması için, dosya yazılmaz).
@@ -26,14 +26,14 @@ const YOK_PROJE = join(tmpdir(), "rea-olmayan-proje");
 
 // Cihaz yok mu? (bu makinede adb kurulu değil; cihazlı ortamda testler ok-dalını dener.)
 function cihazYok() {
-  const r = rea_adb_devices();
+  const r = reaplus_adb_devices();
   return !r.ok || r.cihazlar.length === 0;
 }
 
 // TOOLS kataloğu 5 isme genişledi (mevcut 2 + build/framework/caps).
 test("APKTOOL_TOOLS 6 araç adı içerir", () => {
   assert.equal(APKTOOL_TOOLS.length, 6);
-  for (const ad of ["rea_apktool_decode", "rea_apktool_info", "rea_apktool_build", "rea_apktool_framework", "rea_apktool_caps", "rea_apktool_resources"]) {
+  for (const ad of ["reaplus_apktool_decode", "reaplus_apktool_info", "reaplus_apktool_build", "reaplus_apktool_framework", "reaplus_apktool_caps", "reaplus_apktool_resources"]) {
     assert.ok(APKTOOL_TOOLS.includes(ad), `eksik: ${ad}`);
   }
 });
@@ -41,14 +41,14 @@ test("APKTOOL_TOOLS 6 araç adı içerir", () => {
 // TOOLS kataloğu 5 isme genişledi (mevcut 2 + install/logcat/screencap).
 test("ADB_TOOLS 5 araç adı içerir", () => {
   assert.equal(ADB_TOOLS.length, 5);
-  for (const ad of ["rea_adb_devices", "rea_adb_packages", "rea_adb_install", "rea_adb_logcat", "rea_adb_screencap"]) {
+  for (const ad of ["reaplus_adb_devices", "reaplus_adb_packages", "reaplus_adb_install", "reaplus_adb_logcat", "reaplus_adb_screencap"]) {
     assert.ok(ADB_TOOLS.includes(ad), `eksik: ${ad}`);
   }
 });
 
 // Caps gerçektir: apktool `version` + aapt2 `version` çalıştırılır, stub yok.
 test("caps gerçek: apktool + aapt2 sürümü döner", () => {
-  const r = rea_apktool_caps();
+  const r = reaplus_apktool_caps();
   if (!r.ok) {
     assert.equal(r.code, "capability_unsupported"); // apktool kurulu değilse kapı
     return;
@@ -60,55 +60,55 @@ test("caps gerçek: apktool + aapt2 sürümü döner", () => {
 
 // Mevcut kapı deseni korunur: decode APK yoksa capability_unsupported.
 test("decode kapısı korunur: apk yoksa capability_unsupported", () => {
-  const r = rea_apktool_decode(YOK_APK, join(tmpdir(), "rea-decode-cikti"));
+  const r = reaplus_apktool_decode(YOK_APK, join(tmpdir(), "rea-decode-cikti"));
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });
 
 // Build kapısı: proje dizini yoksa çalıştırma, capability_unsupported.
 test("build: proje dizini yoksa capability_unsupported", () => {
-  const r = rea_apktool_build(YOK_PROJE, join(tmpdir(), "rea-build.apk"));
+  const r = reaplus_apktool_build(YOK_PROJE, join(tmpdir(), "rea-build.apk"));
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });
 
 // Build arg doğrulaması: boş yol ortamdan bağımsız unsupported.
 test("build: boş yol capability_unsupported", () => {
-  assert.equal(rea_apktool_build("", join(tmpdir(), "x.apk")).code, "capability_unsupported");
-  assert.equal(rea_apktool_build(YOK_PROJE, "").code, "capability_unsupported");
+  assert.equal(reaplus_apktool_build("", join(tmpdir(), "x.apk")).code, "capability_unsupported");
+  assert.equal(reaplus_apktool_build(YOK_PROJE, "").code, "capability_unsupported");
 });
 
 // Framework kapısı: dosya yoksa çalıştırma, capability_unsupported (cihaz gerekmez).
 test("framework: dosya yoksa capability_unsupported", () => {
-  const r = rea_apktool_framework(YOK_APK);
+  const r = reaplus_apktool_framework(YOK_APK);
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });
 
 // Framework arg doğrulaması: boş yol ortamdan bağımsız unsupported.
 test("framework: boş yol capability_unsupported", () => {
-  const r = rea_apktool_framework("");
+  const r = reaplus_apktool_framework("");
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });
 
 // Install arg doğrulaması: boş yol adb/cihaz durumundan önce elenir.
 test("install: boş yol capability_unsupported", () => {
-  const r = rea_adb_install("");
+  const r = reaplus_adb_install("");
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });
 
 // Install kapısı: dosya yoksa ya da cihaz yoksa capability_unsupported.
 test("install: dosya yoksa ya da cihaz yoksa capability_unsupported", () => {
-  const r = rea_adb_install(YOK_APK);
+  const r = reaplus_adb_install(YOK_APK);
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });
 
 // Logcat kapısı: cihaz yoksa çalıştırma; cihaz varsa head uygular.
 test("logcat: cihaz yoksa capability_unsupported", () => {
-  const r = rea_adb_logcat(undefined, 10);
+  const r = reaplus_adb_logcat(undefined, 10);
   if (cihazYok()) {
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
@@ -120,11 +120,11 @@ test("logcat: cihaz yoksa capability_unsupported", () => {
 
 // Screencap arg + kapı doğrulaması: boş çıktı yolu unsupported, cihaz yoksa unsupported.
 test("screencap: boş çıktı yolu unsupported; cihaz yoksa unsupported", () => {
-  const bos = rea_adb_screencap(undefined, "");
+  const bos = reaplus_adb_screencap(undefined, "");
   assert.equal(bos.ok, false);
   assert.equal(bos.code, "capability_unsupported");
   if (cihazYok()) {
-    const r = rea_adb_screencap(undefined, join(tmpdir(), "rea-ekran.png"));
+    const r = reaplus_adb_screencap(undefined, join(tmpdir(), "rea-ekran.png"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   }
@@ -146,11 +146,11 @@ test("install: sahte adb install başarısız olunca açık kod döner, fırlatm
   writeFileSync(apk, "sahte apk");
   try {
     process.env.REA_ADB_BIN = stub;
-    const c = rea_adb_devices();
+    const c = reaplus_adb_devices();
     assert.equal(c.ok, true);
     assert.deepEqual(c.cihazlar, ["fake-serie"]);
     let r;
-    assert.doesNotThrow(() => { r = rea_adb_install(apk); });
+    assert.doesNotThrow(() => { r = reaplus_adb_install(apk); });
     assert.equal(r.ok, false);
     assert.equal(r.code, "adb_install_failed");
     assert.match(r.neden, /install|Failure/i);

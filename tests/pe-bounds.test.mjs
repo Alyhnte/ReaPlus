@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { peCstr, peImportSinir, peRvaCev, rea_pe_imports } from "../dist/rea-domains/winpe/PeReader.js";
+import { peCstr, peImportSinir, peRvaCev, reaplus_pe_imports } from "../dist/rea-domains/winpe/PeReader.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const CORPUS = join(ROOT, "tests", "corpus", "mini_pe_x64.exe");
@@ -93,7 +93,7 @@ describe("P-02: RVA yalnızca ham bölüm baytlarına çözülür", () => {
   });
   it("sanal kuyruktaki import RVA decoy DLL okutmaz", () => {
     const p = dosya("tail.exe", makePe(40, 0x1200));
-    const r = rea_pe_imports(p);
+    const r = reaplus_pe_imports(p);
     assert.equal(r.ok, true);
     assert.deepEqual(r.dlls, []);
     assert.equal(r.sayi, 0);
@@ -109,18 +109,18 @@ describe("P-01: import dizini Size yürüyüşü sınırlar", () => {
   });
   it("Size=20 iken ikinci descriptor DLL olarak okunmaz", () => {
     const p = dosya("size20.exe", makePe(20, 0x1000));
-    const r = rea_pe_imports(p);
+    const r = reaplus_pe_imports(p);
     assert.equal(r.ok, true);
     assert.deepEqual(r.dlls, ["a.dll"]);
     assert.ok(r.fonksiyonlar.includes("a.dll!ExitProcess"));
   });
   it("Size=60 iken null descriptor yürüyüşü durdurur", () => {
     const p = dosya("size60.exe", makePe(60, 0x1000));
-    const r = rea_pe_imports(p);
+    const r = reaplus_pe_imports(p);
     assert.deepEqual(r.dlls, ["a.dll", "b.dll"]); // k=2 null -> break
   });
   it("gerçek corpus PE (Size=40) hâlâ kernel32!ExitProcess verir", () => {
-    const r = rea_pe_imports(CORPUS);
+    const r = reaplus_pe_imports(CORPUS);
     assert.equal(r.ok, true);
     assert.ok(r.dlls.includes("kernel32.dll"));
     assert.ok(r.fonksiyonlar.includes("kernel32.dll!ExitProcess"));
@@ -138,7 +138,7 @@ describe("P-03: CSTR NUL ve uzunluk sınırı", () => {
   });
   it("NUL'suz DLL adı listeye girmez", () => {
     const p = dosya("nonul.exe", makePe(40, 0x1000, true));
-    const r = rea_pe_imports(p);
+    const r = reaplus_pe_imports(p);
     assert.equal(r.ok, true);
     assert.deepEqual(r.dlls, []);
     assert.deepEqual(r.fonksiyonlar, []);
@@ -161,7 +161,7 @@ describe("Rust/TS bridge parity (REA_BOUNDS_BIN)", () => {
     for (const [ad, buf] of [["size20.exe", makePe(20, 0x1000)], ["tail.exe", makePe(40, 0x1200)], ["nonul.exe", makePe(40, 0x1000, true)]]) {
       const p = dosya(`parity-${ad}`, buf);
       const r = rust(`IMP ${p}`);
-      const ts = rea_pe_imports(p);
+      const ts = reaplus_pe_imports(p);
       assert.deepEqual(r.dlls, ts.dlls, `${ad} dlls`);
       assert.deepEqual(r.functions, ts.fonksiyonlar, `${ad} functions`);
       assert.equal(r.sayi, ts.sayi, `${ad} sayi`);

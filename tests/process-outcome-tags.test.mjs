@@ -8,12 +8,12 @@ import assert from "node:assert/strict";
 import {
   procCleanupPlan,
   procSonuçNedeni,
-  rea_process_run_async,
+  reaplus_process_run_async,
 } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
 
 describe("RP-PROC-02: sonuç etiketleri", () => {
   it("zaman aşımı timeout etiketi taşır", async () => {
-    const r = await rea_process_run_async(process.execPath, {
+    const r = await reaplus_process_run_async(process.execPath, {
       args: ["-e", "setTimeout(()=>{},10000)"],
       zaman_aşımı_ms: 150,
     });
@@ -23,7 +23,7 @@ describe("RP-PROC-02: sonuç etiketleri", () => {
   });
 
   it("1 MiB taşması output_limit etiketi taşır", async () => {
-    const r = await rea_process_run_async(process.execPath, {
+    const r = await reaplus_process_run_async(process.execPath, {
       args: ["-e", "process.stdout.write('x'.repeat(2*1024*1024))"],
       zaman_aşımı_ms: 10000,
     });
@@ -33,9 +33,9 @@ describe("RP-PROC-02: sonuç etiketleri", () => {
   });
 
   it("normal çıkış ve spawn hatası etiketsiz kalır", async () => {
-    const iyi = await rea_process_run_async(process.execPath, { args: ["--version"] });
+    const iyi = await reaplus_process_run_async(process.execPath, { args: ["--version"] });
     assert.equal(iyi.kayıt.neden, undefined);
-    const yok = await rea_process_run_async("kesinlikle-yok-12345.exe");
+    const yok = await reaplus_process_run_async("kesinlikle-yok-12345.exe");
     assert.equal(yok.ok, true);
     assert.equal(yok.kayıt.çıkış_kodu, null);
     assert.equal(yok.kayıt.neden, undefined);

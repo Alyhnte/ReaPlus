@@ -1,23 +1,23 @@
 // rea-domains/binary-intel: Deep offline binary intelligence (zero external deps, bounded reads).
 // Tools:
-//   - rea_binary_hardening: Cross-format (PE/ELF/Mach-O) mitigations + 0-100 security score + risk notes
-//   - rea_byte_entropy: Sliding-window Shannon entropy + chi-square + per-section + packed region detection
-//   - rea_file_strings: Bounded ASCII/UTF-8 + UTF-16LE extractor with IOC categorization & URL redaction
-//   - rea_toolchain_identify: 16+ language/runtime fingerprinter + Rust cargo-auditable zlib JSON + UniFFI
-//   - rea_pe_deep: PE Authenticode/PKCS#7 signer check, Load Config (CFG/CET/SafeSEH), Resource/VersionInfo
-//   - rea_elf_deep: ELF Notes (build-id, ABI, CET/BTI/PAC properties), debuglink/altlink, .comment, RPATH
+//   - reaplus_binary_hardening: Cross-format (PE/ELF/Mach-O) mitigations + 0-100 security score + risk notes
+//   - reaplus_byte_entropy: Sliding-window Shannon entropy + chi-square + per-section + packed region detection
+//   - reaplus_file_strings: Bounded ASCII/UTF-8 + UTF-16LE extractor with IOC categorization & URL redaction
+//   - reaplus_toolchain_identify: 16+ language/runtime fingerprinter + Rust cargo-auditable zlib JSON + UniFFI
+//   - reaplus_pe_deep: PE Authenticode/PKCS#7 signer check, Load Config (CFG/CET/SafeSEH), Resource/VersionInfo
+//   - reaplus_elf_deep: ELF Notes (build-id, ABI, CET/BTI/PAC properties), debuglink/altlink, .comment, RPATH
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { peBaslikOku, peCstr, peRvaCev } from "../winpe/PeReader.js";
 
 export const BINARY_INTEL_TOOLS = [
-  "rea_binary_hardening",
-  "rea_byte_entropy",
-  "rea_file_strings",
-  "rea_toolchain_identify",
-  "rea_pe_deep",
-  "rea_elf_deep",
+  "reaplus_binary_hardening",
+  "reaplus_byte_entropy",
+  "reaplus_file_strings",
+  "reaplus_toolchain_identify",
+  "reaplus_pe_deep",
+  "reaplus_elf_deep",
 ] as const;
 
 const MAX_READ_BYTES = 32 * 1024 * 1024; // 32 MiB hard ceiling to avoid OOM
@@ -324,14 +324,14 @@ function gradeFromScore(score: number): "A" | "B" | "C" | "D" | "F" {
 }
 
 // ---------------------------------------------------------------------------
-// 1. rea_binary_hardening: Cross-format security mitigations + score + risks
+// 1. reaplus_binary_hardening: Cross-format security mitigations + score + risks
 // ---------------------------------------------------------------------------
 
 export interface HardeningOpts {
   max_table_entries?: number;
 }
 
-export function rea_binary_hardening(yol: string, opts: HardeningOpts = {}) {
+export function reaplus_binary_hardening(yol: string, opts: HardeningOpts = {}) {
   const maxTableEntries = opts.max_table_entries ?? 65536;
   if (!Number.isSafeInteger(maxTableEntries) || maxTableEntries < 1) {
     return {
@@ -413,7 +413,7 @@ export function rea_binary_hardening(yol: string, opts: HardeningOpts = {}) {
       const grade = gradeFromScore(score);
       return {
         ok: true as const,
-        tool: "rea_binary_hardening" as const,
+        tool: "reaplus_binary_hardening" as const,
         summary: `PE${h.is64 ? "32+" : "32"} hardening score=${score}/100 (${grade}) ASLR=${aslr} NX=${nx} CFG=${cfg} signed=${authenticode}`,
         details: {
           format: h.is64 ? "PE32+" : "PE32",
@@ -537,7 +537,7 @@ export function rea_binary_hardening(yol: string, opts: HardeningOpts = {}) {
     const grade = gradeFromScore(score);
     return {
       ok: true as const,
-      tool: "rea_binary_hardening" as const,
+      tool: "reaplus_binary_hardening" as const,
       summary: `ELF${elf.is64 ? "64" : "32"} hardening score=${score}/100 (${grade}) PIE=${pie} NX=${nx} RELRO=${relro} canary=${canary}`,
       details: {
         format: elf.is64 ? "ELF64" : "ELF32",
@@ -618,7 +618,7 @@ export function rea_binary_hardening(yol: string, opts: HardeningOpts = {}) {
 
     return {
       ok: true as const,
-      tool: "rea_binary_hardening" as const,
+      tool: "reaplus_binary_hardening" as const,
       summary: `Mach-O${macho.is64 ? "64" : "32"} hardening score=${score}/100 (${grade}) PIE=${pie} signed=${codeSignature} PAC=${arm64ePac}`,
       details: {
         format: macho.is64 ? "Mach-O64" : "Mach-O32",
@@ -647,10 +647,10 @@ export function rea_binary_hardening(yol: string, opts: HardeningOpts = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. rea_byte_entropy: Overall + per-section + sliding-window packed regions
+// 2. reaplus_byte_entropy: Overall + per-section + sliding-window packed regions
 // ---------------------------------------------------------------------------
 
-export function rea_byte_entropy(yol: string, windowSize = 4096, highThreshold = 7.2) {
+export function reaplus_byte_entropy(yol: string, windowSize = 4096, highThreshold = 7.2) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -727,14 +727,14 @@ export function rea_byte_entropy(yol: string, windowSize = 4096, highThreshold =
 
   const recommendation =
     verdict === "packed_upx"
-      ? "Run rea_upx_info / rea_upx_unpack before static disassembly"
+      ? "Run reaplus_upx_info / reaplus_upx_unpack before static disassembly"
       : verdict === "likely_packed_or_encrypted"
-        ? "Run rea_unpack_hunt or dynamic dump before static analysis"
+        ? "Run reaplus_unpack_hunt or dynamic dump before static analysis"
         : "Proceed directly to static disassembly / decompilation";
 
   return {
     ok: true as const,
-    tool: "rea_byte_entropy" as const,
+    tool: "reaplus_byte_entropy" as const,
     summary: `entropy=${overall.toFixed(3)}/8.0 chi2=${chiSq} verdict=${verdict} high_regions=${regions.length}`,
     details: {
       overall_entropy: overall,
@@ -752,7 +752,7 @@ export function rea_byte_entropy(yol: string, windowSize = 4096, highThreshold =
 }
 
 // ---------------------------------------------------------------------------
-// 3. rea_file_strings: Bounded ASCII + UTF-16LE extractor with IOC categories
+// 3. reaplus_file_strings: Bounded ASCII + UTF-16LE extractor with IOC categories
 // ---------------------------------------------------------------------------
 
 export interface FileStringsOpts {
@@ -763,7 +763,7 @@ export interface FileStringsOpts {
   includeUtf16?: boolean;
 }
 
-export function rea_file_strings(yol: string, opts: FileStringsOpts = {}) {
+export function reaplus_file_strings(yol: string, opts: FileStringsOpts = {}) {
   const oku = okuSinirli(yol, 16 * 1024 * 1024);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -870,7 +870,7 @@ export function rea_file_strings(yol: string, opts: FileStringsOpts = {}) {
 
   return {
     ok: true as const,
-    tool: "rea_file_strings" as const,
+    tool: "reaplus_file_strings" as const,
     summary: `${filtered.length} strings (urls=${iocs.urls.length}, ips=${iocs.ips.length}, apis=${iocs.suspicious_apis.length})`,
     details: {
       total: filtered.length,
@@ -889,7 +889,7 @@ export function rea_file_strings(yol: string, opts: FileStringsOpts = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. rea_toolchain_identify: 16+ toolchains + cargo-auditable + UniFFI
+// 4. reaplus_toolchain_identify: 16+ toolchains + cargo-auditable + UniFFI
 // ---------------------------------------------------------------------------
 
 export interface CargoAuditableDep {
@@ -939,7 +939,7 @@ function extractCargoAuditable(buf: Buffer, elf: ParsedElf | null): CargoAuditab
   return null;
 }
 
-export function rea_toolchain_identify(yol: string) {
+export function reaplus_toolchain_identify(yol: string) {
   const oku = okuSinirli(yol, 24 * 1024 * 1024);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -1051,7 +1051,7 @@ export function rea_toolchain_identify(yol: string) {
   const primary = detected[0]?.toolchain ?? "unknown";
   return {
     ok: true as const,
-    tool: "rea_toolchain_identify" as const,
+    tool: "reaplus_toolchain_identify" as const,
     summary: `primary=${primary} detected=${detected.length}${cargoDeps ? ` cargo_crates=${cargoDeps.length}` : ""}${uniffiMatches.length ? ` uniffi=${uniffiMatches.length}` : ""}`,
     details: {
       primary_toolchain: primary,
@@ -1065,7 +1065,7 @@ export function rea_toolchain_identify(yol: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. rea_pe_deep: Authenticode/PKCS#7 + Load Config (CFG/CET) + Resources
+// 5. reaplus_pe_deep: Authenticode/PKCS#7 + Load Config (CFG/CET) + Resources
 // ---------------------------------------------------------------------------
 
 // Minimal ASN.1 DER scanner for X.509 CN (2.5.4.3) and O (2.5.4.10) + SignedData OID (1.2.840.113549.1.7.2)
@@ -1194,7 +1194,7 @@ function parsePeRichHeader(buf: Buffer, peOff: number): Record<string, unknown> 
   };
 }
 
-export function rea_pe_deep(yol: string) {
+export function reaplus_pe_deep(yol: string) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -1353,7 +1353,7 @@ export function rea_pe_deep(yol: string) {
 
   return {
     ok: true as const,
-    tool: "rea_pe_deep" as const,
+    tool: "reaplus_pe_deep" as const,
     summary: `PE${h.is64 ? "32+" : "32"} cert=${certStatus} (${certificates.length}) loadConfig=${loadConfig ? "yes" : "no"} rich=${richHeader ? "yes" : "no"} rsrcTypes=${Object.keys(resourceTypes).length}`,
     details: {
       format: h.is64 ? "PE32+" : "PE32",
@@ -1371,7 +1371,7 @@ export function rea_pe_deep(yol: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. rea_elf_deep: ELF Notes (build-id, ABI, CET/BTI/PAC), debuglink, comment
+// 6. reaplus_elf_deep: ELF Notes (build-id, ABI, CET/BTI/PAC), debuglink, comment
 // ---------------------------------------------------------------------------
 
 interface ElfNotesSummary {
@@ -1959,7 +1959,7 @@ export interface ElfDeepOpts {
   max_symbols?: number;
 }
 
-export function rea_elf_deep(yol: string, opts: ElfDeepOpts = {}) {
+export function reaplus_elf_deep(yol: string, opts: ElfDeepOpts = {}) {
   if (opts.max_candidate_bytes !== undefined && !opts.candidate_path) {
     return {
       ok: false as const,
@@ -2063,7 +2063,7 @@ export function rea_elf_deep(yol: string, opts: ElfDeepOpts = {}) {
 
   return {
     ok: true as const,
-    tool: "rea_elf_deep" as const,
+    tool: "reaplus_elf_deep" as const,
     summary: `ELF${elf.is64 ? "64" : "32"} ${ghidraProfile?.machine_name ?? ""} build_id=${notes.build_id ?? "none"} dynsyms=${dynSyms.symbols.length}(${dynSyms.source}) load_bases=${loadBases.length}${kernelModule ? " [kernel_module]" : ""}`,
     details: {
       format: elf.is64 ? "ELF64" : "ELF32",

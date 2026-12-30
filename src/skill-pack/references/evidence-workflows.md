@@ -11,19 +11,19 @@
 
 ## 2. Version-diff workflow
 
-1. Order: `rea_diff_match` (pair functions) then `rea_diff_summary` (counts).
+1. Order: `reaplus_diff_match` (pair functions) then `reaplus_diff_summary` (counts).
 2. Confirm renames by re-running `compare_source_to_bundle` on the pair.
 3. Evidence: matched pairs, added/removed totals, sample diff lines.
 
 ## 3. Crash-timeline workflow
 
-1. Collect crash logs first, then run `rea_crash_timeline` to order them.
-2. Correlate native section (`rea_pe_sections`) with crashing module offset.
+1. Collect crash logs first, then run `reaplus_crash_timeline` to order them.
+2. Correlate native section (`reaplus_pe_sections`) with crashing module offset.
 3. Evidence: ordered timeline, crashing module, offset-to-section mapping.
 
 ## 4. Recon-to-harness workflow
 
-1. Order: `rea_recon_funcs` -> `rea_recon_harness` -> `rea_recon_tag`.
+1. Order: `reaplus_recon_funcs` -> `reaplus_recon_harness` -> `reaplus_recon_tag`.
 2. The harness is a draft: mark unreviewed C code as untested.
 3. Evidence: function candidates, harness text, tag string, case id (e.g. 3205).
 

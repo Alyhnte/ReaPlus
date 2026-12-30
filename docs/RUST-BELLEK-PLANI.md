@@ -80,7 +80,7 @@ her yazma denetim kaydına girer.
 ### 4. Araçlara bağlama (tek)
 Dosyalar: `registerReaTools.ts`, `toolMetadata.ts`, `toolsets.ts`, `conduit-core/dynamic_tools.ts`,
 `rea-domains/nextgen/WindowsNativeNext.ts`.
-`rea_mem_*` araçları eklenir; `rea_minidump_inspect` Rust yolunu kullanır. `memory_read` ve
+`reaplus_mem_*` araçları eklenir; `reaplus_minidump_inspect` Rust yolunu kullanır. `memory_read` ve
 `memory_write` açık bir debug oturumu varsa eski motorda kalır. Araç sayısı belgelerde güncellenir.
 
 ### 5. CI ve paketleme (tek)

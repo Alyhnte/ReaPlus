@@ -112,7 +112,7 @@ export function pilotContextFromCtx(ctx: ServerContext | undefined | null): Pilo
 
 // ---------------------------------------------------------------------------
 // Genelleme (Dalga D/3): paced reporter + iptal temizligi baska uzun araclara
-// da aynen uygulanabilir. Bu yardimcilar arac-bagimsizdir: rea_process_run
+// da aynen uygulanabilir. Bu yardimcilar arac-bagimsizdir: reaplus_process_run
 // pilotu degismez; baska uzun araclar (or. asamali isler) asagidaki iki parcayi
 // kullanir:
 //   1) createStageProgress: gercek asamalar -> monoton progress eslemesi.
@@ -212,17 +212,17 @@ export function createStageProgress(
 // Her girdi, aracin disaridan gozlenebilen GERCEK kilometre tasidir; SAHTE
 // progress YOKTUR: bildirim yalniz cagran, gercekten biten bir asamayi
 // advance() ile isaretlediginde paced reporter uzerinden gider.
-//   - rea_scan_repo: girdi dogrulandi -> tarama cozumlendi -> rapor sekli dogrulandi.
-//   - rea_jadx_full: apk girdisi dogrulandi -> decompile cagrisi dondu ->
+//   - reaplus_scan_repo: girdi dogrulandi -> tarama cozumlendi -> rapor sekli dogrulandi.
+//   - reaplus_jadx_full: apk girdisi dogrulandi -> decompile cagrisi dondu ->
 //     sonuc seklin dogrulandi (bloklayan senkron kosu; asmasi kabaca gercek,
 //     ara-ilerleme uretmez).
-// Elenen: rea_behavior_run kayitli arac degildir (yeni kayit yuzeyi oynatirdi);
-// rea_behavior_full saf senkron birlestirmedir (uzun degil).
+// Elenen: reaplus_behavior_run kayitli arac degildir (yeni kayit yuzeyi oynatirdi);
+// reaplus_behavior_full saf senkron birlestirmedir (uzun degil).
 // ---------------------------------------------------------------------------
 
 export const LONG_TOOL_STAGES = {
-  rea_scan_repo: ["girdi", "tarama", "rapor"],
-  rea_jadx_full: ["girdi", "decompile", "dogrula"],
+  reaplus_scan_repo: ["girdi", "tarama", "rapor"],
+  reaplus_jadx_full: ["girdi", "decompile", "dogrula"],
 } as const;
 
 export type LongToolName = keyof typeof LONG_TOOL_STAGES;

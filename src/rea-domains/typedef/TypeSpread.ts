@@ -1,5 +1,5 @@
 // TypeSpread: bilinen Windows API imzaları + register yayılımı (saf kural motoru).
-export const TYPEDEF_SPREAD_TOOLS = ["rea_typedef_oner"] as const;
+export const TYPEDEF_SPREAD_TOOLS = ["reaplus_typedef_oner"] as const;
 type Engel = { ok: false; code: "gecersiz_girdi"; neden: string };
 const engel = (n: string): Engel => ({ ok: false, code: "gecersiz_girdi", neden: n });
 // Bilinen imza tablosu: api (küçük harf) -> x64 arg sırası (rcx,rdx,r8,r9...).
@@ -28,7 +28,7 @@ function girdiyiCoz(g: unknown): { api: string; args: { reg: string }[] }[] | nu
   }).filter((c) => c.api && c.args.length);
 }
 // Çağrılara struct/arg adı öner: önce imza tablosu, sonra aynı register->aynı ad yayılımı.
-export function rea_typedef_oner(imzalarJson: string | unknown) {
+export function reaplus_typedef_oner(imzalarJson: string | unknown) {
   const cagrilar = girdiyiCoz(imzalarJson);
   if (!cagrilar || !cagrilar.length) return engel("çağrı listesi yok (cagrilar:[{api,args:[{reg}]}] beklenir)");
   const oneriler: { api: string; reg: string; oneri: string; kaynak: "imza" | "yayilim" }[] = [];
@@ -49,5 +49,5 @@ export function rea_typedef_oner(imzalarJson: string | unknown) {
     });
   }
   if (!oneriler.length) return engel("öneri üretilemedi (bilinen imza ve yayılım yok)");
-  return { ok: true as const, arac: "rea_typedef_oner", sayi: oneriler.length, oneriler };
+  return { ok: true as const, arac: "reaplus_typedef_oner", sayi: oneriler.length, oneriler };
 }

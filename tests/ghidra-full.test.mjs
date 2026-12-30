@@ -205,9 +205,9 @@ describe("ghidra analyze (gerçek headless, mini_branch.elf)", () => {
       "log Analysis/Import succeeded içermeli",
     );
   });
-  it("GHIDRA_TOOLS rea_ghidra_ prefixli", T300, () => {
+  it("GHIDRA_TOOLS reaplus_ghidra_ prefixli", T300, () => {
     assert.ok(Array.isArray(GHIDRA_TOOLS) && GHIDRA_TOOLS.length >= 2);
-    for (const ad of GHIDRA_TOOLS) assert.ok(ad.startsWith("rea_ghidra_"), `${ad} prefixli olmalı`);
+    for (const ad of GHIDRA_TOOLS) assert.ok(ad.startsWith("reaplus_ghidra_"), `${ad} prefixli olmalı`);
   });
 });
 

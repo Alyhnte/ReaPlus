@@ -11,20 +11,20 @@
 
 ## 2. Parse the source map
 
-1. Bridge: `rea_js_sourcemap(mapText)` counts `sources[]` + mapping chars.
+1. Bridge: `reaplus_js_sourcemap(mapText)` counts `sources[]` + mapping chars.
 2. Flag vendored paths (`node_modules`, `vendor/`) vs first-party sources.
 3. Evidence: source count, largest sources, mappings length.
 
 ## 3. Diff two releases
 
 1. Bridge: `compare_source_to_bundle(a, b)` for line-set `onlyA`/`onlyB`.
-2. Then `rea_diff_match` for function pairing, `rea_diff_summary` for counts.
+2. Then `reaplus_diff_match` for function pairing, `reaplus_diff_summary` for counts.
 3. Evidence: added/removed line counts, renamed-function candidates.
 
 ## 4. Hunt the suspicious chunk
 
-1. Bridge: `rea_recon_funcs` extracts candidates from the suspect chunk.
-2. Generate a C harness draft with `rea_recon_harness`, tag via `rea_recon_tag`.
+1. Bridge: `reaplus_recon_funcs` extracts candidates from the suspect chunk.
+2. Generate a C harness draft with `reaplus_recon_harness`, tag via `reaplus_recon_tag`.
 3. Evidence: candidate list, harness draft path, case tag.
 
 ## 5. Check embedded WASM

@@ -4,12 +4,12 @@
 // boolean combination rules (not naive single-string grep) at 0 extra LLM tokens.
 import fs from "node:fs";
 import path from "node:path";
-import { rea_pe_imports } from "../winpe/PeReader.js";
-import { rea_elf_deep, rea_byte_entropy } from "../binary-intel/BinaryIntel.js";
-import { rea_crypto_constants, rea_anti_analysis_scan } from "../re-workbench/CoreReIntel.js";
-import { rea_android_axml_inspect } from "../nextgen/AndroidMobileNext.js";
+import { reaplus_pe_imports } from "../winpe/PeReader.js";
+import { reaplus_elf_deep, reaplus_byte_entropy } from "../binary-intel/BinaryIntel.js";
+import { reaplus_crypto_constants, reaplus_anti_analysis_scan } from "../re-workbench/CoreReIntel.js";
+import { reaplus_android_axml_inspect } from "../nextgen/AndroidMobileNext.js";
 
-export const CAPABILITY_MATRIX_TOOLS = ["rea_capability_matrix"] as const;
+export const CAPABILITY_MATRIX_TOOLS = ["reaplus_capability_matrix"] as const;
 
 export interface CapabilityMatch {
   id: string;
@@ -542,7 +542,7 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
 
   // 1. Format-specific real symbol/import/permission extraction
   if (format === "pe") {
-    const imp = rea_pe_imports(targetPath);
+    const imp = reaplus_pe_imports(targetPath);
     if (imp.ok && Array.isArray(imp.fonksiyonlar)) {
       for (const rawFn of imp.fonksiyonlar) {
         const bare = rawFn.includes("!") ? rawFn.split("!").pop()! : rawFn;
@@ -550,7 +550,7 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
       }
     }
   } else if (format === "elf") {
-    const ed = rea_elf_deep(targetPath);
+    const ed = reaplus_elf_deep(targetPath);
     if (ed.ok && ed.details.dynamic_symbols) {
       for (const s of ed.details.dynamic_symbols.symbols) addApi(s.name);
     }
@@ -558,7 +558,7 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
 
   const permissions = new Set<string>();
   if (format === "apk") {
-    const axml = rea_android_axml_inspect(targetPath);
+    const axml = reaplus_android_axml_inspect(targetPath);
     if (axml.ok && axml.details.manifest && Array.isArray(axml.details.manifest.permissions)) {
       for (const p of axml.details.manifest.permissions) {
         permissions.add(p.toLowerCase());
@@ -583,12 +583,12 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
   }
 
   // 3. Correlate with existing RE Workbench crypto, anti-analysis & entropy engines
-  const cryptoRes = rea_crypto_constants(targetPath, { max_bytes: maxBytes });
+  const cryptoRes = reaplus_crypto_constants(targetPath, { max_bytes: maxBytes });
   const cryptoAlgos = cryptoRes.ok
     ? [...new Set(((cryptoRes.details as { algorithms?: string[] }).algorithms ?? []))]
     : [];
 
-  const antiRes = rea_anti_analysis_scan(targetPath, { max_bytes: maxBytes });
+  const antiRes = reaplus_anti_analysis_scan(targetPath, { max_bytes: maxBytes });
   const antiCategories = new Set<string>();
   const antiHits: string[] = [];
   if (antiRes.ok && antiRes.details) {
@@ -602,13 +602,13 @@ function collectIndicators(targetPath: string, maxBytes: number): IndicatorBag {
     }
   }
 
-  const ent = rea_byte_entropy(targetPath);
+  const ent = reaplus_byte_entropy(targetPath);
   const highEntropyPacked = Boolean(ent.ok && (ent.details as { likely_packed?: boolean }).likely_packed);
 
   return { apis, apisRaw, textLower, cryptoAlgos, antiCategories, antiHits, permissions, highEntropyPacked, format };
 }
 
-export function rea_capability_matrix(targetPath: string, opts: { max_bytes?: number } = {}) {
+export function reaplus_capability_matrix(targetPath: string, opts: { max_bytes?: number } = {}) {
   if (!targetPath || !fs.existsSync(targetPath)) {
     return { ok: false as const, code: "capability_unsupported" as const, reason: `File not found: ${targetPath}` };
   }
@@ -676,7 +676,7 @@ export function rea_capability_matrix(targetPath: string, opts: { max_bytes?: nu
 
   return {
     ok: true as const,
-    tool: "rea_capability_matrix" as const,
+    tool: "reaplus_capability_matrix" as const,
     path: path.resolve(targetPath),
     summary: `${capabilities.length} behavioral capability match(es) across ${Object.keys(tacticCounts).length} ATT&CK tactic(s) [score=${behaviorScore}/100, format=${bag.format}].`,
     details: {

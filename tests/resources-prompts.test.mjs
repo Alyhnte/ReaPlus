@@ -153,7 +153,7 @@ describe("prompt callback icerikleri", () => {
     const t = await metin("packer-triage", { path: "hedef.exe", focus: "yuksek entropi" });
     assert.ok(t.includes("hedef.exe"));
     assert.ok(t.includes("yuksek entropi"));
-    siraIle(t, ["rea_investigate", "rea_pe_sections", "rea_upx_info", "rea_unpack_hunt"]);
+    siraIle(t, ["reaplus_investigate", "reaplus_pe_sections", "reaplus_upx_info", "reaplus_unpack_hunt"]);
     assert.match(t, /VM\/CI/);
     assert.match(t, /hicbir arac calistirmaz/);
   });
@@ -162,7 +162,7 @@ describe("prompt callback icerikleri", () => {
     const t = await metin("dotnet-malware-triage", { path: "supheli.dll" });
     assert.ok(t.includes("supheli.dll"));
     assert.match(t, /Odak belirtilmedi/);
-    siraIle(t, ["rea_investigate", "rea_dotnet_metadata", "rea_dotnet_cil", "rea_ilspy_decompile"]);
+    siraIle(t, ["reaplus_investigate", "reaplus_dotnet_metadata", "reaplus_dotnet_cil", "reaplus_ilspy_decompile"]);
     assert.match(t, /asla calistirma/);
     assert.match(t, /VM\/CI/);
   });
@@ -170,8 +170,8 @@ describe("prompt callback icerikleri", () => {
   it("android-triage: manifest -> classes -> decompile sirasi, canli adb disarida", async () => {
     const t = await metin("android-triage", { path: "uygulama.apk", focus: "izinler" });
     assert.ok(t.includes("uygulama.apk"));
-    siraIle(t, ["rea_investigate", "rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile"]);
-    assert.match(t, /rea_adb_install.*disindadir/);
+    siraIle(t, ["reaplus_investigate", "reaplus_jadx_manifest", "reaplus_jadx_classes", "reaplus_jadx_decompile"]);
+    assert.match(t, /reaplus_adb_install.*disindadir/);
     assert.match(t, /VM\/CI/);
   });
 
@@ -180,9 +180,9 @@ describe("prompt callback icerikleri", () => {
     assert.ok(t.includes("coken.exe"));
     assert.ok(t.includes("yuksek entropi"));
     siraIle(t, [
-      "rea_investigate", "rea_pe_info", "rea_pe_imports",
-      "rea_crash_kayit_parse", "rea_crash_ozet", "rea_crash_hint",
-      "rea_behavior_full", "rea_behavior_timeline",
+      "reaplus_investigate", "reaplus_pe_info", "reaplus_pe_imports",
+      "reaplus_crash_kayit_parse", "reaplus_crash_ozet", "reaplus_crash_hint",
+      "reaplus_behavior_full", "reaplus_behavior_timeline",
     ]);
     assert.match(t, /hicbir arac calistirmaz/);
     assert.match(t, /asla calistirma/);
@@ -194,8 +194,8 @@ describe("prompt callback icerikleri", () => {
     assert.ok(t.includes("hedef.elf"));
     assert.match(t, /Odak belirtilmedi/);
     siraIle(t, [
-      "rea_investigate", "rea_pwn_elf_layout", "rea_dwarf_ozet", "rea_go_buildinfo",
-      "rea_cutter_funcs", "rea_cutter_strings", "rea_pwn_gadgets",
+      "reaplus_investigate", "reaplus_pwn_elf_layout", "reaplus_dwarf_ozet", "reaplus_go_buildinfo",
+      "reaplus_cutter_funcs", "reaplus_cutter_strings", "reaplus_pwn_gadgets",
     ]);
     assert.match(t, /does not run any tool/);
     assert.match(t, /pie/);
@@ -213,8 +213,8 @@ describe("prompt callback icerikleri", () => {
     assert.ok(t.includes("v2.exe"));
     assert.ok(t.includes("acik yamasi"));
     siraIle(t, [
-      "rea_investigate", "rea_bindiff_fonksiyonlar", "rea_bindiff_karsilastir",
-      "rea_ghidra_vt", "rea_ghidra_decompile",
+      "reaplus_investigate", "reaplus_bindiff_fonksiyonlar", "reaplus_bindiff_karsilastir",
+      "reaplus_ghidra_vt", "reaplus_ghidra_decompile",
     ]);
     assert.match(t, /hicbir arac calistirmaz/);
     assert.match(t, /VM\/CI/);
@@ -225,9 +225,9 @@ describe("prompt callback icerikleri", () => {
     assert.ok(t.includes("ornek.bin"));
     assert.ok(t.includes("rapor kapsami"));
     siraIle(t, [
-      "rea_evidence_bundle", "rea_evidence_verify",
-      "rea_obligation_ledger", "rea_obligation_advance", "rea_obligation_verify", "rea_obligation_close",
-      "rea_readiness", "rea_coverage",
+      "reaplus_evidence_bundle", "reaplus_evidence_verify",
+      "reaplus_obligation_ledger", "reaplus_obligation_advance", "reaplus_obligation_verify", "reaplus_obligation_close",
+      "reaplus_readiness", "reaplus_coverage",
     ]);
     assert.match(t, /hicbir arac calistirmaz/);
     assert.match(t, /VM\/CI/);
@@ -291,7 +291,7 @@ describe("gercek protokol (InMemoryTransport)", () => {
     const arglar = Object.fromEntries(liste.prompts[0].arguments.map((a) => [a.name, a.required]));
     assert.deepEqual(arglar, { path: true, focus: false });
     const al = await gonder("prompts/get", { name: "android-triage", arguments: { path: "uygulama.apk", focus: "ag" } });
-    assert.match(al.messages[0].content.text, /rea_jadx_manifest/);
+    assert.match(al.messages[0].content.text, /reaplus_jadx_manifest/);
     assert.match(al.messages[0].content.text, /VM\/CI/);
   });
 });

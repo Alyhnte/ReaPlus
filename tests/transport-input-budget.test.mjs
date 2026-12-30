@@ -24,35 +24,35 @@ describe("MCP-04 tasima girdi butcesi (enforceInputBudget)", () => {
   });
 
   it("sinir altinda kisit yok (null)", () => {
-    assert.equal(enforceInputBudget("rea_behavior_full", { api: "[1,2,3]" }), null);
+    assert.equal(enforceInputBudget("reaplus_behavior_full", { api: "[1,2,3]" }), null);
     assert.equal(enforceInputBudget("health", {}), null);
     assert.equal(enforceInputBudget("health", undefined), null);
   });
 
   it("tam 1024 gecer, 1025 reddedilir (sinir dahil)", () => {
     assert.equal(enforceInputBudget("hea", { dizi: Array(1024).fill(1) }), null);
-    const env = enforceInputBudget("rea_behavior_full", { dizi: Array(1025).fill(1) });
+    const env = enforceInputBudget("reaplus_behavior_full", { dizi: Array(1025).fill(1) });
     assert.ok(env, "1025 oge reddedilmeli");
     assert.equal(env.reported_limits.max_input_elements, 1024);
   });
 
   it("2000 ogreli inline JSON api dizisi resource_constraint zarfini dondurur", () => {
     const args = { api: buyukApi };
-    const env = enforceInputBudget("rea_behavior_full", args);
+    const env = enforceInputBudget("reaplus_behavior_full", args);
     assert.ok(env, "buyuk api reddedilmeli");
     assert.equal(env.code, "resource_constraint");
     assert.equal(env.resource, "transport");
-    assert.equal(env.tool, "rea_behavior_full");
+    assert.equal(env.tool, "reaplus_behavior_full");
     assert.equal(env.reported_limits.max_input_elements, 1024);
     assert.equal(env.reason, "too_many_elements");
-    assert.match(env.message, /rea_behavior_full/);
+    assert.match(env.message, /reaplus_behavior_full/);
     assert.ok(env.violations.length >= 1);
     assert.ok(env.violations.every((v) => v.elements > v.limit));
   });
 
   it("varsayilan 'full' ve acik 'full' profili siniri atlamaz; 'compact' da zorlar", () => {
     for (const profil of [undefined, "full", "compact"]) {
-      const env = enforceInputBudget("rea_behavior_full", { api: buyukApi }, profil);
+      const env = enforceInputBudget("reaplus_behavior_full", { api: buyukApi }, profil);
       assert.ok(env, `profil=${String(profil)} siniri atlamamali`);
       assert.equal(env.code, "resource_constraint");
       assert.equal(env.reported_limits.max_input_elements, 1024);
@@ -60,7 +60,7 @@ describe("MCP-04 tasima girdi butcesi (enforceInputBudget)", () => {
   });
 
   it("birden fazla dizinin toplami 1024'u asarsa reddedilir (birlesik sayim)", () => {
-    const env = enforceInputBudget("rea_behavior_full", { api: "[".concat("1,".repeat(599), "1]"), net: Array(600).fill(1) });
+    const env = enforceInputBudget("reaplus_behavior_full", { api: "[".concat("1,".repeat(599), "1]"), net: Array(600).fill(1) });
     assert.ok(env, "600+600 = 1200 > 1024 reddedilmeli");
     assert.equal(env.reported_limits.max_input_elements, 1024);
   });
@@ -74,7 +74,7 @@ describe("MCP-04 tasima girdi butcesi (enforceInputBudget)", () => {
   it("kisirma yapmaz: gelen arguman aynen durur", () => {
     const args = { api: buyukApi };
     const kopya = { ...args };
-    enforceInputBudget("rea_behavior_full", args);
+    enforceInputBudget("reaplus_behavior_full", args);
     assert.deepEqual(args, kopya);
     assert.equal(args.api.length, buyukApi.length);
   });
@@ -98,7 +98,7 @@ describe("MCP-04 tasima girdi butcesi (enforceInputBudget)", () => {
 
 describe("MCP-04 pre-dispatch zarfı (handler calismadan doner)", () => {
   it("resourceConstraintResult isError + structuredContent + text JSON tasir", () => {
-    const env = enforceInputBudget("rea_behavior_full", { api: buyukApi });
+    const env = enforceInputBudget("reaplus_behavior_full", { api: buyukApi });
     const sonuc = resourceConstraintResult(env);
     assert.equal(sonuc.isError, true);
     assert.deepEqual(sonuc.structuredContent, env);
@@ -111,7 +111,7 @@ describe("MCP-04 pre-dispatch zarfı (handler calismadan doner)", () => {
     let cagrildi = false;
     const handler = async (args) => {
       cagrildi = true;
-      return { ok: true, tool: "rea_behavior_full" };
+      return { ok: true, tool: "reaplus_behavior_full" };
     };
     // registerReaTools.ts'deki calistir()'in kullandigi minimum desendir.
     const dispatch = async (ad, args, is) => {
@@ -119,16 +119,16 @@ describe("MCP-04 pre-dispatch zarfı (handler calismadan doner)", () => {
       if (kisit) return resourceConstraintResult(kisit);
       return handler(args);
     };
-    const sonuc = await dispatch("rea_behavior_full", { api: buyukApi }, handler);
+    const sonuc = await dispatch("reaplus_behavior_full", { api: buyukApi }, handler);
     assert.equal(cagrildi, false, "handler asla cagrilmamali");
     assert.equal(sonuc.isError, true);
     assert.equal(sonuc.structuredContent.code, "resource_constraint");
     assert.equal(sonuc.structuredContent.reported_limits.max_input_elements, 1024);
     assert.notEqual(sonuc.structuredContent.ok, true, "handler uretimi ok:true gorunmemeli");
 
-    const gecerli = await dispatch("rea_behavior_full", { api: "[1,2]" }, handler);
+    const gecerli = await dispatch("reaplus_behavior_full", { api: "[1,2]" }, handler);
     assert.equal(cagrildi, true, "kucuk girdi handler'a ulasmali");
-    assert.deepEqual(gecerli, { ok: true, tool: "rea_behavior_full" });
+    assert.deepEqual(gecerli, { ok: true, tool: "reaplus_behavior_full" });
   });
 });
 

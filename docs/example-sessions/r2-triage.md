@@ -3,7 +3,7 @@
 > **Scenario:** Classify a newly received file (e.g. `tests/corpus/mini_branch.elf`)
 > in 60 seconds: what is it, how many functions does it have, what does it do at
 > entry, and which strings stand out. Then read the same target programmatically
-> through rea-plus's r2 bridge (`rea_r2_callgraph` / `rea_r2_esil`). The target
+> through rea-plus's r2 bridge (`reaplus_r2_callgraph` / `reaplus_r2_esil`). The target
 > is **not executed**.
 
 ## Prerequisites
@@ -119,13 +119,13 @@ shows the same logic in `docs/example-sessions/ghidra-analysis.md` section 5.
 ### 5) Call graph
 
 ```powershell
-node -e "import('./dist/rea-domains/r2plus/R2Plus.js').then(m=>console.log(JSON.stringify(m.rea_r2_callgraph('tests/corpus/mini_branch.elf'))))"
+node -e "import('./dist/rea-domains/r2plus/R2Plus.js').then(m=>console.log(JSON.stringify(m.reaplus_r2_callgraph('tests/corpus/mini_branch.elf'))))"
 ```
 
 Real output (via `aaa` + `agfj`; `addr` is decimal, `cagrilar` holds call targets):
 
 ```json
-{"ok":true,"arac":"rea_r2_callgraph","hedef":"tests/corpus/mini_branch.elf","fonksiyonlar":[{"ad":"entry0","addr":4194816,"cagrilar":[]}]}
+{"ok":true,"arac":"reaplus_r2_callgraph","hedef":"tests/corpus/mini_branch.elf","fonksiyonlar":[{"ad":"entry0","addr":4194816,"cagrilar":[]}]}
 ```
 
 `4194816` = `0x400200` (decimal). MCP input: `{ "path": "..." }`.
@@ -133,13 +133,13 @@ Real output (via `aaa` + `agfj`; `addr` is decimal, `cagrilar` holds call target
 ### 6) ESIL emulation (static, target does not run)
 
 ```powershell
-node -e "import('./dist/rea-domains/r2plus/R2Plus.js').then(m=>console.log(JSON.stringify(m.rea_r2_esil('tests/corpus/mini_branch.elf','0x400200',6))))"
+node -e "import('./dist/rea-domains/r2plus/R2Plus.js').then(m=>console.log(JSON.stringify(m.reaplus_r2_esil('tests/corpus/mini_branch.elf','0x400200',6))))"
 ```
 
 Real output (registers after 6 steps):
 
 ```json
-{"ok":true,"arac":"rea_r2_esil","hedef":"tests/corpus/mini_branch.elf","addr":"0x400200","adim":6,"regs":{"rax":1,"rbx":0,"rcx":0,"rdx":0,"rsi":0,"rdi":0,"r8":0,"r9":0,"r10":0,"r11":0,"r12":0,"r13":0,"r14":0,"r15":0,"rip":4194837,"rbp":18446744073709552000,"rflags":68,"rsp":0}}
+{"ok":true,"arac":"reaplus_r2_esil","hedef":"tests/corpus/mini_branch.elf","addr":"0x400200","adim":6,"regs":{"rax":1,"rbx":0,"rcx":0,"rdx":0,"rsi":0,"rdi":0,"r8":0,"r9":0,"r10":0,"r11":0,"r12":0,"r13":0,"r14":0,"r15":0,"rip":4194837,"rbp":18446744073709552000,"rflags":68,"rsp":0}}
 ```
 
 `rip` is `4194837` (`0x400205`) — during the first 6 steps `lea`/`push` prepare
@@ -149,7 +149,7 @@ step count is 6.
 
 ### 7) Batch debug (limited, honest note)
 
-`rea_r2_debug` runs the `db+dc+dr+dk` chain. On Windows it returns real output +
+`reaplus_r2_debug` runs the `db+dc+dr+dk` chain. On Windows it returns real output +
 a note (not unsupported):
 
 ```text

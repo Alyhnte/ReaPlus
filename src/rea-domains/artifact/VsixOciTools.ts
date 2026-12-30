@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { createHash } from "node:crypto";
 
-export const VSIX_OCI_TOOLS = ["rea_vsix_inspect", "rea_oci_inspect"] as const;
+export const VSIX_OCI_TOOLS = ["reaplus_vsix_inspect", "reaplus_oci_inspect"] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; reason: string };
 type Sinir = { ok: false; code: "resource_constraint"; resource: string; reason: string; maxBytes: number; size: number };
@@ -125,11 +125,11 @@ function vsixCoz(b: Buffer): VsixDetails {
   };
 }
 
-export function rea_vsix_inspect(yol: string): Sonuc<VsixDetails> {
+export function reaplus_vsix_inspect(yol: string): Sonuc<VsixDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_vsix_inspect", dosya: yol, details: vsixCoz(b) };
+    return { ok: true, tool: "reaplus_vsix_inspect", dosya: yol, details: vsixCoz(b) };
   } catch (e) {
     return engel(`vsix çözülemedi: ${(e as Error).message}`);
   }
@@ -174,7 +174,7 @@ function ociCoz(dizin: string): OciDetails {
   return { layout_version: layoutVersion, manifests };
 }
 
-export function rea_oci_inspect(yol: string): Sonuc<OciDetails> {
+export function reaplus_oci_inspect(yol: string): Sonuc<OciDetails> {
   if (!yol) return engel("yol boş");
   try {
     const st = statSync(yol);
@@ -183,7 +183,7 @@ export function rea_oci_inspect(yol: string): Sonuc<OciDetails> {
     return engel(`dizin yok/okunamadı: ${yol}`);
   }
   try {
-    return { ok: true, tool: "rea_oci_inspect", dosya: yol, details: ociCoz(yol) };
+    return { ok: true, tool: "reaplus_oci_inspect", dosya: yol, details: ociCoz(yol) };
   } catch (e) {
     return engel(`oci çözülemedi: ${(e as Error).message}`);
   }

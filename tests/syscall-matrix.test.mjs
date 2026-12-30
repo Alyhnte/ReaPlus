@@ -9,8 +9,8 @@ import {
   tracer_syscall_eslestir,
 } from "../dist/rea-domains/behavior/SyscallTable.js";
 import {
-  rea_createfilew_profili,
-  rea_regset_profili,
+  reaplus_createfilew_profili,
+  reaplus_regset_profili,
 } from "../dist/rea-domains/behavior/FileRegProfiles.js";
 
 describe("syscall matrisi (a): bilinen numaralar", () => {
@@ -69,7 +69,7 @@ describe("syscall matrisi (b): bilinmeyen numara", () => {
 describe("CreateFileW profili (c): yazma/salt ayrımı", () => {
   // GENERIC_WRITE erişimi yazmadır.
   it("yazma erişimini yazma sayar", () => {
-    const r = rea_createfilew_profili([{ api: "CreateFileW", yol: "C:\\w.txt", erisim: 0x40000000 }]);
+    const r = reaplus_createfilew_profili([{ api: "CreateFileW", yol: "C:\\w.txt", erisim: 0x40000000 }]);
     assert.equal(r.ok, true);
     assert.equal(r.details.profiller.length, 1);
     assert.equal(r.details.profiller[0].yol, "C:\\w.txt");
@@ -79,7 +79,7 @@ describe("CreateFileW profili (c): yazma/salt ayrımı", () => {
 
   // GENERIC_READ erişimi salttır (salt-okunur).
   it("salt erişimi salt sayar", () => {
-    const r = rea_createfilew_profili([{ api: "CreateFileW", yol: "C:\\r.txt", erisim: 0x80000000 }]);
+    const r = reaplus_createfilew_profili([{ api: "CreateFileW", yol: "C:\\r.txt", erisim: 0x80000000 }]);
     assert.equal(r.ok, true);
     assert.equal(r.details.profiller[0].yazma, false);
     assert.equal(r.details.profiller[0].salt, true);
@@ -87,7 +87,7 @@ describe("CreateFileW profili (c): yazma/salt ayrımı", () => {
 
   // Tracer args dizilimi: args[0]=yol, args[1]=erişim (hex metin).
   it("args diziliminden yol+erişim çıkarır", () => {
-    const r = rea_createfilew_profili([{ api: "CreateFileW", args: ["C:\\a.txt", "0x40000000"] }]);
+    const r = reaplus_createfilew_profili([{ api: "CreateFileW", args: ["C:\\a.txt", "0x40000000"] }]);
     assert.equal(r.ok, true);
     assert.equal(r.details.profiller[0].yol, "C:\\a.txt");
     assert.equal(r.details.profiller[0].erisim, 0x40000000);
@@ -96,7 +96,7 @@ describe("CreateFileW profili (c): yazma/salt ayrımı", () => {
 
   // Boş liste kapısı.
   it("boş kapı", () => {
-    const r = rea_createfilew_profili([]);
+    const r = reaplus_createfilew_profili([]);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -105,7 +105,7 @@ describe("CreateFileW profili (c): yazma/salt ayrımı", () => {
 describe("RegSet profili (d): anahtar+değer adı", () => {
   // Adlandırılmış alanlardan anahtar + değer adı.
   it("anahtar ve değer adını çıkarır", () => {
-    const r = rea_regset_profili([{ api: "RegSetValueExW", anahtar: "HKLM\\Software\\X", degerAdi: "Kurulum" }]);
+    const r = reaplus_regset_profili([{ api: "RegSetValueExW", anahtar: "HKLM\\Software\\X", degerAdi: "Kurulum" }]);
     assert.equal(r.ok, true);
     assert.equal(r.details.profiller.length, 1);
     assert.equal(r.details.profiller[0].anahtar, "HKLM\\Software\\X");
@@ -114,7 +114,7 @@ describe("RegSet profili (d): anahtar+değer adı", () => {
 
   // Tracer args dizilimi: args[0]=anahtar, args[1]=değer adı.
   it("args diziliminden anahtar+değer adı çıkarır", () => {
-    const r = rea_regset_profili([{ api: "RegSetValueExW", args: ["HKLM\\Software\\X", "Kurulum"] }]);
+    const r = reaplus_regset_profili([{ api: "RegSetValueExW", args: ["HKLM\\Software\\X", "Kurulum"] }]);
     assert.equal(r.ok, true);
     assert.equal(r.details.profiller[0].anahtar, "HKLM\\Software\\X");
     assert.equal(r.details.profiller[0].degerAdi, "Kurulum");
@@ -122,7 +122,7 @@ describe("RegSet profili (d): anahtar+değer adı", () => {
 
   // Ham işaretçi (hex) metinden sahte ad üretilmez.
   it("işaretçiden sahte ad üretmez", () => {
-    const r = rea_regset_profili([{ api: "RegSetValueExW", args: ["0x1234", "0x5678"] }]);
+    const r = reaplus_regset_profili([{ api: "RegSetValueExW", args: ["0x1234", "0x5678"] }]);
     assert.equal(r.ok, true);
     assert.equal(r.details.profiller[0].anahtar, "");
     assert.equal(r.details.profiller[0].degerAdi, "");
@@ -130,7 +130,7 @@ describe("RegSet profili (d): anahtar+değer adı", () => {
 
   // Boş liste kapısı.
   it("boş kapı", () => {
-    const r = rea_regset_profili([]);
+    const r = reaplus_regset_profili([]);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

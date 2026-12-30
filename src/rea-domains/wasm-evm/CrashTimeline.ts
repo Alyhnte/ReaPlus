@@ -26,7 +26,7 @@ function needEvents(events: CrashEvent[]): ReaCrashResult | null {
 }
 
 // Olay ekleme: sinyal/pc doğrulanır, listeye eklenir (saf fonksiyon).
-export function rea_crash_append(events: CrashEvent[], ev: CrashEvent): ReaCrashResult {
+export function reaplus_crash_append(events: CrashEvent[], ev: CrashEvent): ReaCrashResult {
   const gate = needEvents([ev]);
   if (gate) return gate;
   // Sinyal ve pc zorunludur; eksikse kayıt tutarlılığı bozulur.
@@ -34,20 +34,20 @@ export function rea_crash_append(events: CrashEvent[], ev: CrashEvent): ReaCrash
     return { ok: false, code: "capability_unsupported", reason: "sinyal/pc eksik" };
   }
   const next = [...events, ev];
-  return { ok: true, tool: "rea_crash_append", summary: `${next.length} olay`, details: { count: next.length } };
+  return { ok: true, tool: "reaplus_crash_append", summary: `${next.length} olay`, details: { count: next.length } };
 }
 
 // Timeline kurma: olayları sırayla dizip özet satırları üretir.
-export function rea_crash_timeline(events: CrashEvent[]): ReaCrashResult {
+export function reaplus_crash_timeline(events: CrashEvent[]): ReaCrashResult {
   const gate = needEvents(events);
   if (gate) return gate;
   // Her olay "i: SİNYAL @ pc (reg=n)" satırına indirgenir.
   const lines = events.map((e, i) => `${i}: ${e.signal} @ ${e.pc} (${Object.keys(e.regs).length} reg)`);
-  return { ok: true, tool: "rea_crash_timeline", summary: `${events.length} olaylı timeline`, details: { lines } };
+  return { ok: true, tool: "reaplus_crash_timeline", summary: `${events.length} olaylı timeline`, details: { lines } };
 }
 
 // Kök-neden ipucu: tekrar eden sinyal+pc çifti baskınsa onu işaretler.
-export function rea_crash_hint(events: CrashEvent[]): ReaCrashResult {
+export function reaplus_crash_hint(events: CrashEvent[]): ReaCrashResult {
   const gate = needEvents(events);
   if (gate) return gate;
   // Aynı sinyal@pc tekrar ediyorsa deterministik crash şüphesi güçlenir.
@@ -56,5 +56,5 @@ export function rea_crash_hint(events: CrashEvent[]): ReaCrashResult {
   let top = "", topN = 0;
   for (const [k, v] of freq) if (v > topN) { top = k; topN = v; }
   if (topN < 2) return { ok: false, code: "capability_unsupported", reason: "tekrar eden crash yok" };
-  return { ok: true, tool: "rea_crash_hint", summary: `baskın: ${top} x${topN}`, details: { top, topN } };
+  return { ok: true, tool: "reaplus_crash_hint", summary: `baskın: ${top} x${topN}`, details: { top, topN } };
 }

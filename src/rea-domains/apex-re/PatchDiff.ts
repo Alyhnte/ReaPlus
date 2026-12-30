@@ -7,10 +7,10 @@ import { basOku } from "../basOku.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { rea_binary_hardening, rea_elf_deep } from "../binary-intel/BinaryIntel.js";
-import { peBaslikOku, rea_pe_imports } from "../winpe/PeReader.js";
+import { reaplus_binary_hardening, reaplus_elf_deep } from "../binary-intel/BinaryIntel.js";
+import { peBaslikOku, reaplus_pe_imports } from "../winpe/PeReader.js";
 
-export const PATCH_DIFF_TOOLS = ["rea_patch_diff"] as const;
+export const PATCH_DIFF_TOOLS = ["reaplus_patch_diff"] as const;
 
 const MAX_DIFF_BYTES = 24 * 1024 * 1024;
 const SECURITY_STRING_RE = /\b(overflow|underflow|out[-_ ]?of[-_ ]?bounds|oob|invalid\s+(?:len|length|size|index|offset|header|packet|token|sig)|bounds|truncat|sanitiz|cve-\d{4}-\d+|null\s+ptr|null\s+pointer|use[- ]after[- ]free|double[- ]free|too\s+large|too\s+long|exceeds?\s+max|unauthorized|forbidden|signature\s+verif|integer\s+overflow)\b/i;
@@ -226,12 +226,12 @@ function extractAsciiStrings(buf: Buffer, maxCount = 3000): Set<string> {
 function collectSymbolSet(targetPath: string, format: string): Set<string> {
   const syms = new Set<string>();
   if (format === "PE") {
-    const imp = rea_pe_imports(targetPath);
+    const imp = reaplus_pe_imports(targetPath);
     if (imp.ok && Array.isArray(imp.fonksiyonlar)) {
       for (const fn of imp.fonksiyonlar) syms.add(fn);
     }
   } else if (format.startsWith("ELF")) {
-    const ed = rea_elf_deep(targetPath);
+    const ed = reaplus_elf_deep(targetPath);
     if (ed.ok && ed.details.dynamic_symbols) {
       for (const s of ed.details.dynamic_symbols.symbols) syms.add(s.name);
     }
@@ -239,7 +239,7 @@ function collectSymbolSet(targetPath: string, format: string): Set<string> {
   return syms;
 }
 
-export function rea_patch_diff(oldPath: string, newPath: string, opts: { max_candidates?: number } = {}) {
+export function reaplus_patch_diff(oldPath: string, newPath: string, opts: { max_candidates?: number } = {}) {
   if (!oldPath || !fs.existsSync(oldPath)) return { ok: false as const, code: "capability_unsupported" as const, reason: `old_path not found: ${oldPath}` };
   if (!newPath || !fs.existsSync(newPath)) return { ok: false as const, code: "capability_unsupported" as const, reason: `new_path not found: ${newPath}` };
 
@@ -250,8 +250,8 @@ export function rea_patch_diff(oldPath: string, newPath: string, opts: { max_can
   const regB = locateCodeRegion(bufB);
 
   // 1. Hardening / mitigation regression delta
-  const hardA = rea_binary_hardening(oldPath);
-  const hardB = rea_binary_hardening(newPath);
+  const hardA = reaplus_binary_hardening(oldPath);
+  const hardB = reaplus_binary_hardening(newPath);
   let hardeningDelta: Record<string, unknown> | null = null;
   if (hardA.ok && hardB.ok) {
     const mA = (hardA.details.mitigations ?? {}) as Record<string, unknown>;
@@ -388,7 +388,7 @@ export function rea_patch_diff(oldPath: string, newPath: string, opts: { max_can
 
   return {
     ok: true as const,
-    tool: "rea_patch_diff" as const,
+    tool: "reaplus_patch_diff" as const,
     old_path: path.resolve(oldPath),
     new_path: path.resolve(newPath),
     summary: `Patch diff (${regA.format}/${regA.arch}): ${identicalCount} identical (${relocatedIdenticalCount} relocation-matched), ${modifiedFunctions.length} modified, ${newOnlyFuncs.length} added func(s), ${securityStringsAdded.length} security-clue string(s).`,

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { R2PLUS_TOOLS, r2Tamam, r2Json, rea_r2_callgraph, rea_r2_esil, rea_r2_debug } from "../dist/rea-domains/r2plus/R2Plus.js";
+import { R2PLUS_TOOLS, r2Tamam, r2Json, reaplus_r2_callgraph, reaplus_r2_esil, reaplus_r2_debug } from "../dist/rea-domains/r2plus/R2Plus.js";
 // Gerçek hedef: conduit örneği (entry0=0x400200, 4 blok).
 const DIZIN = dirname(fileURLToPath(import.meta.url));
 const ELF = join(DIZIN, "corpus", "mini_branch.elf");
@@ -20,9 +20,9 @@ function yoksaUnsupported(s) {
   assert.equal(s.code, "capability_unsupported");
 }
 describe("r2plus kapı (mocksuz gerçek)", () => {
-  it("R2PLUS_TOOLS 3 isimli, rea_r2_ prefixli", () => {
+  it("R2PLUS_TOOLS 3 isimli, reaplus_r2_ prefixli", () => {
     assert.equal(R2PLUS_TOOLS.length, 3);
-    for (const a of R2PLUS_TOOLS) assert.ok(a.startsWith("rea_r2_"), `${a} prefixli olmalı`);
+    for (const a of R2PLUS_TOOLS) assert.ok(a.startsWith("reaplus_r2_"), `${a} prefixli olmalı`);
   });
   it("r2Tamam boolean döner", () => {
     assert.equal(typeof VAR, "boolean");
@@ -35,7 +35,7 @@ describe("r2plus kapı (mocksuz gerçek)", () => {
     assert.ok(dizi.some((f) => f.name === "entry0"), "aflj entry0 içermeli");
   });
   it("callgraph entry0 içerir", () => {
-    const s = rea_r2_callgraph(ELF);
+    const s = reaplus_r2_callgraph(ELF);
     if (!VAR) return yoksaUnsupported(s);
     if (!existsSync(ELF)) return yoksaUnsupported(s);
     assert.equal(s.ok, true);
@@ -44,17 +44,17 @@ describe("r2plus kapı (mocksuz gerçek)", () => {
     assert.ok(s.fonksiyonlar.every((f) => Array.isArray(f.cagrilar)), "cagrilar dizi olmalı");
   });
   it("callgraph: boş arg unsupported", () => {
-    const s = rea_r2_callgraph("");
+    const s = reaplus_r2_callgraph("");
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("callgraph: olmayan hedef unsupported", () => {
-    const s = rea_r2_callgraph(YOK);
+    const s = reaplus_r2_callgraph(YOK);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("esil regs eax/edi ailesini gösterir", () => {
-    const s = rea_r2_esil(ELF, BP, 20);
+    const s = reaplus_r2_esil(ELF, BP, 20);
     if (!VAR) return yoksaUnsupported(s);
     if (!existsSync(ELF)) return yoksaUnsupported(s);
     assert.equal(s.ok, true);
@@ -63,32 +63,32 @@ describe("r2plus kapı (mocksuz gerçek)", () => {
     assert.ok(adlar.includes("rdi") || adlar.includes("edi"), "rdi/edi olmalı");
   });
   it("esil: boş arg unsupported", () => {
-    const b1 = rea_r2_esil("", BP);
+    const b1 = reaplus_r2_esil("", BP);
     assert.equal(b1.ok, false);
     assert.equal(b1.code, "capability_unsupported");
-    const b2 = rea_r2_esil(ELF, "");
+    const b2 = reaplus_r2_esil(ELF, "");
     assert.equal(b2.ok, false);
     assert.equal(b2.code, "capability_unsupported");
   });
   it("esil: olmayan hedef unsupported", () => {
-    const s = rea_r2_esil(YOK, BP);
+    const s = reaplus_r2_esil(YOK, BP);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("debug kapısı: hedef yoksa unsupported", () => {
-    const s = rea_r2_debug(YOK, BP);
+    const s = reaplus_r2_debug(YOK, BP);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });
   it("debug: boş arg unsupported", () => {
-    const b1 = rea_r2_debug("", BP);
+    const b1 = reaplus_r2_debug("", BP);
     assert.equal(b1.ok, false);
-    const b2 = rea_r2_debug(ELF, "");
+    const b2 = reaplus_r2_debug(ELF, "");
     assert.equal(b2.ok, false);
     assert.equal(b2.code, "capability_unsupported");
   });
   it("debug: gerçek r2 çıktısı+notu (unsupported DEĞİL)", () => {
-    const s = rea_r2_debug(ELF, BP);
+    const s = reaplus_r2_debug(ELF, BP);
     if (!VAR) return yoksaUnsupported(s);
     if (!existsSync(ELF)) return yoksaUnsupported(s);
     assert.equal(s.ok, true);

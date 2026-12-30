@@ -129,7 +129,7 @@ describe("conduit metadata (birim)", () => {
   });
 
   it("bilinmeyen/yeni conduit adi ve rea adi metadata almaz", () => {
-    for (const ad of ["debug_quantum", "health2", "session_open_v2", "rea_sniff", ""]) {
+    for (const ad of ["debug_quantum", "health2", "session_open_v2", "reaplus_sniff", ""]) {
       assert.equal(conduitToolMetadata(ad), undefined, `"${ad}" metadata almamali`);
     }
   });
@@ -351,15 +351,15 @@ describe("conduit yuzeyi (gercek protokol, InMemoryTransport)", () => {
   });
 
   it("sarmalayici rea yuzune sizmaz: rea isaretleri aynen durur", async () => {
-    const selector = araclar.find((t) => t.name === "rea_evm_selector");
+    const selector = araclar.find((t) => t.name === "reaplus_evm_selector");
     assert.equal(selector.annotations?.readOnlyHint, true);
     assert.equal(selector.outputSchema?.type, "object");
     // pwn_elf_layout dosya okur, readOnly kalir; outputSchema rea tarafindan gelir.
-    const pe = araclar.find((t) => t.name === "rea_pwn_elf_layout");
-    assert.equal(pe.annotations?.readOnlyHint, true, "rea_pwn_elf_layout rea readOnly isaretini korumali");
+    const pe = araclar.find((t) => t.name === "reaplus_pwn_elf_layout");
+    assert.equal(pe.annotations?.readOnlyHint, true, "reaplus_pwn_elf_layout rea readOnly isaretini korumali");
     assert.equal(pe.outputSchema?.type, "object");
-    const kapsama = await bag.gonder("tools/call", { name: "rea_coverage", arguments: { incelenen: 1, toplam: 4 } });
-    assert.equal(ikiKanalAyni(kapsama, "rea_coverage").oran, 0.25);
+    const kapsama = await bag.gonder("tools/call", { name: "reaplus_coverage", arguments: { incelenen: 1, toplam: 4 } });
+    assert.equal(ikiKanalAyni(kapsama, "reaplus_coverage").oran, 0.25);
   });
 
   it("health cagrisi: structuredContent text JSON ile ayni, sema alanlari dolu", async () => {

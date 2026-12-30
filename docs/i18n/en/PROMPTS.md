@@ -17,7 +17,7 @@ resources, 7 prompts.
 **Sample call:**
 
 ```json
-{ "name": "rea_investigate", "arguments": { "path": "sample.exe" } }
+{ "name": "reaplus_investigate", "arguments": { "path": "sample.exe" } }
 ```
 
 **Expected output:** object with `ok/plan/skor/tip/motor/yedekler` fields
@@ -31,7 +31,7 @@ resources, 7 prompts.
 **Sample call:**
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 **Expected output:** object with `ok/paket/izinler/aktiviteler` fields;
@@ -46,7 +46,7 @@ events (no execution, pure function).
 **Sample call:**
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -67,7 +67,7 @@ get a per-file next-tool plan.
 **Sample call:**
 
 ```json
-{ "name": "rea_scan_repo", "arguments": { "path": "<target-dir>" } }
+{ "name": "reaplus_scan_repo", "arguments": { "path": "<target-dir>" } }
 ```
 
 **Expected output:** `summary` text (in the `5 dosya, 5 tip …` form) +
@@ -82,12 +82,12 @@ download in Microsoft symbol server layout (integrity-checked + cached).
 **Sample call:**
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-info.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-info.exe>'))))"
 ```
 
-**Expected output:** in step 1, `pdb/guid/yas` (`rea_pdb_yolu` fields:
+**Expected output:** in step 1, `pdb/guid/yas` (`reaplus_pdb_yolu` fields:
 `arac, dosya, guid, ok, pdb, yas`); in step 2, a
-`Ad/GUID-tiresiz+YAŞ/Ad`-layout URL with `yol/cache` info (`rea_pdb_indir`
+`Ad/GUID-tiresiz+YAŞ/Ad`-layout URL with `yol/cache` info (`reaplus_pdb_indir`
 fields: `arac, cache, dosya, guid, ok, pdb, url, yas, yol`);
 `butunluk_hatasi` on corrupt content, `cache:true` on the second call.
 
@@ -99,12 +99,12 @@ added/removed/changed/unchanged sets (N-day review input).
 **Sample call:**
 
 ```json
-{ "name": "rea_bindiff_karsilastir", "arguments": { "text": "<rea_bindiff_fonksiyonlar output>" } }
+{ "name": "reaplus_bindiff_karsilastir", "arguments": { "text": "<reaplus_bindiff_fonksiyonlar output>" } }
 ```
 
 **Expected output:** object with
 `aynen/cikarilan/degisen/eklenen/eski/yeni/istatistik/ozet` fields; the input
-is `rea_bindiff_fonksiyonlar` (`path` required) output.
+is `reaplus_bindiff_fonksiyonlar` (`path` required) output.
 
 ## 7) Pcap — "which streams are in this capture, does TLS decrypt?"
 
@@ -114,13 +114,13 @@ keylog is present.
 **Sample call:**
 
 ```json
-{ "name": "rea_pcap_oku", "arguments": { "path": "ornek.pcap" } }
+{ "name": "reaplus_pcap_oku", "arguments": { "path": "ornek.pcap" } }
 ```
 
 With keylog:
 
 ```json
-{ "name": "rea_pcap_oku", "arguments": { "path": "ornek.pcap", "keylog": "sslkeylog.txt" } }
+{ "name": "reaplus_pcap_oku", "arguments": { "path": "ornek.pcap", "keylog": "sslkeylog.txt" } }
 ```
 
 **Expected output:** reassembled stream list inside `details/summary`
@@ -135,13 +135,13 @@ returned with encrypted content undecrypted.
 **Sample call:**
 
 ```json
-{ "name": "rea_android_dinamik_recete", "arguments": { "path": "ornek.apk" } }
+{ "name": "reaplus_android_dinamik_recete", "arguments": { "path": "ornek.apk" } }
 ```
 
 Then, with the recipe text:
 
 ```json
-{ "name": "rea_android_recete_dogrula", "arguments": { "text": "<recipe-text>" } }
+{ "name": "reaplus_android_recete_dogrula", "arguments": { "text": "<recipe-text>" } }
 ```
 
 **Expected output:** the first returns an object with a `recete` field; the
@@ -197,10 +197,10 @@ behavior.
 { "name": "pe-crash-triage", "arguments": { "path": "sample.exe", "focus": "high entropy" } }
 ```
 
-**Expected output:** text flow: `rea_investigate` → `rea_pe_info` /
-`rea_pe_sections` / `rea_pe_imports` → `rea_crash_kayit_parse` /
-`rea_crash_ozet` / `rea_crash_timeline` / `rea_crash_hint` →
-`rea_behavior_full` / `rea_behavior_timeline` → `rea_pdb_yolu` (if present);
+**Expected output:** text flow: `reaplus_investigate` → `reaplus_pe_info` /
+`reaplus_pe_sections` / `reaplus_pe_imports` → `reaplus_crash_kayit_parse` /
+`reaplus_crash_ozet` / `reaplus_crash_timeline` / `reaplus_crash_hint` →
+`reaplus_behavior_full` / `reaplus_behavior_timeline` → `reaplus_pdb_yolu` (if present);
 the result includes the triage item, static findings, the strength of the
 crash evidence, and the behavior summary + a confidence level per finding.
 
@@ -215,10 +215,10 @@ gadget candidates for an ELF/Linux target in order.
 { "name": "elf-linux-triage", "arguments": { "path": "target.elf" } }
 ```
 
-**Expected output:** text flow: `rea_investigate` → `rea_pwn_elf_layout` →
-`rea_dwarf_ozet` → `rea_go_buildinfo` / `rea_go_funclines` (if Go) →
-`rea_cutter_funcs` / `rea_cutter_strings` (or Ghidra: `rea_ghidra_analyze` →
-`rea_ghidra_funcs` / `rea_ghidra_strings`) → `rea_pwn_gadgets`; the result
+**Expected output:** text flow: `reaplus_investigate` → `reaplus_pwn_elf_layout` →
+`reaplus_dwarf_ozet` → `reaplus_go_buildinfo` / `reaplus_go_funclines` (if Go) →
+`reaplus_cutter_funcs` / `reaplus_cutter_strings` (or Ghidra: `reaplus_ghidra_analyze` →
+`reaplus_ghidra_funcs` / `reaplus_ghidra_strings`) → `reaplus_pwn_gadgets`; the result
 includes the ELF type + mitigation state (NX/PIE/RELRO/canary), symbol/gadget
 evidence, and a confidence level.
 
@@ -233,10 +233,10 @@ changed functions to determine the patch's impact area.
 { "name": "binary-diff", "arguments": { "eski": "v1.exe", "yeni": "v2.exe", "focus": "patch diff" } }
 ```
 
-**Expected output:** text flow: `rea_investigate` (both versions) →
-`rea_bindiff_fonksiyonlar` (old + new) → `rea_bindiff_karsilastir` (input
-JSON: `{"eski": "<old>", "yeni": "<new>"}`) → `rea_ghidra_vt` (if Ghidra is
-available) → `rea_ghidra_decompile` (changed function addresses); the result
+**Expected output:** text flow: `reaplus_investigate` (both versions) →
+`reaplus_bindiff_fonksiyonlar` (old + new) → `reaplus_bindiff_karsilastir` (input
+JSON: `{"eski": "<old>", "yeni": "<new>"}`) → `reaplus_ghidra_vt` (if Ghidra is
+available) → `reaplus_ghidra_decompile` (changed function addresses); the result
 includes added / removed / changed functions + evidence per function
 (hash/signature/address) and the patch impact area.
 
@@ -252,10 +252,10 @@ ratio.
 { "name": "evidence-report", "arguments": { "path": "sample.bin", "focus": "report coverage" } }
 ```
 
-**Expected output:** text flow: `rea_investigate` → `rea_evidence_bundle` →
-`rea_evidence_verify` → `rea_obligation_ledger` / `rea_obligation_advance` /
-`rea_obligation_verify` / `rea_obligation_close` → `rea_readiness` /
-`rea_coverage` → `rea_missing_reason` (missing tool); the result includes an
+**Expected output:** text flow: `reaplus_investigate` → `reaplus_evidence_bundle` →
+`reaplus_evidence_verify` → `reaplus_obligation_ledger` / `reaplus_obligation_advance` /
+`reaplus_obligation_verify` / `reaplus_obligation_close` → `reaplus_readiness` /
+`reaplus_coverage` → `reaplus_missing_reason` (missing tool); the result includes an
 executive summary, a finding list (finding + evidence + confidence), the
 evidence digest, obligation-chain state, the readiness score, and the coverage
 ratio.

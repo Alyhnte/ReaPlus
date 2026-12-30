@@ -1,7 +1,7 @@
 // http-policy.test.mjs: tokensiz HTTP salt-okunur politikasi, audit ve limitler.
 // Kos: npm run build sonrasi `node --test tests/http-policy.test.mjs`.
 // Protokol kaniti InMemoryTransport iledir; canli surec/debugger yoktur, yalniz
-// allowlist'teki saf bir arac (rea_evm_selector) audit kaniti icin cagrilir.
+// allowlist'teki saf bir arac (reaplus_evm_selector) audit kaniti icin cagrilir.
 // Sozlesme: readOnlyOnly (startHttp'de DBG_BRIDGE_TOKEN yokken acilir) yalniz
 // 44 araci kaydeder ve REA_TOOLSETS ile kesisir; token'li yol (readOnlyOnly
 // false) 171'i aynen korur; audit JSONL'e arguman/yol/token sizmaz.
@@ -27,17 +27,17 @@ import { REA_SERVER_INFO_URI, REA_CAPABILITIES_SAFETY_URI, REA_PROMPT_NAMES } fr
 const TEHLIKELI_ORNEKLER = [
   "debug_open", "debug_attach", "debug_memory", "session_open", "session_close",
   "open_target", "disassemble", "events_pull", "explain", "prerequisites",
-  "rea_process_run", "rea_frida_api", "rea_r2_debug", "rea_browser_nav",
-  "rea_browser_shot", "rea_adb_install", "rea_adb_devices", "rea_net_capture",
-  "rea_ghidra_analyze", "rea_jadx_full", "rea_apktool_build", "rea_upx_unpack",
-  "rea_ilspy_decompile", "rea_investigate", "rea_pe_info", "rea_scan_repo",
-  "rea_fs_snapshot", "rea_crash_kayit_parse", "rea_jeb_sorgu", "rea_storage_dump",
-  "rea_obligation_advance", "rea_evidence_bundle", "rea_managed_verify",
+  "reaplus_process_run", "reaplus_frida_api", "reaplus_r2_debug", "reaplus_browser_nav",
+  "reaplus_browser_shot", "reaplus_adb_install", "reaplus_adb_devices", "reaplus_net_capture",
+  "reaplus_ghidra_analyze", "reaplus_jadx_full", "reaplus_apktool_build", "reaplus_upx_unpack",
+  "reaplus_ilspy_decompile", "reaplus_investigate", "reaplus_pe_info", "reaplus_scan_repo",
+  "reaplus_fs_snapshot", "reaplus_crash_kayit_parse", "reaplus_jeb_sorgu", "reaplus_storage_dump",
+  "reaplus_obligation_advance", "reaplus_evidence_bundle", "reaplus_managed_verify",
 ];
 
 const GUVENLI_ORNEKLER = [
-  "health", "rea_evm_selector", "rea_wasm_exports", "rea_evm_disasm",
-  "rea_sniff", "rea_coverage", "rea_readiness", "rea_fs_diff", "rea_typedef_oner",
+  "health", "reaplus_evm_selector", "reaplus_wasm_exports", "reaplus_evm_disasm",
+  "reaplus_sniff", "reaplus_coverage", "reaplus_readiness", "reaplus_fs_diff", "reaplus_typedef_oner",
 ];
 
 function envIle(degisiklik, is) {
@@ -123,13 +123,13 @@ describe("allowlist + kesisim (birim)", () => {
     assert.deepEqual([...httpReadOnlyAllowed(null, true)].sort(), [...HTTP_READ_ONLY_TOOLS].sort());
     const kesisim = httpReadOnlyAllowed(parseToolsets("debug").allowedTools, true);
     assert.equal(kesisim.size, 13); // cekirdekten 6 + behavior/crash/fs_diff'ten 7 saf arac
-    assert.ok(kesisim.has("health") && kesisim.has("rea_sniff") && kesisim.has("rea_fs_diff"));
-    assert.ok(!kesisim.has("debug_open") && !kesisim.has("rea_frida_api"));
-    assert.ok(!kesisim.has("rea_investigate") && !kesisim.has("prerequisites"), "cekirdekteki saf olmayanlar da duser");
+    assert.ok(kesisim.has("health") && kesisim.has("reaplus_sniff") && kesisim.has("reaplus_fs_diff"));
+    assert.ok(!kesisim.has("debug_open") && !kesisim.has("reaplus_frida_api"));
+    assert.ok(!kesisim.has("reaplus_investigate") && !kesisim.has("prerequisites"), "cekirdekteki saf olmayanlar da duser");
     const minimal = httpReadOnlyAllowed(parseToolsets("minimal").allowedTools, true);
     assert.deepEqual(
       [...minimal].sort(),
-      ["health", "rea_best_motor", "rea_config_suggest", "rea_fallback", "rea_missing_reason", "rea_sniff"].sort(),
+      ["health", "reaplus_best_motor", "reaplus_config_suggest", "reaplus_fallback", "reaplus_missing_reason", "reaplus_sniff"].sort(),
     );
   });
 });
@@ -223,14 +223,14 @@ describe("createAuditLogger (birim)", () => {
     const log = createAuditLogger({ path: "audit.jsonl", append: (_p, s) => satirlar.push(s) });
     assert.equal(log.enabled, true);
     log.record({
-      ts: "2026-01-01T00:00:00.000Z", transport: "http", tool: "rea_evm_selector",
+      ts: "2026-01-01T00:00:00.000Z", transport: "http", tool: "reaplus_evm_selector",
       durationMs: 12.6, isError: false, arguments: { sig: "GIZLI-ISARET" }, token: "GIZLI-TOKEN",
     });
     assert.equal(satirlar.length, 1);
     const kayit = JSON.parse(satirlar[0]);
     assert.deepEqual(Object.keys(kayit), ["ts", "transport", "tool", "durationMs", "isError"]);
     assert.deepEqual(kayit, {
-      ts: "2026-01-01T00:00:00.000Z", transport: "http", tool: "rea_evm_selector", durationMs: 13, isError: false,
+      ts: "2026-01-01T00:00:00.000Z", transport: "http", tool: "reaplus_evm_selector", durationMs: 13, isError: false,
     });
     assert.ok(!satirlar[0].includes("GIZLI"), "arguman/token satıra giremez");
   });
@@ -284,7 +284,7 @@ describe("fabrika yuzeyleri (gercek protokol, InMemoryTransport)", () => {
           assert.equal(araclar.length, 296, `opts: ${JSON.stringify(opts)}`);
           const kume = new Set(araclar);
           for (const ad of HTTP_READ_ONLY_TOOLS) assert.ok(kume.has(ad), `allowlist ismi gercek arac degil: ${ad}`);
-          for (const ad of ["debug_open", "rea_frida_api", "rea_browser_nav"]) assert.ok(kume.has(ad), `tam yuzeyde olmali: ${ad}`);
+          for (const ad of ["debug_open", "reaplus_frida_api", "reaplus_browser_nav"]) assert.ok(kume.has(ad), `tam yuzeyde olmali: ${ad}`);
         });
       }
     });
@@ -296,7 +296,7 @@ describe("fabrika yuzeyleri (gercek protokol, InMemoryTransport)", () => {
         const araclar = await aracAdlari(gonder);
         assert.deepEqual(
           [...araclar].sort(),
-          ["health", "rea_best_motor", "rea_config_suggest", "rea_fallback", "rea_missing_reason", "rea_sniff"].sort(),
+          ["health", "reaplus_best_motor", "reaplus_config_suggest", "reaplus_fallback", "reaplus_missing_reason", "reaplus_sniff"].sort(),
         );
       });
       // Ayni toolset token'li yolda minimal'in 8 aracini aynen verir.
@@ -314,13 +314,13 @@ describe("fabrika yuzeyleri (gercek protokol, InMemoryTransport)", () => {
         await oturumda({ readOnlyOnly: true, transport: "http", auditLogPath: auditYolu }, async (gonder) => {
           await aracAdlari(gonder); // listeleme audit'e yazilmaz (yalniz arac cagrilari)
           const okYanit = await gonder("tools/call", {
-            name: "rea_evm_selector",
+            name: "reaplus_evm_selector",
             arguments: { sig: "transfer(address,uint256)" },
           });
           assert.ok(!okYanit.isError, "saf arac basarili olmali");
           assert.ok(JSON.stringify(okYanit).includes("0xa9059cbb"), "selector sonucu gercek olmali");
           const hataYanit = await gonder("tools/call", {
-            name: "rea_evm_selector",
+            name: "reaplus_evm_selector",
             arguments: { sig: "parantezsiz-imza" },
           });
           assert.equal(hataYanit.isError, true, "gecersiz girdi isError zarfi donmeli");
@@ -332,7 +332,7 @@ describe("fabrika yuzeyleri (gercek protokol, InMemoryTransport)", () => {
       for (const kayit of kayitlar) {
         assert.deepEqual(Object.keys(kayit), ["ts", "transport", "tool", "durationMs", "isError"]);
         assert.equal(kayit.transport, "http");
-        assert.equal(kayit.tool, "rea_evm_selector");
+        assert.equal(kayit.tool, "reaplus_evm_selector");
         assert.ok(typeof kayit.durationMs === "number" && kayit.durationMs >= 0);
         assert.ok(!Number.isNaN(Date.parse(kayit.ts)), "ts gecerli ISO zaman olmali");
       }

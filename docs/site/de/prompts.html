@@ -33,21 +33,21 @@ Oberfläche: <strong>191 Werkzeuge</strong>, <strong>187 outputSchema</strong>, 
 <h2 id="1-triage--was-ist-diese-datei-wo-fange-ich-an">1) Triage — „Was ist diese Datei, wo fange ich an?“</h2>
 <p><strong>Ziel:</strong> Eine unbekannte Datei in einem Aufruf klassifizieren und den Folgeplan erhalten.</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
 <p><strong>Erwartete Ausgabe:</strong> Objekt mit den Feldern <code>ok/plan/skor/tip/motor/yedekler</code> (<code>outputSchema</code>-
 Felder: <code>arac, motor, ok, plan, skor, tip, yedekler</code>); Typ (pe/elf/apk/…),
 Konfidenz-Score und empfohlene Engine + Fallback-Planliste.</p>
 <h2 id="2-manifest--paket-berechtigungen-aktivitäten-dieser-apk">2) Manifest — „Paket, Berechtigungen, Aktivitäten dieser APK?“</h2>
 <p><strong>Ziel:</strong> Die <code>AndroidManifest.xml</code>-Identität der APK mit jadx auflösen.</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
 <p><strong>Erwartete Ausgabe:</strong> Objekt mit den Feldern <code>ok/paket/izinler/aktiviteler</code>; ohne jadx kein
 erfundenes Manifest, sondern <code>capability_unsupported</code> + Installationshinweis.</p>
 <h2 id="3-verhalten--ereignisse-auf-eine-timeline-legen">3) Verhalten — „Ereignisse auf eine Timeline legen“</h2>
 <p><strong>Ziel:</strong> Aus API-/Syscall-/Netz-/Datei-/Prozess-Ereignissen eine quellenpriorisierte Zusammenfassung erzeugen
 (keine Ausführung, reine Funktion).</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.rea_behavior_timeline([
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.reaplus_behavior_timeline([
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:3,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
  {\&quot;kaynak\&quot;:\&quot;net\&quot;,\&quot;zaman\&quot;:1,\&quot;detay\&quot;:\&quot;dns:ornek.test\&quot;},
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:2,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
@@ -60,7 +60,7 @@ plus Details <code>sıralı/sayılar/top_api/ilk/son</code>; bei leerer Liste
 <p><strong>Ziel:</strong> PE-/ELF-/APK-/JS-/WASM-Dateien in einem Verzeichnis per Magie-Byte erkennen und
 pro Datei einen Folgewerkzeug-Plan erhalten.</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;hedef-dizin&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;hedef-dizin&gt;&quot; } }</code></pre>
 <p><strong>Erwartete Ausgabe:</strong> <code>summary</code>-Text (Format <code>5 dosya, 5 tip …</code>) +
 <code>details.tipler</code>-Zählung + <code>details.planlar</code> (Datei → empfohlene Engine);
 in einem ziellosen Verzeichnis leere Liste (<code>ok:true</code>).</p>
@@ -68,24 +68,24 @@ in einem ziellosen Verzeichnis leere Liste (<code>ok:true</code>).</p>
 <p><strong>Ziel:</strong> Aus dem CodeView-RSDS-Datensatz der PE die PDB-Identität auflösen, im Microsoft-Symbol-
 server-Layout herunterladen (mit Integrität + Cache).</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.rea_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
-<p><strong>Erwartete Ausgabe:</strong> In Schritt 1 <code>pdb/guid/yas</code> (<code>rea_pdb_yolu</code>-Felder:
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
+<p><strong>Erwartete Ausgabe:</strong> In Schritt 1 <code>pdb/guid/yas</code> (<code>reaplus_pdb_yolu</code>-Felder:
 <code>arac, dosya, guid, ok, pdb, yas</code>); in Schritt 2 URL im Layout <code>Name/GUID-ohne-Bindestriche+ALTER/Name</code>,
-<code>yol/cache</code>-Info (<code>rea_pdb_indir</code>-Felder:
+<code>yol/cache</code>-Info (<code>reaplus_pdb_indir</code>-Felder:
 <code>arac, cache, dosya, guid, ok, pdb, url, yas, yol</code>); bei kaputtem Inhalt
 <code>butunluk_hatasi</code>, beim zweiten Aufruf <code>cache:true</code>.</p>
 <h2 id="6-diff--was-ist-der-funktionsunterschied-zwischen-zwei-versionen">6) Diff — „Was ist der Funktionsunterschied zwischen zwei Versionen?“</h2>
 <p><strong>Ziel:</strong> Die Funktionslisten zweier Binärversionen vergleichen und die Mengen hinzugefügt/entfernt/geändert/unverändert erhalten (Einstieg in N-day-Analyse).</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;rea_bindiff_fonksiyonlar çıktısı&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;reaplus_bindiff_fonksiyonlar çıktısı&gt;&quot; } }</code></pre>
 <p><strong>Erwartete Ausgabe:</strong> Objekt mit den Feldern <code>aynen/cikarilan/degisen/eklenen/eski/yeni/istatistik/ozet</code>;
-Eingabe ist die Ausgabe von <code>rea_bindiff_fonksiyonlar</code> (<code>path</code> Pflicht).</p>
+Eingabe ist die Ausgabe von <code>reaplus_bindiff_fonksiyonlar</code> (<code>path</code> Pflicht).</p>
 <h2 id="7-pcap--welche-ströme-hat-dieser-mitschnitt-löst-sich-tls">7) Pcap — „Welche Ströme hat dieser Mitschnitt, löst sich TLS?“</h2>
 <p><strong>Ziel:</strong> Ströme in einer PCAP-Datei reassemblieren; bei Keylog TLS-Inhalte entschlüsseln.</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
 <p>Mit Keylog:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
 <p><strong>Erwartete Ausgabe:</strong> Reassemblierte Stromliste in <code>details/summary</code>
 (<code>outputSchema</code> vorhanden); <code>keylog</code> ist optional, ohne Angabe kommen
 verschlüsselte Inhalte unentschlüsselt als Meta-Ströme zurück.</p>
@@ -93,9 +93,9 @@ verschlüsselte Inhalte unentschlüsselt als Meta-Ströme zurück.</p>
 <p><strong>Ziel:</strong> Aus einem APK-Pfad eine trockengeprüfte dynamische Analyse-Rezeptur erzeugen
 (keine Ausführung, Plan + Verifikation).</p>
 <p><strong>Beispielaufruf:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
 <p>Danach mit dem Rezepturtext:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recete-metni&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recete-metni&gt;&quot; } }</code></pre>
 <p><strong>Erwartete Ausgabe:</strong> Erstens Objekt mit Feld <code>recete</code>; zweitens Verifikationsergebnis mit den Feldern <code>adim_sayisi/ok</code>.</p>
 <h2 id="9-fuzz--stürzen-parser-bei-kaputter-eingabe-ab">9) Fuzz — „Stürzen Parser bei kaputter Eingabe ab?“</h2>
 <p><strong>Ziel:</strong> PE-/ELF-/WASM-/Metadata-Parser mit Korpus-Seeds mit kaputter

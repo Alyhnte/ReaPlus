@@ -6,25 +6,25 @@ import os from "node:os";
 import path from "node:path";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import {
-  rea_crypto_constants,
-  rea_anti_analysis_scan,
-  rea_string_deobfuscate,
-  rea_protobuf_wire_decode,
+  reaplus_crypto_constants,
+  reaplus_anti_analysis_scan,
+  reaplus_string_deobfuscate,
+  reaplus_protobuf_wire_decode,
 } from "../dist/rea-domains/re-workbench/CoreReIntel.js";
 import {
   getCacheSlot,
   markCacheReady,
   touchCacheHit,
-  rea_project_cache,
+  reaplus_project_cache,
 } from "../dist/rea-domains/re-workbench/ProjectCache.js";
-import { rea_kb_annotate, rea_kb_export } from "../dist/rea-domains/re-workbench/KnowledgeBase.js";
+import { reaplus_kb_annotate, reaplus_kb_export } from "../dist/rea-domains/re-workbench/KnowledgeBase.js";
 import {
   disassembleCil,
   decodeVlqMappings,
-  rea_dotnet_cil_inspect,
-  rea_js_deobfuscate,
-  rea_android_jni_map,
-  rea_pcap_streams_ja3,
+  reaplus_dotnet_cil_inspect,
+  reaplus_js_deobfuscate,
+  reaplus_android_jni_map,
+  reaplus_pcap_streams_ja3,
   parseTlsClientHelloJa3,
 } from "../dist/rea-domains/re-workbench/DeepDomainUpgrades.js";
 import { createReaPlusMcpServer } from "../dist/server.js";
@@ -187,7 +187,7 @@ function buildSyntheticDex(classDesc, methodName) {
 }
 
 describe("Pillar 1: Zero-Dep Core RE Intel", () => {
-  it("rea_crypto_constants detects AES S-Box, ChaCha20 sigma, SHA-256 K-table and Base64", () => {
+  it("reaplus_crypto_constants detects AES S-Box, ChaCha20 sigma, SHA-256 K-table and Base64", () => {
     const sample = Buffer.concat([
       Buffer.alloc(64, 0x90),
       Buffer.from("637c777bf26b6fc53001672bfed7ab76", "hex"), // AES S-Box
@@ -197,7 +197,7 @@ describe("Pillar 1: Zero-Dep Core RE Intel", () => {
       Buffer.from("982f8a4291443771cffbc0b5a5dbb5e9", "hex"), // SHA-256 K LE
     ]);
     const p = writeTmp("crypto.bin", sample);
-    const r = rea_crypto_constants(p);
+    const r = reaplus_crypto_constants(p);
     assert.equal(r.ok, true);
     assert.ok(r.details.algorithms.includes("AES"));
     assert.ok(r.details.algorithms.includes("ChaCha20/Salsa20"));
@@ -205,14 +205,14 @@ describe("Pillar 1: Zero-Dep Core RE Intel", () => {
     assert.ok(r.details.hits.length >= 3);
   });
 
-  it("rea_anti_analysis_scan detects Anti-Debug, Anti-Frida, Anti-VM, Anti-Root & PEB opcode", () => {
+  it("reaplus_anti_analysis_scan detects Anti-Debug, Anti-Frida, Anti-VM, Anti-Root & PEB opcode", () => {
     const sample = Buffer.concat([
       Buffer.from("IsDebuggerPresent\0NtQueryInformationProcess\0", "ascii"),
       Buffer.from("frida-server\0VBoxGuest\0/system/xbin/su\0", "ascii"),
       Buffer.from("65488b042560000000", "hex"), // gs:[0x60] x64 PEB direct read
     ]);
     const p = writeTmp("anti.bin", sample);
-    const r = rea_anti_analysis_scan(p);
+    const r = reaplus_anti_analysis_scan(p);
     assert.equal(r.ok, true);
     assert.ok(r.details.anti_analysis_score >= 60);
     assert.ok(r.details.counts_by_category.anti_debug >= 3);
@@ -221,7 +221,7 @@ describe("Pillar 1: Zero-Dep Core RE Intel", () => {
     assert.ok(r.details.counts_by_category.anti_root_tamper >= 1);
   });
 
-  it("rea_string_deobfuscate reconstructs x86 stack strings, 1-byte XOR URLs, explicit XOR & Base64", () => {
+  it("reaplus_string_deobfuscate reconstructs x86 stack strings, 1-byte XOR URLs, explicit XOR & Base64", () => {
     // Stack string "secret_c2" via mov byte [rbp-16..rbp-8], imm8 (C6 45 disp imm)
     const stackText = "secret_c2";
     const stackOps = [];
@@ -235,14 +235,14 @@ describe("Pillar 1: Zero-Dep Core RE Intel", () => {
     const b64 = Buffer.from(Buffer.from("Authorization: Bearer super_secret_token_99", "utf8").toString("base64"), "ascii");
 
     const p = writeTmp("obf.bin", Buffer.concat([Buffer.from(stackOps), Buffer.alloc(16), xorUrl, Buffer.alloc(16), b64]));
-    const r = rea_string_deobfuscate(p, { xor_key: "0x5a" });
+    const r = reaplus_string_deobfuscate(p, { xor_key: "0x5a" });
     assert.equal(r.ok, true);
     assert.ok(r.details.stack_strings.some((s) => s.text === "secret_c2"), JSON.stringify(r.details.stack_strings));
     assert.ok(r.details.xor_sweep_hits.some((h) => h.key === "0x5a" && h.decoded.includes("https://c2.example.org/beacon")));
     assert.ok(r.details.base64_decoded.some((b) => b.decoded.includes("super_secret_token_99")));
   });
 
-  it("rea_protobuf_wire_decode decodes nested gRPC-framed Protobuf and generates proto3 skeleton", () => {
+  it("reaplus_protobuf_wire_decode decodes nested gRPC-framed Protobuf and generates proto3 skeleton", () => {
     // Nested submessage: field 1 = "alice" (0a 05 "alice"), field 2 = 42 (10 2a)
     const inner = Buffer.concat([Buffer.from([0x0a, 0x05]), Buffer.from("alice"), Buffer.from([0x10, 0x2a])]);
     // Outer: field 1 = "login" (0a 05 "login"), field 2 = inner (12 <len> <inner>), field 3 = 1337 (18 b9 0a)
@@ -256,7 +256,7 @@ describe("Pillar 1: Zero-Dep Core RE Intel", () => {
     grpc.writeUInt32BE(outer.length, 1);
     outer.copy(grpc, 5);
 
-    const r = rea_protobuf_wire_decode(grpc.toString("hex"), { encoding: "hex" });
+    const r = reaplus_protobuf_wire_decode(grpc.toString("hex"), { encoding: "hex" });
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.details.grpc_frame_unwrapped, true);
     assert.equal(r.details.field_count, 3);
@@ -280,7 +280,7 @@ describe("Pillar 2: Persistent SHA-256 Project Cache", () => {
     assert.equal(s1.ready, false);
 
     fs.mkdirSync(s1.dir, { recursive: true });
-    fs.writeFileSync(path.join(s1.dir, "rea_cached.gpr"), "FAKE_GPR");
+    fs.writeFileSync(path.join(s1.dir, "reaplus_cached.gpr"), "FAKE_GPR");
     markCacheReady(s1, sample, { programName: "target_for_cache.bin" }, env);
 
     const s2 = getCacheSlot("ghidra", sample, undefined, env);
@@ -288,12 +288,12 @@ describe("Pillar 2: Persistent SHA-256 Project Cache", () => {
     assert.equal(touchCacheHit(s2), 1);
     assert.equal(touchCacheHit(s2), 2);
 
-    const status = rea_project_cache({ action: "status" }, env);
+    const status = reaplus_project_cache({ action: "status" }, env);
     assert.equal(status.ok, true);
     assert.equal(status.details.count, 1);
     assert.equal(status.details.total_hits, 2);
 
-    const cleared = rea_project_cache({ action: "clear", kind: "ghidra" }, env);
+    const cleared = reaplus_project_cache({ action: "clear", kind: "ghidra" }, env);
     assert.equal(cleared.ok, true);
     assert.equal(cleared.details.removed, 1);
   });
@@ -305,7 +305,7 @@ describe("Pillar 3: Persistent RE Knowledge Base & Native Exporters", () => {
     const env = { REA_KB_DIR: kbDir };
     const sample = writeTmp("malware.exe", Buffer.from("MZ_FAKE_SAMPLE_KB_999"));
 
-    const up = rea_kb_annotate({
+    const up = reaplus_kb_annotate({
       target: sample,
       action: "upsert",
       address: "0x140004A20",
@@ -318,11 +318,11 @@ describe("Pillar 3: Persistent RE Knowledge Base & Native Exporters", () => {
     assert.equal(up.ok, true);
     assert.equal(up.details.annotation.address, "0x140004a20");
 
-    const listed = rea_kb_annotate({ target: sample, action: "list", tag: "crypto" }, env);
+    const listed = reaplus_kb_annotate({ target: sample, action: "list", tag: "crypto" }, env);
     assert.equal(listed.details.annotations.length, 1);
 
     for (const fmt of ["ghidra", "ida", "x64dbg", "radare2", "markdown"]) {
-      const exp = rea_kb_export({ target: sample, format: fmt }, env);
+      const exp = reaplus_kb_export({ target: sample, format: fmt }, env);
       assert.equal(exp.ok, true);
       assert.equal(exp.details.annotation_count, 1);
       assert.ok(exp.details.content.includes("rc4_decrypt_c2"), `${fmt} missing symbol`);
@@ -349,7 +349,7 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
     assert.match(insns[3], /ret/);
   });
 
-  it("rea_dotnet_cil_inspect extracts Unity IL2CPP global-metadata.dat string literals", () => {
+  it("reaplus_dotnet_cil_inspect extracts Unity IL2CPP global-metadata.dat string literals", () => {
     const litStr = Buffer.from("SecretUnityKey_v29", "utf8");
     const buf = Buffer.alloc(128);
     buf.writeUInt32LE(0xfab11baf, 0);
@@ -363,13 +363,13 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
     litStr.copy(buf, 80);
 
     const p = writeTmp("global-metadata.dat", buf);
-    const r = rea_dotnet_cil_inspect(p);
+    const r = reaplus_dotnet_cil_inspect(p);
     assert.equal(r.ok, true);
     assert.equal(r.details.il2cpp_version, 29);
     assert.ok(r.details.sample_literals.includes("SecretUnityKey_v29"));
   });
 
-  it("rea_js_deobfuscate unfolds JS obfuscation, maps Electron IPC, decodes VLQ SourceMap & parses ASAR", () => {
+  it("reaplus_js_deobfuscate unfolds JS obfuscation, maps Electron IPC, decodes VLQ SourceMap & parses ASAR", () => {
     const js = [
       `const _0x1a2b = ["a", "b", "c", "d", "e"];`,
       `const url = "ht" + "tp" + "s://api.target.io/v1/\\x61\\x75\\x74\\x68";`,
@@ -379,7 +379,7 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
       `while(!![]){switch(_0x1a2b[0]){case "a":break;}}`,
     ].join("\n");
     const pJs = writeTmp("bundle.js", js);
-    const rJs = rea_js_deobfuscate(pJs);
+    const rJs = reaplus_js_deobfuscate(pJs);
     assert.equal(rJs.ok, true);
     assert.ok(rJs.details.recovered_urls.includes("https://api.target.io/v1/auth"));
     assert.ok(rJs.details.electron_ipc.ipc_main_handlers.includes("vault:decrypt"));
@@ -401,12 +401,12 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
     asarHdr.writeUInt32LE(asarJson.length, 12);
     asarJson.copy(asarHdr, 16);
     const pAsar = writeTmp("app.asar", asarHdr);
-    const rAsar = rea_js_deobfuscate(pAsar);
+    const rAsar = reaplus_js_deobfuscate(pAsar);
     assert.equal(rAsar.ok, true);
     assert.equal(rAsar.details.total_entries, 2);
   });
 
-  it("rea_android_jni_map cross-links DEX ACC_NATIVE declarations to embedded .so ELF JNI exports", () => {
+  it("reaplus_android_jni_map cross-links DEX ACC_NATIVE declarations to embedded .so ELF JNI exports", () => {
     const dex = buildSyntheticDex("Lcom/example/CryptoBridge;", "nativeSign");
     const elf = buildSyntheticElf64(["JNI_OnLoad", "Java_com_example_CryptoBridge_nativeSign", "Java_com_example_Hidden_orphan"]);
     const apk = buildStoreZip([
@@ -414,7 +414,7 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
       { name: "lib/arm64-v8a/libcrypto_bridge.so", data: elf },
     ]);
     const pApk = writeTmp("jni_test.apk", apk);
-    const r = rea_android_jni_map(pApk);
+    const r = reaplus_android_jni_map(pApk);
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.details.matched_bridges.length, 1);
     assert.equal(r.details.matched_bridges[0].jni_symbol, "Java_com_example_CryptoBridge_nativeSign");
@@ -423,7 +423,7 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
     assert.equal(r.details.orphan_so_exports[0].symbol, "Java_com_example_Hidden_orphan");
   });
 
-  it("rea_pcap_streams_ja3 reassembles HTTP TCP stream & computes authentic MD5 JA3 + SNI", () => {
+  it("reaplus_pcap_streams_ja3 reassembles HTTP TCP stream & computes authentic MD5 JA3 + SNI", () => {
     // Build synthetic TLS ClientHello with SNI "api.example.com" + cipher 0x1301 + GREASE 0x0a0a
     const sniHost = Buffer.from("api.example.com", "ascii");
     const sniExtData = Buffer.alloc(5 + sniHost.length);
@@ -482,7 +482,7 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
       return Buffer.concat([h, pkt]);
     };
     const pPcap = writeTmp("capture.pcap", Buffer.concat([pcapHdr, rec(p1), rec(p2)]));
-    const rPcap = rea_pcap_streams_ja3(pPcap);
+    const rPcap = reaplus_pcap_streams_ja3(pPcap);
     assert.equal(rPcap.ok, true);
     assert.equal(rPcap.details.packet_count, 2);
     assert.equal(rPcap.details.tls_ja3.length, 1);
@@ -492,7 +492,7 @@ describe("Pillar 4: Deep .NET CIL, JS/ASAR/VLQ, Android JNI & PCAP/JA3", () => {
 });
 
 describe("MoE-MCP Default Integration for RE Workbench Tools", () => {
-  it("default MoE server exposes 8 Shared Experts and executes RE Workbench tools via rea_expert_run", async () => {
+  it("default MoE server exposes 8 Shared Experts and executes RE Workbench tools via reaplus_expert_run", async () => {
     const prev = process.env.REA_TOOLSETS;
     delete process.env.REA_TOOLSETS;
     const server = createReaPlusMcpServer();
@@ -517,13 +517,13 @@ describe("MoE-MCP Default Integration for RE Workbench Tools", () => {
       const listed = await rpc("tools/list", {});
       assert.equal(listed.tools.length, 8, "default MoE mode exposes 8 Shared Experts");
 
-      const gate = await rpc("tools/call", { name: "rea_expert_gate", arguments: { intent: "findcrypt aes sbox and anti-debug" } });
+      const gate = await rpc("tools/call", { name: "reaplus_expert_gate", arguments: { intent: "findcrypt aes sbox and anti-debug" } });
       const gateObj = JSON.parse(gate.content[0].text);
       assert.equal(gateObj.ok, true);
 
       const execRes = await rpc("tools/call", {
-        name: "rea_expert_run",
-        arguments: { tool: "rea_protobuf_wire_decode", arguments: { input: "089601", encoding: "hex" } },
+        name: "reaplus_expert_run",
+        arguments: { tool: "reaplus_protobuf_wire_decode", arguments: { input: "089601", encoding: "hex" } },
       });
       const execObj = JSON.parse(execRes.content[0].text);
       assert.equal(execObj.ok, true);

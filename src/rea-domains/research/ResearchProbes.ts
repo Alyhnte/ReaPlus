@@ -111,13 +111,13 @@ function yurutReavm(code: Buffer): { paths: number; constraints: number } | Enge
   return { paths, constraints };
 }
 
-export function rea_angr_explore(yol: string) {
+export function reaplus_angr_explore(yol: string) {
   const buf = oku(yol, "REAVM yolu yok");
   if (!Buffer.isBuffer(buf)) return buf;
   if (!sihir(buf, REAVM)) return engel("REAVM programı değil");
   const sonuc = yurutReavm(buf.subarray(REAVM.length));
   if ("code" in sonuc) return sonuc;
-  return { ok: true as const, arac: "rea_angr_explore" as const, paths: sonuc.paths, constraints: sonuc.constraints };
+  return { ok: true as const, arac: "reaplus_angr_explore" as const, paths: sonuc.paths, constraints: sonuc.constraints };
 }
 
 function coker(girdi: Buffer, indeks: number, deger: number, ikiBayt: boolean): boolean {
@@ -129,7 +129,7 @@ function coker(girdi: Buffer, indeks: number, deger: number, ikiBayt: boolean): 
 
 // REAFZ: sihir, u8 indeks, u8 deger, u8 mod (1 = ikinci bayt da tutmali), u8 tohum uzunlugu, tohum.
 // Her konum 0..255 denenir. Ilk cokmede durulur. Cokme yoksa tum tur sayilir.
-export function rea_afl_fuzz(yol: string) {
+export function reaplus_afl_fuzz(yol: string) {
   const buf = oku(yol, "REAFZ yolu yok");
   if (!Buffer.isBuffer(buf)) return buf;
   if (!sihir(buf, REAFZ) || buf.length < 10) return engel("REAFZ hedefi değil");
@@ -149,16 +149,16 @@ export function rea_afl_fuzz(yol: string) {
       execs += 1;
       if (coker(girdi, indeks, deger, ikiBayt)) {
         crashes += 1;
-        return { ok: true as const, arac: "rea_afl_fuzz" as const, execs_done: execs, crashes };
+        return { ok: true as const, arac: "reaplus_afl_fuzz" as const, execs_done: execs, crashes };
       }
     }
   }
-  return { ok: true as const, arac: "rea_afl_fuzz" as const, execs_done: execs, crashes };
+  return { ok: true as const, arac: "reaplus_afl_fuzz" as const, execs_done: execs, crashes };
 }
 
 // REALDB: sihir, u16le uzunluk, bellek. Betik: "breakpoint set --address 0xN" ve "run".
 // Her bayt bir adimdir. Kesme adresinde durur; adres disindaysa imaj sonuna kadar gider.
-export function rea_lldb_script(yol: string, betikYol: string) {
+export function reaplus_lldb_script(yol: string, betikYol: string) {
   const imaj = oku(yol, "REALDB yolu yok");
   if (!Buffer.isBuffer(imaj)) return imaj;
   if (!sihir(imaj, REALDB) || imaj.length < 9) return engel("REALDB imajı değil");
@@ -190,15 +190,15 @@ export function rea_lldb_script(yol: string, betikYol: string) {
   let pc = 0;
   while (pc < uzun) {
     if (pc === bp) {
-      return { ok: true as const, arac: "rea_lldb_script" as const, stop_reason: "breakpoint 1.1", pc };
+      return { ok: true as const, arac: "reaplus_lldb_script" as const, stop_reason: "breakpoint 1.1", pc };
     }
     pc += 1;
   }
-  return { ok: true as const, arac: "rea_lldb_script" as const, stop_reason: "exited", pc };
+  return { ok: true as const, arac: "reaplus_lldb_script" as const, stop_reason: "exited", pc };
 }
 
 // REATD: sihir, u16le adet, her modul u8 uzunluk + utf8 ad. Kesik kayit sayi dondurmez.
-export function rea_ttd_info(yol: string) {
+export function reaplus_ttd_info(yol: string) {
   const buf = oku(yol, "REATD yolu yok");
   if (!Buffer.isBuffer(buf)) return buf;
   if (!sihir(buf, REATD) || buf.length < REATD.length + 2) return engel("REATD izi değil");
@@ -213,5 +213,5 @@ export function rea_ttd_info(yol: string) {
     modules.push(buf.subarray(o, o + n).toString("utf8"));
     o += n;
   }
-  return { ok: true as const, arac: "rea_ttd_info" as const, module_count: modules.length, modules };
+  return { ok: true as const, arac: "reaplus_ttd_info" as const, module_count: modules.length, modules };
 }

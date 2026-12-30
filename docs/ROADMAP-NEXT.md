@@ -4,10 +4,10 @@ Status: `main` is `f427715`; `rea-plus@0.17.1` is published. Surface is 200 tool
 
 ## Items from the previous revision — closed with evidence (count of 2026-10-18)
 
-- ~~NEXT-1 `rea_investigate` orchestration~~ → **CLOSED**: `src/facade/investigate.ts` (60 lines) plus the `sniff` / `confidence` / `evidenceBundle` / `readiness` / `missingReasons` facades. Registration at `src/server/registerReaTools.ts`. Schema in `toolMetadata.ts`. `tests/investigate.test.mjs`, `evidence.test.mjs`, `sniff.test.mjs`, `confidence.test.mjs`, and `readiness.test.mjs` are green. Prompts already call `rea_investigate(path)`. (It entered in the v0.5.0 full port; the file had gone stale.)
-- ~~NEXT-2 `rea_typedef` type spread~~ → **CLOSED**: the `rea_typedef_oner` tool is registered under `src/rea-domains/typedef/TypeSpread.ts`. `tests/typedef.test.mjs` is green.
+- ~~NEXT-1 `reaplus_investigate` orchestration~~ → **CLOSED**: `src/facade/investigate.ts` (60 lines) plus the `sniff` / `confidence` / `evidenceBundle` / `readiness` / `missingReasons` facades. Registration at `src/server/registerReaTools.ts`. Schema in `toolMetadata.ts`. `tests/investigate.test.mjs`, `evidence.test.mjs`, `sniff.test.mjs`, `confidence.test.mjs`, and `readiness.test.mjs` are green. Prompts already call `reaplus_investigate(path)`. (It entered in the v0.5.0 full port; the file had gone stale.)
+- ~~NEXT-2 `reaplus_typedef` type spread~~ → **CLOSED**: the `reaplus_typedef_oner` tool is registered under `src/rea-domains/typedef/TypeSpread.ts`. `tests/typedef.test.mjs` is green.
 - ~~NEXT-3 syscall plus file/registry trace~~ → **CLOSED** (v0.10.0, ROADMAP section F: ntdll number mapping plus CreateFileW/RegSet profiles plus a single-call behavior run).
-- ~~NEXT-4 `rea_scan_repo` repository scan~~ → **CLOSED**: `rea_scan_repo` plus `rea_scan_repo_paralel` (pool of 4, cancel) in `src/rea-domains/reposcan/RepoScan.ts`. `tests/reposcan.test.mjs` and `parallel-scan.test.mjs` are green.
+- ~~NEXT-4 `reaplus_scan_repo` repository scan~~ → **CLOSED**: `reaplus_scan_repo` plus `reaplus_scan_repo_paralel` (pool of 4, cancel) in `src/rea-domains/reposcan/RepoScan.ts`. `tests/reposcan.test.mjs` and `parallel-scan.test.mjs` are green.
 - ~~NEXT-6 Android dynamic~~ → **CLOSED** (v0.10.0: a 5-step generated recipe plus a dry check).
 
 ## 1. Correctness: golden corpus → CLOSED (v0.12.0)
@@ -21,7 +21,7 @@ Four task-template prompts landed (`packer-triage`, `dotnet-malware-triage`, `an
 ## 3. Long term (heavy — a research/L effort, not a code wave yet)
 
 - angr/Triton symbolic execution (the VMProtect-class path; WSL plus conda). REAVM execution is in process. angr and Triton are **OPEN.**
-- AFL++ on WSL. `rea_afl_fuzz` campaigns a REAFZ target in process. AFL++ itself is **OPEN.**
+- AFL++ on WSL. `reaplus_afl_fuzz` campaigns a REAFZ target in process. AFL++ itself is **OPEN.**
 - A live IDA/Hopper bridge (license plus headless-API research). Hopper has no headless API. **OPEN** as gate-only.
 - Live lldb and WinDbg TTD. REALDB stepping and REATD reading are in process. The external debuggers are **OPEN.**
 - asciinema/GIF example sessions (ROADMAP section I, P1). The render tool is not installed. README has text transcripts. Visual recording waits on a tool install. **OPEN.**
@@ -56,7 +56,7 @@ Research/L (angr, fuzzing, IDA, LLDB) after the external gates (Frida VM, self-h
 
 ### Wave 13 — behavioral B-list → CLOSED (2026-10-19; the v0.12.0 period)
 
-6. B3 JS resolution — `rea_js_require` spec classification plus relative/`node_modules` resolution (a safe walk), and `rea_js_export_shape` for the CJS export shape (`6c7d403`). The scoped package `exports` field and `.mts`/`.cts` were **not** part of this close.
+6. B3 JS resolution — `reaplus_js_require` spec classification plus relative/`node_modules` resolution (a safe walk), and `reaplus_js_export_shape` for the CJS export shape (`6c7d403`). The scoped package `exports` field and `.mts`/`.cts` were **not** part of this close.
 7. B2 plist fidelity — type-aware lossless value reading plus `details.anahtarTipleri` (`6a21424`).
 8. B5 map guard — `analyze-js` directory-versus-file gate, with a clear error (`9805553`).
 9. B1 sniff machine identity — ELF `e_machine` to `makine` (LE/BE, at least 20 bytes, Hexagon included) (`dd3acf1`).
@@ -66,7 +66,7 @@ Evidence: 4/4 branch merges (`fa9fcbd` through `38f7dcf`). Full suite **104/104 
 ### Wave 14 — version carriers plus B4 → CLOSED (v0.13.0)
 
 10. B4 wider version-sync — README/i18n/site/CHANGELOG/dist manifest carriers locked with 9 checks. Stale 0.8.2/0.9.0/0.10.1 values were pulled forward (`a2f0c5d`).
-11. PE machine identity — `rea_sniff` ARMNT (`0x01c4`) / ARM64 (`0xaa64`). x86/x64 and legacy ARM/Thumb/ARM64EC are deliberately out of scope (`79e44c9`).
+11. PE machine identity — `reaplus_sniff` ARMNT (`0x01c4`) / ARM64 (`0xaa64`). x86/x64 and legacy ARM/Thumb/ARM64EC are deliberately out of scope (`79e44c9`).
 12. Ghidra admission — a raw m68k language profile (`GhidraRawProfil`), a pure module outside the tool surface. Parity with upstream 6.6.0 (`79e44c9`).
 13. apktool version observation — `surumGozlem {ham, sayisal?}` (advisory; not evidence). A broken line does not emit the field (`aca9fba`).
 14. JS cross-bundle — `iliskiler {paylasilanKaynaklar, yalnizA, yalnizB}`, deterministic order. No new tool (`0de3ef7`).
@@ -85,15 +85,15 @@ English GitHub docs, the stale roadmap table, and English pages. Other languages
 
 ### Wave 16 — closed in v0.14.0
 
-`rea_pwn_elf_layout` reads ELF program headers (PIE, NX, RELRO). `rea_pwn_gadgets` keeps sequences that end in `ret`, `retn`, or `retf`. The Frida API script only attaches hooks and waits. `sniff.test.mjs` runs in the default test lane.
+`reaplus_pwn_elf_layout` reads ELF program headers (PIE, NX, RELRO). `reaplus_pwn_gadgets` keeps sequences that end in `ret`, `retn`, or `retf`. The Frida API script only attaches hooks and waits. `sniff.test.mjs` runs in the default test lane.
 
 ### Wave 17 — closed in v0.15.0
 
-`addon.ts` reads the live Win32 process, token integrity, and a directory snapshot. It does not return a skeleton `ok`. `rea_aot_profile` and `rea_mips_psp_profile` set `details.iskelet: true`. The JS walk includes `.mts`/`.cts` and reads package `exports` before `main`.
+`addon.ts` reads the live Win32 process, token integrity, and a directory snapshot. It does not return a skeleton `ok`. `reaplus_aot_profile` and `reaplus_mips_psp_profile` set `details.iskelet: true`. The JS walk includes `.mts`/`.cts` and reads package `exports` before `main`.
 
 ### Wave 18 — closed in v0.16.0
 
-`rea_electron_fuses`, `rea_electron_window`, `rea_apk_splits`, `rea_adb_pull`, and `rea_sqlite_snapshot` are on the `all` profile only. The surface is 196 tools and 193 output schemas.
+`reaplus_electron_fuses`, `reaplus_electron_window`, `reaplus_apk_splits`, `reaplus_adb_pull`, and `reaplus_sqlite_snapshot` are on the `all` profile only. The surface is 196 tools and 193 output schemas.
 
 ### Wave 19 — closed in v0.17.0 as stdout probes; replaced in the working tree
 
@@ -113,10 +113,10 @@ Landed in the working tree, not tagged. See the wave 24 section below. Exit was 
 
 No new tool.
 
-1. English README and the English site say 200 tools, 170 `rea_*` tools, 197 schemas, 200 annotations. Async opt-in is 205. The old 191/161/192 sentences are gone.
-2. `rea_aot_profile` reads a COR20 header through the PE section table. `major`, `minor`, `flags`, and `entryPoint` come from that header. A PE without a COM directory does not grow a `clr` object.
-3. `rea_mips_psp_profile` reads an ELF32 MIPS header, including big-endian `e_flags` and `e_entry`. A non-ELF buffer does not grow an `elf` object.
-4. `docs/TOOL-COVERAGE.md` lists `rea_adb_pull`, `rea_adb_install`, `rea_adb_screencap`, `rea_apktool_build`, and `rea_apktool_framework`, which the previous rows omitted.
+1. English README and the English site say 200 tools, 170 `reaplus_*` tools, 197 schemas, 200 annotations. Async opt-in is 205. The old 191/161/192 sentences are gone.
+2. `reaplus_aot_profile` reads a COR20 header through the PE section table. `major`, `minor`, `flags`, and `entryPoint` come from that header. A PE without a COM directory does not grow a `clr` object.
+3. `reaplus_mips_psp_profile` reads an ELF32 MIPS header, including big-endian `e_flags` and `e_entry`. A non-ELF buffer does not grow an `elf` object.
+4. `docs/TOOL-COVERAGE.md` lists `reaplus_adb_pull`, `reaplus_adb_install`, `reaplus_adb_screencap`, `reaplus_apktool_build`, and `reaplus_apktool_framework`, which the previous rows omitted.
 
 `iskelet` stays `true` on both profiles. ObjC, Swift, and the JAL scan are still scans, not a load or a function list.
 
@@ -136,7 +136,7 @@ Exit: a recorded VM result, a green Windows job, and a measured hash. None of th
 1. English README counts are done in wave 21. de/fr/es/tr counts wait until this queue is empty.
 2. Do not generate TOOL-COVERAGE from `tools/list`. A name list is not coverage. The adb and apktool rows were corrected from the source. Other rows stay until each one is re-read.
 3. A visual session only when a recorder is installed. No drawn GIF.
-4. `rea_native_*` becomes an MCP tool only after the Windows job is green. A dump reader is not added until it parses a documented header and rejects a file without that header.
+4. `reaplus_native_*` becomes an MCP tool only after the Windows job is green. A dump reader is not added until it parses a documented header and rejects a file without that header.
 
 `iskelet` stays `true` until ObjC, Swift, and the JAL scan are parses rather than scans.
 
@@ -144,10 +144,10 @@ Exit: a recorded VM result, a green Windows job, and a measured hash. None of th
 
 The four tools no longer parse `--version`. Each reads a documented file and returns a result computed from that file. `tests/wave19-research.test.mjs` builds the file and asserts the count those bytes imply. External angr, AFL++, lldb, and WinDbg are still not scheduled.
 
-1. `rea_angr_explore` symbolically executes REAVM and forks on a symbolic JZ.
-2. `rea_afl_fuzz` mutates a REAFZ seed one byte at a time and returns the executions and crashes it observed.
-3. `rea_lldb_script` steps a REALDB image to the breakpoint named in the script.
-4. `rea_ttd_info` reads module names from a REATD trace. A truncated file returns `capability_unsupported` and no count.
+1. `reaplus_angr_explore` symbolically executes REAVM and forks on a symbolic JZ.
+2. `reaplus_afl_fuzz` mutates a REAFZ seed one byte at a time and returns the executions and crashes it observed.
+3. `reaplus_lldb_script` steps a REALDB image to the breakpoint named in the script.
+4. `reaplus_ttd_info` reads module names from a REATD trace. A truncated file returns `capability_unsupported` and no count.
 
 Exit: `node --test tests/wave19-research.test.mjs` is green, and a constant reply fails at least one fixture.
 
@@ -178,7 +178,7 @@ Commit `ac840d2`: PE import directory Size is enforced, RVA reads are clamped to
 
 #### WP-26-B - CLOSED (2026-12-07)
 
-Commit `9fc29b3`: `cafebabe` no longer routes Java class files to Hopper; FAT tables and slice extents are bounded; `arm64_32` is recognized. Existing `rea_macho_objc` behavior of skipping a bad slice while processing a healthy one is preserved. Evidence: 78/78 focused tests, `npm test` 124/124 PASS.
+Commit `9fc29b3`: `cafebabe` no longer routes Java class files to Hopper; FAT tables and slice extents are bounded; `arm64_32` is recognized. Existing `reaplus_macho_objc` behavior of skipping a bad slice while processing a healthy one is preserved. Evidence: 78/78 focused tests, `npm test` 124/124 PASS.
 
 #### WP-26-C - CLOSED (2026-12-07)
 
@@ -194,7 +194,7 @@ Commit `d33e5fe`: fuse wire v2 is retained as evidence with `durum:"unknown"`, b
 
 #### WP-27-B - CLOSED (2026-12-07)
 
-Commit `fcbbdbc`: `rea_js_sourcemap` reports `kind` (basic/indexed/unknown), `version`, `sources`, `mappingsDurum`, and indexed `sections` with their own facts; unsupported versions fail honestly. Evidence: 13/13 focused tests, `npm test` 128/128 PASS.
+Commit `fcbbdbc`: `reaplus_js_sourcemap` reports `kind` (basic/indexed/unknown), `version`, `sources`, `mappingsDurum`, and indexed `sections` with their own facts; unsupported versions fail honestly. Evidence: 13/13 focused tests, `npm test` 128/128 PASS.
 
 #### WP-27-A - CLOSED (2026-12-07)
 
@@ -233,7 +233,7 @@ Reports: `Temp/opencode/rea-compare/reports/WP-29-{A,B,C,D}.md`. No live Frida, 
 Integration follow-up `6db326f` (merge `c98d52a`): both tools registered on MCP (202 tools / 199 outputSchemas / 202 annotations), families and Pages synced; `npm test` 143/143 PASS on main.
 
 
-Commit `efdc5f9`: dependency-free `rust/rea-formats` crate (`deb.rs` ar/tar inventory, `pkg.rs` xar TOC/components) plus the TS domain owner `DebPkgTools.ts` (`rea_deb_inspect`, `rea_pkg_inspect`) with an optional JSON-stdio parity oracle via `REA_FORMATS_BIN`. A red-first audit found the xar TOC inflate unbounded; both sides now cap it at 16 MiB (`ARTIFACT_TOC_MAX_BYTES`) and reject header/length lies instead of inflating claimed sizes. Registration is deliberately deferred to the WP-30-D integration owner. Evidence: `cargo test` 6/6, focused 7/7 (parity arm executed), typecheck/build clean, `npm test` 143/143 PASS. No real package install or extraction.
+Commit `efdc5f9`: dependency-free `rust/rea-formats` crate (`deb.rs` ar/tar inventory, `pkg.rs` xar TOC/components) plus the TS domain owner `DebPkgTools.ts` (`reaplus_deb_inspect`, `reaplus_pkg_inspect`) with an optional JSON-stdio parity oracle via `REA_FORMATS_BIN`. A red-first audit found the xar TOC inflate unbounded; both sides now cap it at 16 MiB (`ARTIFACT_TOC_MAX_BYTES`) and reject header/length lies instead of inflating claimed sizes. Registration is deliberately deferred to the WP-30-D integration owner. Evidence: `cargo test` 6/6, focused 7/7 (parity arm executed), typecheck/build clean, `npm test` 143/143 PASS. No real package install or extraction.
 
 #### WP-30-B - CLOSED (2026-12-11)
 
@@ -249,7 +249,7 @@ WP-30-A deb/pkg (`efdc5f9`, integration `6db326f`), WP-30-B VSIX/OCI (`66d058e`)
 
 #### WP-31-A - CLOSED (2026-12-11)
 
-Commit `783dac1`: `rea_pe_overlay` (overlay/cert/load-config), ELF layout notes/DT_NEEDED/eh_frame_hdr facts, and `rea_macho_function_starts` (ULEB128). Surface is now 213 tools / 210 outputSchemas / 213 annotations; the measured schema-list budget was raised to 208KiB (205293B measured). Evidence: 182/182 focused, `npm test` 147/147 PASS.
+Commit `783dac1`: `reaplus_pe_overlay` (overlay/cert/load-config), ELF layout notes/DT_NEEDED/eh_frame_hdr facts, and `reaplus_macho_function_starts` (ULEB128). Surface is now 213 tools / 210 outputSchemas / 213 annotations; the measured schema-list budget was raised to 208KiB (205293B measured). Evidence: 182/182 focused, `npm test` 147/147 PASS.
 
 #### WP-31-B - CLOSED (2026-12-11)
 
@@ -265,7 +265,7 @@ WP-31-A `783dac1` native readers (PE overlay, ELF notes/deps/unwind, Mach-O func
 
 #### WP-32-A - CLOSED (2026-12-11)
 
-Commit `54500f3`: ADB scope/paging parity (`rea_adb_packages` scope, bounded limit/offset on devices/logcat) plus `rea_adb_ls` remote listing with strict path validation. Surface is now 225 tools / 222 outputSchemas / 225 annotations. Evidence: focused 28/28, `npm test` 152/152 PASS.
+Commit `54500f3`: ADB scope/paging parity (`reaplus_adb_packages` scope, bounded limit/offset on devices/logcat) plus `reaplus_adb_ls` remote listing with strict path validation. Surface is now 225 tools / 222 outputSchemas / 225 annotations. Evidence: focused 28/28, `npm test` 152/152 PASS.
 
 #### WP-32-B - CLOSED (2026-12-11)
 
@@ -281,11 +281,11 @@ WP-32-A `54500f3` ADB scope/paging + ls, WP-32-B `94552aa` CDP targets/HAR retai
 
 #### WP-33-A - CLOSED (2026-12-11)
 
-Commit `af48667`: bounded `rea_session_snapshot` (paged/tail event-buffer snapshot with retainedFrom/latestSeq/gap), canonical order-independent evidence digest, and checkpoint cleanup ordered before session release with failures surfaced as secondary failures. Surface is now 235 tools / 232 outputSchemas / 235 annotations. Evidence: focused 67/67, `npm test` 159/159 PASS.
+Commit `af48667`: bounded `reaplus_session_snapshot` (paged/tail event-buffer snapshot with retainedFrom/latestSeq/gap), canonical order-independent evidence digest, and checkpoint cleanup ordered before session release with failures surfaced as secondary failures. Surface is now 235 tools / 232 outputSchemas / 235 annotations. Evidence: focused 67/67, `npm test` 159/159 PASS.
 
 #### WP-33-B - CLOSED (2026-12-11)
 
-Commit `f3dcf09`: bounded classic-pcap packet inventory (`rea_pcap_packets`) with explicit producer limits and Ethernet/VLAN/IPv4/TCP/UDP fields, Rust mirror included; signal recordings honestly report unsupported coverage (no such seam exists in-repo). Surface is now 236 tools / 233 outputSchemas / 236 annotations; schema budgets raised from measured 238455B/132338B. Evidence: cargo 22/22, focused 15/15, `npm test` 160/160 PASS.
+Commit `f3dcf09`: bounded classic-pcap packet inventory (`reaplus_pcap_packets`) with explicit producer limits and Ethernet/VLAN/IPv4/TCP/UDP fields, Rust mirror included; signal recordings honestly report unsupported coverage (no such seam exists in-repo). Surface is now 236 tools / 233 outputSchemas / 236 annotations; schema budgets raised from measured 238455B/132338B. Evidence: cargo 22/22, focused 15/15, `npm test` 160/160 PASS.
 
 #### WP-33-C - CLOSED (2026-12-11)
 

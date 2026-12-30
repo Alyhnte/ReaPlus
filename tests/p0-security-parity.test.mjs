@@ -7,19 +7,19 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { rea_ghidra_apply_signature, rea_ghidra_decompile, rea_ghidra_xrefs, rea_ghidra_disasm } from "../dist/rea-domains/ghidra/GhidraBridge.js";
-import { rea_jadx_decompile } from "../dist/rea-domains/android/JadxBridge.js";
-import { rea_adb_packages, parseAdbDevices, parseAdbDevicesDetailed } from "../dist/rea-domains/android/AdbBridge.js";
-import { jebHostEngelliMi, rea_jeb_sorgu, rea_jeb_units } from "../dist/rea-domains/jeb/JebProvider.js";
+import { reaplus_ghidra_apply_signature, reaplus_ghidra_decompile, reaplus_ghidra_xrefs, reaplus_ghidra_disasm } from "../dist/rea-domains/ghidra/GhidraBridge.js";
+import { reaplus_jadx_decompile } from "../dist/rea-domains/android/JadxBridge.js";
+import { reaplus_adb_packages, parseAdbDevices, parseAdbDevicesDetailed } from "../dist/rea-domains/android/AdbBridge.js";
+import { jebHostEngelliMi, reaplus_jeb_sorgu, reaplus_jeb_units } from "../dist/rea-domains/jeb/JebProvider.js";
 import { applyWorkspaceRoot, WorkspaceRootError } from "../dist/server/workspaceRoot.js";
-import { rea_electron_fuses, FUSE_SENTINEL } from "../dist/rea-domains/electron/ElectronFuses.js";
-import { rea_il2cpp_metadata, rea_il2cpp_methods } from "../dist/rea-domains/dotnet/ManagedInspector.js";
-import { rea_pwn_elf_layout } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
+import { reaplus_electron_fuses, FUSE_SENTINEL } from "../dist/rea-domains/electron/ElectronFuses.js";
+import { reaplus_il2cpp_metadata, reaplus_il2cpp_methods } from "../dist/rea-domains/dotnet/ManagedInspector.js";
+import { reaplus_pwn_elf_layout } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
 import { sniffBytes } from "../dist/facade/sniff.js";
-import { rea_apple_macho } from "../dist/rea-domains/apple/Apple.js";
-import { rea_js_require, jsSpecler } from "../dist/rea-domains/javascript/JsDepth.js";
-import { compare_source_to_bundle, rea_js_runtime_observe } from "../dist/rea-domains/javascript/JsAnalyzer.js";
-import { rea_browser_har_import } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
+import { reaplus_apple_macho } from "../dist/rea-domains/apple/Apple.js";
+import { reaplus_js_require, jsSpecler } from "../dist/rea-domains/javascript/JsDepth.js";
+import { compare_source_to_bundle, reaplus_js_runtime_observe } from "../dist/rea-domains/javascript/JsAnalyzer.js";
+import { reaplus_browser_har_import } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 let DIR = "";
@@ -33,31 +33,31 @@ after(() => {
 
 describe("P0 Güvenlik: Komut enjeksiyonu, SSRF ve Workspace Root", () => {
   it("Ghidra signature & addr cmd.exe metakarakterlerini reddeder", () => {
-    const r1 = rea_ghidra_apply_signature("x.bin", "0x401000", "int f(int a&calc.exe)");
+    const r1 = reaplus_ghidra_apply_signature("x.bin", "0x401000", "int f(int a&calc.exe)");
     assert.equal(r1.ok, false);
-    const r2 = rea_ghidra_apply_signature("x.bin", "0x401000", "int f(int %COMSPEC%)");
+    const r2 = reaplus_ghidra_apply_signature("x.bin", "0x401000", "int f(int %COMSPEC%)");
     assert.equal(r2.ok, false);
-    const r3 = rea_ghidra_decompile("x.bin", "0x401000&calc");
+    const r3 = reaplus_ghidra_decompile("x.bin", "0x401000&calc");
     assert.equal(r3.ok, false);
-    const r4 = rea_ghidra_xrefs("x.bin", "0x401000|whoami");
+    const r4 = reaplus_ghidra_xrefs("x.bin", "0x401000|whoami");
     assert.equal(r4.ok, false);
-    const r5 = rea_ghidra_disasm("x.bin", "0x401000^&calc");
+    const r5 = reaplus_ghidra_disasm("x.bin", "0x401000^&calc");
     assert.equal(r5.ok, false);
   });
 
   it("JADX decompile sınıf adında path traversal reddeder", () => {
     const apk = join(DIR, "dummy.apk");
     writeFileSync(apk, "PK");
-    const r = rea_jadx_decompile(apk, "com.foo/../../evil", join(DIR, "out"));
+    const r = reaplus_jadx_decompile(apk, "com.foo/../../evil", join(DIR, "out"));
     assert.equal(r.ok, false);
     assert.match(r.neden, /geçersiz sınıf/i);
   });
 
   it("ADB packages shell enjeksiyon filtresini reddeder ve kablosuz mDNS boşluklu seriyi korur", () => {
-    const r = rea_adb_packages(undefined, "com.a;id");
+    const r = reaplus_adb_packages(undefined, "com.a;id");
     assert.equal(r.ok, false);
     assert.match(r.neden, /filtre/i);
-    const rSeri = rea_adb_packages("-evil", "com.a");
+    const rSeri = reaplus_adb_packages("-evil", "com.a");
     assert.equal(rSeri.ok, false);
     const out = "* daemon not running; starting now at tcp:5037\n* daemon started successfully\nList of devices attached\nadb-R52PBERWOI2-n5VvgJ (3)._adb-tls-connect._tcp\tdevice product:pixel\n";
     assert.deepEqual(parseAdbDevices(out), ["adb-R52PBERWOI2-n5VvgJ (3)._adb-tls-connect._tcp"]);
@@ -71,32 +71,32 @@ describe("P0 Güvenlik: Komut enjeksiyonu, SSRF ve Workspace Root", () => {
     assert.equal(jebHostEngelliMi("[fe80::1]", true), true);
     assert.equal(jebHostEngelliMi("[::ffff:169.254.169.254]", true), true);
     assert.equal(jebHostEngelliMi("[::ffff:a9fe:a9fe]", true), true);
-    const r = await rea_jeb_sorgu("http://127.attacker.com:8080/mcp", "list");
+    const r = await reaplus_jeb_sorgu("http://127.attacker.com:8080/mcp", "list");
     assert.equal(r.ok, false);
-    const rNul = await rea_jeb_sorgu("http://127.0.0.1:8080/mcp%00evil", "list");
+    const rNul = await reaplus_jeb_sorgu("http://127.0.0.1:8080/mcp%00evil", "list");
     assert.equal(rNul.ok, false);
-    // rea_jeb_units geçersiz offset'te throw etmez, ok:false döner
+    // reaplus_jeb_units geçersiz offset'te throw etmez, ok:false döner
     const p = join(DIR, "units.txt");
     writeFileSync(p, "unit: com.a.B (CLASS)\n");
-    const ru = rea_jeb_units(p, { offset: -1 });
+    const ru = reaplus_jeb_units(p, { offset: -1 });
     assert.equal(ru.ok, false);
   });
 
-  it("REA_WORKSPACE_ROOT ciktiDir, projeDir, keylog, browser_compare a/b'yi zorlar; rea_adb_ls uzak path'i korur", () => {
+  it("REA_WORKSPACE_ROOT ciktiDir, projeDir, keylog, browser_compare a/b'yi zorlar; reaplus_adb_ls uzak path'i korur", () => {
     const ws = join(DIR, "ws");
     const dis = join(DIR, "dis");
     mkdirSync(ws, { recursive: true });
     mkdirSync(dis, { recursive: true });
     const env = { REA_WORKSPACE_ROOT: ws };
-    assert.throws(() => applyWorkspaceRoot("rea_jadx_class_view", { ciktiDir: dis, sinif: "A" }, env, ws), WorkspaceRootError);
-    assert.throws(() => applyWorkspaceRoot("rea_apktool_resources", { projeDir: dis }, env, ws), WorkspaceRootError);
-    assert.throws(() => applyWorkspaceRoot("rea_pcap_oku", { path: join(ws, "a.pcap"), keylog: join(dis, "k.log") }, env, ws), WorkspaceRootError);
-    assert.throws(() => applyWorkspaceRoot("rea_browser_compare", { a: join(ws, "a.har"), b: join(dis, "b.har") }, env, ws), WorkspaceRootError);
-    // rea_diff_match a/b JSON metni olarak dokunulmaz
-    const diffArgs = applyWorkspaceRoot("rea_diff_match", { a: "[]", b: "[]" }, env, ws);
+    assert.throws(() => applyWorkspaceRoot("reaplus_jadx_class_view", { ciktiDir: dis, sinif: "A" }, env, ws), WorkspaceRootError);
+    assert.throws(() => applyWorkspaceRoot("reaplus_apktool_resources", { projeDir: dis }, env, ws), WorkspaceRootError);
+    assert.throws(() => applyWorkspaceRoot("reaplus_pcap_oku", { path: join(ws, "a.pcap"), keylog: join(dis, "k.log") }, env, ws), WorkspaceRootError);
+    assert.throws(() => applyWorkspaceRoot("reaplus_browser_compare", { a: join(ws, "a.har"), b: join(dis, "b.har") }, env, ws), WorkspaceRootError);
+    // reaplus_diff_match a/b JSON metni olarak dokunulmaz
+    const diffArgs = applyWorkspaceRoot("reaplus_diff_match", { a: "[]", b: "[]" }, env, ws);
     assert.equal(diffArgs.a, "[]");
-    // rea_adb_ls path'i uzak Android cihaz yoludur, host kökü olarak reddedilmez
-    const adbArgs = applyWorkspaceRoot("rea_adb_ls", { path: "/data/local/tmp" }, env, ws);
+    // reaplus_adb_ls path'i uzak Android cihaz yoludur, host kökü olarak reddedilmez
+    const adbArgs = applyWorkspaceRoot("reaplus_adb_ls", { path: "/data/local/tmp" }, env, ws);
     assert.equal(adbArgs.path, "/data/local/tmp");
   });
 });
@@ -106,7 +106,7 @@ describe("P0 Parser & Format Kırıkları", () => {
     const p = join(DIR, "real-electron.bin");
     const wire = Buffer.from([1, 9, 0x31, 0x30, 0x31, 0x30, 0x30, 0x31, 0x31, 0x30, 0x72]);
     writeFileSync(p, Buffer.concat([Buffer.from("HDR"), Buffer.from(FUSE_SENTINEL), wire, Buffer.from("TAIL")]));
-    const r = rea_electron_fuses(p);
+    const r = reaplus_electron_fuses(p);
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.surum, 1);
     assert.equal(r.declaredLength, 9);
@@ -139,10 +139,10 @@ describe("P0 Parser & Format Kırıkları", () => {
     strBuf.copy(buf, strOff);
     writeFileSync(p, buf);
 
-    const m = rea_il2cpp_metadata(p);
+    const m = reaplus_il2cpp_metadata(p);
     assert.equal(m.ok, true, JSON.stringify(m));
     assert.equal(m.metodSayisi, 2);
-    const ms = rea_il2cpp_methods(p);
+    const ms = reaplus_il2cpp_methods(p);
     assert.equal(ms.ok, true, JSON.stringify(ms));
     assert.equal(ms.sinirli, false);
     assert.deepEqual(ms.imzalar.map((x) => x.ad), ["Awake", "Start"]);
@@ -180,7 +180,7 @@ describe("P0 Parser & Format Kırıkları", () => {
     Buffer.from("\0libc.so.6\0", "latin1").copy(buf, strOff);
     writeFileSync(p, buf);
 
-    const r = rea_pwn_elf_layout(p);
+    const r = reaplus_pwn_elf_layout(p);
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(r.details.needed, ["libc.so.6"]);
   });
@@ -197,7 +197,7 @@ describe("P0 Parser & Format Kırıkları", () => {
     fatOk.writeBigUInt64BE(24n, 8 + 16); // size=24 (40+24=64 <= 64)
     const pOk = join(DIR, "fat64-ok.bin");
     writeFileSync(pOk, fatOk);
-    const ro = rea_apple_macho(pOk);
+    const ro = reaplus_apple_macho(pOk);
     assert.equal(ro.ok, true, JSON.stringify(ro));
     assert.equal(ro.details.fatMi, true);
 
@@ -209,7 +209,7 @@ describe("P0 Parser & Format Kırıkları", () => {
     fatBad.writeUInt32BE(999, 8 + 12);
     const pBad = join(DIR, "fat-trunc.bin");
     writeFileSync(pBad, fatBad);
-    assert.equal(rea_apple_macho(pBad).ok, false);
+    assert.equal(reaplus_apple_macho(pBad).ok, false);
   });
 });
 
@@ -251,7 +251,7 @@ describe("P0 Ghidra Script'leri, JS Depth/Analyzer ve Browser mimeOku", () => {
     );
 
     assert.ok(jsSpecler('const z = import("./lazy.js");').includes("./lazy.js"));
-    const r = rea_js_require(proj);
+    const r = reaplus_js_require(proj);
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.ok(r.details.graf["app.js"].includes("./lazy.js"));
     assert.equal(r.details.cozumleme["app.js"]["@acme/core"].cozum, "node_modules/@acme/core/cjs/index.cjs");
@@ -266,7 +266,7 @@ describe("P0 Ghidra Script'leri, JS Depth/Analyzer ve Browser mimeOku", () => {
     assert.equal(diff.ok, true);
     assert.deepEqual(diff.details.iliskiler.paylasilanKaynaklar, ["src/shared.ts"]);
 
-    const obs = rea_js_runtime_observe('fetch("https://alice:secret@api.example.com/v1"); fetch("//bob:pw@cdn.example.com/x.js");');
+    const obs = reaplus_js_runtime_observe('fetch("https://alice:secret@api.example.com/v1"); fetch("//bob:pw@cdn.example.com/x.js");');
     assert.equal(obs.ok, true);
     assert.ok(!obs.details.retained.endpoints.some((u) => u.includes("secret") || u.includes("pw")));
   });
@@ -288,7 +288,7 @@ describe("P0 Ghidra Script'leri, JS Depth/Analyzer ve Browser mimeOku", () => {
         },
       }),
     );
-    const r = rea_browser_har_import(harPath, { detail: "complete" });
+    const r = reaplus_browser_har_import(harPath, { detail: "complete" });
     assert.equal(r.ok, true, JSON.stringify(r));
     const row = r.details.page.items[0];
     assert.equal(row.mime, "application/json");

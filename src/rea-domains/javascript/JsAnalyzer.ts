@@ -82,7 +82,7 @@ function haritaOzet(map: unknown, derinlik = 0): HaritaOzet | { hata: string } {
 }
 
 // Source-map çözümleme: indexed/basic ayrımı + kaynak/listelenen bölüm facts.
-export function rea_js_sourcemap(mapText: string): ReaJsResult {
+export function reaplus_js_sourcemap(mapText: string): ReaJsResult {
   const env = needNode();
   if (env) return env;
   try {
@@ -91,7 +91,7 @@ export function rea_js_sourcemap(mapText: string): ReaJsResult {
     const mappings = ozet.mappingsDurum === "present" ? `${ozet.mappingsChars} mappings char` : "mappings bilinmiyor";
     const bolum = ozet.kind === "indexed" ? `, ${ozet.sections?.length ?? 0} bölüm` : "";
     return {
-      ok: true, tool: "rea_js_sourcemap",
+      ok: true, tool: "reaplus_js_sourcemap",
       summary: `${ozet.sources.length} kaynak, ${mappings}${bolum}`,
       details: ozet,
     };
@@ -147,17 +147,17 @@ export function compare_source_to_bundle(a: string, b: string, mapA?: string, ma
   }
   return {
     ok: true,
-    tool: "rea_js_bundle_diff",
+    tool: "reaplus_js_bundle_diff",
     summary: `onlyA=${onlyA} onlyB=${onlyB}`,
     details: iliskiler ? { onlyA, onlyB, iliskiler } : { onlyA, onlyB },
   };
 }
 
 // Tek giriş: bundle + opsiyonel map ile özet çıkarır.
-export function rea_js_bundle(bundle: string, mapText?: string): ReaJsResult {
+export function reaplus_js_bundle(bundle: string, mapText?: string): ReaJsResult {
   if (!bundle) return { ok: false, code: "capability_unsupported", reason: "boş bundle" };
-  if (mapText) return rea_js_sourcemap(mapText);
-  return { ok: true, tool: "rea_js_bundle", summary: `${bundle.length} char bundle (map yok)` };
+  if (mapText) return reaplus_js_sourcemap(mapText);
+  return { ok: true, tool: "reaplus_js_bundle", summary: `${bundle.length} char bundle (map yok)` };
 }
 
 // ---------------------------------------------------------------- WP-32-C ----
@@ -236,7 +236,7 @@ function detectShadowedNetworkNames(kod: string): Set<string> {
 }
 
 // Supplied bundle text üzerinde SALT statik gözlem: kod çalıştırılmaz, ağa çıkılmaz.
-export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions = {}): ReaJsResult {
+export function reaplus_js_runtime_observe(kaynak: string, secenek: JsObserveOptions = {}): ReaJsResult {
   const env = needNode(); if (env) return env;
   if (typeof kaynak !== "string" || !kaynak.trim()) return { ok: false, code: "capability_unsupported", reason: "bundle metni boş" };
   if (kaynak.length > 4 * 1024 * 1024) return { ok: false, code: "capability_unsupported", reason: "bundle metni 4 MiB sınırını aşıyor" };
@@ -286,7 +286,7 @@ export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions
   for (const g of gozlemler) counts_by_kind[g.kind === "registerTool" ? "tool" : g.kind]++;
   const gorunen = gozlemler.map((g) => detay === "complete" ? g : { kind: g.kind, value: g.value });
   return {
-    ok: true, tool: "rea_js_runtime_observe",
+    ok: true, tool: "reaplus_js_runtime_observe",
     summary: `${gozlemler.length} gözlem, ${unknown.length} bilinmeyen`,
     details: {
       detail: detay,
@@ -305,9 +305,9 @@ export function rea_js_runtime_observe(kaynak: string, secenek: JsObserveOptions
 }
 
 // Source-map kaynakları ile bundle'ın JsDepth envanterindeki modülleri karşılaştırır.
-export function rea_js_source_bundle(mapText: string, bundleText: string, secenek: JsBundleCompareOptions = {}): ReaJsResult {
+export function reaplus_js_source_bundle(mapText: string, bundleText: string, secenek: JsBundleCompareOptions = {}): ReaJsResult {
   const env = needNode(); if (env) return env;
-  const sm = rea_js_sourcemap(mapText);
+  const sm = reaplus_js_sourcemap(mapText);
   if (!sm.ok) return sm;
   if (typeof bundleText !== "string" || !bundleText.trim()) return { ok: false, code: "capability_unsupported", reason: "bundle metni boş" };
   const limitSec = jsSinir(secenek, DIFF_DEFAULT);
@@ -320,7 +320,7 @@ export function rea_js_source_bundle(mapText: string, bundleText: string, secene
   const added = moduller.filter((k) => !sk.has(k));
   const kes = <T>(xs: T[]) => xs.slice(limitSec.offset, limitSec.offset + limitSec.limit);
   return {
-    ok: true, tool: "rea_js_source_bundle",
+    ok: true, tool: "reaplus_js_source_bundle",
     summary: `+${added.length} -${removed.length} ~${shared.length}`,
     details: {
       added: kes(added), removed: kes(removed), shared: kes(shared),

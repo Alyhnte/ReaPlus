@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_uefi_inspect, rea_uefi_extract, rea_uefi_nvram_inspect } from "../dist/rea-domains/artifact/UefiTools.js";
+import { reaplus_uefi_inspect, reaplus_uefi_extract, reaplus_uefi_nvram_inspect } from "../dist/rea-domains/artifact/UefiTools.js";
 
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), "rea-uefi-")); });
@@ -40,7 +40,7 @@ describe("UEFI FV inspect", () => {
   it("lists volumes and FFS files", () => {
     const p = join(dir, "fw.uefi");
     writeFileSync(p, fvImage([ffsFile(GUID1, 0x02, DATA1)]));
-    const r = rea_uefi_inspect(p);
+    const r = reaplus_uefi_inspect(p);
     assert.equal(r.ok, true);
     assert.equal(r.details.volumes.length, 1);
     assert.equal(r.details.volumes[0].signature, "_FVH");
@@ -52,7 +52,7 @@ describe("UEFI FV inspect", () => {
   it("rejects non-UEFI bytes honestly", () => {
     const p = join(dir, "fake.bin");
     writeFileSync(p, Buffer.from("bu bir firmware degil"));
-    const r = rea_uefi_inspect(p);
+    const r = reaplus_uefi_inspect(p);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -61,11 +61,11 @@ describe("UEFI FV inspect", () => {
     const p = join(dir, "fw2.uefi");
     writeFileSync(p, fvImage([ffsFile(GUID1, 0x02, DATA1)]));
     const out = join(dir, "out.bin");
-    const r = rea_uefi_extract(p, out);
+    const r = reaplus_uefi_extract(p, out);
     assert.equal(r.ok, true);
     assert.equal(r.details.extracted_bytes, DATA1.length);
     assert.deepEqual(readFileSync(out), DATA1);
-    const again = rea_uefi_extract(p, out);
+    const again = reaplus_uefi_extract(p, out);
     assert.equal(again.ok, false, "existing output must not be overwritten");
   });
 });
@@ -96,7 +96,7 @@ describe("EDK2 variable store inspect", () => {
   it("reads VARS header and variable names", () => {
     const p = join(dir, "vars.bin");
     writeFileSync(p, varsImage([variable("BootOrder", Buffer.from([1, 2, 3]))]));
-    const r = rea_uefi_nvram_inspect(p);
+    const r = reaplus_uefi_nvram_inspect(p);
     assert.equal(r.ok, true);
     assert.equal(r.details.signature, "VARS");
     assert.equal(r.details.variables.length, 1);
@@ -107,7 +107,7 @@ describe("EDK2 variable store inspect", () => {
   it("rejects a file without VARS signature", () => {
     const p = join(dir, "nope.bin");
     writeFileSync(p, Buffer.from("NVAR-ish ama degil................"));
-    assert.equal(rea_uefi_nvram_inspect(p).ok, false);
+    assert.equal(reaplus_uefi_nvram_inspect(p).ok, false);
   });
 
   it("existsSync sanity", () => { assert.ok(existsSync(dir)); });

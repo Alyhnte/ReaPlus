@@ -11,8 +11,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_wasm_sections, rea_wasm_imports } from "../dist/rea-domains/wasm-evm/WasmInfo.js";
-import { rea_dwarf_ozet } from "../dist/rea-domains/typedef/DwarfReader.js";
+import { reaplus_wasm_sections, reaplus_wasm_imports } from "../dist/rea-domains/wasm-evm/WasmInfo.js";
+import { reaplus_dwarf_ozet } from "../dist/rea-domains/typedef/DwarfReader.js";
 
 // ---- WASM kurucu yardımcılar (bellek içi) ----
 function lebU(n) {
@@ -121,7 +121,7 @@ describe("WasmInfo LEB128 (Dalga B/3)", () => {
   // (a) Çok-bayt LEB section boyutu + table/func/mem import gövdeleri eksiksiz çözülür.
   it("(a) çok-bayt LEB import gövdesi doğru boyut ve doğru importlar", () => {
     const b64 = wasmModuluImport([tableUye("env", "tab"), funcUye("uzun-modul-" + "m".repeat(130), "f", 300), memUye("env", "mem")]);
-    const s = rea_wasm_sections(b64);
+    const s = reaplus_wasm_sections(b64);
     assert.equal(s.ok, true);
     const det = s.details;
     assert.equal(det.sections.length, 1);
@@ -132,7 +132,7 @@ describe("WasmInfo LEB128 (Dalga B/3)", () => {
     for (let i = 9; i < ham.length; i++) { lebLen++; if (!(ham[i] & 0x80)) break; }
     assert.ok(lebLen > 1, "çok-bayt LEB boyutu tetiklenmeli");
     assert.equal(det.sections[0].boyut, ham.length - 8 - 1 - lebLen);
-    const r = rea_wasm_imports(b64);
+    const r = reaplus_wasm_imports(b64);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.imports, [
       { modul: "env", ad: "tab", tur: "table" },
@@ -145,7 +145,7 @@ describe("WasmInfo LEB128 (Dalga B/3)", () => {
   it("(b) taşan LEB boyutta açık hata, negatif boyut yok", () => {
     const hdr = Buffer.from("0061736d01000000", "hex");
     const w = Buffer.concat([hdr, Buffer.from([2]), Buffer.from([0xff, 0xff, 0xff, 0xff, 0x0f]), Buffer.from([0])]);
-    const r = rea_wasm_sections(w.toString("base64"));
+    const r = reaplus_wasm_sections(w.toString("base64"));
     assert.equal(r.ok, false, "taşma ok:true dönmemeli");
     assert.ok(r.reason.length > 0, "açık hata nedeni olmalı");
     assert.match(r.reason, /taşma|invalid|parse/i);
@@ -157,7 +157,7 @@ describe("DwarfReader v5 (Dalga B/3)", () => {
   // (c) v5 + abbrev_offset + strp: gerçek özet, boş değil.
   it("(c) v5 + abbrev_offset'li ELF gerçek özet döner", () => {
     const yol = elfYaz("v5.elf", v5Elf());
-    const r = rea_dwarf_ozet(yol);
+    const r = reaplus_dwarf_ozet(yol);
     assert.equal(r.ok, true);
     assert.equal(r.unitSayisi, 1);
     assert.equal(r.subprogramSayisi, 2);
@@ -168,7 +168,7 @@ describe("DwarfReader v5 (Dalga B/3)", () => {
   // (d) Desteklenmeyen sürüm: dürüst kısmi/desteklenmiyor, sahte boş özet yok.
   it("(d) desteklenmeyen sürüm dürüst kısmi döner", () => {
     const yol = elfYaz("v6.elf", v6Elf());
-    const r = rea_dwarf_ozet(yol);
+    const r = reaplus_dwarf_ozet(yol);
     assert.equal(r.ok, false, "desteklenmeyen sürüm ok:true (sahte özet) dönmemeli");
     const neden = r.neden ?? r.reason ?? "";
     assert.match(neden, /desteklenmiyor|kısmi|desteklenen/i);

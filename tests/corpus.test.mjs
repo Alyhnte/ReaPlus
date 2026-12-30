@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rea_pe_info, rea_pe_imports, rea_pe_sections } from "../dist/rea-domains/winpe/PeReader.js";
+import { reaplus_pe_info, reaplus_pe_imports, reaplus_pe_sections } from "../dist/rea-domains/winpe/PeReader.js";
 
 // Kök dizini test dosyasının konumundan türet.
 const kok = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -155,41 +155,41 @@ describe("gerçek derlenmiş binary korpusu", () => {
 
 describe("gerçek binary PE provider (winpe)", () => {
   // gcc x64 çıktısı: machine 0x8664 + PE32+ magic => bit 64.
-  it("rea_pe_info real_tiny.exe: ok, machine 0x8664, bit 64", () => {
-    const r = rea_pe_info(GERCEK_TINY);
+  it("reaplus_pe_info real_tiny.exe: ok, machine 0x8664, bit 64", () => {
+    const r = reaplus_pe_info(GERCEK_TINY);
     assert.equal(r.ok, true);
     assert.equal(r.machine, 0x8664);
     assert.equal(r.bit, "64");
   });
 
   // Üç PE + DLL provider tarafında çözülebilmeli (bölüm tablosu sağlam).
-  it("rea_pe_info her gerçek MZ dosyasında ok", () => {
+  it("reaplus_pe_info her gerçek MZ dosyasında ok", () => {
     for (const ad of GERCEK_MZ_ADLARI) {
-      const r = rea_pe_info(join(corpusDir, ad));
+      const r = reaplus_pe_info(join(corpusDir, ad));
       assert.equal(r.ok, true, `${ad}: ${r.neden ?? ""}`);
       assert.ok(r.section_sayisi >= 1, `${ad}: bölüm yok`);
     }
   });
 
   // MinGW her Windows binary'sine kernel32 bağlar; thunk'lar çözülmeli.
-  it("rea_pe_imports real_tiny.exe kernel32.dll taşır", () => {
-    const r = rea_pe_imports(GERCEK_TINY);
+  it("reaplus_pe_imports real_tiny.exe kernel32.dll taşır", () => {
+    const r = reaplus_pe_imports(GERCEK_TINY);
     assert.equal(r.ok, true);
     assert.ok(r.dlls.length > 0, "import listesi boş olmamalı");
     assert.ok(r.dlls.some((d) => d.toLowerCase().includes("kernel32")), `kernel32 yok: ${r.dlls.join(",")}`);
   });
 
   // Bölüm tablosu gerçek isimlerle okunur (en az bir bölüm).
-  it("rea_pe_sections real_tiny.exe bölümleri listeler", () => {
-    const r = rea_pe_sections(GERCEK_TINY);
+  it("reaplus_pe_sections real_tiny.exe bölümleri listeler", () => {
+    const r = reaplus_pe_sections(GERCEK_TINY);
     assert.equal(r.ok, true);
     assert.ok(r.bolumler.length >= 1);
     for (const b of r.bolumler) assert.ok(b.ad.length > 0 && b.vsize > 0, JSON.stringify(b));
   });
 
   // COFF obj PE değil: provider dürüstçe unsupported döner (throw YOK).
-  it("rea_pe_info COFF obj: capability_unsupported", () => {
-    const r = rea_pe_info(GERCEK_OBJ);
+  it("reaplus_pe_info COFF obj: capability_unsupported", () => {
+    const r = reaplus_pe_info(GERCEK_OBJ);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

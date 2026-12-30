@@ -6,12 +6,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import * as z from "zod/v4";
 import { peBaslikOku, peCstr, peGuidBicim, peHamOku, peRvaCev } from "../winpe/PeReader.js";
-// Facade uyumu: rea_ prefix zorunlu.
-export const TYPEDEF_PDB_TOOLS = ["rea_pdb_yolu"] as const;
+// Facade uyumu: reaplus_ prefix zorunlu.
+export const TYPEDEF_PDB_TOOLS = ["reaplus_pdb_yolu"] as const;
 type Engel = { ok: false; code: "bulunamadi"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "bulunamadi", neden });
 // PE debug dizininde Type==2 (CodeView) girdiyi bul, RSDS->guid+yas+pdb adı çöz.
-export function rea_pdb_yolu(peYolu: string) {
+export function reaplus_pdb_yolu(peYolu: string) {
   if (!peYolu) return engel("yol boş");
   const ham = peHamOku(peYolu);
   if ("hata" in ham) return engel(ham.hata);
@@ -31,7 +31,7 @@ export function rea_pdb_yolu(peYolu: string) {
     const guid = peGuidBicim(dv, p + 4), yas = dv.getUint32(p + 20, true);
     const pdb = peCstr(b, p + 24);
     if (!pdb) continue;
-    return { ok: true as const, arac: "rea_pdb_yolu", dosya: peYolu, pdb, guid, yas };
+    return { ok: true as const, arac: "reaplus_pdb_yolu", dosya: peYolu, pdb, guid, yas };
   }
   return engel("PDB debug kaydı yok (CodeView RSDS bulunamadı)");
 }
@@ -84,8 +84,8 @@ function pdbTabanAd(pdb: string): string {
   if (!/\.pdb$/i.test(parca) || parca.includes("..") || /[<>:"|?*]/.test(parca)) return "";
   return parca;
 }
-export async function rea_pdb_indir(peYolu: string, sec: PdbIndirSecenek = {}) {
-  const bilgi = rea_pdb_yolu(peYolu);
+export async function reaplus_pdb_indir(peYolu: string, sec: PdbIndirSecenek = {}) {
+  const bilgi = reaplus_pdb_yolu(peYolu);
   if (!bilgi.ok) return indirEngel("bulunamadi", bilgi.neden);
   const ad = pdbTabanAd(bilgi.pdb);
   if (!ad) return indirEngel("bulunamadi", `desteklenmeyen PDB adı: ${bilgi.pdb}`);
@@ -96,7 +96,7 @@ export async function rea_pdb_indir(peYolu: string, sec: PdbIndirSecenek = {}) {
   const hedef = join(kok, ad, sig, ad);
   try {
     if (existsSync(hedef) && pdbButunlukKontrol(readFileSync(hedef), bilgi.guid, bilgi.yas))
-      return { ok: true as const, arac: "rea_pdb_indir" as const, dosya: peYolu, pdb: bilgi.pdb, guid: bilgi.guid, yas: bilgi.yas, yol: hedef, url, cache: true as const };
+      return { ok: true as const, arac: "reaplus_pdb_indir" as const, dosya: peYolu, pdb: bilgi.pdb, guid: bilgi.guid, yas: bilgi.yas, yol: hedef, url, cache: true as const };
   } catch { /* önbellek okunamazsa yeniden indir */ }
   const al = sec.fetchFn ?? fetch;
   let agHatasi: string | null = null;
@@ -114,20 +114,20 @@ export async function rea_pdb_indir(peYolu: string, sec: PdbIndirSecenek = {}) {
     if (!pdbButunlukKontrol(buf, bilgi.guid, bilgi.yas)) continue; // bir kez daha dene
     mkdirSync(join(kok, ad, sig), { recursive: true });
     writeFileSync(hedef, buf);
-    return { ok: true as const, arac: "rea_pdb_indir" as const, dosya: peYolu, pdb: bilgi.pdb, guid: bilgi.guid, yas: bilgi.yas, yol: hedef, url, cache: false as const };
+    return { ok: true as const, arac: "reaplus_pdb_indir" as const, dosya: peYolu, pdb: bilgi.pdb, guid: bilgi.guid, yas: bilgi.yas, yol: hedef, url, cache: false as const };
   }
   if (agHatasi) return indirEngel("ag_hatasi", `PDB indirilemedi (ağ: ${agHatasi}): ${url} — sahte dosya yazılmadı`);
   return indirEngel("butunluk_hatasi", `PDB bütünlüğü tutmadı (2 deneme): MSF imzası veya GUID+yaş deseni yok — önbelleğe yazılmadı`);
 }
 
-// --- rea_pdb_indir MCP kayıt taslağı (Dalga E/3: KAYIT YOK, yalnız hazırlık) ---
+// --- reaplus_pdb_indir MCP kayıt taslağı (Dalga E/3: KAYIT YOK, yalnız hazırlık) ---
 // Gerçek kayıt (registerReaTools.ts R tablosu + toolMetadata.ts) entegrasyon
 // dalgasında yapılacak; burası kaydın birebir kullanacağı ad/açıklama/şemaları
 // dondurur. tests/pdb-register-ready.test.mjs sahte sunucuya kaydedip doğrular.
-export const REA_PDB_INDIR_ARAC = "rea_pdb_indir" as const;
+export const REA_PDB_INDIR_ARAC = "reaplus_pdb_indir" as const;
 export const REA_PDB_INDIR_ACIKLAMA =
   "Download a PDB from the Microsoft symbol server using the CodeView RSDS record in the PE debug directory + integrity + cache.";
-// Girdi, mevcut rea kayıt desenidir (P): yalnız path; handler (a) => rea_pdb_indir(a.path).
+// Girdi, mevcut rea kayıt desenidir (P): yalnız path; handler (a) => reaplus_pdb_indir(a.path).
 export const reaPdbIndirInputSchema = z.object({ path: z.string().min(1) });
 // Başarı (ok:true) şekli: handler gövdesindeki ok:true dönüşleriyle birebir;
 // ok:false kapıları SDK tarafında şemayla doğrulanmaz (toolMetadata.ts kuralı).
@@ -159,5 +159,5 @@ export const REA_PDB_INDIR_KAYIT_TASLAGI = {
 } as const;
 // Kayıtla birebir uyumlu handler gövdesi: entegrasyonda R tablosuna girecek form.
 export function reaPdbIndirKayitHandler(girdi: { path: string }) {
-  return rea_pdb_indir(girdi.path);
+  return reaplus_pdb_indir(girdi.path);
 }

@@ -49,14 +49,14 @@ SEMA_XML = """<context>
 </context>"""
 
 # Tek bolge: snapshot araligini kapsar (koseli yol = eleman semasi).
-BOLGE_YOLU = "Memory[rea_snapshot_mem]"
+BOLGE_YOLU = "Memory[reaplus_snapshot_mem]"
 
 # TraceManager izi: programin derleyici ayarini taban alir.
 progSpec = currentProgram.getCompilerSpec()
-trace = DBTrace("rea_snapshot", progSpec, "rea-plus")
+trace = DBTrace("reaplus_snapshot", progSpec, "rea-plus")
 # Degisiklikler transaction ister; kilit once birakilir, sonra commit edilir.
 kilit = trace.lockWrite()
-tx = trace.startTransaction("rea_snapshot_kurulum")
+tx = trace.startTransaction("reaplus_snapshot_kurulum")
 basarili = False
 try:
     ctx = XmlSchemaContext.deserialize(SEMA_XML)
@@ -103,7 +103,7 @@ try:
     tamam = all(dogrulama.values())
     with open(cikti, "w", encoding="utf-8") as fh:
         fh.write(json.dumps({
-            "trace": "rea_snapshot",
+            "trace": "reaplus_snapshot",
             "bolge": BOLGE_YOLU,
             "yazilan": yazilan,
             "adresSayisi": len(eslesme),

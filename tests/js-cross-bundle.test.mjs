@@ -25,7 +25,7 @@ describe("compare_source_to_bundle ilişkiler (source-map)", () => {
       map(["./src/ortak.js", "src/yalniz-b.js"]),
     );
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_js_bundle_diff");
+    assert.equal(r.tool, "reaplus_js_bundle_diff");
     // Satır farkı sözleşmesi korunur.
     assert.deepEqual(r.details.onlyA, 1);
     assert.deepEqual(r.details.onlyB, 1);

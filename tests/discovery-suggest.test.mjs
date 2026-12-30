@@ -89,9 +89,9 @@ describe("WP-29-D discover_tools registration", () => {
       assert.ok(body.tools[0].name.includes("adb"));
       assert.ok(typeof body.next_offset === "number" || body.next_offset === null);
 
-      const exact = await send("tools/call", { name: "discover_tools", arguments: { names: ["rea_adb_devices"] } });
+      const exact = await send("tools/call", { name: "discover_tools", arguments: { names: ["reaplus_adb_devices"] } });
       const exactBody = exact.result.structuredContent;
-      assert.equal(exactBody.tools[0].name, "rea_adb_devices");
+      assert.equal(exactBody.tools[0].name, "reaplus_adb_devices");
       assert.equal(exactBody.tools[0].input_schema.type, "object");
       assert.equal(exactBody.next_offset, null);
     });
@@ -106,10 +106,10 @@ describe("WP-29-D discover_tools registration", () => {
       assert.equal(bad.result.structuredContent.failure_kind, "invalid_request");
       assert.equal(bad.result.structuredContent.code, "invalid_request");
 
-      const unknown = await send("tools/call", { name: "rea_ghidra_decompil", arguments: {} });
+      const unknown = await send("tools/call", { name: "reaplus_ghidra_decompil", arguments: {} });
       assert.equal(unknown.result.isError, true);
       const body = unknown.result.structuredContent ?? JSON.parse(unknown.result.content[0].text);
-      assert.ok(body.suggestions.includes("rea_ghidra_decompile"));
+      assert.ok(body.suggestions.includes("reaplus_ghidra_decompile"));
     });
   });
 });

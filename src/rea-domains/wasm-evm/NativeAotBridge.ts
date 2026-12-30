@@ -18,35 +18,35 @@ function needPe(buf: Uint8Array): ReaAotResult | null {
 }
 
 // NativeAOT tespiti: "RTR_" / "S_P_CoreLib" yer tutucu dizgileri arar.
-export function rea_aot_detect(buf: Uint8Array, text: string): ReaAotResult {
+export function reaplus_aot_detect(buf: Uint8Array, text: string): ReaAotResult {
   const gate = needPe(buf);
   if (gate) return gate;
   // Gerçek CLR header parse WP4d'de; iskelet dizi sinyali kullanır.
   const marks = ["RTR_", "S_P_CoreLib", "NativeAOT", "__managed"];
   const hit = marks.filter((m) => text.includes(m));
   if (!hit.length) return { ok: false, code: "capability_unsupported", reason: "AOT sinyali yok" };
-  return { ok: true, tool: "rea_aot_detect", summary: `AOT adayı: ${hit.join(",")}`, details: { hit } };
+  return { ok: true, tool: "reaplus_aot_detect", summary: `AOT adayı: ${hit.join(",")}`, details: { hit } };
 }
 
 // ObjC selector taraması: "+ [...]"/"- [...]" kalıplarını sayar.
-export function rea_aot_objc(text: string): ReaAotResult {
+export function reaplus_aot_objc(text: string): ReaAotResult {
   // Boş metinde dispatch tablosu aranamaz.
   if (!text) return { ok: false, code: "capability_unsupported", reason: "metin boş" };
   // Köşeli parantezli çağrılar ObjC msgSend sinyalidir.
   const re = /[+-]\s*\[[^\]]+\]/g;
   const found = text.match(re) ?? [];
   if (!found.length) return { ok: false, code: "capability_unsupported", reason: "ObjC selector yok" };
-  return { ok: true, tool: "rea_aot_objc", summary: `${found.length} ObjC selector`, details: { sample: found.slice(0, 5) } };
+  return { ok: true, tool: "reaplus_aot_objc", summary: `${found.length} ObjC selector`, details: { sample: found.slice(0, 5) } };
 }
 
 // Swift dispatch taraması: "$s" mangled prefix + "dispatch" anahtarı.
-export function rea_aot_swift(text: string): ReaAotResult {
+export function reaplus_aot_swift(text: string): ReaAotResult {
   // Boş metinde Swift sembolü aranamaz.
   if (!text) return { ok: false, code: "capability_unsupported", reason: "metin boş" };
   // $s prefix Swift mangling sinyalidir (iskelet sayımı).
   const mangled = (text.match(/\$s[A-Za-z0-9_]+/g) ?? []).length;
   if (!mangled) return { ok: false, code: "capability_unsupported", reason: "Swift sembolü yok" };
-  return { ok: true, tool: "rea_aot_swift", summary: `${mangled} Swift sembolü`, details: { mangled } };
+  return { ok: true, tool: "reaplus_aot_swift", summary: `${mangled} Swift sembolü`, details: { mangled } };
 }
 
 function u16(buf: Uint8Array, o: number): number {
@@ -109,15 +109,15 @@ export function okuClr(buf: Uint8Array): { major: number; minor: number; flags: 
 
 // Tek giriş: PE + metin ile AOT/ObjC/Swift özetini birleştirir.
 // CLR basligi varsa sayilar dosyadan gelir. ObjC/Swift taramasi durdugu icin iskelet true kalir.
-export function rea_aot_profile(buf: Uint8Array, text: string): ReaAotResult {
-  const aot = rea_aot_detect(buf, text);
-  const objc = rea_aot_objc(text);
-  const swift = rea_aot_swift(text);
+export function reaplus_aot_profile(buf: Uint8Array, text: string): ReaAotResult {
+  const aot = reaplus_aot_detect(buf, text);
+  const objc = reaplus_aot_objc(text);
+  const swift = reaplus_aot_swift(text);
   const clr = okuClr(buf);
   if (!aot.ok && !objc.ok && !swift.ok && !clr) return { ok: false, code: "capability_unsupported", reason: "AOT/ObjC/Swift sinyali yok" };
   return {
     ok: true,
-    tool: "rea_aot_profile",
+    tool: "reaplus_aot_profile",
     summary: "AOT dispatch profil iskeleti",
     details: { aot, objc, swift, iskelet: true, ...(clr ? { clr } : {}) },
   };

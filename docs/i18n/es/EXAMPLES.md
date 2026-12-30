@@ -47,21 +47,21 @@ Si `jadx` está instalado (si no, devuelve `capability_unsupported` + pista de
 instalación; no se inventa ningún manifiesto):
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 Salida esperada (ejecución real, jadx 1.x):
 
 ```json
-{"ok":true,"arac":"rea_jadx_manifest","apk":"tests/corpus/sahte.apk",
+{"ok":true,"arac":"reaplus_jadx_manifest","apk":"tests/corpus/sahte.apk",
  "paket":"com.ornek.sahte","izinler":[],"aktiviteler":[]}
 ```
 
 Qué significa: jadx abre los recursos con `--no-src` y analiza
 `AndroidManifest.xml`; en el APK ficticio del corpus hay nombre de paquete pero
 sin permisos ni actividades — en una aplicación real aquí se listarían permisos
-como `INTERNET` y actividades como `.MainActivity`. Con `rea_jadx_classes` se baja
-a la lista de clases y con `rea_jadx_decompile` a la fuente de una sola clase.
+como `INTERNET` y actividades como `.MainActivity`. Con `reaplus_jadx_classes` se baja
+a la lista de clases y con `reaplus_jadx_decompile` a la fuente de una sola clase.
 
 ## 3) Perfil de comportamiento — "ordena los eventos en una línea de tiempo"
 
@@ -69,7 +69,7 @@ Función pura, sin ejecución — ordena los eventos de api/syscall/net/archivo/
 por prioridad de fuente y produce un resumen de primero/último + top-5 de API:
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -94,8 +94,8 @@ Detección de PE/ELF/APK/JS/WASM por bytes mágicos + pista de extensión, suger
 motor y plan de 5 archivos (totalmente offline; se omiten `.git`/`node_modules`/`dist`):
 
 ```bash
-node -e "import('node:fs').then(async fs=>{const {rea_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
-const r=await rea_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
+node -e "import('node:fs').then(async fs=>{const {reaplus_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
+const r=await reaplus_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
 ```
 
 Ejecución real en un directorio con 5 archivos mágicos:
@@ -115,13 +115,13 @@ inexistente, `capability_unsupported`.
 Paso 1 — Resuelve la identidad del PDB desde el registro CodeView RSDS (solo lectura):
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-bilgili.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-bilgili.exe>'))))"
 ```
 
 Ejecución real en un PE con información de depuración (muestra generada localmente):
 
 ```json
-{"ok":true,"arac":"rea_pdb_yolu","pdb":"ornek_test.pdb",
+{"ok":true,"arac":"reaplus_pdb_yolu","pdb":"ornek_test.pdb",
  "guid":"ABCDEF01-2345-6789-ABCD-EF0123456789","yas":1}
 ```
 

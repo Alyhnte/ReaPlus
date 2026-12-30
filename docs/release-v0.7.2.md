@@ -43,7 +43,7 @@ test lane that actually runs.
 - **cmd.exe shim:** radare2's Windows shim rejects cmd metacharacters (`%`, `&`, `|`, `"`,
   …) instead of quoting around them, and shutdown tree-kills the process so `r2.exe`
   grandchildren are not orphaned.
-- **SSRF:** `rea_jeb_sorgu` only POSTs to loopback by default. Remote targets require the
+- **SSRF:** `reaplus_jeb_sorgu` only POSTs to loopback by default. Remote targets require the
   operator opt-in `REA_JEB_ALLOW_REMOTE=1`; link-local and cloud-metadata hosts are
   always blocked.
 - **Unauthenticated HTTP:** when `DBG_BRIDGE_TOKEN` is unset, the server still starts for
@@ -51,16 +51,16 @@ test lane that actually runs.
 
 ## Honesty (no more fake `ok`)
 
-- **`rea_dotnet_metadata`** checked only the `MZ` magic, so every native PE counted as
+- **`reaplus_dotnet_metadata`** checked only the `MZ` magic, so every native PE counted as
   ".NET" (and unpack routing believed it). It now verifies the real CLR data directory
   in-process; external readers are reported, not required.
-- **`rea_pwn_elf_layout`** returned `ok: true` with a "queued" summary and did nothing.
+- **`reaplus_pwn_elf_layout`** returned `ok: true` with a "queued" summary and did nothing.
   It now returns `capability_unsupported` until pwntools is actually wired.
 - **`stdout_sha256_kısa`** was FNV-1a despite the name; it is now a real SHA-256 prefix.
 - **Fake PTY removed:** process capture always used pipes while sometimes claiming a PTY
-  channel, and `rea_process_compare` diffed pipe against itself. The channel is honestly
+  channel, and `reaplus_process_compare` diffed pipe against itself. The channel is honestly
   `pipe`, and compare returns `capability_unsupported` until a real PTY exists.
-- **`rea_net_capture`** ignored the given URL and captured traffic to its own decoy
+- **`reaplus_net_capture`** ignored the given URL and captured traffic to its own decoy
   server. It now requests the given localhost URL through the proxy; the decoy remains
   only for `data:` inputs and is labeled in the summary.
 
@@ -101,6 +101,6 @@ test lane that actually runs.
 
 - No breaking changes to tool names or transports. Two behavior changes to know:
   domain failures now surface as `isError: true` (clients that treated them as success
-  will see errors), and `rea_process_compare` returns `capability_unsupported` on every
+  will see errors), and `reaplus_process_compare` returns `capability_unsupported` on every
   platform until a real PTY lands.
 - Rebuild after upgrading: `npm ci && npm run build` (build now also copies assets).

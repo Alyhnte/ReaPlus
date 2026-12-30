@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { resolveDerivedWorkspacePath, resolveWorkspaceOutputPath, WorkspaceRootError } from "../dist/server/workspaceRoot.js";
 import { registerTools } from "../dist/conduit-core/tools.js";
-import { rea_net_capture } from "../dist/rea-domains/behavior/NetCapture.js";
+import { reaplus_net_capture } from "../dist/rea-domains/behavior/NetCapture.js";
 
 let base, kok, dis, baglantiHazir = false;
 const gercek = (p) => realpathSync.native(p);
@@ -69,12 +69,12 @@ describe("resolveWorkspaceOutputPath NetCapture cikti secimi", () => {
     reddet(() => resolveWorkspaceOutputPath(join("..", "evil.har"), envKok(), kok));
   });
 
-  it("rea_net_capture kok disi mutlak HAR yolunu motor/proxy acmadan reddeder", async () => {
+  it("reaplus_net_capture kok disi mutlak HAR yolunu motor/proxy acmadan reddeder", async () => {
     const onceki = process.env.REA_WORKSPACE_ROOT;
     process.env.REA_WORKSPACE_ROOT = kok;
     try {
       const hedef = join(dis, "evil.har");
-      const r = await rea_net_capture("data:text/plain,x", 3, hedef);
+      const r = await reaplus_net_capture("data:text/plain,x", 3, hedef);
       assert.equal(r.ok, false);
       assert.equal(r.code, "capability_unsupported");
       assert.match(r.reason, /workspace_root/);

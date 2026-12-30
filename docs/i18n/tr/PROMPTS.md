@@ -16,7 +16,7 @@ Yüzey: **191 araç**, **187 outputSchema**, **191 annotations**, 2 resource, 7 
 **Örnek çağrı:**
 
 ```json
-{ "name": "rea_investigate", "arguments": { "path": "sample.exe" } }
+{ "name": "reaplus_investigate", "arguments": { "path": "sample.exe" } }
 ```
 
 **Beklenen çıktı:** `ok/plan/skor/tip/motor/yedekler` alanlı nesne (`outputSchema`
@@ -30,7 +30,7 @@ güven skoru ve önerilen motor + yedek plan listesi.
 **Örnek çağrı:**
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 **Beklenen çıktı:** `ok/paket/izinler/aktiviteler` alanlı nesne; jadx yoksa
@@ -44,7 +44,7 @@ uydurma manifest yerine `capability_unsupported` + kurulum ipucu.
 **Örnek çağrı:**
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -64,7 +64,7 @@ dosya başına sonraki-araç planı al.
 **Örnek çağrı:**
 
 ```json
-{ "name": "rea_scan_repo", "arguments": { "path": "<hedef-dizin>" } }
+{ "name": "reaplus_scan_repo", "arguments": { "path": "<hedef-dizin>" } }
 ```
 
 **Beklenen çıktı:** `summary` metni (`5 dosya, 5 tip …` biçimi) +
@@ -79,12 +79,12 @@ server düzeninde indir (bütünlüklü + önbellekli).
 **Örnek çağrı:**
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-bilgili.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-bilgili.exe>'))))"
 ```
 
-**Beklenen çıktı:** Adım 1'de `pdb/guid/yas` (`rea_pdb_yolu` alanları:
+**Beklenen çıktı:** Adım 1'de `pdb/guid/yas` (`reaplus_pdb_yolu` alanları:
 `arac, dosya, guid, ok, pdb, yas`); adım 2'de `Ad/GUID-tiresiz+YAŞ/Ad`
-düzenli URL, `yol/cache` bilgisi (`rea_pdb_indir` alanları:
+düzenli URL, `yol/cache` bilgisi (`reaplus_pdb_indir` alanları:
 `arac, cache, dosya, guid, ok, pdb, url, yas, yol`); bozuk içerikte
 `butunluk_hatasi`, ikinci çağrıda `cache:true`.
 
@@ -96,11 +96,11 @@ eklenen/çıkarılan/değişen/aynen kalan kümeleri al (N-day incelemesi giriş
 **Örnek çağrı:**
 
 ```json
-{ "name": "rea_bindiff_karsilastir", "arguments": { "text": "<rea_bindiff_fonksiyonlar çıktısı>" } }
+{ "name": "reaplus_bindiff_karsilastir", "arguments": { "text": "<reaplus_bindiff_fonksiyonlar çıktısı>" } }
 ```
 
 **Beklenen çıktı:** `aynen/cikarilan/degisen/eklenen/eski/yeni/istatistik/ozet`
-alanlı nesne; girdi `rea_bindiff_fonksiyonlar` (`path` zorunlu) çıktısıdır.
+alanlı nesne; girdi `reaplus_bindiff_fonksiyonlar` (`path` zorunlu) çıktısıdır.
 
 ## 7) Pcap — "bu yakalamada hangi akışlar var, TLS çözülür mü?"
 
@@ -109,13 +109,13 @@ alanlı nesne; girdi `rea_bindiff_fonksiyonlar` (`path` zorunlu) çıktısıdır
 **Örnek çağrı:**
 
 ```json
-{ "name": "rea_pcap_oku", "arguments": { "path": "ornek.pcap" } }
+{ "name": "reaplus_pcap_oku", "arguments": { "path": "ornek.pcap" } }
 ```
 
 Keylog ile:
 
 ```json
-{ "name": "rea_pcap_oku", "arguments": { "path": "ornek.pcap", "keylog": "sslkeylog.txt" } }
+{ "name": "reaplus_pcap_oku", "arguments": { "path": "ornek.pcap", "keylog": "sslkeylog.txt" } }
 ```
 
 **Beklenen çıktı:** `details/summary` içinde birleştirilmiş akış listesi
@@ -130,13 +130,13 @@ Keylog ile:
 **Örnek çağrı:**
 
 ```json
-{ "name": "rea_android_dinamik_recete", "arguments": { "path": "ornek.apk" } }
+{ "name": "reaplus_android_dinamik_recete", "arguments": { "path": "ornek.apk" } }
 ```
 
 Ardından reçete metniyle:
 
 ```json
-{ "name": "rea_android_recete_dogrula", "arguments": { "text": "<recete-metni>" } }
+{ "name": "reaplus_android_recete_dogrula", "arguments": { "text": "<recete-metni>" } }
 ```
 
 **Beklenen çıktı:** İlki `recete` alanlı nesne; ikincisi `adim_sayisi/ok`
@@ -191,10 +191,10 @@ ilerlet; crash kaydı yoksa davranışı uydurmadan eksikliği yaz.
 { "name": "pe-crash-triage", "arguments": { "path": "ornek.exe", "focus": "yuksek entropi" } }
 ```
 
-**Beklenen çıktı:** metin akışı: `rea_investigate` → `rea_pe_info` /
-`rea_pe_sections` / `rea_pe_imports` → `rea_crash_kayit_parse` /
-`rea_crash_ozet` / `rea_crash_timeline` / `rea_crash_hint` →
-`rea_behavior_full` / `rea_behavior_timeline` → `rea_pdb_yolu` (varsa);
+**Beklenen çıktı:** metin akışı: `reaplus_investigate` → `reaplus_pe_info` /
+`reaplus_pe_sections` / `reaplus_pe_imports` → `reaplus_crash_kayit_parse` /
+`reaplus_crash_ozet` / `reaplus_crash_timeline` / `reaplus_crash_hint` →
+`reaplus_behavior_full` / `reaplus_behavior_timeline` → `reaplus_pdb_yolu` (varsa);
 sonuçta triage öğesi, statik bulgular, crash kanıtının derecesi ve
 davranış özeti + her bulgu için güven düzeyi.
 
@@ -209,10 +209,10 @@ derleme bilgisi ve gadget adaylarını sırayla topla.
 { "name": "elf-linux-triage", "arguments": { "path": "hedef.elf" } }
 ```
 
-**Beklenen çıktı:** metin akışı: `rea_investigate` → `rea_pwn_elf_layout` →
-`rea_dwarf_ozet` → `rea_go_buildinfo` / `rea_go_funclines` (Go ise) →
-`rea_cutter_funcs` / `rea_cutter_strings` (veya Ghidra: `rea_ghidra_analyze` →
-`rea_ghidra_funcs` / `rea_ghidra_strings`) → `rea_pwn_gadgets`; sonuçta ELF
+**Beklenen çıktı:** metin akışı: `reaplus_investigate` → `reaplus_pwn_elf_layout` →
+`reaplus_dwarf_ozet` → `reaplus_go_buildinfo` / `reaplus_go_funclines` (Go ise) →
+`reaplus_cutter_funcs` / `reaplus_cutter_strings` (veya Ghidra: `reaplus_ghidra_analyze` →
+`reaplus_ghidra_funcs` / `reaplus_ghidra_strings`) → `reaplus_pwn_gadgets`; sonuçta ELF
 tipi + mitigation (NX/PIE/RELRO/canary) durumu, sembol/gadget kanıtları ve
 güven düzeyi.
 
@@ -227,10 +227,10 @@ decompile ederek yamanın etki alanını belirle.
 { "name": "binary-diff", "arguments": { "eski": "v1.exe", "yeni": "v2.exe", "focus": "acik yamasi" } }
 ```
 
-**Beklenen çıktı:** metin akışı: `rea_investigate` (iki sürüm) →
-`rea_bindiff_fonksiyonlar` (eski+yeni) → `rea_bindiff_karsilastir` (girdi
-JSON: `{"eski": "<eski>", "yeni": "<yeni>"}`) → `rea_ghidra_vt` (Ghidra varsa) →
-`rea_ghidra_decompile` (değişen fonksiyon adresleri); sonuçta eklenen /
+**Beklenen çıktı:** metin akışı: `reaplus_investigate` (iki sürüm) →
+`reaplus_bindiff_fonksiyonlar` (eski+yeni) → `reaplus_bindiff_karsilastir` (girdi
+JSON: `{"eski": "<eski>", "yeni": "<yeni>"}`) → `reaplus_ghidra_vt` (Ghidra varsa) →
+`reaplus_ghidra_decompile` (değişen fonksiyon adresleri); sonuçta eklenen /
 çıkarılan / değişen fonksiyonlar + her biri için kanıt (hash/imza/adres) ve
 yamanın etki alanı.
 
@@ -245,9 +245,9 @@ bulgunun kanıt zincirini kapat, hazırlık skoru + kapsam oranını raporla.
 { "name": "evidence-report", "arguments": { "path": "ornek.bin", "focus": "rapor kapsami" } }
 ```
 
-**Beklenen çıktı:** metin akışı: `rea_investigate` → `rea_evidence_bundle` →
-`rea_evidence_verify` → `rea_obligation_ledger` / `rea_obligation_advance` /
-`rea_obligation_verify` / `rea_obligation_close` → `rea_readiness` /
-`rea_coverage` → `rea_missing_reason` (eksik araç); sonuçta yönetici özeti,
+**Beklenen çıktı:** metin akışı: `reaplus_investigate` → `reaplus_evidence_bundle` →
+`reaplus_evidence_verify` → `reaplus_obligation_ledger` / `reaplus_obligation_advance` /
+`reaplus_obligation_verify` / `reaplus_obligation_close` → `reaplus_readiness` /
+`reaplus_coverage` → `reaplus_missing_reason` (eksik araç); sonuçta yönetici özeti,
 bulgu listesi (bulgu + kanıt + güven), kanıt digest'i, obligation zincir
 durumu, hazırlık skoru ve kapsam oranı.

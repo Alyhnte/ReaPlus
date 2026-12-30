@@ -10,31 +10,31 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { baslikOku } from "./sniff.js";
 import { buildEvidenceBundle } from "./evidenceBundle.js";
-import { rea_pe_info, rea_pe_imports, rea_pe_sections, rea_pe_overlay } from "../rea-domains/winpe/PeReader.js";
+import { reaplus_pe_info, reaplus_pe_imports, reaplus_pe_sections, reaplus_pe_overlay } from "../rea-domains/winpe/PeReader.js";
 import {
-  rea_binary_hardening,
-  rea_byte_entropy,
-  rea_file_strings,
-  rea_toolchain_identify,
-  rea_pe_deep,
-  rea_elf_deep,
+  reaplus_binary_hardening,
+  reaplus_byte_entropy,
+  reaplus_file_strings,
+  reaplus_toolchain_identify,
+  reaplus_pe_deep,
+  reaplus_elf_deep,
 } from "../rea-domains/binary-intel/BinaryIntel.js";
 import {
-  rea_apk_signature,
-  rea_model_inspect,
-  rea_wheel_inspect,
-  rea_evtx_inspect,
+  reaplus_apk_signature,
+  reaplus_model_inspect,
+  reaplus_wheel_inspect,
+  reaplus_evtx_inspect,
 } from "../rea-domains/forensics/ForensicsIntel.js";
 import {
-  rea_minidump_inspect,
-  rea_packer_identify,
-  rea_legacy_native_inspect,
-  rea_raw_bytes_inspect,
+  reaplus_minidump_inspect,
+  reaplus_packer_identify,
+  reaplus_legacy_native_inspect,
+  reaplus_raw_bytes_inspect,
 } from "../rea-domains/nextgen/WindowsNativeNext.js";
 import {
-  rea_android_axml_inspect,
-  rea_android_forensics_inspect,
-  rea_evidence_markdown,
+  reaplus_android_axml_inspect,
+  reaplus_android_forensics_inspect,
+  reaplus_evidence_markdown,
 } from "../rea-domains/nextgen/AndroidMobileNext.js";
 import {
   reaFirmwareFsInspect,
@@ -44,37 +44,37 @@ import {
   reaWeb3DeepInspect,
   reaGameArchiveInspect,
 } from "../rea-domains/nextgen/Web3GameProvidersNext.js";
-import { rea_deb_inspect, rea_pkg_inspect } from "../rea-domains/artifact/DebPkgTools.js";
-import { rea_vsix_inspect, rea_oci_inspect } from "../rea-domains/artifact/VsixOciTools.js";
-import { rea_uefi_inspect, rea_uefi_nvram_inspect } from "../rea-domains/artifact/UefiTools.js";
-import { rea_gpu_header_inspect, rea_beam_inspect, rea_pyc_inspect } from "../rea-domains/artifact/HeaderTools.js";
+import { reaplus_deb_inspect, reaplus_pkg_inspect } from "../rea-domains/artifact/DebPkgTools.js";
+import { reaplus_vsix_inspect, reaplus_oci_inspect } from "../rea-domains/artifact/VsixOciTools.js";
+import { reaplus_uefi_inspect, reaplus_uefi_nvram_inspect } from "../rea-domains/artifact/UefiTools.js";
+import { reaplus_gpu_header_inspect, reaplus_beam_inspect, reaplus_pyc_inspect } from "../rea-domains/artifact/HeaderTools.js";
 import {
-  rea_rom_inspect,
-  rea_auditlog_inspect,
-  rea_devicetree_inspect,
-  rea_fwimage_inspect,
+  reaplus_rom_inspect,
+  reaplus_auditlog_inspect,
+  reaplus_devicetree_inspect,
+  reaplus_fwimage_inspect,
 } from "../rea-domains/artifact/FirmwareImageTools.js";
-import { rea_pwn_elf_layout, rea_go_buildinfo } from "../rea-domains/wasm-evm/GoPwnBridge.js";
-import { rea_wasm_sections, rea_wasm_imports } from "../rea-domains/wasm-evm/WasmInfo.js";
-import { rea_evm_stats, rea_evm_selectors } from "../rea-domains/wasm-evm/EvmInfo.js";
-import { rea_macho_info, rea_macho_loads, rea_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
-import { rea_crypto_constants, rea_anti_analysis_scan } from "../rea-domains/re-workbench/CoreReIntel.js";
-import { rea_capability_matrix } from "../rea-domains/apex-re/CapabilityMatrix.js";
+import { reaplus_pwn_elf_layout, reaplus_go_buildinfo } from "../rea-domains/wasm-evm/GoPwnBridge.js";
+import { reaplus_wasm_sections, reaplus_wasm_imports } from "../rea-domains/wasm-evm/WasmInfo.js";
+import { reaplus_evm_stats, reaplus_evm_selectors } from "../rea-domains/wasm-evm/EvmInfo.js";
+import { reaplus_macho_info, reaplus_macho_loads, reaplus_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
+import { reaplus_crypto_constants, reaplus_anti_analysis_scan } from "../rea-domains/re-workbench/CoreReIntel.js";
+import { reaplus_capability_matrix } from "../rea-domains/apex-re/CapabilityMatrix.js";
 import { computeBinaryFingerprint } from "../rea-domains/apex-re/HookYaraSynth.js";
-import { rea_android_jni_map, rea_pcap_streams_ja3, rea_dotnet_cil_inspect, rea_js_deobfuscate, isHermesBytecode } from "../rea-domains/re-workbench/DeepDomainUpgrades.js";
-import { rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
-import { rea_flutter_scan } from "../rea-domains/flutter/Flutter.js";
-import { rea_hap_liste, rea_hap_manifest } from "../rea-domains/harmony/Harmony.js";
-import { rea_sqlite_snapshot } from "../rea-domains/sqlite/SqliteSnapshot.js";
-import { rea_electron_fuses } from "../rea-domains/electron/ElectronFuses.js";
-import { rea_release_exposure } from "../rea-domains/application/ReleaseExposure.js";
-import { rea_scan_repo } from "../rea-domains/reposcan/RepoScan.js";
-import { rea_dwarf_ozet } from "../rea-domains/typedef/DwarfReader.js";
-import { rea_pdb_yolu } from "../rea-domains/typedef/PdbReader.js";
-import { rea_pcap_packets } from "../rea-domains/behavior/PcapBridge.js";
-import { rea_crash_kayit_parse, rea_crash_ozet } from "../rea-domains/crash/RecordedCrash.js";
+import { reaplus_android_jni_map, reaplus_pcap_streams_ja3, reaplus_dotnet_cil_inspect, reaplus_js_deobfuscate, isHermesBytecode } from "../rea-domains/re-workbench/DeepDomainUpgrades.js";
+import { reaplus_apple_plist, reaplus_apple_bundle } from "../rea-domains/apple/Apple.js";
+import { reaplus_flutter_scan } from "../rea-domains/flutter/Flutter.js";
+import { reaplus_hap_liste, reaplus_hap_manifest } from "../rea-domains/harmony/Harmony.js";
+import { reaplus_sqlite_snapshot } from "../rea-domains/sqlite/SqliteSnapshot.js";
+import { reaplus_electron_fuses } from "../rea-domains/electron/ElectronFuses.js";
+import { reaplus_release_exposure } from "../rea-domains/application/ReleaseExposure.js";
+import { reaplus_scan_repo } from "../rea-domains/reposcan/RepoScan.js";
+import { reaplus_dwarf_ozet } from "../rea-domains/typedef/DwarfReader.js";
+import { reaplus_pdb_yolu } from "../rea-domains/typedef/PdbReader.js";
+import { reaplus_pcap_packets } from "../rea-domains/behavior/PcapBridge.js";
+import { reaplus_crash_kayit_parse, reaplus_crash_ozet } from "../rea-domains/crash/RecordedCrash.js";
 
-export const AUTOPILOT_TOOLS = ["rea_autopilot"] as const;
+export const AUTOPILOT_TOOLS = ["reaplus_autopilot"] as const;
 
 export type AutopilotGoal = "triage" | "security" | "malware" | "crash" | "supply_chain" | "release" | "firmware" | "reverse";
 
@@ -257,8 +257,8 @@ function extractApkDeepMetadata(apkPath: string, zipEntries: string[]): {
             for (const s of elfSamples) {
               const tmpSo = path.join(tmpSoDir, path.basename(s.name));
               fs.writeFileSync(tmpSo, s.data);
-              const h = rea_binary_hardening(tmpSo);
-              const ed = rea_elf_deep(tmpSo);
+              const h = reaplus_binary_hardening(tmpSo);
+              const ed = reaplus_elf_deep(tmpSo);
               nativeElfAudit.push({
                 entry: s.name,
                 size: s.data.length,
@@ -670,7 +670,7 @@ function redactUserPath(s: string): string {
   return s.replace(/([\\/]Users[\\/]|\/home\/)[^\\/\s"']+/gi, "$1<redacted>");
 }
 
-export async function rea_autopilot(opts: AutopilotOptions) {
+export async function reaplus_autopilot(opts: AutopilotOptions) {
   const target = opts.path?.trim();
   if (!target) {
     return { ok: false as const, code: "invalid_argument" as const, reason: "path is required" };
@@ -728,22 +728,22 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
   switch (classification.scenario) {
     case "pe_binary": {
-      const info = runTool("rea_pe_info", () => rea_pe_info(target) as Record<string, unknown>);
-      const imports = runTool("rea_pe_imports", () => rea_pe_imports(target) as Record<string, unknown>);
-      const sections = runTool("rea_pe_sections", () => rea_pe_sections(target) as Record<string, unknown>);
-      const deep = runTool("rea_pe_deep", () => rea_pe_deep(target) as Record<string, unknown>);
-      const hard = runTool("rea_binary_hardening", () => rea_binary_hardening(target) as Record<string, unknown>);
-      const pack = runTool("rea_packer_identify", () => rea_packer_identify(target) as Record<string, unknown>);
-      const tc = runTool("rea_toolchain_identify", () => rea_toolchain_identify(target) as Record<string, unknown>);
-      const legacy = runTool("rea_legacy_native_inspect", () => rea_legacy_native_inspect(target) as Record<string, unknown>);
-      const strs = runTool("rea_file_strings", () => rea_file_strings(target, { limit: 40 }) as Record<string, unknown>);
-      const pdb = runTool("rea_pdb_yolu", () => rea_pdb_yolu(target) as Record<string, unknown>);
-      const overlay = runTool("rea_pe_overlay", () => rea_pe_overlay(target) as Record<string, unknown>);
+      const info = runTool("reaplus_pe_info", () => reaplus_pe_info(target) as Record<string, unknown>);
+      const imports = runTool("reaplus_pe_imports", () => reaplus_pe_imports(target) as Record<string, unknown>);
+      const sections = runTool("reaplus_pe_sections", () => reaplus_pe_sections(target) as Record<string, unknown>);
+      const deep = runTool("reaplus_pe_deep", () => reaplus_pe_deep(target) as Record<string, unknown>);
+      const hard = runTool("reaplus_binary_hardening", () => reaplus_binary_hardening(target) as Record<string, unknown>);
+      const pack = runTool("reaplus_packer_identify", () => reaplus_packer_identify(target) as Record<string, unknown>);
+      const tc = runTool("reaplus_toolchain_identify", () => reaplus_toolchain_identify(target) as Record<string, unknown>);
+      const legacy = runTool("reaplus_legacy_native_inspect", () => reaplus_legacy_native_inspect(target) as Record<string, unknown>);
+      const strs = runTool("reaplus_file_strings", () => reaplus_file_strings(target, { limit: 40 }) as Record<string, unknown>);
+      const pdb = runTool("reaplus_pdb_yolu", () => reaplus_pdb_yolu(target) as Record<string, unknown>);
+      const overlay = runTool("reaplus_pe_overlay", () => reaplus_pe_overlay(target) as Record<string, unknown>);
 
       // Check Electron fuses or PyInstaller if markers present
-      const fuses = classification.size <= 32 * 1024 * 1024 ? runTool("rea_electron_fuses", () => rea_electron_fuses(target) as Record<string, unknown>) : null;
+      const fuses = classification.size <= 32 * 1024 * 1024 ? runTool("reaplus_electron_fuses", () => reaplus_electron_fuses(target) as Record<string, unknown>) : null;
       const pyi = classification.subtypes.includes("pyinstaller")
-        ? runTool("rea_wheel_inspect", () => rea_wheel_inspect(target) as Record<string, unknown>)
+        ? runTool("reaplus_wheel_inspect", () => reaplus_wheel_inspect(target) as Record<string, unknown>)
         : null;
 
       // Build compact digest
@@ -766,16 +766,16 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         : [];
       const likelyPacked = Boolean(packD.likely_packed);
 
-      const cryptoScan = runTool("rea_crypto_constants", () => rea_crypto_constants(target, { max_hits: 30 }) as Record<string, unknown>);
-      const antiScan = runTool("rea_anti_analysis_scan", () => rea_anti_analysis_scan(target) as Record<string, unknown>);
-      const capScan = runTool("rea_capability_matrix", () => rea_capability_matrix(target) as Record<string, unknown>);
+      const cryptoScan = runTool("reaplus_crypto_constants", () => reaplus_crypto_constants(target, { max_hits: 30 }) as Record<string, unknown>);
+      const antiScan = runTool("reaplus_anti_analysis_scan", () => reaplus_anti_analysis_scan(target) as Record<string, unknown>);
+      const capScan = runTool("reaplus_capability_matrix", () => reaplus_capability_matrix(target) as Record<string, unknown>);
       const fpPe = computeBinaryFingerprint(target);
       const cryptoAlgos = ((cryptoScan?.details as { algorithms?: string[] } | undefined)?.algorithms) ?? [];
       const antiScore = Number((antiScan?.details as { anti_analysis_score?: number } | undefined)?.anti_analysis_score ?? 0);
       const attackTechniques = ((capScan?.details as { attack_techniques?: string[] } | undefined)?.attack_techniques) ?? [];
       const behaviorScore = Number((capScan?.details as { behavior_score?: number } | undefined)?.behavior_score ?? 0);
       const dotnetCil = (tcD.primary_toolchain === "dotnet-clr" || classification.subtypes.includes("dotnet"))
-        ? runTool("rea_dotnet_cil_inspect", () => rea_dotnet_cil_inspect(target, { max_methods: 15, max_us_strings: 25 }) as Record<string, unknown>)
+        ? runTool("reaplus_dotnet_cil_inspect", () => reaplus_dotnet_cil_inspect(target, { max_methods: 15, max_us_strings: 25 }) as Record<string, unknown>)
         : null;
 
       digest.pe = {
@@ -830,12 +830,12 @@ export async function rea_autopilot(opts: AutopilotOptions) {
             : "This packer cannot be auto-unpacked safely offline. Proceed with OEP/unpack guidance or YARA scanning?",
           options: isUpx
             ? [
-                { label: "Inspect UPX metadata", tool: "rea_upx_info", arguments: { path: target }, safe_offline: true },
-                { label: "Unpack UPX (work on copy first!)", tool: "rea_upx_unpack", arguments: { path: target }, safe_offline: false },
+                { label: "Inspect UPX metadata", tool: "reaplus_upx_info", arguments: { path: target }, safe_offline: true },
+                { label: "Unpack UPX (work on copy first!)", tool: "reaplus_upx_unpack", arguments: { path: target }, safe_offline: false },
               ]
             : [
-                { label: "Get guided OEP unpack recipe", tool: "rea_unpack_hunt", arguments: { path: target }, safe_offline: true },
-                { label: "Inspect raw bytes at entry/overlay", tool: "rea_raw_bytes_inspect", arguments: { path: target, offset: 0, length: 256 }, safe_offline: true },
+                { label: "Get guided OEP unpack recipe", tool: "reaplus_unpack_hunt", arguments: { path: target }, safe_offline: true },
+                { label: "Inspect raw bytes at entry/overlay", tool: "reaplus_raw_bytes_inspect", arguments: { path: target, offset: 0, length: 256 }, safe_offline: true },
               ],
         });
       }
@@ -847,9 +847,9 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: `Found ${suspiciousApis.length} high-interest API import(s) (${suspiciousApis.slice(0, 5).join(", ")}); understanding intent requires code/xref inspection.`,
           question_for_agent: "Decompile or list functions referencing these APIs?",
           options: [
-            { label: "List functions via Cutter/Rizin", tool: "rea_cutter_funcs", arguments: { path: target }, safe_offline: true },
-            { label: "List functions via Ghidra headless", tool: "rea_ghidra_funcs", arguments: { path: target }, safe_offline: true },
-            { label: "Extract full IOC strings", tool: "rea_file_strings", arguments: { path: target, limit: 200 }, safe_offline: true },
+            { label: "List functions via Cutter/Rizin", tool: "reaplus_cutter_funcs", arguments: { path: target }, safe_offline: true },
+            { label: "List functions via Ghidra headless", tool: "reaplus_ghidra_funcs", arguments: { path: target }, safe_offline: true },
+            { label: "Extract full IOC strings", tool: "reaplus_file_strings", arguments: { path: target, limit: 200 }, safe_offline: true },
           ],
         });
       }
@@ -860,8 +860,8 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: ".NET managed assembly detected; IL metadata & C# decompilation require managed tools.",
           question_for_agent: "Inspect .NET types/methods or decompile C# sources?",
           options: [
-            { label: "Inspect .NET assembly metadata", tool: "rea_dotnet_metadata", arguments: { path: target }, safe_offline: true },
-            { label: "Dump CIL methods", tool: "rea_dotnet_cil", arguments: { path: target }, safe_offline: true },
+            { label: "Inspect .NET assembly metadata", tool: "reaplus_dotnet_metadata", arguments: { path: target }, safe_offline: true },
+            { label: "Dump CIL methods", tool: "reaplus_dotnet_cil", arguments: { path: target }, safe_offline: true },
           ],
         });
       }
@@ -869,20 +869,20 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "elf_binary": {
-      const elfDeep = runTool("rea_elf_deep", () => rea_elf_deep(target) as Record<string, unknown>);
-      const layout = runTool("rea_pwn_elf_layout", () => rea_pwn_elf_layout(target) as Record<string, unknown>);
-      const hard = runTool("rea_binary_hardening", () => rea_binary_hardening(target) as Record<string, unknown>);
-      const tc = runTool("rea_toolchain_identify", () => rea_toolchain_identify(target) as Record<string, unknown>);
-      const pack = runTool("rea_packer_identify", () => rea_packer_identify(target) as Record<string, unknown>);
-      const dwarf = runTool("rea_dwarf_ozet", () => rea_dwarf_ozet(target) as Record<string, unknown>);
-      const strs = runTool("rea_file_strings", () => rea_file_strings(target, { limit: 40 }) as Record<string, unknown>);
+      const elfDeep = runTool("reaplus_elf_deep", () => reaplus_elf_deep(target) as Record<string, unknown>);
+      const layout = runTool("reaplus_pwn_elf_layout", () => reaplus_pwn_elf_layout(target) as Record<string, unknown>);
+      const hard = runTool("reaplus_binary_hardening", () => reaplus_binary_hardening(target) as Record<string, unknown>);
+      const tc = runTool("reaplus_toolchain_identify", () => reaplus_toolchain_identify(target) as Record<string, unknown>);
+      const pack = runTool("reaplus_packer_identify", () => reaplus_packer_identify(target) as Record<string, unknown>);
+      const dwarf = runTool("reaplus_dwarf_ozet", () => reaplus_dwarf_ozet(target) as Record<string, unknown>);
+      const strs = runTool("reaplus_file_strings", () => reaplus_file_strings(target, { limit: 40 }) as Record<string, unknown>);
 
       const solana = classification.subtypes.includes("solana-sbpf")
-        ? runTool("rea_web3_deep_inspect", () => reaWeb3DeepInspect(target) as Record<string, unknown>)
+        ? runTool("reaplus_web3_deep_inspect", () => reaWeb3DeepInspect(target) as Record<string, unknown>)
         : null;
       const tcPrimary = String((tc?.details as { primary_toolchain?: string } | undefined)?.primary_toolchain ?? "unknown");
       const goInfo = tcPrimary === "go"
-        ? runTool("rea_go_buildinfo", () => rea_go_buildinfo(target) as Record<string, unknown>)
+        ? runTool("reaplus_go_buildinfo", () => reaplus_go_buildinfo(target) as Record<string, unknown>)
         : null;
 
       const hardD = (hard?.details ?? {}) as Record<string, unknown>;
@@ -920,8 +920,8 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: "ELF has no DWARF debug info; recovering function logic requires disassembly/decompilation.",
           question_for_agent: "List/decompile functions with Cutter or Ghidra?",
           options: [
-            { label: "List ELF functions (Cutter/Rizin)", tool: "rea_cutter_funcs", arguments: { path: target }, safe_offline: true },
-            { label: "Analyze with Ghidra headless", tool: "rea_ghidra_funcs", arguments: { path: target }, safe_offline: true },
+            { label: "List ELF functions (Cutter/Rizin)", tool: "reaplus_cutter_funcs", arguments: { path: target }, safe_offline: true },
+            { label: "Analyze with Ghidra headless", tool: "reaplus_ghidra_funcs", arguments: { path: target }, safe_offline: true },
           ],
         });
       }
@@ -929,12 +929,12 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "macho_binary": {
-      const mInfo = runTool("rea_macho_info", () => rea_macho_info(target) as Record<string, unknown>);
-      const mLoads = runTool("rea_macho_loads", () => rea_macho_loads(target) as Record<string, unknown>);
-      const mFuncs = runTool("rea_macho_function_starts", () => rea_macho_function_starts(target) as Record<string, unknown>);
-      const hard = runTool("rea_binary_hardening", () => rea_binary_hardening(target) as Record<string, unknown>);
-      const tc = runTool("rea_toolchain_identify", () => rea_toolchain_identify(target) as Record<string, unknown>);
-      const strs = runTool("rea_file_strings", () => rea_file_strings(target, { limit: 40 }) as Record<string, unknown>);
+      const mInfo = runTool("reaplus_macho_info", () => reaplus_macho_info(target) as Record<string, unknown>);
+      const mLoads = runTool("reaplus_macho_loads", () => reaplus_macho_loads(target) as Record<string, unknown>);
+      const mFuncs = runTool("reaplus_macho_function_starts", () => reaplus_macho_function_starts(target) as Record<string, unknown>);
+      const hard = runTool("reaplus_binary_hardening", () => reaplus_binary_hardening(target) as Record<string, unknown>);
+      const tc = runTool("reaplus_toolchain_identify", () => reaplus_toolchain_identify(target) as Record<string, unknown>);
+      const strs = runTool("reaplus_file_strings", () => reaplus_file_strings(target, { limit: 40 }) as Record<string, unknown>);
 
       const hardD = (hard?.details ?? {}) as Record<string, unknown>;
       digest.macho = {
@@ -952,11 +952,11 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "android_apk": {
-      const axml = runTool("rea_android_axml_inspect", () => rea_android_axml_inspect(target) as Record<string, unknown>);
-      const sig = runTool("rea_apk_signature", () => rea_apk_signature(target) as Record<string, unknown>);
-      const jniMap = runTool("rea_android_jni_map", () => rea_android_jni_map(target) as Record<string, unknown>);
+      const axml = runTool("reaplus_android_axml_inspect", () => reaplus_android_axml_inspect(target) as Record<string, unknown>);
+      const sig = runTool("reaplus_apk_signature", () => reaplus_apk_signature(target) as Record<string, unknown>);
+      const jniMap = runTool("reaplus_android_jni_map", () => reaplus_android_jni_map(target) as Record<string, unknown>);
       const flt = classification.subtypes.includes("flutter")
-        ? runTool("rea_flutter_scan", () => rea_flutter_scan(target) as Record<string, unknown>)
+        ? runTool("reaplus_flutter_scan", () => reaplus_flutter_scan(target) as Record<string, unknown>)
         : null;
 
       const axmlD = (axml?.details ?? {}) as Record<string, unknown>;
@@ -1009,10 +1009,10 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: `Zero-Java manifest & signature audit finished. Found ${exported.length} exported component(s); auditing their handler logic requires DEX/Java decompilation.`,
           question_for_agent: "Decompile specific classes with JADX or inspect native JNI/Flutter layers?",
           options: [
-            { label: "List APK classes via JADX", tool: "rea_jadx_classes", arguments: { path: target }, safe_offline: true },
-            { label: "Scan JNI bindings", tool: "rea_android_jni", arguments: { path: target }, safe_offline: true },
+            { label: "List APK classes via JADX", tool: "reaplus_jadx_classes", arguments: { path: target }, safe_offline: true },
+            { label: "Scan JNI bindings", tool: "reaplus_android_jni", arguments: { path: target }, safe_offline: true },
             ...(classification.subtypes.includes("flutter")
-              ? [{ label: "Inspect Flutter Dart snapshot", tool: "rea_flutter_snapshot", arguments: { path: target }, safe_offline: true }]
+              ? [{ label: "Inspect Flutter Dart snapshot", tool: "reaplus_flutter_snapshot", arguments: { path: target }, safe_offline: true }]
               : []),
           ],
         });
@@ -1021,7 +1021,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "android_axml_arsc": {
-      const axml = runTool("rea_android_axml_inspect", () => rea_android_axml_inspect(target) as Record<string, unknown>);
+      const axml = runTool("reaplus_android_axml_inspect", () => reaplus_android_axml_inspect(target) as Record<string, unknown>);
       digest.android_binary_xml = axml?.details ?? null;
       const flags = ((axml?.details as { manifest?: { security_flags?: Record<string, unknown> } } | undefined)?.manifest?.security_flags) ?? {};
       if (flags.debuggable === true) addRisk(25, "Manifest sets debuggable=true");
@@ -1030,7 +1030,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "android_backup_or_bugreport": {
-      const af = runTool("rea_android_forensics_inspect", () => rea_android_forensics_inspect(target, 60) as Record<string, unknown>);
+      const af = runTool("reaplus_android_forensics_inspect", () => reaplus_android_forensics_inspect(target, 60) as Record<string, unknown>);
       const d = (af?.details ?? {}) as Record<string, unknown>;
       digest.android_forensics = d;
       if (d.format === "android-backup" && d.encryption && d.encryption !== "none") {
@@ -1050,7 +1050,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "windows_minidump": {
-      const dmp = runTool("rea_minidump_inspect", () => rea_minidump_inspect(target, 64) as Record<string, unknown>);
+      const dmp = runTool("reaplus_minidump_inspect", () => reaplus_minidump_inspect(target, 64) as Record<string, unknown>);
       const d = (dmp?.details ?? {}) as Record<string, unknown>;
       digest.minidump = d;
       const exc = d.exception as { code_name?: string; faulting_module?: { name?: string; rva?: string } | null } | null;
@@ -1062,7 +1062,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: `Minidump pinpointed ${exc.code_name}${exc.faulting_module ? ` at ${exc.faulting_module.name} + ${exc.faulting_module.rva}` : ""}. Disassembling the crashing instruction requires the faulting module binary.`,
           question_for_agent: "If the faulting binary is available on disk, disassemble around the faulting RVA or fetch its PDB?",
           options: [
-            { label: "Generate crash timeline hint", tool: "rea_crash_hint", arguments: { text: JSON.stringify([{ code: exc.code_name, module: exc.faulting_module?.name ?? "unknown" }]) }, safe_offline: true },
+            { label: "Generate crash timeline hint", tool: "reaplus_crash_hint", arguments: { text: JSON.stringify([{ code: exc.code_name, module: exc.faulting_module?.name ?? "unknown" }]) }, safe_offline: true },
           ],
         });
       }
@@ -1070,7 +1070,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "windows_evtx": {
-      const evtx = runTool("rea_evtx_inspect", () => rea_evtx_inspect(target, 100) as Record<string, unknown>);
+      const evtx = runTool("reaplus_evtx_inspect", () => reaplus_evtx_inspect(target, 100) as Record<string, unknown>);
       const d = (evtx?.details ?? {}) as Record<string, unknown>;
       digest.evtx = d;
       const secHits = Array.isArray(d.security_hits) ? d.security_hits : [];
@@ -1081,7 +1081,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "python_wheel": {
-      const whl = runTool("rea_wheel_inspect", () => rea_wheel_inspect(target) as Record<string, unknown>);
+      const whl = runTool("reaplus_wheel_inspect", () => reaplus_wheel_inspect(target) as Record<string, unknown>);
       const d = (whl?.details ?? {}) as Record<string, unknown>;
       digest.python_wheel = d;
       const rv = (d.record_verification ?? {}) as Record<string, unknown>;
@@ -1098,7 +1098,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: "Python wheel failed cryptographic RECORD digest, declared file size, or ZIP boundary integrity checks.",
           question_for_agent: "Alert the user immediately about potential supply-chain tampering and inspect the modified entries.",
           options: [
-            { label: "Inspect raw trailing bytes", tool: "rea_raw_bytes_inspect", arguments: { path: target, offset: Math.max(0, classification.size - 256), length: 256 }, safe_offline: true },
+            { label: "Inspect raw trailing bytes", tool: "reaplus_raw_bytes_inspect", arguments: { path: target, offset: Math.max(0, classification.size - 256), length: 256 }, safe_offline: true },
           ],
         });
       }
@@ -1107,14 +1107,14 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "pyinstaller_bundle": {
-      const pyi = runTool("rea_wheel_inspect", () => rea_wheel_inspect(target) as Record<string, unknown>);
-      const strs = runTool("rea_file_strings", () => rea_file_strings(target, { limit: 40 }) as Record<string, unknown>);
+      const pyi = runTool("reaplus_wheel_inspect", () => reaplus_wheel_inspect(target) as Record<string, unknown>);
+      const strs = runTool("reaplus_file_strings", () => reaplus_file_strings(target, { limit: 40 }) as Record<string, unknown>);
       digest.pyinstaller = { ...(pyi?.details as Record<string, unknown> | undefined), iocs: (strs?.details as { iocs?: unknown } | undefined)?.iocs ?? null };
       break;
     }
 
     case "ml_model": {
-      const mdl = runTool("rea_model_inspect", () => rea_model_inspect(target) as Record<string, unknown>);
+      const mdl = runTool("reaplus_model_inspect", () => reaplus_model_inspect(target) as Record<string, unknown>);
       const d = (mdl?.details ?? {}) as Record<string, unknown>;
       digest.ml_model = d;
       if (d.risk === "critical") {
@@ -1125,7 +1125,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: "Static Pickle opcode audit detected dangerous code-execution imports (e.g., os/subprocess/eval). Loading this file executes arbitrary code!",
           question_for_agent: "Warn the user NOT to load this model with torch.load/pickle.load; recommend converting to Safetensors or quarantining.",
           options: [
-            { label: "Inspect raw strings/IOCs offline", tool: "rea_file_strings", arguments: { path: target, limit: 80 }, safe_offline: true },
+            { label: "Inspect raw strings/IOCs offline", tool: "reaplus_file_strings", arguments: { path: target, limit: 80 }, safe_offline: true },
           ],
         });
       } else if (d.risk === "high") {
@@ -1135,9 +1135,9 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "firmware_container": {
-      const fw = runTool("rea_firmware_fs_inspect", () => reaFirmwareFsInspect(target, 80) as Record<string, unknown>);
+      const fw = runTool("reaplus_firmware_fs_inspect", () => reaFirmwareFsInspect(target, 80) as Record<string, unknown>);
       const mmio = (goal === "firmware" || classification.subtypes.includes("raw-firmware-candidate") || Boolean(opts.svd_xml))
-        ? runTool("rea_firmware_mmio_scan", () => reaFirmwareMmioScan(target, opts.svd_xml, 60) as Record<string, unknown>)
+        ? runTool("reaplus_firmware_mmio_scan", () => reaFirmwareMmioScan(target, opts.svd_xml, 60) as Record<string, unknown>)
         : null;
       const fwD = (fw?.details ?? {}) as Record<string, unknown>;
       const parsers = Array.isArray(fwD.parsers) ? (fwD.parsers as Array<Record<string, unknown>>) : [];
@@ -1152,7 +1152,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
             why_automation_stopped: "Intel SPI Flash Descriptor has unlocked Host/BIOS write permissions to ME or Descriptor region.",
             question_for_agent: "Report the unlocked SPI flash regions and confirm whether BIOS/ME region extraction or UEFI FV audit is needed.",
             options: [
-              { label: "Audit embedded UEFI volumes", tool: "rea_uefi_inspect", arguments: { path: target }, safe_offline: true },
+              { label: "Audit embedded UEFI volumes", tool: "reaplus_uefi_inspect", arguments: { path: target }, safe_offline: true },
             ],
           });
         }
@@ -1167,7 +1167,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           why_automation_stopped: "Detected raw MMIO peripheral addresses, but no CMSIS-SVD XML was supplied to name registers.",
           question_for_agent: "If you know the target MCU (e.g., STM32F4, nRF52, ESP32), provide its CMSIS-SVD XML to map exact register/bitfield names.",
           options: [
-            { label: "Re-scan MMIO with SVD XML", tool: "rea_firmware_mmio_scan", arguments: { path: target, svd_xml: "<device>...</device>" }, safe_offline: true },
+            { label: "Re-scan MMIO with SVD XML", tool: "reaplus_firmware_mmio_scan", arguments: { path: target, svd_xml: "<device>...</device>" }, safe_offline: true },
           ],
         });
       }
@@ -1175,24 +1175,24 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "uefi_firmware": {
-      const fv = runTool("rea_uefi_inspect", () => rea_uefi_inspect(target) as Record<string, unknown>);
-      const nv = runTool("rea_uefi_nvram_inspect", () => rea_uefi_nvram_inspect(target) as Record<string, unknown>);
-      const fsCheck = runTool("rea_firmware_fs_inspect", () => reaFirmwareFsInspect(target, 50) as Record<string, unknown>);
+      const fv = runTool("reaplus_uefi_inspect", () => reaplus_uefi_inspect(target) as Record<string, unknown>);
+      const nv = runTool("reaplus_uefi_nvram_inspect", () => reaplus_uefi_nvram_inspect(target) as Record<string, unknown>);
+      const fsCheck = runTool("reaplus_firmware_fs_inspect", () => reaFirmwareFsInspect(target, 50) as Record<string, unknown>);
       digest.uefi = { fv: fv?.details ?? null, nvram: nv?.details ?? null, container: fsCheck?.details ?? null };
       break;
     }
 
     case "devicetree_or_fwimage": {
-      const dtb = runTool("rea_devicetree_inspect", () => rea_devicetree_inspect(target) as Record<string, unknown>);
-      const fwi = runTool("rea_fwimage_inspect", () => rea_fwimage_inspect(target) as Record<string, unknown>);
+      const dtb = runTool("reaplus_devicetree_inspect", () => reaplus_devicetree_inspect(target) as Record<string, unknown>);
+      const fwi = runTool("reaplus_fwimage_inspect", () => reaplus_fwimage_inspect(target) as Record<string, unknown>);
       digest.firmware_image = { devicetree: dtb?.details ?? null, fwimage: fwi?.details ?? null };
       break;
     }
 
     case "evm_hex": {
-      const w3 = runTool("rea_web3_deep_inspect", () => reaWeb3DeepInspect(target) as Record<string, unknown>);
-      const stats = runTool("rea_evm_stats", () => rea_evm_stats(target) as Record<string, unknown>);
-      const sels = runTool("rea_evm_selectors", () => rea_evm_selectors(target) as Record<string, unknown>);
+      const w3 = runTool("reaplus_web3_deep_inspect", () => reaWeb3DeepInspect(target) as Record<string, unknown>);
+      const stats = runTool("reaplus_evm_stats", () => reaplus_evm_stats(target) as Record<string, unknown>);
+      const sels = runTool("reaplus_evm_selectors", () => reaplus_evm_selectors(target) as Record<string, unknown>);
       const w3D = (w3?.details ?? {}) as Record<string, unknown>;
       digest.web3 = { deep: w3D, stats: stats?.details ?? null, selectors: sels?.details ?? null };
       const proxy = w3D.eip1167_minimal_proxy as { detected?: boolean; implementation?: string } | undefined;
@@ -1202,9 +1202,9 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           code: "needs_decompilation",
           severity: "medium",
           why_automation_stopped: `Bytecode is an EIP-1167 minimal proxy pointing to ${proxy.implementation}. Actual business logic lives in the implementation contract.`,
-          question_for_agent: "Fetch or inspect the implementation contract bytecode, or disassemble this bytecode with rea_evm_disasm?",
+          question_for_agent: "Fetch or inspect the implementation contract bytecode, or disassemble this bytecode with reaplus_evm_disasm?",
           options: [
-            { label: "Disassemble EVM opcodes", tool: "rea_evm_disasm", arguments: { hex: target }, safe_offline: true },
+            { label: "Disassemble EVM opcodes", tool: "reaplus_evm_disasm", arguments: { hex: target }, safe_offline: true },
           ],
         });
       }
@@ -1212,7 +1212,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "game_archive": {
-      const ga = runTool("rea_game_archive_inspect", () => reaGameArchiveInspect(target, 80) as Record<string, unknown>);
+      const ga = runTool("reaplus_game_archive_inspect", () => reaGameArchiveInspect(target, 80) as Record<string, unknown>);
       digest.game_archive = ga?.details ?? null;
       if ((ga?.details as { encrypted_index?: boolean } | undefined)?.encrypted_index === true) {
         addRisk(20, "Unreal Engine .pak index is encrypted");
@@ -1229,12 +1229,12 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
     case "package_deb_pkg_vsix_hap": {
       const sub = classification.subtypes[0];
-      if (sub === "deb") digest.package = runTool("rea_deb_inspect", () => rea_deb_inspect(target) as Record<string, unknown>)?.details ?? null;
-      else if (sub === "macos-pkg") digest.package = runTool("rea_pkg_inspect", () => rea_pkg_inspect(target) as Record<string, unknown>)?.details ?? null;
-      else if (sub === "vsix") digest.package = runTool("rea_vsix_inspect", () => rea_vsix_inspect(target) as Record<string, unknown>)?.details ?? null;
+      if (sub === "deb") digest.package = runTool("reaplus_deb_inspect", () => reaplus_deb_inspect(target) as Record<string, unknown>)?.details ?? null;
+      else if (sub === "macos-pkg") digest.package = runTool("reaplus_pkg_inspect", () => reaplus_pkg_inspect(target) as Record<string, unknown>)?.details ?? null;
+      else if (sub === "vsix") digest.package = runTool("reaplus_vsix_inspect", () => reaplus_vsix_inspect(target) as Record<string, unknown>)?.details ?? null;
       else if (sub === "harmony-hap") {
-        const list = runTool("rea_hap_liste", () => rea_hap_liste(target) as Record<string, unknown>);
-        const man = runTool("rea_hap_manifest", () => rea_hap_manifest(target) as Record<string, unknown>);
+        const list = runTool("reaplus_hap_liste", () => reaplus_hap_liste(target) as Record<string, unknown>);
+        const man = runTool("reaplus_hap_manifest", () => reaplus_hap_manifest(target) as Record<string, unknown>);
         digest.package = { files: list, manifest: man };
       }
       break;
@@ -1244,8 +1244,8 @@ export async function rea_autopilot(opts: AutopilotOptions) {
       const raw = baslikOku(target, 8 * 1024 * 1024);
       if (raw) {
         const b64 = raw.toString("base64");
-        const sec = runTool("rea_wasm_sections", () => rea_wasm_sections(b64) as Record<string, unknown>);
-        const imp = runTool("rea_wasm_imports", () => rea_wasm_imports(b64) as Record<string, unknown>);
+        const sec = runTool("reaplus_wasm_sections", () => reaplus_wasm_sections(b64) as Record<string, unknown>);
+        const imp = runTool("reaplus_wasm_imports", () => reaplus_wasm_imports(b64) as Record<string, unknown>);
         digest.wasm = { sections: sec?.details ?? null, imports: imp?.details ?? null };
       }
       break;
@@ -1253,22 +1253,22 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
     case "beam_or_pyc": {
       if (classification.subtypes[0] === "beam") {
-        digest.beam = runTool("rea_beam_inspect", () => rea_beam_inspect(target) as Record<string, unknown>)?.details ?? null;
+        digest.beam = runTool("reaplus_beam_inspect", () => reaplus_beam_inspect(target) as Record<string, unknown>)?.details ?? null;
       } else {
-        digest.pyc = runTool("rea_pyc_inspect", () => rea_pyc_inspect(target) as Record<string, unknown>)?.details ?? null;
+        digest.pyc = runTool("reaplus_pyc_inspect", () => reaplus_pyc_inspect(target) as Record<string, unknown>)?.details ?? null;
       }
       break;
     }
 
     case "gpu_or_rom": {
-      const gpu = runTool("rea_gpu_header_inspect", () => rea_gpu_header_inspect(target) as Record<string, unknown>);
-      const rom = gpu ? null : runTool("rea_rom_inspect", () => rea_rom_inspect(target) as Record<string, unknown>);
+      const gpu = runTool("reaplus_gpu_header_inspect", () => reaplus_gpu_header_inspect(target) as Record<string, unknown>);
+      const rom = gpu ? null : runTool("reaplus_rom_inspect", () => reaplus_rom_inspect(target) as Record<string, unknown>);
       digest.media_or_rom = gpu?.details ?? rom?.details ?? null;
       break;
     }
 
     case "sqlite_db": {
-      const sq = runTool("rea_sqlite_snapshot", () => rea_sqlite_snapshot(target) as Record<string, unknown>);
+      const sq = runTool("reaplus_sqlite_snapshot", () => reaplus_sqlite_snapshot(target) as Record<string, unknown>);
       digest.sqlite = sq?.details ?? null;
       addEsc({
         code: "needs_sql_or_query",
@@ -1276,15 +1276,15 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         why_automation_stopped: "Enumerated SQLite tables/schema safely. Extracting specific rows depends on what the user is looking for.",
         question_for_agent: "Run a read-only SELECT query on any table of interest?",
         options: [
-          { label: "Run read-only SQL query", tool: "rea_sqlite_query", arguments: { path: target, sql: "SELECT name FROM sqlite_master WHERE type='table' LIMIT 20" }, safe_offline: true },
+          { label: "Run read-only SQL query", tool: "reaplus_sqlite_query", arguments: { path: target, sql: "SELECT name FROM sqlite_master WHERE type='table' LIMIT 20" }, safe_offline: true },
         ],
       });
       break;
     }
 
     case "pcap_capture": {
-      const pc = runTool("rea_pcap_packets", () => rea_pcap_packets(target, { limit: 50 }) as Record<string, unknown>);
-      const ja3 = runTool("rea_pcap_streams_ja3", () => rea_pcap_streams_ja3(target, { max_packets: 2000, max_streams: 20 }) as Record<string, unknown>);
+      const pc = runTool("reaplus_pcap_packets", () => reaplus_pcap_packets(target, { limit: 50 }) as Record<string, unknown>);
+      const ja3 = runTool("reaplus_pcap_streams_ja3", () => reaplus_pcap_streams_ja3(target, { max_packets: 2000, max_streams: 20 }) as Record<string, unknown>);
       digest.pcap = { packets: pc?.details ?? pc, streams_and_ja3: ja3?.details ?? null };
       break;
     }
@@ -1292,25 +1292,25 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     case "plist_or_audit_or_crash_text": {
       const base = path.basename(target);
       if (classification.subtypes[0] === "hermes-bytecode" || classification.subtypes[0] === "react-native-jsbundle") {
-        const js = runTool("rea_js_deobfuscate", () => rea_js_deobfuscate(target) as Record<string, unknown>);
-        const exp = runTool("rea_release_exposure", () => rea_release_exposure({ path: target, limit: 30 }) as Record<string, unknown>);
+        const js = runTool("reaplus_js_deobfuscate", () => reaplus_js_deobfuscate(target) as Record<string, unknown>);
+        const exp = runTool("reaplus_release_exposure", () => reaplus_release_exposure({ path: target, limit: 30 }) as Record<string, unknown>);
         digest.javascript = js?.details ?? null;
         digest.release_exposure = exp?.details ?? null;
       } else if (classification.subtypes[0] === "amiga-hunk") {
-        digest.amiga_hunk = runTool("rea_legacy_native_inspect", () => rea_legacy_native_inspect(target) as Record<string, unknown>)?.details ?? null;
+        digest.amiga_hunk = runTool("reaplus_legacy_native_inspect", () => reaplus_legacy_native_inspect(target) as Record<string, unknown>)?.details ?? null;
       } else if (classification.subtypes[0] === "dotnet-deps-json") {
-        digest.release_exposure = runTool("rea_release_exposure", () => rea_release_exposure({ path: target, limit: 30 }) as Record<string, unknown>)?.details ?? null;
+        digest.release_exposure = runTool("reaplus_release_exposure", () => reaplus_release_exposure({ path: target, limit: 30 }) as Record<string, unknown>)?.details ?? null;
       } else if (base === "RELEASES") {
-        digest.squirrel = runTool("rea_legacy_native_inspect", () => rea_legacy_native_inspect(target) as Record<string, unknown>)?.details ?? null;
+        digest.squirrel = runTool("reaplus_legacy_native_inspect", () => reaplus_legacy_native_inspect(target) as Record<string, unknown>)?.details ?? null;
       } else {
-        const pl = runTool("rea_apple_plist", () => rea_apple_plist(target) as Record<string, unknown>);
-        const aud = pl ? null : runTool("rea_auditlog_inspect", () => rea_auditlog_inspect(target) as Record<string, unknown>);
+        const pl = runTool("reaplus_apple_plist", () => reaplus_apple_plist(target) as Record<string, unknown>);
+        const aud = pl ? null : runTool("reaplus_auditlog_inspect", () => reaplus_auditlog_inspect(target) as Record<string, unknown>);
         if (pl) digest.plist = pl;
         else if (aud) digest.auditlog = aud.details;
         else {
           const txt = fs.readFileSync(target, "utf8").slice(0, 256 * 1024);
-          const parsed = runTool("rea_crash_kayit_parse", () => rea_crash_kayit_parse(txt) as Record<string, unknown>);
-          const ozet = runTool("rea_crash_ozet", () => rea_crash_ozet(txt) as Record<string, unknown>);
+          const parsed = runTool("reaplus_crash_kayit_parse", () => reaplus_crash_kayit_parse(txt) as Record<string, unknown>);
+          const ozet = runTool("reaplus_crash_ozet", () => reaplus_crash_ozet(txt) as Record<string, unknown>);
           digest.crash_log = { parsed, summary: ozet };
         }
       }
@@ -1318,16 +1318,16 @@ export async function rea_autopilot(opts: AutopilotOptions) {
     }
 
     case "directory_oci": {
-      const oci = runTool("rea_oci_inspect", () => rea_oci_inspect(target) as Record<string, unknown>);
-      const exp = runTool("rea_release_exposure", () => rea_release_exposure({ path: target, limit: 30, max_files: 60 }) as Record<string, unknown>);
+      const oci = runTool("reaplus_oci_inspect", () => reaplus_oci_inspect(target) as Record<string, unknown>);
+      const exp = runTool("reaplus_release_exposure", () => reaplus_release_exposure({ path: target, limit: 30, max_files: 60 }) as Record<string, unknown>);
       digest.oci = oci?.details ?? null;
       digest.release_exposure = exp?.details ?? null;
       break;
     }
 
     case "directory_macos_app": {
-      const bundle = runTool("rea_apple_bundle", () => rea_apple_bundle(target) as Record<string, unknown>);
-      const exp = runTool("rea_release_exposure", () => rea_release_exposure({ path: target, limit: 30, max_files: 60 }) as Record<string, unknown>);
+      const bundle = runTool("reaplus_apple_bundle", () => reaplus_apple_bundle(target) as Record<string, unknown>);
+      const exp = runTool("reaplus_release_exposure", () => reaplus_release_exposure({ path: target, limit: 30, max_files: 60 }) as Record<string, unknown>);
       digest.macos_app = bundle;
       digest.release_exposure = exp?.details ?? null;
       break;
@@ -1338,12 +1338,12 @@ export async function rea_autopilot(opts: AutopilotOptions) {
       const t0 = Date.now();
       let scanRes: Record<string, unknown> | null = null;
       try {
-        scanRes = (await rea_scan_repo(target)) as unknown as Record<string, unknown>;
-        executed.push({ tool: "rea_scan_repo", ok: scanRes.ok !== false, ms: Date.now() - t0, summary: `scanned directory` });
+        scanRes = (await reaplus_scan_repo(target)) as unknown as Record<string, unknown>;
+        executed.push({ tool: "reaplus_scan_repo", ok: scanRes.ok !== false, ms: Date.now() - t0, summary: `scanned directory` });
       } catch (e) {
-        executed.push({ tool: "rea_scan_repo", ok: false, ms: Date.now() - t0, summary: (e as Error).message.slice(0, 120) });
+        executed.push({ tool: "reaplus_scan_repo", ok: false, ms: Date.now() - t0, summary: (e as Error).message.slice(0, 120) });
       }
-      const exp = runTool("rea_release_exposure", () => rea_release_exposure({ path: target, limit: 30, max_files: 80 }) as Record<string, unknown>);
+      const exp = runTool("reaplus_release_exposure", () => reaplus_release_exposure({ path: target, limit: 30, max_files: 80 }) as Record<string, unknown>);
       const expFindings = Array.isArray((exp?.details as { findings?: unknown[] } | undefined)?.findings)
         ? ((exp?.details as { findings: Array<{ kind?: string; name?: string }> }).findings)
         : [];
@@ -1373,7 +1373,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
       const subReports: Array<Record<string, unknown>> = [];
       for (const file of candidates.slice(0, maxTargets)) {
-        const sub = await rea_autopilot({ path: file, goal, include_evidence: false });
+        const sub = await reaplus_autopilot({ path: file, goal, include_evidence: false });
         if (sub.ok) {
           subReports.push({
             file: path.relative(target, file),
@@ -1399,10 +1399,10 @@ export async function rea_autopilot(opts: AutopilotOptions) {
           code: "directory_has_more_targets",
           severity: "info",
           why_automation_stopped: `Directory contains ${candidates.length} high-value artifacts; auto-triaged top ${maxTargets} to keep token output compact.`,
-          question_for_agent: "Run rea_autopilot on any remaining specific artifact of interest?",
+          question_for_agent: "Run reaplus_autopilot on any remaining specific artifact of interest?",
           options: candidates.slice(maxTargets, maxTargets + 3).map((c) => ({
             label: `Auto-triage ${path.basename(c)}`,
-            tool: "rea_autopilot",
+            tool: "reaplus_autopilot",
             arguments: { path: c, goal },
             safe_offline: true,
           })),
@@ -1413,11 +1413,11 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
     default: {
       // Unknown / raw binary blob: extract maximum safe signal before escalating to agent
-      const ent = runTool("rea_byte_entropy", () => rea_byte_entropy(target) as Record<string, unknown>);
-      const raw = runTool("rea_raw_bytes_inspect", () => rea_raw_bytes_inspect(target, { offset: 0, length: 256 }) as Record<string, unknown>);
-      const strs = runTool("rea_file_strings", () => rea_file_strings(target, { limit: 30 }) as Record<string, unknown>);
-      const pack = runTool("rea_packer_identify", () => rea_packer_identify(target) as Record<string, unknown>);
-      const tc = runTool("rea_toolchain_identify", () => rea_toolchain_identify(target) as Record<string, unknown>);
+      const ent = runTool("reaplus_byte_entropy", () => reaplus_byte_entropy(target) as Record<string, unknown>);
+      const raw = runTool("reaplus_raw_bytes_inspect", () => reaplus_raw_bytes_inspect(target, { offset: 0, length: 256 }) as Record<string, unknown>);
+      const strs = runTool("reaplus_file_strings", () => reaplus_file_strings(target, { limit: 30 }) as Record<string, unknown>);
+      const pack = runTool("reaplus_packer_identify", () => reaplus_packer_identify(target) as Record<string, unknown>);
+      const tc = runTool("reaplus_toolchain_identify", () => reaplus_toolchain_identify(target) as Record<string, unknown>);
 
       const entVal = (ent?.details as { overall_entropy?: number } | undefined)?.overall_entropy ?? null;
       digest.unknown_blob = {
@@ -1440,9 +1440,9 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         why_automation_stopped: "File did not match a known structured header. Collected entropy, first 256B hex dump, and top strings for agent inspection.",
         question_for_agent: "Inspect the hex dump/strings to identify custom format, scan with YARA, or check MMIO if this is raw firmware.",
         options: [
-          { label: "Scan for MCU MMIO addresses", tool: "rea_firmware_mmio_scan", arguments: { path: target }, safe_offline: true },
-          { label: "Run custom YARA rules", tool: "rea_yara_scan", arguments: { path: target, rules: "rule custom { strings: $a = \"http\" condition: $a }" }, safe_offline: true },
-          { label: "Search hex/ASCII patterns", tool: "rea_raw_bytes_inspect", arguments: { path: target, offset: 0, length: 512 }, safe_offline: true },
+          { label: "Scan for MCU MMIO addresses", tool: "reaplus_firmware_mmio_scan", arguments: { path: target }, safe_offline: true },
+          { label: "Run custom YARA rules", tool: "reaplus_yara_scan", arguments: { path: target, rules: "rule custom { strings: $a = \"http\" condition: $a }" }, safe_offline: true },
+          { label: "Search hex/ASCII patterns", tool: "reaplus_raw_bytes_inspect", arguments: { path: target, offset: 0, length: 512 }, safe_offline: true },
         ],
       });
       break;
@@ -1457,7 +1457,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
         .filter((t) => t.ok)
         .map((t) => ({ ad: t.tool, ozet: redactUserPath(t.summary) }));
       const bundle = buildEvidenceBundle(items, []);
-      const md = rea_evidence_markdown(JSON.stringify(bundle), `Autopilot Triage: ${path.basename(target)}`);
+      const md = reaplus_evidence_markdown(JSON.stringify(bundle), `Autopilot Triage: ${path.basename(target)}`);
       evidenceOut = {
         digest: bundle.digest,
         tools_sha256: bundle.tools_sha256,
@@ -1476,7 +1476,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
 
   return {
     ok: true as const,
-    tool: "rea_autopilot" as const,
+    tool: "reaplus_autopilot" as const,
     summary: `Autopilot [${classification.scenario}] ran ${executed.length} offline tool(s) in ${totalMs}ms: risk=${finalScore}/100 (${level}), escalations=${escalations.length}, experts=[${recommendedExperts.join(",")}].`,
     details: {
       goal,
@@ -1494,7 +1494,7 @@ export async function rea_autopilot(opts: AutopilotOptions) {
       },
       executed_tools: executed,
       recommended_experts: recommendedExperts,
-      moe_hint: `Need deeper domain tools? Call rea_expert_gate({ experts: ${JSON.stringify(recommendedExperts)} }) then rea_expert_run({ tool, arguments }).`,
+      moe_hint: `Need deeper domain tools? Call reaplus_expert_gate({ experts: ${JSON.stringify(recommendedExperts)} }) then reaplus_expert_run({ tool, arguments }).`,
       automation_status: escalations.length > 0 ? "completed_with_agent_escalations" : "completed_autonomously",
       needs_agent_decision: escalations,
       digest,

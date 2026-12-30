@@ -6,7 +6,7 @@
 // (d) dry-run calistirmaz dogrular. Timer/surec birakmaz (saf promise).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { rea_browser_scenario } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
+import { reaplus_browser_scenario } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
 
 // Sahte backend: cagrilari sirayla kaydeder, istenen sirada patlar (hizli, timersiz).
 function sahteBackend(bozukSira = -1) {
@@ -25,7 +25,7 @@ function sahteBackend(bozukSira = -1) {
 
 const URL = "data:text/html," + encodeURIComponent("<html><body>merhaba</body></html>");
 
-describe("rea_browser_scenario (sahte backend)", () => {
+describe("reaplus_browser_scenario (sahte backend)", () => {
   // (a) 3 adim sirayla calisir, her adim sonucu kanitiyla kaydedilir.
   it("3 adimi sirayla calistirir, sonuclari kaydeder", async () => {
     const backend = sahteBackend();
@@ -34,9 +34,9 @@ describe("rea_browser_scenario (sahte backend)", () => {
       { action: "click", target: "#artir" },
       { action: "type", target: "#ad", value: "merhaba" },
     ];
-    const r = await rea_browser_scenario(adimlar, { backend });
+    const r = await reaplus_browser_scenario(adimlar, { backend });
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_browser_scenario");
+    assert.equal(r.tool, "reaplus_browser_scenario");
     const sonuclar = r.details.results;
     assert.equal(sonuclar.length, 3);
     assert.deepEqual(sonuclar.map((s) => s.durum), ["ok", "ok", "ok"]);
@@ -51,7 +51,7 @@ describe("rea_browser_scenario (sahte backend)", () => {
       { action: "click", target: "#artir" },
       { action: "type", target: "#ad", value: "merhaba" },
     ];
-    const r = await rea_browser_scenario(adimlar, { backend });
+    const r = await reaplus_browser_scenario(adimlar, { backend });
     assert.equal(r.ok, false);
     const sonuclar = r.details.results;
     assert.equal(sonuclar.length, 3);
@@ -64,7 +64,7 @@ describe("rea_browser_scenario (sahte backend)", () => {
   // (c) Backend yoksa durust capability_unsupported + kurulum ipucu (sahte ok yok).
   it("backend yoksa durust hata ve kurulum ipucu verir", async () => {
     const adimlar = [{ action: "goto", target: URL }];
-    const r = await rea_browser_scenario(adimlar, { backend: null });
+    const r = await reaplus_browser_scenario(adimlar, { backend: null });
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(String(r.reason).toLowerCase(), /playwright|cdp|kurulum|install/);
@@ -78,7 +78,7 @@ describe("rea_browser_scenario (sahte backend)", () => {
       { action: "wait", ms: 200 },
       { action: "click", target: "#artir" },
     ];
-    const r = await rea_browser_scenario(adimlar, { backend, dryRun: true });
+    const r = await reaplus_browser_scenario(adimlar, { backend, dryRun: true });
     assert.equal(r.ok, true);
     assert.equal(r.details.dryRun, true);
     assert.equal(r.details.results.length, 3);
@@ -89,7 +89,7 @@ describe("rea_browser_scenario (sahte backend)", () => {
   // (d2) Dry-run bilinmeyen adimi calistirmadan reddeder.
   it("dry-run gecersiz adimi reddeder", async () => {
     const backend = sahteBackend();
-    const r = await rea_browser_scenario([{ action: "uc", target: "x" }], { backend, dryRun: true });
+    const r = await reaplus_browser_scenario([{ action: "uc", target: "x" }], { backend, dryRun: true });
     assert.equal(r.ok, false);
     assert.equal(backend.cagrilar.length, 0, "gecersiz adim calismamali");
   });

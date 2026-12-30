@@ -3,10 +3,10 @@
 // 5 adimlik JSON recete uretilir (komut + beklenen cikti + dogrulama + eksik-arac dali).
 // Saf moduldur: exec/spawn/timer yok, gercek cihaz/emulator gerektirmez.
 
-// Facade prefix kurali: rea_ oneki zorunlu.
+// Facade prefix kurali: reaplus_ oneki zorunlu.
 export const DYNAMIC_RECIPE_TOOLS = [
-  "rea_android_dinamik_recete",
-  "rea_android_recete_dogrula",
+  "reaplus_android_dinamik_recete",
+  "reaplus_android_recete_dogrula",
 ] as const;
 
 export type ReceteDurum = "hazir" | "eksik";
@@ -52,7 +52,7 @@ const ADIM_SIRASI = [
 ] as const;
 
 // Recete uret: eksik arac "eksik" isaretlenir, uydurma adim eklenmez/cikarilmaz.
-export function rea_android_dinamik_recete(girdi: ReceteGirdi = {}) {
+export function reaplus_android_dinamik_recete(girdi: ReceteGirdi = {}) {
   const apk = (girdi.apkYolu ?? "").trim() || "ornek.apk";
   const paket = (girdi.paket ?? "").trim() || "com.ornek.app";
   const avd = (girdi.avd ?? "").trim() || "Test_API34";
@@ -142,13 +142,13 @@ export function rea_android_dinamik_recete(girdi: ReceteGirdi = {}) {
   ];
 
   const recete: DinamikRecete = { surum: 1, ad: "android-dinamik", calistirma: "uret-dogrula", adimlar };
-  return { ok: true as const, arac: "rea_android_dinamik_recete", recete };
+  return { ok: true as const, arac: "reaplus_android_dinamik_recete", recete };
 }
 
 type DogrulamaHatasi = { ok: false; code: "gecersiz_recete"; neden: string };
 
 // Kuru-dogrulama: recete SEMASINI denetler, hicbir seyi calistirmaz.
-export function rea_android_recete_dogrula(recete: unknown) {
+export function reaplus_android_recete_dogrula(recete: unknown) {
   const hata = (neden: string): DogrulamaHatasi => ({ ok: false as const, code: "gecersiz_recete", neden });
   if (typeof recete !== "object" || recete === null) return hata("Recete obje degil");
   const r = recete as { surum?: unknown; ad?: unknown; adimlar?: unknown };
@@ -175,5 +175,5 @@ export function rea_android_recete_dogrula(recete: unknown) {
       }
     }
   }
-  return { ok: true as const, arac: "rea_android_recete_dogrula", adim_sayisi: r.adimlar.length };
+  return { ok: true as const, arac: "reaplus_android_recete_dogrula", adim_sayisi: r.adimlar.length };
 }

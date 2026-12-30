@@ -11,20 +11,20 @@
 
 ## 2. List contents before extracting
 
-1. Bridge: `rea_hap_liste(path)` returns central-directory names.
+1. Bridge: `reaplus_hap_liste(path)` returns central-directory names.
 2. Look for `config.json` / `module.json`, `classes.dex`, `lib/*/libapp.so`.
 3. Evidence: file list (first 100), dex count, native-lib paths.
 
 ## 3. Parse the manifest
 
-1. Bridge: `rea_hap_manifest(path)` parses `config.json` (fallback `module.json`).
+1. Bridge: `reaplus_hap_manifest(path)` parses `config.json` (fallback `module.json`).
 2. Record `bundleName` + `version`; if missing, report manifest gate.
 3. Evidence: bundle id, version, manifest source path.
 
 ## 4. Branch on Flutter embedding
 
-1. If `libapp.so` or `libflutter.so` present, run `rea_flutter_scan(lib)`.
-2. Follow with `rea_flutter_payload(lib)` for snapshot trace list.
+1. If `libapp.so` or `libflutter.so` present, run `reaplus_flutter_scan(lib)`.
+2. Follow with `reaplus_flutter_payload(lib)` for snapshot trace list.
 3. Evidence: `tur` (libapp/libflutter), `buildId`, `motor` rev, trace names.
 
 ## 5. Dex and native triage

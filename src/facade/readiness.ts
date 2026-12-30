@@ -18,7 +18,7 @@ function sayiMi(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 && Number.isInteger(v);
 }
 // Kanıt JSON'undan 0-100 skor + seviye + eksik listesi üretir.
-export function rea_readiness(kanitJson: string): HazirlikSonuc {
+export function reaplus_readiness(kanitJson: string): HazirlikSonuc {
   let k: unknown;
   try { k = JSON.parse(kanitJson); } catch { return kapi("geçersiz kanıt JSON"); }
   if (k === null || typeof k !== "object") return kapi("geçersiz kanıt JSON");
@@ -35,12 +35,12 @@ export function rea_readiness(kanitJson: string): HazirlikSonuc {
   skor = Math.max(0, Math.min(100, skor));
   const hazir = f >= 1 && p === 0 && b <= 2;
   const seviye: HazirlikSeviye = hazir ? "hazir" : skor >= 50 ? "kismi" : "eksik";
-  return { ok: true, arac: "rea_readiness", skor, seviye, eksik };
+  return { ok: true, arac: "reaplus_readiness", skor, seviye, eksik };
 }
 // Kapsama: incelenen/toplam oranı (0..1, iki ondalık) + kalan iş sayısı.
-export function rea_coverage(incelenen: number, toplam: number): KapsamaSonuc {
+export function reaplus_coverage(incelenen: number, toplam: number): KapsamaSonuc {
   if (!Number.isInteger(incelenen) || !Number.isInteger(toplam)) return { ok: false, code: "capability_unsupported", neden: "tamsayı gerekli" };
   if (toplam <= 0 || incelenen < 0 || incelenen > toplam) return { ok: false, code: "capability_unsupported", neden: "aralık dışı (0<=incelenen<=toplam, toplam>0)" };
   const oran = Math.round((incelenen / toplam) * 100) / 100;
-  return { ok: true, arac: "rea_coverage", oran, kalan: toplam - incelenen };
+  return { ok: true, arac: "reaplus_coverage", oran, kalan: toplam - incelenen };
 }

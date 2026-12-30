@@ -69,7 +69,7 @@ One command at that time: `node --test tests/` (49 files). `namespace`, `smoke`,
 
 ## 3) Expected green output (v0.1.0)
 
-- `namespace`: `OK: health->rea_health disassemble->rea_disassemble`
+- `namespace`: `OK: health->reaplus_health disassemble->reaplus_disassemble`
 - `smoke`: `OK: transfer=0xa9059cbb approve=0x095ea7b3` plus `OK: frozen=30 katalog=24`
 - `evm`: the `transfer(address,uint256) -> 0xa9059cbb` case passes.
 - `node --test`: `pass 398, fail 0` (the assert-style files also exit 0).

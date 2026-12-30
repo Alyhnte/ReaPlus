@@ -15,7 +15,7 @@ Surface : **191 outils**, **187 outputSchema**, **191 annotations**, 2 resources
 **Exemple d'appel :**
 
 ```json
-{ "name": "rea_investigate", "arguments": { "path": "sample.exe" } }
+{ "name": "reaplus_investigate", "arguments": { "path": "sample.exe" } }
 ```
 
 **Sortie attendue :** objet avec champs `ok/plan/skor/tip/motor/yedekler` (champs `outputSchema` :
@@ -29,7 +29,7 @@ score de confiance, moteur recommandé + liste de plans de repli.
 **Exemple d'appel :**
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 **Sortie attendue :** objet avec champs `ok/paket/izinler/aktiviteler` ; sans jadx,
@@ -43,7 +43,7 @@ node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(
 **Exemple d'appel :**
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -62,7 +62,7 @@ obtenir le plan d'outil suivant par fichier.
 **Exemple d'appel :**
 
 ```json
-{ "name": "rea_scan_repo", "arguments": { "path": "<hedef-dizin>" } }
+{ "name": "reaplus_scan_repo", "arguments": { "path": "<hedef-dizin>" } }
 ```
 
 **Sortie attendue :** texte `summary` (format `5 dosya, 5 tip …`) +
@@ -77,12 +77,12 @@ selon la disposition du serveur de symboles Microsoft (avec intégrité + cache)
 **Exemple d'appel :**
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-bilgili.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-bilgili.exe>'))))"
 ```
 
-**Sortie attendue :** à l'étape 1, `pdb/guid/yas` (champs de `rea_pdb_yolu` :
+**Sortie attendue :** à l'étape 1, `pdb/guid/yas` (champs de `reaplus_pdb_yolu` :
 `arac, dosya, guid, ok, pdb, yas`) ; à l'étape 2, URL de forme `Ad/GUID-tiresiz+YAŞ/Ad`,
-info `yol/cache` (champs de `rea_pdb_indir` :
+info `yol/cache` (champs de `reaplus_pdb_indir` :
 `arac, cache, dosya, guid, ok, pdb, url, yas, yol`) ; contenu corrompu →
 `butunluk_hatasi`, second appel → `cache:true`.
 
@@ -94,11 +94,11 @@ ensembles ajoutés/supprimés/modifiés/inchagés (point d'entrée d'une revue N
 **Exemple d'appel :**
 
 ```json
-{ "name": "rea_bindiff_karsilastir", "arguments": { "text": "<rea_bindiff_fonksiyonlar çıktısı>" } }
+{ "name": "reaplus_bindiff_karsilastir", "arguments": { "text": "<reaplus_bindiff_fonksiyonlar çıktısı>" } }
 ```
 
 **Sortie attendue :** objet avec champs `aynen/cikarilan/degisen/eklenen/eski/yeni/istatistik/ozet` ;
-l'entrée est la sortie de `rea_bindiff_fonksiyonlar` (`path` obligatoire).
+l'entrée est la sortie de `reaplus_bindiff_fonksiyonlar` (`path` obligatoire).
 
 ## 7) Pcap — « quels flux y a-t-il dans cette capture, et le TLS se déchiffre-t-il ? »
 
@@ -107,13 +107,13 @@ l'entrée est la sortie de `rea_bindiff_fonksiyonlar` (`path` obligatoire).
 **Exemple d'appel :**
 
 ```json
-{ "name": "rea_pcap_oku", "arguments": { "path": "ornek.pcap" } }
+{ "name": "reaplus_pcap_oku", "arguments": { "path": "ornek.pcap" } }
 ```
 
 Avec keylog :
 
 ```json
-{ "name": "rea_pcap_oku", "arguments": { "path": "ornek.pcap", "keylog": "sslkeylog.txt" } }
+{ "name": "reaplus_pcap_oku", "arguments": { "path": "ornek.pcap", "keylog": "sslkeylog.txt" } }
 ```
 
 **Sortie attendue :** liste de flux réassemblés dans `details/summary`
@@ -128,13 +128,13 @@ sans déchiffrer le contenu chiffré.
 **Exemple d'appel :**
 
 ```json
-{ "name": "rea_android_dinamik_recete", "arguments": { "path": "ornek.apk" } }
+{ "name": "reaplus_android_dinamik_recete", "arguments": { "path": "ornek.apk" } }
 ```
 
 Puis, avec le texte de la recette :
 
 ```json
-{ "name": "rea_android_recete_dogrula", "arguments": { "text": "<recete-metni>" } }
+{ "name": "reaplus_android_recete_dogrula", "arguments": { "text": "<recete-metni>" } }
 ```
 
 **Sortie attendue :** le premier renvoie un objet avec champ `recete` ; le second un

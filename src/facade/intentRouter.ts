@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { sniffFile } from "./sniff.js";
 
-export const INTENT_ROUTER_TOOLS = ["rea_route_intent"] as const;
+export const INTENT_ROUTER_TOOLS = ["reaplus_route_intent"] as const;
 
 export interface IntentRule {
   tool: string;
@@ -25,7 +25,7 @@ function p(target?: string): string {
 
 export const INTENT_CATALOG: readonly IntentRule[] = [
   {
-    tool: "rea_autopilot",
+    tool: "reaplus_autopilot",
     family: "enhanced",
     fast_offline: true,
     keywords: [
@@ -34,11 +34,11 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
       "guvenlik denetimi", "security audit", "malware", "zararli", "zararlı", "scan folder", "klasor",
     ],
     why: "Single-call autonomous pipeline: identifies format, runs all safe offline tools at 0 extra LLM tokens, scores risk, and escalates only what needs agent reasoning.",
-    avoid_instead: "Avoid calling 8-12 individual header/entropy/string tools manually before running rea_autopilot.",
+    avoid_instead: "Avoid calling 8-12 individual header/entropy/string tools manually before running reaplus_autopilot.",
     buildArgs: (t) => ({ path: p(t), goal: "triage" }),
   },
   {
-    tool: "rea_minidump_inspect",
+    tool: "reaplus_minidump_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -47,11 +47,11 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     ],
     formats: ["dmp"],
     why: "Parses Windows .dmp (MDMP) streams, modules, threads, NTSTATUS exception code, and resolves faulting module + RVA offline.",
-    avoid_instead: "Use rea_minidump_inspect for binary .dmp files; use rea_crash_kayit_parse only for plain-text crash logs.",
+    avoid_instead: "Use reaplus_minidump_inspect for binary .dmp files; use reaplus_crash_kayit_parse only for plain-text crash logs.",
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_packer_identify",
+    tool: "reaplus_packer_identify",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -60,11 +60,11 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     ],
     formats: ["pe", "elf"],
     why: "Identifies 20+ PE/ELF packers, protectors, and installers offline with section entropy and unpack suggestions.",
-    avoid_instead: "Prefer rea_packer_identify over rea_upx_info when you don't know which packer was used (works without upx CLI).",
+    avoid_instead: "Prefer reaplus_packer_identify over reaplus_upx_info when you don't know which packer was used (works without upx CLI).",
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_legacy_native_inspect",
+    tool: "reaplus_legacy_native_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -76,18 +76,18 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_raw_bytes_inspect",
+    tool: "reaplus_raw_bytes_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
       "hex", "hexdump", "raw bytes", "bytes", "offset", "pattern", "wildcard", "bayt", "ofset", "ham bayt", "magic",
     ],
     why: "Bounded file-offset canonical hex+ASCII dump, window entropy, and hex wildcard or ASCII byte pattern search.",
-    avoid_instead: "Use rea_raw_bytes_inspect instead of conduit dump (which requires an open radare2 session).",
+    avoid_instead: "Use reaplus_raw_bytes_inspect instead of conduit dump (which requires an open radare2 session).",
     buildArgs: (t) => ({ path: p(t), offset: 0, length: 256 }),
   },
   {
-    tool: "rea_android_axml_inspect",
+    tool: "reaplus_android_axml_inspect",
     family: "android",
     fast_offline: true,
     keywords: [
@@ -96,11 +96,11 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     ],
     formats: ["apk"],
     why: "Zero-Java instant pure-TS decoder for AndroidManifest.xml (AXML) and resources.arsc directly from APK.",
-    avoid_instead: "Prefer rea_android_axml_inspect over rea_jadx_manifest or rea_apktool_info (needs no Java/JADX/apktool).",
+    avoid_instead: "Prefer reaplus_android_axml_inspect over reaplus_jadx_manifest or reaplus_apktool_info (needs no Java/JADX/apktool).",
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_apk_signature",
+    tool: "reaplus_apk_signature",
     family: "android",
     fast_offline: true,
     keywords: [
@@ -111,7 +111,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_android_forensics_inspect",
+    tool: "reaplus_android_forensics_inspect",
     family: "android",
     fast_offline: true,
     keywords: [
@@ -121,7 +121,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_crypto_constants",
+    tool: "reaplus_crypto_constants",
     family: "artifact",
     fast_offline: true,
     keywords: ["findcrypt", "crypto", "kripto", "sbox", "s-box", "aes", "chacha", "chacha20", "sha256", "crc32", "blowfish", "xtea", "rc4"],
@@ -130,7 +130,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_anti_analysis_scan",
+    tool: "reaplus_anti_analysis_scan",
     family: "artifact",
     fast_offline: true,
     keywords: ["anti-debug", "antidebug", "anti-vm", "antivm", "anti-frida", "anti-root", "sandbox", "isdebuggerpresent", "ptrace", "tracerpid", "rdtsc", "cpuid"],
@@ -139,7 +139,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_string_deobfuscate",
+    tool: "reaplus_string_deobfuscate",
     family: "artifact",
     fast_offline: true,
     keywords: ["stack string", "stack-string", "xor decode", "xor sweep", "deobfuscate string", "sifreli string", "gizli string", "caesar", "base64 decode"],
@@ -148,7 +148,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_protobuf_wire_decode",
+    tool: "reaplus_protobuf_wire_decode",
     family: "artifact",
     fast_offline: true,
     keywords: ["protobuf", "proto3", "wire format", "grpc", "varint", "schemaless"],
@@ -156,7 +156,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ input: p(t) }),
   },
   {
-    tool: "rea_capability_matrix",
+    tool: "reaplus_capability_matrix",
     family: "artifact",
     fast_offline: true,
     keywords: ["capa", "mitre", "att&ck", "attack", "capability", "davranis", "behavior", "ransomware", "keylogger", "injection", "hollowing", "malware triage"],
@@ -165,7 +165,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_patch_diff",
+    tool: "reaplus_patch_diff",
     family: "artifact",
     fast_offline: true,
     keywords: ["patch diff", "yama farki", "nday", "n-day", "cve diff", "binary diff", "version diff", "surum farki", "security patch"],
@@ -174,7 +174,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ old_path: p(t), new_path: p(t) }),
   },
   {
-    tool: "rea_api_hash_emu",
+    tool: "reaplus_api_hash_emu",
     family: "artifact",
     fast_offline: true,
     keywords: ["api hash", "ror13", "djb2", "fnv1a", "shellcode hash", "micro emulator", "emulate", "emulasyon", "decrypt loop", "sifre coz"],
@@ -183,7 +183,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_hook_yara_synth",
+    tool: "reaplus_hook_yara_synth",
     family: "artifact",
     fast_offline: true,
     keywords: ["imphash", "fuzzy hash", "simhash", "generate yara", "yara uret", "frida script", "x64dbg script", "hook uret", "fingerprint", "parmak izi"],
@@ -192,7 +192,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_protocol_infer",
+    tool: "reaplus_protocol_infer",
     family: "artifact",
     fast_offline: true,
     keywords: ["protocol infer", "protokol cikar", "kaitai", "ksy", "wireshark lua", "dissector", "tlv", "unknown protocol", "packet structure"],
@@ -200,7 +200,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ pcap_path: p(t) }),
   },
   {
-    tool: "rea_kb_annotate",
+    tool: "reaplus_kb_annotate",
     family: "enhanced",
     fast_offline: true,
     keywords: ["knowledge base", "annotate", "rename function", "bilgi tabani", "fonksiyon adlandir", "yorum ekle", "kb"],
@@ -208,7 +208,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ target: p(t), action: "list" }),
   },
   {
-    tool: "rea_kb_export",
+    tool: "reaplus_kb_export",
     family: "enhanced",
     fast_offline: true,
     keywords: ["export ghidra", "export ida", "export x64dbg", "export r2", "idapython", "dd64", "script aktar"],
@@ -216,7 +216,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ target: p(t), format: "ghidra" }),
   },
   {
-    tool: "rea_dotnet_cil_inspect",
+    tool: "reaplus_dotnet_cil_inspect",
     family: "managed",
     fast_offline: true,
     keywords: ["cil", "msil", "ecma-335", "confuserex", "dotnet strings", "us heap", "il disasm", "global-metadata"],
@@ -225,7 +225,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_js_deobfuscate",
+    tool: "reaplus_js_deobfuscate",
     family: "javascript-runtime",
     fast_offline: true,
     keywords: ["js deobfuscate", "obfuscator.io", "asar", "vlq", "sourcemap decode", "electron ipc", "control flow flattening"],
@@ -233,7 +233,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_android_jni_map",
+    tool: "reaplus_android_jni_map",
     family: "android",
     fast_offline: true,
     keywords: ["jni map", "jni bridge", "jni_onload", "registernatives", "native methods", "so export"],
@@ -242,7 +242,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_pcap_streams_ja3",
+    tool: "reaplus_pcap_streams_ja3",
     family: "pcap",
     fast_offline: true,
     keywords: ["ja3", "tls fingerprint", "sni", "alpn", "pcapng", "tcp stream", "reassembly", "dga", "dns tunnel"],
@@ -250,7 +250,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_project_cache",
+    tool: "reaplus_project_cache",
     family: "native",
     fast_offline: true,
     keywords: ["project cache", "ghidra cache", "jadx cache", "onbellek", "prune cache", "clear cache"],
@@ -258,7 +258,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: () => ({ action: "status" }),
   },
   {
-    tool: "rea_file_strings",
+    tool: "reaplus_file_strings",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -266,11 +266,11 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     ],
     formats: ["pe", "elf", "macho"],
     why: "Fast zero-dependency ASCII + UTF-16LE string extractor with automatic IOC categorization and credential redaction.",
-    avoid_instead: "Prefer rea_file_strings over conduit strings (requires r2 session) or rea_ghidra_strings (slow headless).",
+    avoid_instead: "Prefer reaplus_file_strings over conduit strings (requires r2 session) or reaplus_ghidra_strings (slow headless).",
     buildArgs: (t) => ({ path: p(t), limit: 100 }),
   },
   {
-    tool: "rea_pe_deep",
+    tool: "reaplus_pe_deep",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -281,7 +281,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_binary_hardening",
+    tool: "reaplus_binary_hardening",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -292,7 +292,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_elf_deep",
+    tool: "reaplus_elf_deep",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -303,7 +303,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_toolchain_identify",
+    tool: "reaplus_toolchain_identify",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -315,7 +315,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_firmware_fs_inspect",
+    tool: "reaplus_firmware_fs_inspect",
     family: "firmware",
     fast_offline: true,
     keywords: [
@@ -327,7 +327,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_firmware_mmio_scan",
+    tool: "reaplus_firmware_mmio_scan",
     family: "firmware",
     fast_offline: true,
     keywords: [
@@ -338,7 +338,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_model_inspect",
+    tool: "reaplus_model_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -349,7 +349,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_wheel_inspect",
+    tool: "reaplus_wheel_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -360,7 +360,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_evtx_inspect",
+    tool: "reaplus_evtx_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -371,7 +371,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_web3_deep_inspect",
+    tool: "reaplus_web3_deep_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -383,7 +383,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ input: p(t) }),
   },
   {
-    tool: "rea_game_archive_inspect",
+    tool: "reaplus_game_archive_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -394,7 +394,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_release_exposure",
+    tool: "reaplus_release_exposure",
     family: "application",
     fast_offline: true,
     keywords: [
@@ -406,7 +406,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_yara_scan",
+    tool: "reaplus_yara_scan",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -416,7 +416,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t), rules: "rule demo { strings: $a = \"MZ\" condition: $a }" }),
   },
   {
-    tool: "rea_sqlite_snapshot",
+    tool: "reaplus_sqlite_snapshot",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -427,7 +427,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_beam_inspect",
+    tool: "reaplus_beam_inspect",
     family: "artifact",
     fast_offline: true,
     keywords: [
@@ -437,17 +437,17 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ path: p(t) }),
   },
   {
-    tool: "rea_evidence_markdown",
+    tool: "reaplus_evidence_markdown",
     family: "application",
     fast_offline: true,
     keywords: [
       "report", "rapor", "markdown", "evidence report", "kanit raporu", "kanıt raporu", "ozet rapor", "özet rapor",
     ],
-    why: "Verifies a rea_evidence_bundle JSON and renders a clean, redacted Markdown triage report.",
+    why: "Verifies a reaplus_evidence_bundle JSON and renders a clean, redacted Markdown triage report.",
     buildArgs: () => ({ text: "<EVIDENCE_BUNDLE_JSON>" }),
   },
   {
-    tool: "rea_ghidra_decompile",
+    tool: "reaplus_ghidra_decompile",
     family: "native",
     fast_offline: false,
     keywords: [
@@ -455,11 +455,11 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     ],
     formats: ["pe", "elf", "macho"],
     why: "Headless Ghidra decompilation of a specific function address into pseudo-C (requires Ghidra).",
-    avoid_instead: "Run rea_autopilot or rea_cutter_funcs first to find the exact function address before decompiling.",
+    avoid_instead: "Run reaplus_autopilot or reaplus_cutter_funcs first to find the exact function address before decompiling.",
     buildArgs: (t) => ({ path: p(t), addr: "0x1000" }),
   },
   {
-    tool: "rea_bindiff_karsilastir",
+    tool: "reaplus_bindiff_karsilastir",
     family: "native",
     fast_offline: true,
     keywords: [
@@ -469,7 +469,7 @@ export const INTENT_CATALOG: readonly IntentRule[] = [
     buildArgs: (t) => ({ text: JSON.stringify({ eski: p(t), yeni: "<NEW_VERSION_PATH>" }) }),
   },
   {
-    tool: "rea_pro_bridges_caps",
+    tool: "reaplus_pro_bridges_caps",
     family: "native",
     fast_offline: false,
     keywords: [
@@ -525,7 +525,7 @@ function detectFormatHint(target?: string): string | null {
   return null;
 }
 
-export function rea_route_intent(question: string, targetPath?: string, limit = 3) {
+export function reaplus_route_intent(question: string, targetPath?: string, limit = 3) {
   const qNorm = normalizeText(question ?? "");
   if (!qNorm) {
     return {
@@ -569,7 +569,7 @@ export function rea_route_intent(question: string, targetPath?: string, limit = 
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score || (a.rule.tool < b.rule.tool ? -1 : 1));
 
-  // If nothing matched strongly, safely recommend rea_autopilot as the universal front door
+  // If nothing matched strongly, safely recommend reaplus_autopilot as the universal front door
   const top = scored.length > 0
     ? scored.slice(0, maxResults)
     : [{ rule: INTENT_CATALOG[0]!, score: 10, matchedKeywords: ["default_front_door"] }];
@@ -588,7 +588,7 @@ export function rea_route_intent(question: string, targetPath?: string, limit = 
 
   return {
     ok: true as const,
-    tool: "rea_route_intent" as const,
+    tool: "reaplus_route_intent" as const,
     summary: `Top match: ${recommendations[0]!.tool} (${recommendations[0]!.confidence} confidence${fmtHint ? `, format=${fmtHint}` : ""}).`,
     details: {
       question,

@@ -3,7 +3,7 @@
 // Electron kurulmaz, pencere acilmaz.
 import { existsSync, readFileSync, statSync } from "node:fs";
 
-export const ELECTRON_FUSE_TOOLS = ["rea_electron_fuses"] as const;
+export const ELECTRON_FUSE_TOOLS = ["reaplus_electron_fuses"] as const;
 
 export const FUSE_SENTINEL = "dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX";
 
@@ -29,7 +29,7 @@ const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsuppor
 type FuseDurum = "on" | "off" | "removed" | "unknown";
 type FuseKayit = { ad: string; durum: FuseDurum; bayt?: number };
 
-export function rea_electron_fuses(yol: string) {
+export function reaplus_electron_fuses(yol: string) {
   if (!yol) return engel("yol boş");
   if (!existsSync(yol)) return engel(`dosya yok: ${yol}`);
   let bilgi;
@@ -85,7 +85,7 @@ export function rea_electron_fuses(yol: string) {
   const eksikFuseler = hedefAdlar.slice(fuses.length);
   const eksikMi = fuses.length < beklenenSayi || eksikFuseler.length > 0;
   return {
-    ok: true as const, arac: "rea_electron_fuses" as const, dosya: yol, surum,
+    ok: true as const, arac: "reaplus_electron_fuses" as const, dosya: yol, surum,
     ...(bildirilenUzunluk !== null ? { declaredLength: bildirilenUzunluk } : {}),
     fuses, kapsama: eksikMi ? "partial" as const : "full" as const,
     ...(eksikFuseler.length ? { eksikFuseler } : {}),

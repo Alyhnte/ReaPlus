@@ -1,8 +1,8 @@
 // api-tracer: canlı Windows hedefte gerçek frida API izi (stub yok).
 // Hedefi öldürmez: kancalar çözülür, oturum detach edilir.
 import frida from "frida";
-// Katalog uyumu: tek rea_ aracı.
-export const FRIDA_API_TOOLS = ["rea_frida_api"] as const;
+// Katalog uyumu: tek reaplus_ aracı.
+export const FRIDA_API_TOOLS = ["reaplus_frida_api"] as const;
 // Ajan RPC üst sınırı (FridaPlus ile aynı desen).
 const AJAN_SURE = 10_000;
 const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
@@ -72,12 +72,12 @@ export function buildApiTracerSource(): string {
   ].join("\n");
 }
 // API izi: eşleşen modüllerin import/exportlarına kanca, sonra yalnız bekler.
-export async function rea_frida_api(pid: number, modulDeseni = "*", limit = 200, sure_ms = 5000) {
+export async function reaplus_frida_api(pid: number, modulDeseni = "*", limit = 200, sure_ms = 5000) {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
   let oturum: import("frida").Session | null = null;
   let betik: import("frida").Script | null = null;
   let sonuc:
-    | { ok: true; arac: "rea_frida_api"; pid: number; cagrilar: { api: string; tid: number; args: string[]; retval: string }[]; sayi: number; cleanup_error?: string }
+    | { ok: true; arac: "reaplus_frida_api"; pid: number; cagrilar: { api: string; tid: number; args: string[]; retval: string }[]; sayi: number; cleanup_error?: string }
     | { ok: false; code: "capability_unsupported" | "engine_timeout"; neden: string; cleanup_error?: string }
     | null = null;
   const temizlikHatalari: string[] = [];
@@ -90,10 +90,10 @@ export async function rea_frida_api(pid: number, modulDeseni = "*", limit = 200,
     betik = await yarista(oturum.createScript(kay), AJAN_SURE);
     await yarista(betik.load(), AJAN_SURE);
     const r = await yarista(betik.exports.izle(modulDeseni, lim, sure) as Promise<{ cagrilar: { api: string; tid: number; args: string[]; retval: string }[]; sayi: number }>, AJAN_SURE + 4000);
-    sonuc = { ok: true as const, arac: "rea_frida_api", pid, cagrilar: r.cagrilar, sayi: r.sayi };
+    sonuc = { ok: true as const, arac: "reaplus_frida_api", pid, cagrilar: r.cagrilar, sayi: r.sayi };
   } catch (e) {
     sonuc = e instanceof ApiTracerZamanAsimi
-      ? { ok: false as const, code: "engine_timeout" as const, neden: "rea_frida_api frida zaman aşımı" }
+      ? { ok: false as const, code: "engine_timeout" as const, neden: "reaplus_frida_api frida zaman aşımı" }
       : destekYok(`api başarısız: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     if (betik !== null) {

@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { getCacheSlot, markCacheReady, touchCacheHit } from "../re-workbench/ProjectCache.js";
 
-// Katalog/facade ile uyumlu araç adları (rea_ prefix zorunlu).
-// Not: yeni WP-32-D araçları (rea_jadx_class_view / rea_jadx_method_view /
-// rea_android_jni) bu katalog dizisine ENTEGRASYON dalgasında eklenir; mevcut
+// Katalog/facade ile uyumlu araç adları (reaplus_ prefix zorunlu).
+// Not: yeni WP-32-D araçları (reaplus_jadx_class_view / reaplus_jadx_method_view /
+// reaplus_android_jni) bu katalog dizisine ENTEGRASYON dalgasında eklenir; mevcut
 // 7 adlık sözleşme korunur (jadx-full.test.mjs).
-export const JADX_TOOLS = ["rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile", "rea_jadx_full", "rea_jadx_methods", "rea_jadx_xrefs", "rea_jadx_read", "rea_jadx_class_view", "rea_jadx_method_view", "rea_android_jni"] as const;
+export const JADX_TOOLS = ["reaplus_jadx_manifest", "reaplus_jadx_classes", "reaplus_jadx_decompile", "reaplus_jadx_full", "reaplus_jadx_methods", "reaplus_jadx_xrefs", "reaplus_jadx_read", "reaplus_jadx_class_view", "reaplus_jadx_method_view", "reaplus_android_jni"] as const;
 
 type Hata = { ok: false; code: "capability_unsupported"; neden: string };
 const hata = (neden: string): Hata => ({ ok: false as const, code: "capability_unsupported", neden });
@@ -268,7 +268,7 @@ function geciciTemizle(dir: string) {
 // ----------------------------------------------------------------- araçlar --
 
 // AndroidManifest.xml özeti: kalıcı SHA-256 önbelleği açıksa ikinci çağrıda JVM açmadan okur.
-export function rea_jadx_manifest(apkYolu: string) {
+export function reaplus_jadx_manifest(apkYolu: string) {
   if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
   const cmd = resolveJadxCommand();
   const cacheExtra = `manifest:${cmd ? `${cmd.komut}:${cmd.onEkArgs.join(" ")}` : "none"}`;
@@ -280,7 +280,7 @@ export function rea_jadx_manifest(apkYolu: string) {
         const parsed = parseAndroidManifestXml(readFileSync(cachedManifest, "utf8"));
         if (parsed.paket) {
           touchCacheHit(slot);
-          return { ok: true as const, arac: "rea_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler, cache_hit: true };
+          return { ok: true as const, arac: "reaplus_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler, cache_hit: true };
         }
       } catch { /* fall through to re-run */ }
     }
@@ -301,7 +301,7 @@ export function rea_jadx_manifest(apkYolu: string) {
     const parsed = parseAndroidManifestXml(readFileSync(manifestYolu, "utf8"));
     if (!parsed.paket) return hata("AndroidManifest.xml içinde package özniteliği bulunamadı");
     if (slot.enabled) markCacheReady(slot, apkYolu, { extraKey: cacheExtra });
-    return { ok: true as const, arac: "rea_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
+    return { ok: true as const, arac: "reaplus_jadx_manifest", apk: apkYolu, paket: parsed.paket, izinler: parsed.izinler, aktiviteler: parsed.aktiviteler, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
   } catch (e) {
     return hata(`Manifest okunamadı: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
@@ -310,7 +310,7 @@ export function rea_jadx_manifest(apkYolu: string) {
 }
 
 // Sınıf listesi: kalıcı SHA-256 önbelleği açıksa ikinci çağrıda diskten milisaniyelerde döner.
-export function rea_jadx_classes(apkYolu: string, limit = 200) {
+export function reaplus_jadx_classes(apkYolu: string, limit = 200) {
   if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
   const cmd = resolveJadxCommand();
   const cacheExtra = `sources:${cmd ? `${cmd.komut}:${cmd.onEkArgs.join(" ")}` : "none"}`;
@@ -319,7 +319,7 @@ export function rea_jadx_classes(apkYolu: string, limit = 200) {
     const cachedClasses = collectClassFqcns(slot.dir);
     if (cachedClasses.length > 0) {
       touchCacheHit(slot);
-      return { ok: true as const, arac: "rea_jadx_classes", toplam_sinif: cachedClasses.length, siniflar: cachedClasses.slice(0, limit), cache_hit: true };
+      return { ok: true as const, arac: "reaplus_jadx_classes", toplam_sinif: cachedClasses.length, siniflar: cachedClasses.slice(0, limit), cache_hit: true };
     }
   }
   let hedefDir: string;
@@ -336,7 +336,7 @@ export function rea_jadx_classes(apkYolu: string, limit = 200) {
     const siniflar = collectClassFqcns(hedefDir);
     if (siniflar.length === 0) return hata(`jadx çıktısında hiç .java üretilmedi (günlük: ${kosKuyrugu(kos)})`);
     if (slot.enabled) markCacheReady(slot, apkYolu, { extraKey: cacheExtra });
-    return { ok: true as const, arac: "rea_jadx_classes", toplam_sinif: siniflar.length, siniflar: siniflar.slice(0, limit), ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
+    return { ok: true as const, arac: "reaplus_jadx_classes", toplam_sinif: siniflar.length, siniflar: siniflar.slice(0, limit), ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
   } finally {
     if (geciciMi) geciciTemizle(hedefDir);
   }
@@ -344,7 +344,7 @@ export function rea_jadx_classes(apkYolu: string, limit = 200) {
 
 // Tek sınıf decompile: --single-class/--single-class-output ile tek dosyaya yazar;
 // dosya yoksa ya da boşsa başarı sayılmaz.
-export function rea_jadx_decompile(apkYolu: string, sinif: string, ciktiDir: string) {
+export function reaplus_jadx_decompile(apkYolu: string, sinif: string, ciktiDir: string) {
   if (!sinif) return hata("Sınıf adı boş");
   if (sinif.includes("/") || sinif.includes("\\") || sinif.includes("..") || CMD_GUVENSIZ.test(sinif)) {
     return hata(`geçersiz sınıf adı (yol kaçışı veya yasak karakter): ${sinif.slice(0, 80)}`);
@@ -378,7 +378,7 @@ export function rea_jadx_decompile(apkYolu: string, sinif: string, ciktiDir: str
     mtime = -1;
   }
   if (boyut <= 0 || (oncekiMtime >= 0 && mtime <= oncekiMtime)) return hata(`jadx ${sinif} için yeni çıktı üretmedi (dosya yok/boş/eski: ${hedefDosya}; günlük: ${kosKuyrugu(kos)})`);
-  return { ok: true as const, arac: "rea_jadx_decompile", sinif, ciktiDir, dosya: hedefDosya, bayt: boyut, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
+  return { ok: true as const, arac: "reaplus_jadx_decompile", sinif, ciktiDir, dosya: hedefDosya, bayt: boyut, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
 }
 
 // Method imza deseni: erişim belirteçli bildirim satırları.
@@ -386,18 +386,18 @@ const METHOD_DESENI = /(public|private|protected) .*\(.*\)/;
 
 // Tüm APK decompile: koşu öncesi mevcut .java kümesi snapshot'lanır; yalnız bu
 // koşuda YENİ üretilen dosyalar sayılır, yeni dosya yoksa başarı sayılmaz.
-export function rea_jadx_full(apkYolu: string, ciktiDir: string) {
+export function reaplus_jadx_full(apkYolu: string, ciktiDir: string) {
   if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
   const onceki = new Set(existsSync(ciktiDir) ? javaDosyalari(ciktiDir) : []);
   const kos = jadxKos(["-d", ciktiDir, apkYolu], 600_000);
   if (!kos.ok) return hata(kos.neden ?? "jadx çalışmadı");
   const yeni = javaDosyalari(ciktiDir).filter((d) => !onceki.has(d));
   if (yeni.length === 0) return hata(`jadx yeni .java üretmedi (önceden mevcut ${onceki.size} dosya sayılmadı; günlük: ${kosKuyrugu(kos)})`);
-  return { ok: true as const, arac: "rea_jadx_full", ciktiDir, java_dosya_sayisi: yeni.length, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
+  return { ok: true as const, arac: "reaplus_jadx_full", ciktiDir, java_dosya_sayisi: yeni.length, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
 }
 
 // Çıktı dizinindeki method imzaları (jadx gerektirmez, salt dosya tarama).
-export function rea_jadx_methods(ciktiDir: string, sinifFiltre?: string, limit = 200) {
+export function reaplus_jadx_methods(ciktiDir: string, sinifFiltre?: string, limit = 200) {
   if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
   const methodlar: { sinif: string; method: string }[] = [];
   for (const dosya of javaDosyalari(ciktiDir)) {
@@ -406,15 +406,15 @@ export function rea_jadx_methods(ciktiDir: string, sinifFiltre?: string, limit =
     for (const satir of readFileSync(dosya, "utf8").split("\n")) {
       if (METHOD_DESENI.test(satir)) {
         methodlar.push({ sinif, method: satir.trim() });
-        if (methodlar.length >= limit) return { ok: true as const, arac: "rea_jadx_methods", methodlar };
+        if (methodlar.length >= limit) return { ok: true as const, arac: "reaplus_jadx_methods", methodlar };
       }
     }
   }
-  return { ok: true as const, arac: "rea_jadx_methods", methodlar };
+  return { ok: true as const, arac: "reaplus_jadx_methods", methodlar };
 }
 
 // Terim geçen satırlar: ajanın xref takibi için (dosya:satır:metin).
-export function rea_jadx_xrefs(ciktiDir: string, terim: string, limit = 100) {
+export function reaplus_jadx_xrefs(ciktiDir: string, terim: string, limit = 100) {
   if (!terim) return hata("Arama terimi boş");
   if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
   const kayitlar: { dosya: string; satir: number; metin: string }[] = [];
@@ -424,20 +424,20 @@ export function rea_jadx_xrefs(ciktiDir: string, terim: string, limit = 100) {
       const metin = (satirlar[i] ?? "").trim();
       if (metin.includes(terim)) {
         kayitlar.push({ dosya, satir: i + 1, metin });
-        if (kayitlar.length >= limit) return { ok: true as const, arac: "rea_jadx_xrefs", kayitlar };
+        if (kayitlar.length >= limit) return { ok: true as const, arac: "reaplus_jadx_xrefs", kayitlar };
       }
     }
   }
-  return { ok: true as const, arac: "rea_jadx_xrefs", kayitlar };
+  return { ok: true as const, arac: "reaplus_jadx_xrefs", kayitlar };
 }
 
 // Sınıfın .java dosyasını bul, ilk 400 satırını döndür (ajan okusun diye).
-export function rea_jadx_read(ciktiDir: string, sinif: string) {
+export function reaplus_jadx_read(ciktiDir: string, sinif: string) {
   if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
   const hedef = javaDosyalari(ciktiDir).find((d) => d.endsWith(`${sinif}.java`) || d.includes(sinif));
   if (!hedef) return hata(`Sınıf bulunamadı: ${sinif}`);
   const satirlar = readFileSync(hedef, "utf8").split("\n");
-  return { ok: true as const, arac: "rea_jadx_read", dosya: hedef, toplam_satir: satirlar.length, satirlar: satirlar.slice(0, 400) };
+  return { ok: true as const, arac: "reaplus_jadx_read", dosya: hedef, toplam_satir: satirlar.length, satirlar: satirlar.slice(0, 400) };
 }
 
 // ------------------------------------------------------- WP-32-D görünümler --
@@ -504,7 +504,7 @@ function metodlariCoz(satirlar: string[]): MetodGorunum[] {
   return out;
 }
 
-export function rea_jadx_class_view(ciktiDir: string, sinif: string, sec: GorunumSec = {}) {
+export function reaplus_jadx_class_view(ciktiDir: string, sinif: string, sec: GorunumSec = {}) {
   if (!sinif) return hata("Sınıf adı boş");
   const dosya = sinifDosyasi(ciktiDir, sinif);
   if (!dosya) return hata(`Çıktı dizininde sınıf yok: ${sinif}`);
@@ -514,7 +514,7 @@ export function rea_jadx_class_view(ciktiDir: string, sinif: string, sec: Gorunu
   const alanlar = satirlar.flatMap((s, ix) => ALAN_DESENI.test(s) ? [{ no: ix + 1, metin: s.trim() }] : []);
   const metodlar = metodlariCoz(satirlar).map((m) => ({ ad: m.ad, imza: m.imza, satir: m.satir, govdeSatirlari: m.govde.length }));
   return {
-    ok: true as const, tool: "rea_jadx_class_view", dosya, sinif,
+    ok: true as const, tool: "reaplus_jadx_class_view", dosya, sinif,
     details: {
       dosya, sinif, alanlar, metodlar,
       // İngilizce takma adlar MCP tüketicileri için; Türkçe alanlar korunur.
@@ -524,7 +524,7 @@ export function rea_jadx_class_view(ciktiDir: string, sinif: string, sec: Gorunu
   };
 }
 
-export function rea_jadx_method_view(ciktiDir: string, sinif: string, yontem: string, sec: GorunumSec = {}) {
+export function reaplus_jadx_method_view(ciktiDir: string, sinif: string, yontem: string, sec: GorunumSec = {}) {
   if (!sinif || !yontem) return hata("Sınıf ve metod adı gerekli");
   const dosya = sinifDosyasi(ciktiDir, sinif);
   if (!dosya) return hata(`Çıktı dizininde sınıf yok: ${sinif}`);
@@ -533,7 +533,7 @@ export function rea_jadx_method_view(ciktiDir: string, sinif: string, yontem: st
   const page = gorunumSayfa(m.govde, sec);
   if (!page) return hata("geçersiz offset/limit");
   return {
-    ok: true as const, tool: "rea_jadx_method_view", dosya, sinif, yontem,
+    ok: true as const, tool: "reaplus_jadx_method_view", dosya, sinif, yontem,
     details: { dosya, sinif, ad: m.ad, imza: m.imza, satir: m.satir, govdeVarMi: m.govde.length > 0, ...(m.not ? { not: m.not } : {}), body: m.govde, page },
   };
 }
@@ -547,7 +547,7 @@ const JNI_SIMGE = /\b(Java_[A-Za-z0-9_$]+)\s*\(/g;
 const LOAD_STATIC = /System\.loadLibrary\s*\(\s*(["'])([^"']+)\1\s*\)/g;
 const LOAD_DINAMIK = /System\.loadLibrary\s*\(\s*([A-Za-z_$][\w$]*)\s*\)/g;
 
-export function rea_android_jni(kaynak: string, sec: GorunumSec & { dosya?: string } = {}) {
+export function reaplus_android_jni(kaynak: string, sec: GorunumSec & { dosya?: string } = {}) {
   if (typeof kaynak !== "string" || !kaynak.trim()) return hata("JNI kaynak metni boş");
   if (kaynak.length > 4 * 1024 * 1024) return hata("JNI kaynak metni 4 MiB sınırını aşıyor");
   if (!gorunumSayfa([], sec)) return hata("geçersiz offset/limit");
@@ -578,7 +578,7 @@ export function rea_android_jni(kaynak: string, sec: GorunumSec & { dosya?: stri
   const kes = <T>(xs: T[]) => xs.slice(sec.offset ?? 0, (sec.offset ?? 0) + (sec.limit ?? VARS_SAYFA));
   const sinir = (n: number) => (sec.offset ?? 0) + (sec.limit ?? VARS_SAYFA) < n;
   return {
-    ok: true as const, tool: "rea_android_jni",
+    ok: true as const, tool: "reaplus_android_jni",
     summary: `${natives.length} native, ${exports.length} JNI simgesi, ${libraries.length} kütüphane`,
     details: {
       ...(sec.dosya ? { dosya: sec.dosya } : {}),

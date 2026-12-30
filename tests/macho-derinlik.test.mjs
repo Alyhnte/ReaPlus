@@ -7,17 +7,17 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  rea_macho_objc,
-  rea_macho_classdump,
+  reaplus_macho_objc,
+  reaplus_macho_classdump,
   resolveClassdumpCommand,
 } from "../dist/rea-domains/apple/MachoBridge.js";
 import {
-  rea_il2cpp_dump,
-  rea_il2cpp_methods,
+  reaplus_il2cpp_dump,
+  reaplus_il2cpp_methods,
 } from "../dist/rea-domains/dotnet/ManagedInspector.js";
 import {
-  rea_go_buildinfo,
-  rea_go_goresym,
+  reaplus_go_buildinfo,
+  reaplus_go_goresym,
 } from "../dist/rea-domains/wasm-evm/GoPwnBridge.js";
 
 // Mach-O sabitleri (gerçek loader.h değerleri).
@@ -327,7 +327,7 @@ after(() => {
 
 describe("macho objc sınıf listesi (saf __objc_classlist okuma)", () => {
   it("(a) 2 sınıf + 1 kategori sahne değerleriyle birebir", () => {
-    const r = rea_macho_objc(OBJC);
+    const r = reaplus_macho_objc(OBJC);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.siniflar, ["AppDelegate", "SceneDelegate"]);
     assert.equal(r.details.sinifSayisi, 2);
@@ -335,7 +335,7 @@ describe("macho objc sınıf listesi (saf __objc_classlist okuma)", () => {
     assert.equal(r.details.kategoriSayisi, 1);
   });
   it("(a2) giriş/çözülemeyen sayıları gerçek", () => {
-    const r = rea_macho_objc(OBJC);
+    const r = reaplus_macho_objc(OBJC);
     assert.equal(r.ok, true);
     assert.equal(r.details.girisSayisi, 2);
     assert.equal(r.details.cozulemeyen, 0);
@@ -344,7 +344,7 @@ describe("macho objc sınıf listesi (saf __objc_classlist okuma)", () => {
 
 describe("objc yoksa boş + dürüst işaret", () => {
   it("(b) sınıf yoksa boş liste + yok işareti", () => {
-    const r = rea_macho_objc(SADE);
+    const r = reaplus_macho_objc(SADE);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.siniflar, []);
     assert.equal(r.details.sinifSayisi, 0);
@@ -352,12 +352,12 @@ describe("objc yoksa boş + dürüst işaret", () => {
     assert.equal(r.details.sinirli, true);
   });
   it("(b2) bozuk dosya capability_unsupported (throw yok)", () => {
-    const r = rea_macho_objc(BOZUK);
+    const r = reaplus_macho_objc(BOZUK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   it("(b3) olmayan dosya capability_unsupported", () => {
-    const r = rea_macho_objc(YOK);
+    const r = reaplus_macho_objc(YOK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -365,7 +365,7 @@ describe("objc yoksa boş + dürüst işaret", () => {
 
 describe("il2cpp imza okuma (string tablosu + method girdisi)", () => {
   it("(c) 2 imza adı + ham tip endeksleri sahneden okunur", () => {
-    const r = rea_il2cpp_methods(META29);
+    const r = reaplus_il2cpp_methods(META29);
     assert.equal(r.ok, true);
     assert.equal(r.surum, 29);
     assert.equal(r.metodSayisi, 2);
@@ -378,7 +378,7 @@ describe("il2cpp imza okuma (string tablosu + method girdisi)", () => {
     assert.equal(r.sinirli, false);
   });
   it("(c2) desteklenmeyen sürümde sayılar var, imza yok (sınırlı)", () => {
-    const r = rea_il2cpp_methods(META16);
+    const r = reaplus_il2cpp_methods(META16);
     assert.equal(r.ok, true);
     assert.equal(r.metodSayisi, 1);
     assert.deepEqual(r.imzalar, []);
@@ -387,7 +387,7 @@ describe("il2cpp imza okuma (string tablosu + method girdisi)", () => {
     assert.match(r.not, /sınırlı/);
   });
   it("(c3) sihirsiz dosya capability_unsupported", () => {
-    const r = rea_il2cpp_methods(META_BOZUK);
+    const r = reaplus_il2cpp_methods(META_BOZUK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -395,7 +395,7 @@ describe("il2cpp imza okuma (string tablosu + method girdisi)", () => {
 
 describe("macho objc yağlı (fat) dilim çözümleme (dalga-4f)", () => {
   it("(f) iki dilimden sınıflar arch kırılımıyla toplanır", () => {
-    const r = rea_macho_objc(FAT_OBJC);
+    const r = reaplus_macho_objc(FAT_OBJC);
     assert.equal(r.ok, true);
     assert.deepEqual([...r.details.siniflar].sort(),
       ["AppDelegate", "LoginVC", "SceneDelegate"].sort());
@@ -414,7 +414,7 @@ describe("macho objc yağlı (fat) dilim çözümleme (dalga-4f)", () => {
     assert.deepEqual(r.details.atlananDilimler, []);
   });
   it("(f2) arch seçimi yalnız o dilimi çözer", () => {
-    const r = rea_macho_objc(FAT_OBJC, 200, "x86_64");
+    const r = reaplus_macho_objc(FAT_OBJC, 200, "x86_64");
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.siniflar, ["LoginVC"]);
     assert.deepEqual(r.details.kategoriler, ["AnalyticsHelper", "CrashReporter"]);
@@ -422,13 +422,13 @@ describe("macho objc yağlı (fat) dilim çözümleme (dalga-4f)", () => {
     assert.equal(r.details.dilimler[0].arch, "x86_64");
   });
   it("(f2b) olmayan arch dürüst unsupported (mevcutlar listelenir)", () => {
-    const r = rea_macho_objc(FAT_OBJC, 200, "powerpc");
+    const r = reaplus_macho_objc(FAT_OBJC, 200, "powerpc");
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(String(r.reason ?? r.neden ?? ""), /powerpc/);
   });
   it("(f3) 32-bit dilim dürüstçe atlanır, 64-bit çözülür", () => {
-    const r = rea_macho_objc(FAT_KARISIK);
+    const r = reaplus_macho_objc(FAT_KARISIK);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.siniflar, ["AppDelegate"]);
     assert.equal(r.details.dilimler.length, 1);
@@ -437,21 +437,21 @@ describe("macho objc yağlı (fat) dilim çözümleme (dalga-4f)", () => {
     assert.match(String(r.details.atlananDilimler[0].neden), /32-bit/);
   });
   it("(f4) ObjC'siz fat: objc yok, unsupported değil", () => {
-    const r = rea_macho_objc(FAT_SADE);
+    const r = reaplus_macho_objc(FAT_SADE);
     assert.equal(r.ok, true);
     assert.equal(r.details.objc, "yok");
     assert.deepEqual(r.details.siniflar, []);
     assert.equal(r.details.dilimler.length, 2);
   });
   it("(f5) kesik dilim atlanır, sağlam dilim işlenir", () => {
-    const r = rea_macho_objc(FAT_BOZUK);
+    const r = reaplus_macho_objc(FAT_BOZUK);
     assert.equal(r.ok, true);
     assert.equal(r.details.dilimler.length, 1);
     assert.equal(r.details.atlananDilimler.length, 1);
     assert.match(String(r.details.atlananDilimler[0].neden), /dosya dışında/);
   });
   it("(f6) hiçbir dilim çözülemezse dürüst unsupported (throw yok)", () => {
-    const r = rea_macho_objc(FAT_HEPBOZUK);
+    const r = reaplus_macho_objc(FAT_HEPBOZUK);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -459,7 +459,7 @@ describe("macho objc yağlı (fat) dilim çözümleme (dalga-4f)", () => {
 
 describe("go buildinfo (build-id + modül bağımlılıkları)", () => {
   it("(d) build-id + 2 bağımlılık sahne değerleriyle birebir", () => {
-    const r = rea_go_buildinfo(GO_BIN);
+    const r = reaplus_go_buildinfo(GO_BIN);
     assert.equal(r.ok, true);
     assert.equal(r.details.buildid, "go1.22.1");
     assert.equal(r.details.modul, "command-line-arguments");
@@ -470,14 +470,14 @@ describe("go buildinfo (build-id + modül bağımlılıkları)", () => {
     assert.equal(r.details.sinirli, false);
   });
   it("(d2) buildinfo yoksa sürüm var, liste boş (sınırlı)", () => {
-    const r = rea_go_buildinfo(GO_SADE);
+    const r = reaplus_go_buildinfo(GO_SADE);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.moduller, []);
     assert.equal(r.details.modulSayisi, 0);
     assert.equal(r.details.sinirli, true);
   });
   it("(d3) go sinyalsiz dosya capability_unsupported", () => {
-    const r = rea_go_buildinfo(GO_DUZ);
+    const r = reaplus_go_buildinfo(GO_DUZ);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -486,7 +486,7 @@ describe("go buildinfo (build-id + modül bağımlılıkları)", () => {
 describe("araç yoksa 3 dürüst dal", () => {
   it("(e1) class-dump yok: unsupported + kurulum ipucu", () => {
     assert.equal(resolveClassdumpCommand(), null);
-    const r = rea_macho_classdump(OBJC);
+    const r = reaplus_macho_classdump(OBJC);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     const ipucu = String(r.reason ?? r.neden ?? "");
@@ -494,14 +494,14 @@ describe("araç yoksa 3 dürüst dal", () => {
     assert.match(ipucu, /REA_CLASSDUMP_BIN/);
   });
   it("(e2) Il2CppDumper yok: unsupported + kurulum ipucu", () => {
-    const r = rea_il2cpp_dump(META29, join(DIR, "GameAssembly.dll"));
+    const r = reaplus_il2cpp_dump(META29, join(DIR, "GameAssembly.dll"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.neden, /Il2CppDumper/);
     assert.match(r.neden, /github\.com\/Perfare\/Il2CppDumper/);
   });
   it("(e3) GoReSym yok: unsupported + kurulum ipucu", () => {
-    const r = rea_go_goresym(GO_BIN);
+    const r = reaplus_go_goresym(GO_BIN);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /GoReSym/);

@@ -5,7 +5,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { basOku } from "../basOku.js";
-import { rea_angr_explore, rea_afl_fuzz, rea_lldb_script, rea_ttd_info } from "./ResearchProbes.js";
+import { reaplus_angr_explore, reaplus_afl_fuzz, reaplus_lldb_script, reaplus_ttd_info } from "./ResearchProbes.js";
 
 const engel = (neden: string) => ({ ok: false as const, code: "capability_unsupported" as const, neden });
 const kirp = (s: string) => (s.length > 16_000 ? s.slice(-16_000) : s);
@@ -57,7 +57,7 @@ print("REA_JSON" + json.dumps(out))
 `;
 
 export function angrExplore(yol: string, sec: { find?: string; avoid?: string; timeout_sec?: number } = {}) {
-  if (sihirli(yol, "REAVM\0")) return rea_angr_explore(yol);
+  if (sihirli(yol, "REAVM\0")) return reaplus_angr_explore(yol);
   if (!existsSync(yol)) return engel(`hedef yok: ${yol}`);
   const python = process.env["REA_ANGR_PYTHON"] ?? (process.platform === "win32" ? "python" : "python3");
   const r = kos(python, ["-I", "-c", ANGR_PY, resolve(yol), sec.find ?? "", sec.avoid ?? ""], (sec.timeout_sec ?? 120) * 1000);
@@ -67,12 +67,12 @@ export function angrExplore(yol: string, sec: { find?: string; avoid?: string; t
   if (!satir) return engel(`angr calismadi: ${r.cikti.trim().slice(-600)}`);
   const veri = JSON.parse(satir.slice(8)) as Record<string, unknown>;
   if (veri["missing"]) return engel(`angr kurulu degil (pip install angr): ${String(veri["missing"])}`);
-  return { ok: true as const, arac: "rea_angr_explore" as const, engine: "angr", ...veri };
+  return { ok: true as const, arac: "reaplus_angr_explore" as const, engine: "angr", ...veri };
 }
 
 // ---------------------------------------------------------------- AFL++
 export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string } = {}) {
-  if (sihirli(yol, "REAFZ\0")) return rea_afl_fuzz(yol);
+  if (sihirli(yol, "REAFZ\0")) return reaplus_afl_fuzz(yol);
   if (!existsSync(yol)) return engel(`hedef yok: ${yol}`);
   const uzanti = extname(yol).toLowerCase();
   const kaynak = [".c", ".cc", ".cpp"].includes(uzanti);
@@ -102,7 +102,7 @@ export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string } =
     const deger = (k: string) => Number(new RegExp(`^${k}\\s*:\\s*(\\d+)`, "m").exec(readFileSync(istatistik, "utf8"))?.[1] ?? 0);
     return {
       ok: true as const,
-      arac: "rea_afl_fuzz" as const,
+      arac: "reaplus_afl_fuzz" as const,
       engine: yerel ? "afl++" : "afl++ (docker)",
       execs_done: deger("execs_done"),
       crashes: deger("saved_crashes"),
@@ -116,7 +116,7 @@ export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string } =
 
 // ---------------------------------------------------------------- lldb
 export function lldbScript(yol: string, betikYol: string) {
-  if (sihirli(yol, "REALDB\0")) return rea_lldb_script(yol, betikYol);
+  if (sihirli(yol, "REALDB\0")) return reaplus_lldb_script(yol, betikYol);
   if (!existsSync(yol)) return engel(`hedef yok: ${yol}`);
   if (!existsSync(betikYol)) return engel("betik yok");
   const lldb = process.env["REA_LLDB_PATH"] ?? ilkVar([join(process.env["ProgramFiles"] ?? "", "LLVM", "bin", "lldb.exe")], "lldb");
@@ -124,12 +124,12 @@ export function lldbScript(yol: string, betikYol: string) {
   if (r.yok) return engel("lldb bulunamadi (LLVM kurun ya da REA_LLDB_PATH verin)");
   if (r.zamanAsimi) return engel("lldb 120 sn icinde bitmedi");
   if (r.kod !== 0 || !r.cikti.includes("Current executable set to")) return engel(`lldb hedefi acamadi: ${r.cikti.trim().slice(-600)}`);
-  return { ok: true as const, arac: "rea_lldb_script" as const, engine: `lldb (${basename(lldb)})`, output: kirp(r.cikti) };
+  return { ok: true as const, arac: "reaplus_lldb_script" as const, engine: `lldb (${basename(lldb)})`, output: kirp(r.cikti) };
 }
 
 // ---------------------------------------------------------------- TTD / dump
 export function ttdInfo(yol: string) {
-  if (sihirli(yol, "REATD\0")) return rea_ttd_info(yol);
+  if (sihirli(yol, "REATD\0")) return reaplus_ttd_info(yol);
   if (!existsSync(yol)) return engel(`iz yok: ${yol}`);
   const pf = process.env["ProgramFiles(x86)"] ?? "";
   const cdb = process.env["REA_CDB_PATH"] ?? ilkVar([join(pf, "Windows Kits", "10", "Debuggers", "x64", "cdb.exe")], "cdb");
@@ -138,5 +138,5 @@ export function ttdInfo(yol: string) {
   const blok = /command 'lm1m;q'\r?\n([\s\S]*?)\r?\nquit:/.exec(r.cikti)?.[1] ?? "";
   const modules = blok.split(/\r?\n/).map((l) => l.trim()).filter((l) => /^[\w.\-]+$/.test(l));
   if (modules.length === 0) return engel(`cdb dosyayi acamadi: ${r.cikti.trim().slice(-600)}`);
-  return { ok: true as const, arac: "rea_ttd_info" as const, engine: "cdb", module_count: modules.length, modules };
+  return { ok: true as const, arac: "reaplus_ttd_info" as const, engine: "cdb", module_count: modules.length, modules };
 }

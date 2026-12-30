@@ -5,7 +5,7 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  __fridaPlusTestHooks, rea_frida_step, rea_frida_cond, rea_frida_stalker,
+  __fridaPlusTestHooks, reaplus_frida_step, reaplus_frida_cond, reaplus_frida_stalker,
 } from "../dist/rea-domains/frida-plus/FridaPlus.js";
 
 afterEach(() => {
@@ -48,7 +48,7 @@ describe("RP-FRIDAPLUS-02: timeout ve temizlik", () => {
     globalThis.clearTimeout = (t) => { cleared++; return gercekClear(t); };
     let r;
     try {
-      r = await rea_frida_step(101);
+      r = await reaplus_frida_step(101);
     } finally {
       globalThis.setTimeout = gercekSet;
       globalThis.clearTimeout = gercekClear;
@@ -63,8 +63,8 @@ describe("RP-FRIDAPLUS-02: timeout ve temizlik", () => {
 
   it("cond ve stalker aynı timeout sözleşmesini korur", async () => {
     for (const [ad, cagr] of [
-      ["kosul", () => rea_frida_cond(102, "0x1000", "true", 2)],
-      ["izle", () => rea_frida_stalker(103, undefined, 300)],
+      ["kosul", () => reaplus_frida_cond(102, "0x1000", "true", 2)],
+      ["izle", () => reaplus_frida_stalker(103, undefined, 300)],
     ]) {
       const durum = { unloadCalls: 0, detachCalls: 0, createCalls: 0 };
       kancala(sahteOturum({ [ad]: () => new Promise(() => {}) }, durum));
@@ -79,7 +79,7 @@ describe("RP-FRIDAPLUS-02: timeout ve temizlik", () => {
   it("detach hatası cleanup_error olarak raporlanır", async () => {
     const durum = { unloadCalls: 0, detachCalls: 0, createCalls: 0 };
     kancala(sahteOturum({ adim: () => new Promise(() => {}) }, durum, new Error("detach failed")));
-    const r = await rea_frida_step(104);
+    const r = await reaplus_frida_step(104);
     assert.equal(r.code, "engine_timeout");
     assert.match(r.cleanup_error, /session\.detach: detach failed/);
     assert.equal(durum.unloadCalls, 1);

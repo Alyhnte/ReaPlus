@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 
 export const FW_IMAGE_TOOLS = [
-  "rea_rom_inspect", "rea_auditlog_inspect", "rea_devicetree_inspect", "rea_fwimage_inspect",
+  "reaplus_rom_inspect", "reaplus_auditlog_inspect", "reaplus_devicetree_inspect", "reaplus_fwimage_inspect",
 ] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; reason: string };
@@ -70,11 +70,11 @@ function romCoz(b: Buffer): RomDetails {
   throw new Error("tanınan konsol ROM başlığı yok (iNES/Genesis/GBA)");
 }
 
-export function rea_rom_inspect(yol: string): Sonuc<RomDetails> {
+export function reaplus_rom_inspect(yol: string): Sonuc<RomDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_rom_inspect", dosya: yol, details: romCoz(b) };
+    return { ok: true, tool: "reaplus_rom_inspect", dosya: yol, details: romCoz(b) };
   } catch (e) {
     return engel(`rom çözülemedi: ${(e as Error).message}`);
   }
@@ -111,11 +111,11 @@ function auditCoz(b: Buffer): AuditDetails {
   return { record_count: count, types, first_timestamp: first, last_timestamp: last, coverage: "auditd-text" };
 }
 
-export function rea_auditlog_inspect(yol: string): Sonuc<AuditDetails> {
+export function reaplus_auditlog_inspect(yol: string): Sonuc<AuditDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_auditlog_inspect", dosya: yol, details: auditCoz(b) };
+    return { ok: true, tool: "reaplus_auditlog_inspect", dosya: yol, details: auditCoz(b) };
   } catch (e) {
     return engel(`audit log çözülemedi: ${(e as Error).message}`);
   }
@@ -189,11 +189,11 @@ function dtbCoz(b: Buffer): DtDetails {
   };
 }
 
-export function rea_devicetree_inspect(yol: string): Sonuc<DtDetails> {
+export function reaplus_devicetree_inspect(yol: string): Sonuc<DtDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_devicetree_inspect", dosya: yol, details: dtbCoz(b) };
+    return { ok: true, tool: "reaplus_devicetree_inspect", dosya: yol, details: dtbCoz(b) };
   } catch (e) {
     return engel(`dtb çözülemedi: ${(e as Error).message}`);
   }
@@ -231,11 +231,11 @@ function fwCoz(b: Buffer): FwDetails {
   throw new Error("tanınan firmware imaj başlığı yok (UBI/DTBO/Image4)");
 }
 
-export function rea_fwimage_inspect(yol: string): Sonuc<FwDetails> {
+export function reaplus_fwimage_inspect(yol: string): Sonuc<FwDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_fwimage_inspect", dosya: yol, details: fwCoz(b) };
+    return { ok: true, tool: "reaplus_fwimage_inspect", dosya: yol, details: fwCoz(b) };
   } catch (e) {
     return engel(`firmware imajı çözülemedi: ${(e as Error).message}`);
   }

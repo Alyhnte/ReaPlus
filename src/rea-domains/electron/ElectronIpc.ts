@@ -1,6 +1,6 @@
 // Electron IPC kanal envanteri: JS/TS kaynak METNİNDEN statik okuma.
 // Electron başlatılmaz, IPC çağrısı yapılmaz, kod çalıştırılmaz.
-export const ELECTRON_IPC_TOOLS = ["rea_electron_ipc"] as const;
+export const ELECTRON_IPC_TOOLS = ["reaplus_electron_ipc"] as const;
 
 export type IpcTur = "main" | "renderer" | "bridge";
 export type IpcKanal = { kind: IpcTur; channel: string; offset: number; static: true };
@@ -36,7 +36,7 @@ function sabitDize(ham: string): string {
   return ham.slice(1, -1); // backtick, ${} içermeyen
 }
 
-export function rea_electron_ipc(kaynak: string, dosya?: string) {
+export function reaplus_electron_ipc(kaynak: string, dosya?: string) {
   if (typeof kaynak !== "string" || !kaynak.trim()) return engel("IPC kaynak metni boş");
   if (kaynak.length > 4 * 1024 * 1024) return engel("IPC kaynak metni 4 MiB sınırını aşıyor");
   const kod = yorumMask(kaynak);
@@ -71,7 +71,7 @@ export function rea_electron_ipc(kaynak: string, dosya?: string) {
     unknown: unknown.length,
   };
   return {
-    ok: true as const, tool: "rea_electron_ipc",
+    ok: true as const, tool: "reaplus_electron_ipc",
     summary: `${channels.length} kanal, ${unknown.length} bilinmeyen`,
     details: {
       ...(dosya ? { dosya } : {}), channels, unknown, counts,

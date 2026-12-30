@@ -6,7 +6,7 @@
 > senkronlanmıştır. v0.13.0 dalgaları kapattı: PE makine kimliği (ARMNT/ARM64),
 > ELF e_machine + Hexagon, plist tip-duyarlı kayıpsız değerler, JS CJS/require
 > çözümleme + cross-bundle ilişkiler, apktool sürüm gözlemi (advisory), raw m68k
-> Ghidra profili, sürüm taşıyıcı senkronu (9 kontrol). v0.17.0 yüzeyi 200 araç, 197 outputSchema, 200 annotations, 2 resource ve 7 prompttur. Yeni sondalar `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`.
+> Ghidra profili, sürüm taşıyıcı senkronu (9 kontrol). v0.17.0 yüzeyi 200 araç, 197 outputSchema, 200 annotations, 2 resource ve 7 prompttur. Yeni sondalar `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`.
 > Sayılar derlenmiş sunucunun gerçek yüzeyindendir
 > ([`TOOLS.md`](TOOLS.md) üretim çıktısı).
 >
@@ -17,7 +17,7 @@
 
 - MCP yüzeyi: 191 araç + 2 resource + 7 prompt; üretilmiş tam referans [`TOOLS.md`](TOOLS.md).
 - `REA_TOOLSETS` profilleri: `all` 191 (varsayılan), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; virgüllü birleşim, bilinmeyen profil açılış hatası. Yeni araç yalnız `all`'da (fail-closed).
-- `REA_WORKSPACE_ROOT`: `rea_*` + conduit yolları + kullanıcıya görünür türev yazmalar kök içinde; operatör temp/cache yüzeyleri bilinçli istisna. Roots (legacy + modern MRTR) yalnız daraltır.
+- `REA_WORKSPACE_ROOT`: `reaplus_*` + conduit yolları + kullanıcıya görünür türev yazmalar kök içinde; operatör temp/cache yüzeyleri bilinçli istisna. Roots (legacy + modern MRTR) yalnız daraltır.
 - Tokensiz HTTP: 44 salt-okunur araçlık allowlist (toolset ile kesişim) + `REA_AUDIT_LOG` (argümansız JSONL) + rate limit (120/dk) + eşzamanlılık tavanı (16) + oturum TTL (30dk).
 - Tip tabanı: 187 `outputSchema`, 191 annotations (sıfır işaretsiz; 4 araç kalıcı şemasız).
 - Async job (5 araç, 177→192 yüzey) + oturum FIFO kuyruğu + tam serileştirme + worker cache + progress genelleme.
@@ -65,7 +65,7 @@
 
 | Öneri | Bugün ne var / boşluk | Etki | Efor | Öncelik |
 |---|---|---|---|---|
-| ✅ Çalışma kökü kısıtı (`REA_WORKSPACE_ROOT`) | KAPANDI: `rea_*` + conduit yolları + türev yazmalar realpath ile kök içinde; operatör temp/cache istisna | Prompt-injection yüzeyi kapanır | M | — |
+| ✅ Çalışma kökü kısıtı (`REA_WORKSPACE_ROOT`) | KAPANDI: `reaplus_*` + conduit yolları + türev yazmalar realpath ile kök içinde; operatör temp/cache istisna | Prompt-injection yüzeyi kapanır | M | — |
 | ✅ Token'sız HTTP'de salt-okunur kip | KAPANDI: token yokken 44 araçlık allowlist; toolset ile kesişim | Açık port zararsızlaşır | S | — |
 | ✅ Audit log (JSONL) | KAPANDI: satır başına `ts`/`transport`/`tool`/`durationMs`/`isError`; sır yazılmaz | Olay incelemesi | S | — |
 | ✅ Rate limit + eşzamanlılık + oturum TTL | KAPANDI: 120/dk + 16 eşzamanlı + 30dk TTL; geçersiz değer açılış hatası | Dayanım + hijyen | S | — |

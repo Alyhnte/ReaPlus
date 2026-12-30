@@ -1,11 +1,11 @@
 // wave25-headers.test.mjs: CLR ve ELF32 MIPS basliklari dosyadan okunur.
-// Cagiran: node --test. API: rea_aot_profile details.clr, rea_mips_psp_profile details.elf.
+// Cagiran: node --test. API: reaplus_aot_profile details.clr, reaplus_mips_psp_profile details.elf.
 // Sema: clr ve elf opsiyonel; iskelet literal true kalir.
 // Istek: "herşey gerektiği gibi çalışmalı göstermelik çalışıyormuş gibi yapmamalı"
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { rea_aot_profile } from "../dist/rea-domains/wasm-evm/NativeAotBridge.js";
-import { rea_mips_psp_profile } from "../dist/rea-domains/wasm-evm/DosMipsBridge.js";
+import { reaplus_aot_profile } from "../dist/rea-domains/wasm-evm/NativeAotBridge.js";
+import { reaplus_mips_psp_profile } from "../dist/rea-domains/wasm-evm/DosMipsBridge.js";
 
 function peClr(major, minor, flags, entry) {
   const buf = Buffer.alloc(0x300, 0);
@@ -50,13 +50,13 @@ function elfMips(flags, endian) {
   return buf;
 }
 
-describe("rea_aot_profile CLR basligi", () => {
+describe("reaplus_aot_profile CLR basligi", () => {
   it("major, minor, flags ve entry dosyadaki COR20 alanlaridir", () => {
     for (const ornek of [
       { major: 2, minor: 5, flags: 1, entry: 0x06000001 },
       { major: 4, minor: 0, flags: 8, entry: 0x0600002a },
     ]) {
-      const r = rea_aot_profile(peClr(ornek.major, ornek.minor, ornek.flags, ornek.entry), "");
+      const r = reaplus_aot_profile(peClr(ornek.major, ornek.minor, ornek.flags, ornek.entry), "");
       assert.equal(r.ok, true);
       assert.equal(r.details.clr.major, ornek.major);
       assert.equal(r.details.clr.minor, ornek.minor);
@@ -71,16 +71,16 @@ describe("rea_aot_profile CLR basligi", () => {
     const mz = Buffer.alloc(128, 0);
     mz[0] = 0x4d;
     mz[1] = 0x5a;
-    const r = rea_aot_profile(mz, "NativeAOT");
+    const r = reaplus_aot_profile(mz, "NativeAOT");
     assert.equal(r.ok, true);
     assert.equal(r.details.clr, undefined);
     assert.equal(r.details.iskelet, true);
   });
 });
 
-describe("rea_mips_psp_profile ELF basligi", () => {
+describe("reaplus_mips_psp_profile ELF basligi", () => {
   it("e_flags ve e_entry dosyanin endian degerinden okunur", () => {
-    const le = rea_mips_psp_profile(elfMips(0x20, "le"));
+    const le = reaplus_mips_psp_profile(elfMips(0x20, "le"));
     assert.equal(le.ok, true);
     assert.equal(le.details.elf.machine, 8);
     assert.equal(le.details.elf.entry, 0x1000);
@@ -89,7 +89,7 @@ describe("rea_mips_psp_profile ELF basligi", () => {
     assert.equal(le.details.iskelet, true);
     assert.equal(le.details.mips.ok, false);
 
-    const be = rea_mips_psp_profile(elfMips(0x11, "be"));
+    const be = reaplus_mips_psp_profile(elfMips(0x11, "be"));
     assert.equal(be.details.elf.flags, 0x11);
     assert.equal(be.details.elf.endian, "be");
     assert.equal(be.details.elf.entry, 0x1000);
@@ -100,7 +100,7 @@ describe("rea_mips_psp_profile ELF basligi", () => {
     dos[0] = 0xcd;
     dos[1] = 0x21;
     dos[4] = 0x0c;
-    const r = rea_mips_psp_profile(dos);
+    const r = reaplus_mips_psp_profile(dos);
     assert.equal(r.ok, true);
     assert.equal(r.details.elf, undefined);
     assert.equal(r.details.iskelet, true);

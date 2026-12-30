@@ -47,21 +47,21 @@ node dist/cli/index.js analyze-pe tests/corpus/mini_pe_x64.exe --json
 uydurma manifest üretilmez):
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 Beklenen çıktı (gerçek koşu, jadx 1.x):
 
 ```json
-{"ok":true,"arac":"rea_jadx_manifest","apk":"tests/corpus/sahte.apk",
+{"ok":true,"arac":"reaplus_jadx_manifest","apk":"tests/corpus/sahte.apk",
  "paket":"com.ornek.sahte","izinler":[],"aktiviteler":[]}
 ```
 
 Ne anlama gelir: jadx `--no-src` ile kaynakları açıp `AndroidManifest.xml`'i
 parse eder; sahte korpus APK'sında paket adı var ama izin/aktivite yok —
 gerçek bir uygulamada burada `INTERNET` gibi izinler ve `.MainActivity`
-gibi aktiviteler listelenir. `rea_jadx_classes` ile sınıf listesine,
-`rea_jadx_decompile` ile tek sınıf kaynağına inilir.
+gibi aktiviteler listelenir. `reaplus_jadx_classes` ile sınıf listesine,
+`reaplus_jadx_decompile` ile tek sınıf kaynağına inilir.
 
 ## 3) Davranış profili — "olayları zaman çizgisine diz"
 
@@ -69,7 +69,7 @@ Saf fonksiyon, yürütme yok — API/syscall/net/dosya/process olaylarını
 kaynak önceliğine dizer, ilk/son + top-5 API özeti üretir:
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -94,8 +94,8 @@ Sihir bayt + uzantı ipucuyla PE/ELF/APK/JS/WASM tespiti, motor önerisi ve
 5 dosyalık plan (tamamen offline, `.git`/`node_modules`/`dist` atlanır):
 
 ```bash
-node -e "import('node:fs').then(async fs=>{const {rea_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
-const r=await rea_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
+node -e "import('node:fs').then(async fs=>{const {reaplus_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
+const r=await reaplus_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
 ```
 
 5 sihirli dosyalı bir dizinde gerçek koşu:
@@ -115,13 +115,13 @@ Hedefsiz/boş dizinde boş liste (`ok:true`), yok dizinde
 Adım 1 — CodeView RSDS kaydından PDB kimliğini çöz (salt okunur):
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-bilgili.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-bilgili.exe>'))))"
 ```
 
 Debug bilgili bir PE'de gerçek koşu (yerel üretilmiş örnek):
 
 ```json
-{"ok":true,"arac":"rea_pdb_yolu","pdb":"ornek_test.pdb",
+{"ok":true,"arac":"reaplus_pdb_yolu","pdb":"ornek_test.pdb",
  "guid":"ABCDEF01-2345-6789-ABCD-EF0123456789","yas":1}
 ```
 

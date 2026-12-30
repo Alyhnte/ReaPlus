@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_dotnet_cil } from "../dist/rea-domains/dotnet/ManagedInspector.js";
+import { reaplus_dotnet_cil } from "../dist/rea-domains/dotnet/ManagedInspector.js";
 
 // Gerçek dll bul: önce REA_CORELIB_DLL, yoksa platforma göre dotnet shared altında ilk dll.
 function bulDll() {
@@ -33,12 +33,12 @@ const DLL = bulDll();
 // dnfile var mı? Yoksa CIL okuma testleri kapı beklentisine düşer (ürün de aynı kapıyı döner).
 const dnfileVar = ["python", "python3", "py"].some((b) => { try { execFileSync(b, ["-c", "import dnfile"], { stdio: "ignore", timeout: 10000 }); return true; } catch { return false; } });
 
-describe("rea_dotnet_cil (gerçek dnfile)", () => {
+describe("reaplus_dotnet_cil (gerçek dnfile)", () => {
   // Gerçek dll üstünde assembly + metod listesi dolu dönmeli.
   it("gerçek dll assembly ve metod listesi döner", function () {
-    if (!DLL) { assert.equal(rea_dotnet_cil("yok.dll").ok, false); return; }
+    if (!DLL) { assert.equal(reaplus_dotnet_cil("yok.dll").ok, false); return; }
     if (!dnfileVar) return this.skip?.(); // yoklama kararsızsa sahte kırmızı yerine dürüst skip
-    const r = rea_dotnet_cil(DLL);
+    const r = reaplus_dotnet_cil(DLL);
     assert.equal(r.ok, true);
     assert.ok(r.assembly && r.assembly.length > 0);
     assert.ok(r.method_sayisi > 0);
@@ -47,21 +47,21 @@ describe("rea_dotnet_cil (gerçek dnfile)", () => {
   // CoreLib bulunduysa assembly adı birebir eşleşmeli.
   it("CoreLib assembly adı eşleşir", function () {
     if (!DLL || !dnfileVar || !DLL.includes("System.Private.CoreLib")) return this.skip?.();
-    const r = rea_dotnet_cil(DLL);
+    const r = reaplus_dotnet_cil(DLL);
     assert.equal(r.ok, true);
     assert.equal(r.assembly, "System.Private.CoreLib");
   });
   // Filtre substring eşleşmesi yapar, dışı sızmaz.
   it("tip filtresi eşleşenleri süzer", function () {
     if (!DLL || !dnfileVar) return this.skip?.();
-    const r = rea_dotnet_cil(DLL, "Get");
+    const r = reaplus_dotnet_cil(DLL, "Get");
     assert.equal(r.ok, true);
     assert.ok(r.methods.length > 0);
     for (const m of r.methods) assert.ok(m.includes("Get"));
   });
   // Olmayan dosya kapıdan döner.
   it("olmayan dosya capability_unsupported verir", () => {
-    const r = rea_dotnet_cil("yok/boyle.dll");
+    const r = reaplus_dotnet_cil("yok/boyle.dll");
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -70,7 +70,7 @@ describe("rea_dotnet_cil (gerçek dnfile)", () => {
     const d = mkdtempSync(join(tmpdir(), "cil-"));
     const yol = join(d, "duz.txt");
     writeFileSync(yol, "duz metin, PE degil");
-    const r = rea_dotnet_cil(yol);
+    const r = reaplus_dotnet_cil(yol);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

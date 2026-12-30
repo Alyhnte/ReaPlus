@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 
-export const ARTIFACT_TOOLS = ["rea_deb_inspect", "rea_pkg_inspect"] as const;
+export const ARTIFACT_TOOLS = ["reaplus_deb_inspect", "reaplus_pkg_inspect"] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; reason: string };
 type Sinir = { ok: false; code: "resource_constraint"; reason: string; maxBytes: number; size: number };
@@ -209,21 +209,21 @@ function pkgCoz(b: Buffer): PkgDetails {
   };
 }
 
-export function rea_deb_inspect(yol: string): Sonuc<DebDetails> {
+export function reaplus_deb_inspect(yol: string): Sonuc<DebDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_deb_inspect", dosya: yol, details: debCoz(b) };
+    return { ok: true, tool: "reaplus_deb_inspect", dosya: yol, details: debCoz(b) };
   } catch (e) {
     return engel(`deb çözülemedi: ${(e as Error).message}`);
   }
 }
 
-export function rea_pkg_inspect(yol: string): Sonuc<PkgDetails> {
+export function reaplus_pkg_inspect(yol: string): Sonuc<PkgDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_pkg_inspect", dosya: yol, details: pkgCoz(b) };
+    return { ok: true, tool: "reaplus_pkg_inspect", dosya: yol, details: pkgCoz(b) };
   } catch (e) {
     return engel(`pkg/xar çözülemedi: ${(e as Error).message}`);
   }

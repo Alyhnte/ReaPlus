@@ -5,10 +5,13 @@ All notable changes are documented here (resumen en español + English detail).
 
 ## [Unreleased]
 
+- **Breaking:** every tool previously named `rea_*` is now `reaplus_*` (update client allow-lists and saved prompts).
+- The memory program is now `reaplus-mem`; it gained typed value search, a module filter, re-checking of earlier hits and string extraction.
+
 ### Añadido
-- Ocho herramientas de memoria basadas en el programa Rust `reaplus-mem` (Windows), `288 → 296`: `rea_mem_regions`, `rea_mem_modules`, `rea_mem_read`, `rea_mem_scan`, `rea_mem_pointers`, `rea_mem_write`, `rea_mem_dump_info`, `rea_mem_dump_scan`.
-- `rea_mem_write` es destructiva, exige `onay: true` y rechaza los procesos del sistema y el propio servidor; sin token, HTTP no ofrece ninguna herramienta de memoria.
-- Si el binario está presente, `rea_minidump_inspect` añade módulos, hilos y regiones del archivo completo en `details.rust`.
+- Ocho herramientas de memoria basadas en el programa Rust `reaplus-mem` (Windows), `288 → 296`: `reaplus_mem_regions`, `reaplus_mem_modules`, `reaplus_mem_read`, `reaplus_mem_scan`, `reaplus_mem_pointers`, `reaplus_mem_write`, `reaplus_mem_dump_info`, `reaplus_mem_dump_scan`.
+- `reaplus_mem_write` es destructiva, exige `onay: true` y rechaza los procesos del sistema y el propio servidor; sin token, HTTP no ofrece ninguna herramienta de memoria.
+- Si el binario está presente, `reaplus_minidump_inspect` añade módulos, hilos y regiones del archivo completo en `details.rust`.
 - El binario aún no va en el paquete: compílelo con `cargo build --release` en `rust/reaplus-mem` o defina `REA_MEM_PATH`.
 
 ## [0.25.1] - 2026-12-30

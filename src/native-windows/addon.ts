@@ -189,19 +189,19 @@ function komutDene(fn: () => unknown): boolean {
 }
 
 // Süreç bilgisi: PID -> Win32_Process Name + CommandLine.
-export function rea_native_process_info(pid: number): ReaNativeSonuç {
-  const kapı = win32Kapısı("rea_native_process_info");
+export function reaplus_native_process_info(pid: number): ReaNativeSonuç {
+  const kapı = win32Kapısı("reaplus_native_process_info");
   if (kapı) return kapı;
   if (!geçerliPid(pid)) return desteklenmiyor("geçersiz pid");
   try {
     const { ad, komut } = süreçOku(pid);
-    return { ok: true, tool: "rea_native_process_info", summary: `pid=${pid} ad=${ad}`, veri: { pid, ad, komut } };
+    return { ok: true, tool: "reaplus_native_process_info", summary: `pid=${pid} ad=${ad}`, veri: { pid, ad, komut } };
   } catch (e) { return desteklenmiyor(psHata(e)); }
 }
 
 // Yetki denetimi: token integrity RID. Okunamayan süreç başarı sayılmaz.
-export function rea_native_authority_check(pid: number): ReaNativeSonuç {
-  const kapı = win32Kapısı("rea_native_authority_check");
+export function reaplus_native_authority_check(pid: number): ReaNativeSonuç {
+  const kapı = win32Kapısı("reaplus_native_authority_check");
   if (kapı) return kapı;
   if (!geçerliPid(pid)) return desteklenmiyor("geçersiz pid");
   try {
@@ -211,7 +211,7 @@ export function rea_native_authority_check(pid: number): ReaNativeSonuç {
     const elevated = elevatedMi(bütünlük);
     return {
       ok: true,
-      tool: "rea_native_authority_check",
+      tool: "reaplus_native_authority_check",
       summary: `pid=${pid} bütünlük=${bütünlük} elevated=${elevated}`,
       veri: { pid, rid, elevated, bütünlük },
     };
@@ -219,8 +219,8 @@ export function rea_native_authority_check(pid: number): ReaNativeSonuç {
 }
 
 // Dizin yürüyüşü: göreli dosya yolu + içerik sha256. En fazla 200 dosya.
-export function rea_native_fs_snapshot(dizin: string, derinlik = 2): ReaNativeSonuç {
-  const kapı = win32Kapısı("rea_native_fs_snapshot");
+export function reaplus_native_fs_snapshot(dizin: string, derinlik = 2): ReaNativeSonuç {
+  const kapı = win32Kapısı("reaplus_native_fs_snapshot");
   if (kapı) return kapı;
   if (!dizin) return desteklenmiyor("dizin boş");
   if (!Number.isInteger(derinlik) || derinlik < 0 || derinlik > 5) {
@@ -234,7 +234,7 @@ export function rea_native_fs_snapshot(dizin: string, derinlik = 2): ReaNativeSo
     const dosyalar = kirpildi ? sıralı.slice(0, DOSYA_TAVAN) : sıralı;
     return {
       ok: true,
-      tool: "rea_native_fs_snapshot",
+      tool: "reaplus_native_fs_snapshot",
       summary: `${dosyalar.length} dosya derinlik=${derinlik}`,
       veri: { dizin, derinlik, dosyalar, kirpildi },
     };
@@ -242,8 +242,8 @@ export function rea_native_fs_snapshot(dizin: string, derinlik = 2): ReaNativeSo
 }
 
 // Yetenek: CIM, token sorgusu ve dizin okuma gerçekten çalışıyor mu.
-export function rea_native_caps(): ReaNativeSonuç {
-  const kapı = win32Kapısı("rea_native_caps");
+export function reaplus_native_caps(): ReaNativeSonuç {
+  const kapı = win32Kapısı("reaplus_native_caps");
   if (kapı) return kapı;
   const komutlar = {
     process: komutDene(() => süreçOku(process.pid)),
@@ -252,7 +252,7 @@ export function rea_native_caps(): ReaNativeSonuç {
   };
   return {
     ok: true,
-    tool: "rea_native_caps",
+    tool: "reaplus_native_caps",
     summary: `process=${komutlar.process} authority=${komutlar.authority} fs=${komutlar.fs}`,
     veri: { win32: true, komutlar },
   };

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // dist çıktıları derlenmiş kaynaktır; .mjs olduğu için tsc denetimine girmez.
 import { FROZEN_CONDUIT_TOOLS } from "../dist/facade/toolNamespace.js";
 import { mergedCatalog } from "../dist/facade/catalogMerge.js";
-import { rea_evm_selector } from "../dist/rea-domains/wasm-evm/WasmEvmBridge.js";
+import { reaplus_evm_selector } from "../dist/rea-domains/wasm-evm/WasmEvmBridge.js";
 
 // Kök dizini test dosyasının konumundan türet.
 const kok = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -24,11 +24,11 @@ try {
     console.warn("UYARI: dist/server.js yok; önce `npm run build` çalıştır.");
   }
   // EVM: transfer imzası kanonik seçiciyle eşleşmeli.
-  const transfer = rea_evm_selector("transfer(address,uint256)");
+  const transfer = reaplus_evm_selector("transfer(address,uint256)");
   assert(transfer.ok === true, "transfer çağrısı ok dönmedi");
   assert(transfer.details.selector === "0xa9059cbb", "transfer seçici yanlış");
   // EVM: approve imzası kanonik seçiciyle eşleşmeli.
-  const approve = rea_evm_selector("approve(address,uint256)");
+  const approve = reaplus_evm_selector("approve(address,uint256)");
   assert(approve.ok === true, "approve çağrısı ok dönmedi");
   assert(approve.details.selector === "0x095ea7b3", "approve seçici yanlış");
   // Facade: dondurulmuş conduit araç listesi 30 olmalı.

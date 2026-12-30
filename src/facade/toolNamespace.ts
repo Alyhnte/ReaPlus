@@ -13,7 +13,7 @@ export const FROZEN_CONDUIT_TOOLS: readonly string[] = [
 
 export function qualifyReaTool(name: string): string {
   if ((FROZEN_CONDUIT_TOOLS as readonly string[]).includes(name)) {
-    return `rea_${name}`;
+    return `reaplus_${name}`;
   }
   return name;
 }
@@ -26,7 +26,7 @@ export function assertNoCollision(names: string[]): void {
   }
   for (const f of FROZEN_CONDUIT_TOOLS) {
     // rea tarafı çıplak frozen ismi kullanamaz
-    if (names.includes(f) && !names.includes(`rea_${f}`)) {
+    if (names.includes(f) && !names.includes(`reaplus_${f}`)) {
       throw new Error(`rea tool must be prefixed, got bare: ${f}`);
     }
   }

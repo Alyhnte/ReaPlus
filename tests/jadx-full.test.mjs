@@ -7,10 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   JADX_TOOLS,
-  rea_jadx_full,
-  rea_jadx_methods,
-  rea_jadx_xrefs,
-  rea_jadx_read,
+  reaplus_jadx_full,
+  reaplus_jadx_methods,
+  reaplus_jadx_xrefs,
+  reaplus_jadx_read,
 } from "../dist/rea-domains/android/JadxBridge.js";
 
 // Sahte jadx çıktısı: salt dosya tarama fonksiyonları için (jadx gerektirmez).
@@ -51,21 +51,21 @@ function sahteCikti() {
 // TOOLS kataloğu 7 isme genişledi.
 test("JADX_TOOLS 10 araç adı içerir", () => {
   assert.equal(JADX_TOOLS.length, 10);
-  for (const ad of ["rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile", "rea_jadx_full", "rea_jadx_methods", "rea_jadx_xrefs", "rea_jadx_read", "rea_jadx_class_view", "rea_jadx_method_view", "rea_android_jni"]) {
+  for (const ad of ["reaplus_jadx_manifest", "reaplus_jadx_classes", "reaplus_jadx_decompile", "reaplus_jadx_full", "reaplus_jadx_methods", "reaplus_jadx_xrefs", "reaplus_jadx_read", "reaplus_jadx_class_view", "reaplus_jadx_method_view", "reaplus_android_jni"]) {
     assert.ok(JADX_TOOLS.includes(ad), `eksik: ${ad}`);
   }
 });
 
 // jadx kapısı veya eksik APK: capability_unsupported (ortamdan bağımsız).
 test("full: apk yoksa capability_unsupported", () => {
-  const r = rea_jadx_full(join(tmpdir(), "olmayan.apk"), join(tmpdir(), "jadx-cikti"));
+  const r = reaplus_jadx_full(join(tmpdir(), "olmayan.apk"), join(tmpdir(), "jadx-cikti"));
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });
 
 // methods regex sahte .java dizininde {sinif, method} listesi çıkarır.
 test("methods: sahte dizinde imzaları bulur", () => {
-  const r = rea_jadx_methods(sahteCikti());
+  const r = reaplus_jadx_methods(sahteCikti());
   assert.equal(r.ok, true);
   assert.ok(r.methodlar.length >= 3);
   for (const m of r.methodlar) {
@@ -77,7 +77,7 @@ test("methods: sahte dizinde imzaları bulur", () => {
 
 // Sınıf filtresi sonuç kümesini daraltır.
 test("methods: sinifFiltre daraltır", () => {
-  const r = rea_jadx_methods(sahteCikti(), "ApiClient");
+  const r = reaplus_jadx_methods(sahteCikti(), "ApiClient");
   assert.equal(r.ok, true);
   assert.ok(r.methodlar.length >= 1);
   assert.ok(r.methodlar.every((m) => m.sinif === "ApiClient"));
@@ -85,14 +85,14 @@ test("methods: sinifFiltre daraltır", () => {
 
 // Limit üst sınırı aşılmaz.
 test("methods: limit aşılmaz", () => {
-  const r = rea_jadx_methods(sahteCikti(), undefined, 1);
+  const r = reaplus_jadx_methods(sahteCikti(), undefined, 1);
   assert.equal(r.ok, true);
   assert.ok(r.methodlar.length <= 1);
 });
 
 // xrefs terim geçen satırları dosya:satır:metin olarak bulur.
 test("xrefs: terim geçen satırları bulur", () => {
-  const r = rea_jadx_xrefs(sahteCikti(), "getToken");
+  const r = reaplus_jadx_xrefs(sahteCikti(), "getToken");
   assert.equal(r.ok, true);
   assert.ok(r.kayitlar.length >= 2);
   for (const k of r.kayitlar) {
@@ -104,7 +104,7 @@ test("xrefs: terim geçen satırları bulur", () => {
 
 // read ilk 400 satırı döndürür (cap).
 test("read: 400 satır cap uygular", () => {
-  const r = rea_jadx_read(sahteCikti(), "BigClass");
+  const r = reaplus_jadx_read(sahteCikti(), "BigClass");
   assert.equal(r.ok, true);
   assert.equal(r.satirlar.length, 400);
   assert.ok(r.toplam_satir > 400);
@@ -113,7 +113,7 @@ test("read: 400 satır cap uygular", () => {
 
 // read bilinmeyen sınıfta capability_unsupported verir.
 test("read: bilinmeyen sınıf capability_unsupported", () => {
-  const r = rea_jadx_read(sahteCikti(), "YokBoyleSinif");
+  const r = reaplus_jadx_read(sahteCikti(), "YokBoyleSinif");
   assert.equal(r.ok, false);
   assert.equal(r.code, "capability_unsupported");
 });

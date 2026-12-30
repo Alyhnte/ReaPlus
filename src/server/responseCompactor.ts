@@ -43,13 +43,13 @@ export function compactToolPayload(toolName: string, payload: unknown, mode: Res
     return payload;
   }
   const compacted = compactValue(payload, 0) as Record<string, unknown>;
-  if (compacted.ok === true && compacted.details && typeof compacted.details === "object" && !Array.isArray(compacted.details) && toolName !== "rea_autopilot") {
+  if (compacted.ok === true && compacted.details && typeof compacted.details === "object" && !Array.isArray(compacted.details) && toolName !== "reaplus_autopilot") {
     const d = compacted.details as Record<string, unknown>;
     if (d._compact_mode === undefined) {
       d._compact_mode = true;
       d._next_actions = [
-        "For multi-tool correlation and escalations, call rea_autopilot(path).",
-        "To route a follow-up question to the exact tool, call rea_route_intent(question, path).",
+        "For multi-tool correlation and escalations, call reaplus_autopilot(path).",
+        "To route a follow-up question to the exact tool, call reaplus_route_intent(question, path).",
       ];
     }
   }

@@ -13,7 +13,7 @@ function needBytes(buf: Uint8Array): ReaDosMipsResult | null {
 }
 
 // MZ başlığı kontrolü: "MZ" + e_lfanew okuması (iskelet).
-export function rea_dos_mz(buf: Uint8Array): ReaDosMipsResult {
+export function reaplus_dos_mz(buf: Uint8Array): ReaDosMipsResult {
   const gate = needBytes(buf);
   if (gate) return gate;
   // İlk iki bayt 0x4D 0x5A değilse DOS binary değildir.
@@ -23,29 +23,29 @@ export function rea_dos_mz(buf: Uint8Array): ReaDosMipsResult {
   // e_lfanew LE u32 (0x3C); iskelet sadece aralık kontrolü yapar.
   const eLfanew = buf[0x3c] | (buf[0x3d] << 8) | (buf[0x3e] << 16) | (buf[0x3f] << 24);
   if (eLfanew < 0 || eLfanew >= buf.length) return { ok: false, code: "capability_unsupported", reason: "e_lfanew aralık dışı" };
-  return { ok: true, tool: "rea_dos_mz", summary: `MZ ok, e_lfanew=${eLfanew}`, details: { eLfanew } };
+  return { ok: true, tool: "reaplus_dos_mz", summary: `MZ ok, e_lfanew=${eLfanew}`, details: { eLfanew } };
 }
 
 // INT 21h taraması: 0xCD 0x21 dizilimini sayar (DOS syscall sinyali).
-export function rea_dos_int21(buf: Uint8Array): ReaDosMipsResult {
+export function reaplus_dos_int21(buf: Uint8Array): ReaDosMipsResult {
   const gate = needBytes(buf);
   if (gate) return gate;
   // 16-bit DOS'ta CD 21 en yaygın servis çağrısıdır.
   let hits = 0;
   for (let i = 0; i + 1 < buf.length; i++) if (buf[i] === 0xcd && buf[i + 1] === 0x21) hits++;
   if (!hits) return { ok: false, code: "capability_unsupported", reason: "INT 21h bulunamadı" };
-  return { ok: true, tool: "rea_dos_int21", summary: `${hits} INT 21h`, details: { hits } };
+  return { ok: true, tool: "reaplus_dos_int21", summary: `${hits} INT 21h`, details: { hits } };
 }
 
 // MIPS fonksiyon ön-taraması: JAL (0x0Cxxxxxx) sayımı iskeleti.
-export function rea_mips_funcs(buf: Uint8Array): ReaDosMipsResult {
+export function reaplus_mips_funcs(buf: Uint8Array): ReaDosMipsResult {
   const gate = needBytes(buf);
   if (gate) return gate;
   // Big-endian JAL opcode üst 6 biti 000011 (0x0C) kontrolü.
   let jal = 0;
   for (let i = 0; i + 3 < buf.length; i += 4) if ((buf[i] >> 2) === 0x03) jal++;
   if (!jal) return { ok: false, code: "capability_unsupported", reason: "MIPS JAL yok" };
-  return { ok: true, tool: "rea_mips_funcs", summary: `${jal} JAL adayı`, details: { jal } };
+  return { ok: true, tool: "reaplus_mips_funcs", summary: `${jal} JAL adayı`, details: { jal } };
 }
 
 function oku16(buf: Uint8Array, o: number, be: boolean): number {
@@ -76,16 +76,16 @@ export function okuElfMips(buf: Uint8Array): { machine: number; entry: number; f
 
 // PSP profil özeti: DOS + MIPS bulgularını tek kayda indirger.
 // ELF basligi varsa machine/entry/flags dosyadan gelir. JAL listesi fonksiyon degildir; iskelet true kalir.
-export function rea_mips_psp_profile(buf: Uint8Array): ReaDosMipsResult {
-  const dos = rea_dos_int21(buf);
-  const mips = rea_mips_funcs(buf);
+export function reaplus_mips_psp_profile(buf: Uint8Array): ReaDosMipsResult {
+  const dos = reaplus_dos_int21(buf);
+  const mips = reaplus_mips_funcs(buf);
   const elf = okuElfMips(buf);
   if (!dos.ok && !mips.ok && !elf) {
     return { ok: false, code: "capability_unsupported", reason: "DOS+MIPS sinyali yok" };
   }
   return {
     ok: true,
-    tool: "rea_mips_psp_profile",
+    tool: "reaplus_mips_psp_profile",
     summary: "DOS/MIPS profil iskeleti",
     details: { dos, mips, iskelet: true, ...(elf ? { elf } : {}) },
   };

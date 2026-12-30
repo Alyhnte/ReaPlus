@@ -16,25 +16,25 @@ Source: `src/facade/toolNamespace.ts` (`FROZEN_CONDUIT_TOOLS`).
 
 ## Rea 30 (the original MCP registration, every name prefixed)
 
-`rea_dotnet_metadata`, `rea_dotnet_cil`, `rea_js_sourcemap`,
-`rea_js_bundle`, `rea_js_diff`, `rea_js_recon`, `rea_diff_match`,
-`rea_diff_summary`, `rea_recon_harness`, `rea_crash_timeline`,
-`rea_dos_mz`, `rea_mips_funcs`, `rea_aot_detect`,
-`rea_firmware_extract`, `rea_browser_har_import`, `rea_browser_scenario`,
-`rea_process_run`, `rea_process_compare`, `rea_process_caps`,
-`rea_wasm_decode`, `rea_wasm_exports`, `rea_evm_selector`,
-`rea_jadx_manifest`, `rea_jadx_classes`, `rea_adb_devices`,
-`rea_adb_packages`, `rea_evidence_bundle`, `rea_obligation_ledger`,
-`rea_obligation_advance`, `rea_obligation_verify`.
+`reaplus_dotnet_metadata`, `reaplus_dotnet_cil`, `reaplus_js_sourcemap`,
+`reaplus_js_bundle`, `reaplus_js_diff`, `reaplus_js_recon`, `reaplus_diff_match`,
+`reaplus_diff_summary`, `reaplus_recon_harness`, `reaplus_crash_timeline`,
+`reaplus_dos_mz`, `reaplus_mips_funcs`, `reaplus_aot_detect`,
+`reaplus_firmware_extract`, `reaplus_browser_har_import`, `reaplus_browser_scenario`,
+`reaplus_process_run`, `reaplus_process_compare`, `reaplus_process_caps`,
+`reaplus_wasm_decode`, `reaplus_wasm_exports`, `reaplus_evm_selector`,
+`reaplus_jadx_manifest`, `reaplus_jadx_classes`, `reaplus_adb_devices`,
+`reaplus_adb_packages`, `reaplus_evidence_bundle`, `reaplus_obligation_ledger`,
+`reaplus_obligation_advance`, `reaplus_obligation_verify`.
 
 Source: `src/server/registerReaTools.ts` (one loop, 30 registrations at the time this list was frozen). Later tools were added in the same registrar. The count today is 191.
 
 ## Prefix rule
 
-- Every Rea-origin MCP name is `rea_*` (or `hopper` / `ghidra` / `jeb` / `evm` / `firmware` / `browser` / `adb_*`).
-- `qualifyReaTool(name)`: a frozen name gets a `rea_` prefix, and it does not double-prefix.
+- Every Rea-origin MCP name is `reaplus_*` (or `hopper` / `ghidra` / `jeb` / `evm` / `firmware` / `browser` / `adb_*`).
+- `qualifyReaTool(name)`: a frozen name gets a `reaplus_` prefix, and it does not double-prefix.
 - `assertNoCollision(names)`: a double registration and a bare frozen name are forbidden.
-- Example: `health -> rea_health`. `rea_evm_selector` stays as it is.
+- Example: `health -> reaplus_health`. `reaplus_evm_selector` stays as it is.
 
 ## capability_unsupported
 
@@ -47,7 +47,7 @@ Source: `src/server/registerReaTools.ts` (one loop, 30 registrations at the time
 
 - Live debug writes (`debug_breakpoint` / `continue` / `step`, and the live branch of `explain`) do not run without approval.
 - Without `confirm: true`: `confirmation_required`, plus a message to repeat the same call.
-- Reads (`disassemble`, `strings`, `rea_evm_selector`) do not ask for confirm.
+- Reads (`disassemble`, `strings`, `reaplus_evm_selector`) do not ask for confirm.
 
 ## Catalog 16 + transport
 

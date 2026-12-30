@@ -57,7 +57,7 @@ async function dosyayıİşle(tam: string, kok: string): Promise<{ yol: string; 
     const motor = bestMotor(tip, ADAYLAR[tip] ?? ["radare2"]) || "radare2";
     return { yol, tip, motor };
   };
-  return reposcanSonucCache.calistir({ dosya: tam, arac: "rea_scan_repo", argumanlar: { yol } }, uret, reposcanIsciHavuzu);
+  return reposcanSonucCache.calistir({ dosya: tam, arac: "reaplus_scan_repo", argumanlar: { yol } }, uret, reposcanIsciHavuzu);
 }
 
 // Sınırlı worker havuzu: en fazla `eszamanlilik` (tavan: PARALEL_TAVAN) iş
@@ -127,7 +127,7 @@ export type ReaRepoParalelSonuc =
   | { ok: false; code: "capability_unsupported"; reason: string };
 // Paralel repo tarama: yürür, 4'lü (tavanlı) havuzla işler, sıralı
 // birleştirir; iptalde yapılanı korur, patlayanı listeler, sürer.
-export async function rea_scan_repo_paralel(kokDizin: string, secenek?: ParalelTaramaSecenek): Promise<ReaRepoParalelSonuc> {
+export async function reaplus_scan_repo_paralel(kokDizin: string, secenek?: ParalelTaramaSecenek): Promise<ReaRepoParalelSonuc> {
   if (!kokDizin) return { ok: false, code: "capability_unsupported", reason: "boş kök dizin" };
   if (!existsSync(kokDizin)) return { ok: false, code: "capability_unsupported", reason: `dizin yok: ${kokDizin}` };
   try {
@@ -145,19 +145,19 @@ export async function rea_scan_repo_paralel(kokDizin: string, secenek?: ParalelT
     const tipler: Record<string, number> = {};
     for (const d of dosyalar) tipler[d.tip] = (tipler[d.tip] ?? 0) + 1;
     const planlar = dosyalar.map((d) => ({ dosya: d.yol, motor: d.motor, neden: `${d.tip} için ${d.motor}` }));
-    return { ok: true, tool: "rea_scan_repo", summary: `${dosyalar.length} dosya, ${Object.keys(tipler).length} tip`, iptalEdildi: havuz.iptalEdildi, details: { dosyalar, tipler, planlar, hatalar } };
+    return { ok: true, tool: "reaplus_scan_repo", summary: `${dosyalar.length} dosya, ${Object.keys(tipler).length} tip`, iptalEdildi: havuz.iptalEdildi, details: { dosyalar, tipler, planlar, hatalar } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `tarama başarısız: ${(e as Error).message}` }; }
 }
 
 // Repo tarama: aynı havuz (tavan 4), aynı sıralı birleştirme; dönüş şekli değişmez.
-export async function rea_scan_repo(kokDizin: string, seceneklerJson?: string): Promise<ReaRepoScanSonuc> {
+export async function reaplus_scan_repo(kokDizin: string, seceneklerJson?: string): Promise<ReaRepoScanSonuc> {
   if (!kokDizin) return { ok: false, code: "capability_unsupported", reason: "boş kök dizin" };
   if (!existsSync(kokDizin)) return { ok: false, code: "capability_unsupported", reason: `dizin yok: ${kokDizin}` };
   if (seceneklerJson) { try { JSON.parse(seceneklerJson); } catch { /* bozuk seçenek yok sayılır */ } }
   try {
-    const paralel = await rea_scan_repo_paralel(kokDizin, { eszamanlilik: PARALEL_TAVAN });
+    const paralel = await reaplus_scan_repo_paralel(kokDizin, { eszamanlilik: PARALEL_TAVAN });
     if (!paralel.ok) return paralel;
     const { dosyalar, tipler, planlar } = paralel.details;
-    return { ok: true, tool: "rea_scan_repo", summary: `${dosyalar.length} dosya, ${Object.keys(tipler).length} tip`, details: { dosyalar, tipler, planlar } };
+    return { ok: true, tool: "reaplus_scan_repo", summary: `${dosyalar.length} dosya, ${Object.keys(tipler).length} tip`, details: { dosyalar, tipler, planlar } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `tarama başarısız: ${(e as Error).message}` }; }
 }

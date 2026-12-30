@@ -28,7 +28,7 @@ Current release is v0.13.0 (191 tools, 187 `outputSchema`, 191 annotations, 2 re
 
 ## 4. Capability gates
 
-- If `REA_WABT_BIN` is unset, `rea_wasm_decode` stays closed.
+- If `REA_WABT_BIN` is unset, `reaplus_wasm_decode` stays closed.
 - If the raw bytes are shorter than 64, the DOS/MIPS gates return `capability_unsupported`.
 - On a PE input with no signature, the AOT gates return `capability_unsupported`.
 - If the crash record is empty, the timeline gate returns `capability_unsupported`.

@@ -21,10 +21,10 @@ describe("WP-29-D typed failure envelope", () => {
   it("unknown_tool offers suggestions instead of a bare tool_error", () => {
     const r = typedFailureEnvelope("unknown_tool", {
       reason: "bilinmeyen arac",
-      suggestions: ["rea_ghidra_decompile"],
+      suggestions: ["reaplus_ghidra_decompile"],
     });
     assert.equal(r.failure_kind, "unknown_tool");
-    assert.deepEqual(r.details.suggestions, ["rea_ghidra_decompile"]);
+    assert.deepEqual(r.details.suggestions, ["reaplus_ghidra_decompile"]);
     assert.match(r.retry, /tools\/list|suggestions/i);
   });
 

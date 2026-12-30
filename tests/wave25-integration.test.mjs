@@ -102,11 +102,11 @@ describe("server boundary wiring", () => {
   it("suggests a close tool name on an unknown call", async () => {
     const c = await baglan();
     try {
-      const r = c.govde(await c.call("rea_ghidra_decompil", {}));
+      const r = c.govde(await c.call("reaplus_ghidra_decompil", {}));
       assert.equal(r.ok, false);
       assert.equal(r.code, "unknown_tool");
       assert.ok(Array.isArray(r.suggestions));
-      assert.ok(r.suggestions.includes("rea_ghidra_decompile"));
+      assert.ok(r.suggestions.includes("reaplus_ghidra_decompile"));
     } finally {
       await c.close();
     }
@@ -115,7 +115,7 @@ describe("server boundary wiring", () => {
   it("rejects an oversized inline array before the handler runs", async () => {
     const c = await baglan();
     try {
-      const r = await c.call("rea_behavior_full", {
+      const r = await c.call("reaplus_behavior_full", {
         api: JSON.stringify(Array.from({ length: 2000 }, (_, i) => ({ kaynak: "t", zaman: i, detay: "x" }))),
       });
       assert.equal(r.isError, true);
@@ -149,7 +149,7 @@ describe("server boundary wiring", () => {
   it("returns a typed envelope for a wrong-kind evidence verify call", async () => {
     const c = await baglan();
     try {
-      const r = c.govde(await c.call("rea_evidence_verify", {
+      const r = c.govde(await c.call("reaplus_evidence_verify", {
         text: JSON.stringify({ target: { kind: "file" }, execution: {} }),
       }));
       assert.equal(r.ok, false);
@@ -168,11 +168,11 @@ describe("server boundary wiring", () => {
     const a = await baglan();
     const b = await baglan();
     try {
-      const started = a.govde(await a.call("rea_job_start", { tool: "rea_scan_repo", arguments: { path: dir } }));
+      const started = a.govde(await a.call("reaplus_job_start", { tool: "reaplus_scan_repo", arguments: { path: dir } }));
       assert.equal(started.ok, true);
-      const status = b.govde(await b.call("rea_job_status", { job_id: started.job.id }));
+      const status = b.govde(await b.call("reaplus_job_status", { job_id: started.job.id }));
       assert.equal(status.ok, true, "the second server instance must see the job");
-      assert.equal(status.job.tool, "rea_scan_repo");
+      assert.equal(status.job.tool, "reaplus_scan_repo");
     } finally {
       await a.close();
       await b.close();

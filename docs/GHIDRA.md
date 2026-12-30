@@ -16,14 +16,14 @@
 
 | Tool | Input | Output |
 |---|---|---|
-| `rea_ghidra_analyze` | `path` | import + auto-analysis report |
-| `rea_ghidra_funcs` | `path` | function list (`name`, `entry`) |
-| `rea_ghidra_disasm` | `path`, `addr` | instruction list (max 50) |
-| `rea_ghidra_decompile` | `path`, `addr` | decompiler C (fallback: disasm) |
-| `rea_ghidra_strings` | `path` | defined strings (max 200) |
-| `rea_ghidra_xrefs` | `path`, `addr` | references to `addr` (empty is valid) |
-| `rea_ghidra_caps` | — | install probe (dir + java + headless) |
-| `rea_ghidra_seeds` | `path` | entry/seed hints for follow-up tools |
+| `reaplus_ghidra_analyze` | `path` | import + auto-analysis report |
+| `reaplus_ghidra_funcs` | `path` | function list (`name`, `entry`) |
+| `reaplus_ghidra_disasm` | `path`, `addr` | instruction list (max 50) |
+| `reaplus_ghidra_decompile` | `path`, `addr` | decompiler C (fallback: disasm) |
+| `reaplus_ghidra_strings` | `path` | defined strings (max 200) |
+| `reaplus_ghidra_xrefs` | `path`, `addr` | references to `addr` (empty is valid) |
+| `reaplus_ghidra_caps` | — | install probe (dir + java + headless) |
+| `reaplus_ghidra_seeds` | `path` | entry/seed hints for follow-up tools |
 
 ## Headless flow
 

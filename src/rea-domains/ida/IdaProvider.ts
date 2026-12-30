@@ -4,8 +4,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import type { Capabilities } from "../../conduit-core/engines/types.js";
 
-// Facade prefix kuralı: rea_ öneki zorunlu.
-export const IDA_TOOLS = ["rea_ida_ac", "rea_ida_semboller", "rea_ida_idb", "rea_ida_flirt"] as const;
+// Facade prefix kuralı: reaplus_ öneki zorunlu.
+export const IDA_TOOLS = ["reaplus_ida_ac", "reaplus_ida_semboller", "reaplus_ida_idb", "reaplus_ida_flirt"] as const;
 
 export interface StatikSaglayici {
   readonly id: string;
@@ -68,14 +68,14 @@ export class IdaProvider implements StatikSaglayici {
 // Batch kip: `-A` (otonom) + `-B` (batch, idb üretip kapat); `-S <betik>`
 // varyantı da aynı kapıdan geçer, betikli koşumlar için betik yolu verilir.
 const IDB_ZAMAN_ASIMI = 300_000;
-export function rea_ida_idb(hedef: string, cikti: string) {
+export function reaplus_ida_idb(hedef: string, cikti: string) {
   if (!hedef || !existsSync(hedef))
     return { ok: false as const, code: "capability_unsupported" as const, neden: `hedef yok: ${hedef}` };
   if (!cikti || !cikti.trim())
     return { ok: false as const, code: "capability_unsupported" as const, neden: "cikti yolu boş" };
   const durum = idaDurumu();
   if (!durum.tamam)
-    return { ok: false as const, code: "capability_unsupported" as const, neden: `${durum.neden} — fallback: rizin/cutter (rea_cutter_*) ya da Ghidra headless (rea_ghidra_analyze) ile analiz edin` };
+    return { ok: false as const, code: "capability_unsupported" as const, neden: `${durum.neden} — fallback: rizin/cutter (reaplus_cutter_*) ya da Ghidra headless (reaplus_ghidra_analyze) ile analiz edin` };
   try {
     // Önce bitişik -o formu, kabul etmezse ayrı argüman formu denenir.
     try {
@@ -85,7 +85,7 @@ export function rea_ida_idb(hedef: string, cikti: string) {
     }
     if (!existsSync(cikti))
       return { ok: false as const, code: "capability_unsupported" as const, neden: `idb üretilemedi: ${cikti}` };
-    return { ok: true as const, arac: "rea_ida_idb", hedef, idb: cikti, idat: durum.yol };
+    return { ok: true as const, arac: "reaplus_ida_idb", hedef, idb: cikti, idat: durum.yol };
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `idat batch hatası: ${e instanceof Error ? e.message : String(e)}` };
   }
@@ -93,7 +93,7 @@ export function rea_ida_idb(hedef: string, cikti: string) {
 
 // Çevrimdışı string-sezgisel derleyici/kütüphane tahmini (gerçek FLIRT imzası
 // DEĞİL: imza veritabanı uygulanmaz, IDA/lisans gerekmez; hedef çalıştırılmaz,
-// salt okuma). Gerçek FLIRT için rea_ida_idb çıktısına IDA'da imza uygulanmalıdır.
+// salt okuma). Gerçek FLIRT için reaplus_ida_idb çıktısına IDA'da imza uygulanmalıdır.
 const FLIRT_KALIPLARI = ["MSVC", "Microsoft Visual C++", "RTTI", "MFC", "ATL", "GCC:", "clang version", "__cxa_", ".eh_frame", "Borland", "Delphi", "FLIRT"] as const;
 
 // Güven eşiği: altında kalan eşleşme "bilinmiyor" döner (sahte kesinlik yok).
@@ -111,7 +111,7 @@ function flirtKutuphaneTahmini(eslesmeler: string[], surumler: string[]): string
   return "bilinmiyor";
 }
 
-export function rea_ida_flirt(hedef: string, env = process.env) {
+export function reaplus_ida_flirt(hedef: string, env = process.env) {
   if (!hedef || !existsSync(hedef))
     return { ok: false as const, code: "capability_unsupported" as const, neden: `hedef yok: ${hedef}` };
   try {
@@ -122,9 +122,9 @@ export function rea_ida_flirt(hedef: string, env = process.env) {
     const kutuphane = guven < FLIRT_GUVEN_ESIGI ? "bilinmiyor" : flirtKutuphaneTahmini(eslesmeler, surumler);
     const ida = idaDurumu(env);
     const not = ida.tamam
-      ? "IDA mevcut ancak bu araç gerçek FLIRT imzası uygulamaz; doğrulama için rea_ida_idb çıktısını IDA'da imza uygulayarak kullanın."
+      ? "IDA mevcut ancak bu araç gerçek FLIRT imzası uygulamaz; doğrulama için reaplus_ida_idb çıktısını IDA'da imza uygulayarak kullanın."
       : `IDA bulunamadı (${ida.neden}); gerçek FLIRT imzası uygulanmadı, sonuç string-sezgisel tahmindir.`;
-    return { ok: true as const, arac: "rea_ida_flirt", hedef, eslesmeler, surumler, sayi: eslesmeler.length, method: "string-heuristic" as const, guven, kutuphane, idaMevcut: ida.tamam, not };
+    return { ok: true as const, arac: "reaplus_ida_flirt", hedef, eslesmeler, surumler, sayi: eslesmeler.length, method: "string-heuristic" as const, guven, kutuphane, idaMevcut: ida.tamam, not };
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `flirt taraması hatası: ${e instanceof Error ? e.message : String(e)}` };
   }
@@ -136,16 +136,16 @@ export function hexraysRegistration(command: string) {
   return { protocol: "hexrays", transport: "stdio", command } as const;
 }
 
-export function rea_ida_hexrays_caps() {
+export function reaplus_ida_hexrays_caps() {
   const durum = idaDurumu();
   if (!durum.tamam) {
     return {
-      ok: true as const, arac: "rea_ida_hexrays_caps", kurulu: false, yol: null,
+      ok: true as const, arac: "reaplus_ida_hexrays_caps", kurulu: false, yol: null,
       protocol: "hexrays" as const, neden: durum.neden,
     };
   }
   return {
-    ok: true as const, arac: "rea_ida_hexrays_caps", kurulu: true, yol: durum.yol,
+    ok: true as const, arac: "reaplus_ida_hexrays_caps", kurulu: true, yol: durum.yol,
     protocol: "hexrays" as const, neden: "",
   };
 }

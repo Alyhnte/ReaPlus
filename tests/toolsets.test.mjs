@@ -16,14 +16,14 @@ import * as families from "../dist/server/toolsets.js";
 const BEKLENEN_SAYI = { minimal: 8, autopilot: 16, moe: 8, static: 98, android: 27, dotnet: 20, web: 26, debug: 50 };
 
 const ORNEKLER = {
-  minimal: { dahil: ["health", "rea_sniff", "rea_investigate"], haric: ["debug_open", "rea_jadx_manifest", "rea_browser_nav", "disassemble"] },
-  autopilot: { dahil: ["rea_autopilot", "rea_route_intent", "rea_file_strings", "rea_android_axml_inspect"], haric: ["debug_open", "rea_adb_install", "rea_browser_nav", "disassemble"] },
-  moe: { dahil: ["rea_autopilot", "rea_expert_gate", "rea_expert_run", "rea_artifact_query"], haric: ["debug_open", "rea_jadx_manifest", "rea_pe_deep", "disassemble"] },
-  static: { dahil: ["disassemble", "rea_ghidra_decompile", "rea_pe_sections", "rea_evm_disasm"], haric: ["debug_open", "events_pull", "rea_adb_install", "rea_browser_nav", "rea_frida_api"] },
-  android: { dahil: ["rea_jadx_decompile", "rea_apktool_build", "rea_adb_devices"], haric: ["rea_dotnet_cil", "debug_open", "rea_ghidra_funcs"] },
-  dotnet: { dahil: ["rea_dotnet_metadata", "rea_ilspy_decompile", "rea_managed_compare"], haric: ["rea_jadx_manifest", "rea_browser_nav", "rea_frida_api"] },
-  web: { dahil: ["rea_browser_nav", "rea_js_sourcemap", "rea_storage_dump", "rea_wasm_exports"], haric: ["rea_evm_disasm", "debug_open", "rea_adb_install"] },
-  debug: { dahil: ["debug_open", "events_pull", "rea_frida_api", "rea_r2_debug"], haric: ["rea_ghidra_decompile", "rea_jadx_manifest", "rea_ilspy_decompile", "rea_browser_nav"] },
+  minimal: { dahil: ["health", "reaplus_sniff", "reaplus_investigate"], haric: ["debug_open", "reaplus_jadx_manifest", "reaplus_browser_nav", "disassemble"] },
+  autopilot: { dahil: ["reaplus_autopilot", "reaplus_route_intent", "reaplus_file_strings", "reaplus_android_axml_inspect"], haric: ["debug_open", "reaplus_adb_install", "reaplus_browser_nav", "disassemble"] },
+  moe: { dahil: ["reaplus_autopilot", "reaplus_expert_gate", "reaplus_expert_run", "reaplus_artifact_query"], haric: ["debug_open", "reaplus_jadx_manifest", "reaplus_pe_deep", "disassemble"] },
+  static: { dahil: ["disassemble", "reaplus_ghidra_decompile", "reaplus_pe_sections", "reaplus_evm_disasm"], haric: ["debug_open", "events_pull", "reaplus_adb_install", "reaplus_browser_nav", "reaplus_frida_api"] },
+  android: { dahil: ["reaplus_jadx_decompile", "reaplus_apktool_build", "reaplus_adb_devices"], haric: ["reaplus_dotnet_cil", "debug_open", "reaplus_ghidra_funcs"] },
+  dotnet: { dahil: ["reaplus_dotnet_metadata", "reaplus_ilspy_decompile", "reaplus_managed_compare"], haric: ["reaplus_jadx_manifest", "reaplus_browser_nav", "reaplus_frida_api"] },
+  web: { dahil: ["reaplus_browser_nav", "reaplus_js_sourcemap", "reaplus_storage_dump", "reaplus_wasm_exports"], haric: ["reaplus_evm_disasm", "debug_open", "reaplus_adb_install"] },
+  debug: { dahil: ["debug_open", "events_pull", "reaplus_frida_api", "reaplus_r2_debug"], haric: ["reaplus_ghidra_decompile", "reaplus_jadx_manifest", "reaplus_ilspy_decompile", "reaplus_browser_nav"] },
 };
 
 function envIle(deger, is) {
@@ -145,8 +145,8 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
       }
     }
     assert.ok(birlesim.size <= 190, "adlandirilmis profiller dar altkume olmali (yeni arac yalniz all'da)");
-    assert.ok(tam.has("rea_pdb_indir"), "rea_pdb_indir tools/list'te olmali");
-    assert.ok(!birlesim.has("rea_pdb_indir"), "rea_pdb_indir ozel profilde olmamali (fail-closed)");
+    assert.ok(tam.has("reaplus_pdb_indir"), "reaplus_pdb_indir tools/list'te olmali");
+    assert.ok(!birlesim.has("reaplus_pdb_indir"), "reaplus_pdb_indir ozel profilde olmamali (fail-closed)");
   });
 
   for (const ad of Object.keys(TOOLSETS)) {
@@ -169,8 +169,8 @@ describe("toolsetler (gercek protokol, InMemoryTransport)", () => {
     );
     const sd = await listeleriAl("static,debug");
     assert.equal(sd.araclar.length, 136); // 98 + 50 - 12 ortak (cekirdek 8 + session 3 + explain)
-    assert.ok(sd.araclar.includes("rea_ghidra_decompile") && sd.araclar.includes("debug_open"));
-    assert.ok(!sd.araclar.includes("rea_jadx_manifest") && !sd.araclar.includes("rea_browser_nav"));
+    assert.ok(sd.araclar.includes("reaplus_ghidra_decompile") && sd.araclar.includes("debug_open"));
+    assert.ok(!sd.araclar.includes("reaplus_jadx_manifest") && !sd.araclar.includes("reaplus_browser_nav"));
     const hepsi = await listeleriAl("minimal,static,android,dotnet,web,debug");
     assert.equal(hepsi.araclar.length, 171); // pdb yalniz all'da, birlesim 171 kalir
   });
@@ -211,8 +211,8 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
     assert.equal(inventory.length, 296);
     assert.equal(new Set(inventory.map((t) => t.name)).size, 296);
     assert.ok(inventory.every((t) => families.TOOL_FAMILY_IDS.includes(t.family)));
-    assert.equal(families.toolFamilyOf("rea_adb_devices"), "adb");
-    assert.equal(families.toolFamilyOf("rea_js_bundle"), "javascript-runtime");
+    assert.equal(families.toolFamilyOf("reaplus_adb_devices"), "adb");
+    assert.equal(families.toolFamilyOf("reaplus_js_bundle"), "javascript-runtime");
     assert.equal(families.toolFamilyOf("debug_open"), "session");
   });
 
@@ -232,8 +232,8 @@ describe("WP-29-B discover_tools, hot-cold catalog and tool families", () => {
 
   it("exact names load full descriptions and reject malformed requests", () => {
     const inventory = catalog.defaultToolInventory();
-    const r = catalog.discoverTools(inventory, { names: ["rea_adb_devices", "health"] });
-    assert.deepEqual(r.tools.map((t) => t.name), ["rea_adb_devices", "health"]);
+    const r = catalog.discoverTools(inventory, { names: ["reaplus_adb_devices", "health"] });
+    assert.deepEqual(r.tools.map((t) => t.name), ["reaplus_adb_devices", "health"]);
     assert.equal(r.total_matches, 2);
     assert.equal(r.next_offset, null);
     assert.throws(() => catalog.discoverTools(inventory, { names: ["yok-boyle"] }), /unknown tool/);

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { crc32Buffer } from "../binary-intel/BinaryIntel.js";
 
-export const API_HASH_EMU_TOOLS = ["rea_api_hash_emu"] as const;
+export const API_HASH_EMU_TOOLS = ["reaplus_api_hash_emu"] as const;
 
 // ===========================================================================
 // 1. Canonical API Hash Algorithms (ROR13, ROR13-Metasploit, ROR7, DJB2, FNV-1a, CRC32, SDBM)
@@ -629,7 +629,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
   };
 }
 
-export function rea_api_hash_emu(
+export function reaplus_api_hash_emu(
   targetPath: string,
   opts: { mode?: "both" | "hashes" | "emulate"; offset?: number; max_steps?: number; hex_code?: string } = {},
 ) {
@@ -680,7 +680,7 @@ export function rea_api_hash_emu(
   const allRecovered = [...new Set(emuRuns.flatMap((r) => r.recovered_strings))];
   return {
     ok: true as const,
-    tool: "rea_api_hash_emu" as const,
+    tool: "reaplus_api_hash_emu" as const,
     path: resolvedPath,
     summary: `API hash & micro-emu: ${hashHits.length} API hash hit(s), ${emuRuns.length} emulation run(s), ${allRecovered.length} recovered plaintext string(s).`,
     details: {

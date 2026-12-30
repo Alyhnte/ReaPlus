@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { rea_browser_har_import } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
+import { reaplus_browser_har_import } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const MODUL = pathToFileURL(join(ROOT, "dist", "rea-domains", "firmware-browser", "BrowserBridge.js")).href;
@@ -29,17 +29,17 @@ function harDosyasi() {
 
 describe("BR-1: HAR offline okuma", () => {
   it("yerel HAR okunur, istek/yanıt sayıları doğru", () => {
-    const r = rea_browser_har_import(harDosyasi());
+    const r = reaplus_browser_har_import(harDosyasi());
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_browser_har_import");
+    assert.equal(r.tool, "reaplus_browser_har_import");
     assert.equal(r.details.responses, 2);
     assert.equal(r.details.requests, 2);
   });
 
   it("PATH ve CDP olmadan child process'te de okunur", () => {
     // provider kapısı eskiden burada düşüyordu; npx playwright --version PATH'siz başarısız olur.
-    const kod = `import { rea_browser_har_import } from ${JSON.stringify(MODUL)}; ` +
-      `console.log(JSON.stringify(rea_browser_har_import(${JSON.stringify(harDosyasi())})));`;
+    const kod = `import { reaplus_browser_har_import } from ${JSON.stringify(MODUL)}; ` +
+      `console.log(JSON.stringify(reaplus_browser_har_import(${JSON.stringify(harDosyasi())})));`;
     const env = { ...process.env, PATH: "", Path: "", REA_CDP_URL: "" };
     delete env.REA_CDP_URL;
     const child = spawnSync(process.execPath, ["--input-type=module", "-e", kod], {
@@ -52,7 +52,7 @@ describe("BR-1: HAR offline okuma", () => {
   });
 
   it("dosya yoksa capability_unsupported", () => {
-    const r = rea_browser_har_import(join(tmpdir(), "rea-har-yok-12345.har"));
+    const r = reaplus_browser_har_import(join(tmpdir(), "rea-har-yok-12345.har"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -75,7 +75,7 @@ function harDetayli() {
 
 describe("WP-32-B: HAR retained özeti ve detail paging", () => {
   it("mime/tür sayımları ve kimlik bilgisi BAŞLIK ADLARI döner", () => {
-    const r = rea_browser_har_import(harDetayli());
+    const r = reaplus_browser_har_import(harDetayli());
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(r.details.retained.counts_by_mime, { "text/html": 1, "application/json": 1 });
     assert.deepEqual(r.details.retained.counts_by_type, { text: 1, application: 1 });
@@ -86,7 +86,7 @@ describe("WP-32-B: HAR retained özeti ve detail paging", () => {
   });
 
   it("detail paging WP-29-A alanlarıyla uyumlu", () => {
-    const r = rea_browser_har_import(harDetayli(), { detail: "summary", offset: 0, limit: 1 });
+    const r = reaplus_browser_har_import(harDetayli(), { detail: "summary", offset: 0, limit: 1 });
     assert.equal(r.ok, true);
     assert.equal(r.details.page.items.length, 1);
     assert.equal(r.details.page.total, 2);
@@ -96,7 +96,7 @@ describe("WP-32-B: HAR retained özeti ve detail paging", () => {
   });
 
   it("geçersiz offset/limit sessiz kırpma yerine kapı", () => {
-    const r = rea_browser_har_import(harDetayli(), { detail: "summary", offset: -1, limit: 1 });
+    const r = reaplus_browser_har_import(harDetayli(), { detail: "summary", offset: -1, limit: 1 });
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

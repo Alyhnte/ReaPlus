@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_adb_pull } from "../dist/rea-domains/android/AdbPull.js";
+import { reaplus_adb_pull } from "../dist/rea-domains/android/AdbPull.js";
 import { applyWorkspaceRoot } from "../dist/server/workspaceRoot.js";
 
 const onceki = { PATH: process.env.PATH, REA_ADB_BIN: process.env.REA_ADB_BIN, REA_WORKSPACE_ROOT: process.env.REA_WORKSPACE_ROOT };
@@ -42,15 +42,15 @@ afterEach(() => {
   else process.env.REA_WORKSPACE_ROOT = onceki.REA_WORKSPACE_ROOT;
 });
 
-describe("rea_adb_pull", () => {
+describe("reaplus_adb_pull", () => {
   it("REA_ADB_BIN sahte adb dosyayi yazar ve 0 ile cikarsa cekilen dosyayi bildirir", () => {
     const kok = dizin();
     const yerel = join(kok, "gelen.bin");
     const adb = sahteAdb(kok, 0, "wave18-pulled\n");
     process.env.REA_ADB_BIN = adb;
-    const r = rea_adb_pull("/sdcard/ornek.bin", yerel);
+    const r = reaplus_adb_pull("/sdcard/ornek.bin", yerel);
     assert.equal(r.ok, true);
-    assert.equal(r.arac, "rea_adb_pull");
+    assert.equal(r.arac, "reaplus_adb_pull");
     assert.equal(r.cikis, 0);
     assert.equal(r.uzak, "/sdcard/ornek.bin");
     assert.ok(r.bayt > 0);
@@ -63,7 +63,7 @@ describe("rea_adb_pull", () => {
     sahteAdb(kok, 0, "path-pulled\n");
     delete process.env.REA_ADB_BIN;
     process.env.PATH = kok;
-    const r = rea_adb_pull("/data/local/tmp/a", yerel);
+    const r = reaplus_adb_pull("/data/local/tmp/a", yerel);
     assert.equal(r.ok, true);
     assert.match(readFileSync(yerel, "utf8"), /path-pulled/);
   });
@@ -71,14 +71,14 @@ describe("rea_adb_pull", () => {
   it("adb yoksa capability_unsupported; sifir disi cikis basari sayilmaz", () => {
     const kok = dizin();
     process.env.REA_ADB_BIN = join(kok, "adb-yok.exe");
-    const yok = rea_adb_pull("/sdcard/a", join(kok, "out.bin"));
+    const yok = reaplus_adb_pull("/sdcard/a", join(kok, "out.bin"));
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
     assert.equal(existsSync(join(kok, "out.bin")), false);
     const adb = sahteAdb(kok, 3, "");
     process.env.REA_ADB_BIN = adb;
     const hedef = join(kok, "yazilmadi.bin");
-    const r = rea_adb_pull("/sdcard/a", hedef);
+    const r = reaplus_adb_pull("/sdcard/a", hedef);
     assert.equal(r.ok, false);
     assert.notEqual(r.code, undefined);
     assert.equal(r.cikis, 3);
@@ -89,9 +89,9 @@ describe("rea_adb_pull", () => {
     const kok = dizin();
     const dis = dizin();
     process.env.REA_WORKSPACE_ROOT = kok;
-    const ic = applyWorkspaceRoot("rea_adb_pull", { remote: "/sdcard/a", out: join(kok, "ic.bin") }, process.env, kok);
+    const ic = applyWorkspaceRoot("reaplus_adb_pull", { remote: "/sdcard/a", out: join(kok, "ic.bin") }, process.env, kok);
     assert.equal(ic.remote, "/sdcard/a");
     assert.equal(ic.out, join(kok, "ic.bin"));
-    assert.throws(() => applyWorkspaceRoot("rea_adb_pull", { remote: "/sdcard/a", out: join(dis, "dis.bin") }, process.env, kok));
+    assert.throws(() => applyWorkspaceRoot("reaplus_adb_pull", { remote: "/sdcard/a", out: join(dis, "dis.bin") }, process.env, kok));
   });
 });

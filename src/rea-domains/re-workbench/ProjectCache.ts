@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const PROJECT_CACHE_TOOLS = ["rea_project_cache"] as const;
+export const PROJECT_CACHE_TOOLS = ["reaplus_project_cache"] as const;
 
 export type ProjectCacheKind = "ghidra" | "jadx";
 
@@ -210,7 +210,7 @@ export function pruneProjectCache(
   return { removed, kept };
 }
 
-export function rea_project_cache(
+export function reaplus_project_cache(
   opts: { action?: "status" | "prune" | "clear"; kind?: "all" | ProjectCacheKind; sha256?: string; max_entries?: number } = {},
   env: NodeJS.ProcessEnv = process.env,
 ) {
@@ -231,7 +231,7 @@ export function rea_project_cache(
     }
     return {
       ok: true as const,
-      tool: "rea_project_cache",
+      tool: "reaplus_project_cache",
       summary: `Cleared ${removed} cached project(s) (${kind}${opts.sha256 ? `, sha256=${opts.sha256}` : ""}).`,
       details: { enabled, action, kind, removed, cache_root: root },
     };
@@ -241,7 +241,7 @@ export function rea_project_cache(
     const res = pruneProjectCache(kind, opts.max_entries ?? DEFAULT_MAX_ENTRIES, DEFAULT_TTL_MS, env);
     return {
       ok: true as const,
-      tool: "rea_project_cache",
+      tool: "reaplus_project_cache",
       summary: `Pruned ${res.removed} expired/excess project cache entry(s); ${res.kept} kept.`,
       details: { enabled, action, kind, ...res, cache_root: root },
     };
@@ -252,7 +252,7 @@ export function rea_project_cache(
   const totalHits = entries.reduce((s, e) => s + (e.hits ?? 0), 0);
   return {
     ok: true as const,
-    tool: "rea_project_cache",
+    tool: "reaplus_project_cache",
     summary: `Project cache ${enabled ? "ENABLED" : "DISABLED"}: ${entries.length} cached project(s), ${totalHits} cache hit(s), ${(totalBytes / (1024 * 1024)).toFixed(2)} MB on disk.`,
     details: {
       enabled,

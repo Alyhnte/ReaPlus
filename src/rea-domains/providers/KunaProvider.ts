@@ -6,7 +6,7 @@ import { basOku } from "../basOku.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-export const KUNA_TOOLS = ["rea_kuna_caps", "rea_kuna_selection"] as const;
+export const KUNA_TOOLS = ["reaplus_kuna_caps", "reaplus_kuna_selection"] as const;
 
 /** REA_KUNA_BIN env first, then PATH `kuna` (only if it actually runs). */
 export function kunaYolu(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -20,11 +20,11 @@ export function kunaYolu(env: NodeJS.ProcessEnv = process.env): string | null {
   }
 }
 
-export function rea_kuna_caps() {
+export function reaplus_kuna_caps() {
   const yol = kunaYolu();
   if (!yol) {
     return {
-      ok: true as const, arac: "rea_kuna_caps", kurulu: false, yol: null, surum: null,
+      ok: true as const, arac: "reaplus_kuna_caps", kurulu: false, yol: null, surum: null,
       neden: "REA_KUNA_BIN tanımlı değil ve PATH'te çalışan kuna yok; Kuna caller-installed bir motordur",
     };
   }
@@ -34,11 +34,11 @@ export function rea_kuna_caps() {
       ? execFileSync(process.execPath, [yol, ...args], { encoding: "utf8", timeout: 15_000 })
       : execFileSync(yol, args, { encoding: "utf8", timeout: 15_000 });
     return {
-      ok: true as const, arac: "rea_kuna_caps", kurulu: true, yol, surum: out.trim().split("\n")[0] ?? null, neden: "",
+      ok: true as const, arac: "reaplus_kuna_caps", kurulu: true, yol, surum: out.trim().split("\n")[0] ?? null, neden: "",
     };
   } catch (e) {
     return {
-      ok: true as const, arac: "rea_kuna_caps", kurulu: false, yol, surum: null,
+      ok: true as const, arac: "reaplus_kuna_caps", kurulu: false, yol, surum: null,
       neden: `kuna --version çalışmadı: ${e instanceof Error ? e.message : String(e)}`,
     };
   }
@@ -46,7 +46,7 @@ export function rea_kuna_caps() {
 
 // WP-33-D: motor secimi (karar mantigi; analiz kosusu YOK). Kuna yalniz PE
 // hedefinde secilir iddiasiyla sunulur; diger turlerde undecided doner.
-export function rea_kuna_selection(hedefYol: string, env: NodeJS.ProcessEnv = process.env) {
+export function reaplus_kuna_selection(hedefYol: string, env: NodeJS.ProcessEnv = process.env) {
   const yol = kunaYolu(env);
   const kurulu = yol !== null;
   let hedef_turu: "pe" | "elf" | "unknown" = "unknown";
@@ -70,7 +70,7 @@ export function rea_kuna_selection(hedefYol: string, env: NodeJS.ProcessEnv = pr
     neden = `Kuna kurulu ama hedef turu ${hedef_turu}; bu secici yalniz PE icin karar verir, format destegi iddia edilmez`;
   }
   return {
-    ok: true as const, arac: "rea_kuna_selection" as const, kurulu, yol,
+    ok: true as const, arac: "reaplus_kuna_selection" as const, kurulu, yol,
     hedef: hedefYol, hedef_turu, secilen,
     fallback_engine: secilen === "fallback" ? "ghidra" : null,
     neden,

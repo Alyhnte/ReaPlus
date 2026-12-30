@@ -2,7 +2,7 @@
 // Koş: node --test tests/jni-bindings.test.mjs
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { rea_android_jni } from "../dist/rea-domains/android/JadxBridge.js";
+import { reaplus_android_jni } from "../dist/rea-domains/android/JadxBridge.js";
 
 const NATIVE = [
   "#include <jni.h>",
@@ -16,11 +16,11 @@ const NATIVE = [
   "static void dinamik() { System.loadLibrary(libAdi); }",
 ].join("\n");
 
-describe("rea_android_jni (statik metin)", () => {
+describe("reaplus_android_jni (statik metin)", () => {
   it("RegisterNatives tablosu, Java_* simgeleri ve loadLibrary adları çıkarılır", () => {
-    const r = rea_android_jni(NATIVE, { dosya: "jni.c" });
+    const r = reaplus_android_jni(NATIVE, { dosya: "jni.c" });
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_android_jni");
+    assert.equal(r.tool, "reaplus_android_jni");
     assert.equal(r.details.dosya, "jni.c");
     const natives = r.details.natives;
     assert.equal(natives.length, 2);
@@ -40,17 +40,17 @@ describe("rea_android_jni (statik metin)", () => {
       "RegisterNatives(env, klaz, tablo, 1);",
       "RegisterNatives(env, klaz, bulunamayan, 1);",
     ].join("\n");
-    const r = rea_android_jni(kaynak);
+    const r = reaplus_android_jni(kaynak);
     assert.equal(r.ok, true);
     assert.ok(r.details.natives.some((n) => n.name === "x" && n.call_offset >= 0));
     assert.ok(r.details.unknown.some((u) => /bulunamayan/.test(u.ifade ?? "")));
   });
 
   it("boş girdi ve sayfa sınırı kapı/uyarı üretir", () => {
-    assert.equal(rea_android_jni("").ok, false);
-    const r = rea_android_jni(NATIVE, { offset: 0, limit: 1 });
+    assert.equal(reaplus_android_jni("").ok, false);
+    const r = reaplus_android_jni(NATIVE, { offset: 0, limit: 1 });
     assert.equal(r.details.natives.length, 1);
     assert.equal(r.details.truncated.natives, true);
-    assert.equal(rea_android_jni(NATIVE, { limit: -1 }).ok, false);
+    assert.equal(reaplus_android_jni(NATIVE, { limit: -1 }).ok, false);
   });
 });

@@ -4,13 +4,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DYNAMIC_RECIPE_TOOLS,
-  rea_android_dinamik_recete,
-  rea_android_recete_dogrula,
+  reaplus_android_dinamik_recete,
+  reaplus_android_recete_dogrula,
 } from "../dist/rea-domains/android/DynamicRecipe.js";
 
 // (a) Tam recete semasi gecerli: 5 adim, her adimda komut + beklenen cikti + dogrulama.
 test("tam recete: 5 adim, sema gecerli", () => {
-  const r = rea_android_dinamik_recete({});
+  const r = reaplus_android_dinamik_recete({});
   assert.equal(r.ok, true);
   assert.equal(r.recete.adimlar.length, 5);
   const kimlikler = r.recete.adimlar.map((a) => a.id);
@@ -26,13 +26,13 @@ test("tam recete: 5 adim, sema gecerli", () => {
     assert.ok(adim.beklenen_cikti.length > 0, `beklenen_cikti bos: ${adim.id}`);
     assert.ok(adim.dogrulama.length > 0, `dogrulama bos: ${adim.id}`);
   }
-  const d = rea_android_recete_dogrula(r.recete);
+  const d = reaplus_android_recete_dogrula(r.recete);
   assert.equal(d.ok, true);
 });
 
 // (b) Eksik arac isaretlenir: emulator/frida/adb yoksa ilgili adim "eksik" + eksik_arac dolu.
 test("eksik arac: ilgili adim eksik isaretlenir, uydurma adim yok", () => {
-  const r = rea_android_dinamik_recete({ emulator: false, adb: false, frida: false });
+  const r = reaplus_android_dinamik_recete({ emulator: false, adb: false, frida: false });
   assert.equal(r.ok, true);
   assert.equal(r.recete.adimlar.length, 5); // adim sayisi degismez, durum isareti konur
   const em = r.recete.adimlar[0];
@@ -44,12 +44,12 @@ test("eksik arac: ilgili adim eksik isaretlenir, uydurma adim yok", () => {
     assert.ok((adim.eksik_arac ?? "").length > 0, `eksik_arac bos: ${adim.id}`);
   }
   // Eksik isaretli recete de sema olarak gecerlidir (istemci uygular).
-  assert.equal(rea_android_recete_dogrula(r.recete).ok, true);
+  assert.equal(reaplus_android_recete_dogrula(r.recete).ok, true);
 });
 
 // (c) Pinning adimi uyari tasir: objection + F-Droid ipucu, test-cihazi siniri.
 test("pinning adimi: uyari tasir (objection/F-Droid)", () => {
-  const r = rea_android_dinamik_recete({});
+  const r = reaplus_android_dinamik_recete({});
   const pin = r.recete.adimlar.find((a) => a.id === "pinning_bypass");
   assert.ok(pin, "pinning_bypass adimi yok");
   assert.ok((pin.uyari ?? "").length > 0, "pinning uyarisi bos");
@@ -59,30 +59,30 @@ test("pinning adimi: uyari tasir (objection/F-Droid)", () => {
 
 // (d) Kuru-dogrulama hatali receteyi yakalar.
 test("dogrulama: hatali receteyi yakalar", () => {
-  const saglam = rea_android_dinamik_recete({}).recete;
+  const saglam = reaplus_android_dinamik_recete({}).recete;
   // Bozuk 1: komut bos.
   const bozukKomut = JSON.parse(JSON.stringify(saglam));
   bozukKomut.adimlar[2].komut = "";
-  assert.equal(rea_android_recete_dogrula(bozukKomut).ok, false);
+  assert.equal(reaplus_android_recete_dogrula(bozukKomut).ok, false);
   // Bozuk 2: adim sayisi yanlis.
   const bozukSayi = JSON.parse(JSON.stringify(saglam));
   bozukSayi.adimlar = bozukSayi.adimlar.slice(0, 3);
-  const d2 = rea_android_recete_dogrula(bozukSayi);
+  const d2 = reaplus_android_recete_dogrula(bozukSayi);
   assert.equal(d2.ok, false);
   assert.equal(d2.code, "gecersiz_recete");
   // Bozuk 3: pinning uyarisi silinmis.
   const bozukUyari = JSON.parse(JSON.stringify(saglam));
   bozukUyari.adimlar.find((a) => a.id === "pinning_bypass").uyari = null;
-  assert.equal(rea_android_recete_dogrula(bozukUyari).ok, false);
+  assert.equal(reaplus_android_recete_dogrula(bozukUyari).ok, false);
   // Bozuk 4: recete degil.
-  assert.equal(rea_android_recete_dogrula(null).ok, false);
-  assert.equal(rea_android_recete_dogrula("recete").ok, false);
+  assert.equal(reaplus_android_recete_dogrula(null).ok, false);
+  assert.equal(reaplus_android_recete_dogrula("recete").ok, false);
 });
 
 // Arac katalogu: 2 arac adi (uret + dogrula).
 test("DYNAMIC_RECIPE_TOOLS 2 arac adi icerir", () => {
   assert.equal(DYNAMIC_RECIPE_TOOLS.length, 2);
-  for (const ad of ["rea_android_dinamik_recete", "rea_android_recete_dogrula"]) {
+  for (const ad of ["reaplus_android_dinamik_recete", "reaplus_android_recete_dogrula"]) {
     assert.ok(DYNAMIC_RECIPE_TOOLS.includes(ad), `eksik: ${ad}`);
   }
 });

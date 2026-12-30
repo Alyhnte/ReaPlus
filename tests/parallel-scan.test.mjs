@@ -9,8 +9,8 @@ import { join } from "node:path";
 import {
   PARALEL_TAVAN,
   havuzlaTara,
-  rea_scan_repo,
-  rea_scan_repo_paralel,
+  reaplus_scan_repo,
+  reaplus_scan_repo_paralel,
 } from "../dist/rea-domains/reposcan/RepoScan.js";
 
 function taze(one) {
@@ -46,7 +46,7 @@ describe("paralel tarama kuyruğu (4'lü)", () => {
   it("(a) 4'lü paralelde sonuçlar sıralı ve eksiksiz", async () => {
     const dir = sekizliSahne();
     try {
-      const r = await rea_scan_repo_paralel(dir, { eszamanlilik: 4 });
+      const r = await reaplus_scan_repo_paralel(dir, { eszamanlilik: 4 });
       assert.equal(r.ok, true);
       assert.equal(r.details.dosyalar.length, 8);
       assert.ok(siraliMi(r.details.dosyalar), "paralel koşuma rağmen yol sırası deterministik olmalı");
@@ -60,8 +60,8 @@ describe("paralel tarama kuyruğu (4'lü)", () => {
   it("(a2) seri/paralel aynı kümeyi verir", async () => {
     const dir = sekizliSahne();
     try {
-      const seri = await rea_scan_repo(dir);
-      const paralel = await rea_scan_repo_paralel(dir, { eszamanlilik: 4 });
+      const seri = await reaplus_scan_repo(dir);
+      const paralel = await reaplus_scan_repo_paralel(dir, { eszamanlilik: 4 });
       assert.equal(seri.ok, true);
       assert.equal(paralel.ok, true);
       assert.deepEqual(paralel.details.dosyalar, seri.details.dosyalar);
@@ -95,7 +95,7 @@ describe("paralel tarama kuyruğu (4'lü)", () => {
     try {
       const adlar = ["saglam1.js", "saglam2.js", "saglam3.js", "saglam4.js", "bozuk.js"];
       for (const a of adlar) writeFileSync(join(dir, a), `// ${a}\n`);
-      const r = await rea_scan_repo_paralel(dir, {
+      const r = await reaplus_scan_repo_paralel(dir, {
         eszamanlilik: 4,
         dosyaTara: async (tam, kok) => {
           if (tam.endsWith("bozuk.js")) throw new Error("sahte okuma patlaması");

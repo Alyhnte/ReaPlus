@@ -5,15 +5,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_fs_diff, rea_fs_snapshot } from "../dist/rea-domains/process/FsJournal.js";
-import { rea_console_yakala, rea_storage_dump } from "../dist/rea-domains/browser/BrowserDepth.js";
+import { reaplus_fs_diff, reaplus_fs_snapshot } from "../dist/rea-domains/process/FsJournal.js";
+import { reaplus_console_yakala, reaplus_storage_dump } from "../dist/rea-domains/browser/BrowserDepth.js";
 import { chromium } from "playwright";
 
 // Chromium indirilmiş mi? Yoksa browser testleri kapı beklentisine düşer
 // (CI'da playwright browser'ları ayrıca indirilmez).
 // Ürün headless shell ile açar; kapı da aynı yoldan yoklar (executablePath tam build'e bakar, yanıltır).
 const tarayiciVar = await (async () => { try { const b = await chromium.launch({ headless: true }); await b.close(); return true; } catch { return false; } })();
-import { rea_js_export_shape, rea_js_require } from "../dist/rea-domains/javascript/JsDepth.js";
+import { reaplus_js_export_shape, reaplus_js_require } from "../dist/rea-domains/javascript/JsDepth.js";
 
 // Taze tmp dizini üretir (repo kirlenmez).
 function tazeKlasör(one) {
@@ -106,14 +106,14 @@ function cjsSahnesi() {
   return dir;
 }
 
-describe("rea_fs_snapshot (gerçek fs)", () => {
+describe("reaplus_fs_snapshot (gerçek fs)", () => {
   // Recursive yürüyüş kök + alt dizin dosyasını göreli yolla listeler.
   it("dosyaları recursive listeler", () => {
     const dir = fsSahnesi();
     try {
-      const r = rea_fs_snapshot(dir);
+      const r = reaplus_fs_snapshot(dir);
       assert.equal(r.ok, true);
-      assert.equal(r.tool, "rea_fs_snapshot");
+      assert.equal(r.tool, "reaplus_fs_snapshot");
       assert.ok(r.kayıt.dosyalar["a.txt"], "a.txt kayıtta olmalı");
       assert.ok(r.kayıt.dosyalar["alt/b.js"], "alt/b.js kayıtta olmalı");
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -123,7 +123,7 @@ describe("rea_fs_snapshot (gerçek fs)", () => {
   it("boyut+mtime sayıları yazar", () => {
     const dir = fsSahnesi();
     try {
-      const r = rea_fs_snapshot(dir);
+      const r = reaplus_fs_snapshot(dir);
       assert.equal(r.ok, true);
       assert.equal(r.kayıt.dosyalar["a.txt"].boyut, 3);
       assert.equal(typeof r.kayıt.dosyalar["a.txt"].mtime, "number");
@@ -133,24 +133,24 @@ describe("rea_fs_snapshot (gerçek fs)", () => {
 
   // Yok dizin + boş girdi kapıdan döner.
   it("yok dizin ve boş girdi unsupported verir", () => {
-    const yok = rea_fs_snapshot(join(tmpdir(), "rea-depth-olmayan-12345"));
+    const yok = reaplus_fs_snapshot(join(tmpdir(), "rea-depth-olmayan-12345"));
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
-    const bos = rea_fs_snapshot("");
+    const bos = reaplus_fs_snapshot("");
     assert.equal(bos.ok, false);
     assert.equal(bos.code, "capability_unsupported");
   });
 });
 
-describe("rea_fs_diff (snapshot farkı)", () => {
+describe("reaplus_fs_diff (snapshot farkı)", () => {
   // Yeni dosya eklenince eklenen listesinde belirir.
   it("eklenen dosyayı bulur", () => {
     const dir = fsSahnesi();
     try {
-      const once = JSON.stringify(rea_fs_snapshot(dir).kayıt);
+      const once = JSON.stringify(reaplus_fs_snapshot(dir).kayıt);
       writeFileSync(join(dir, "yeni.txt"), "yeni");
-      const sonra = JSON.stringify(rea_fs_snapshot(dir).kayıt);
-      const d = rea_fs_diff(once, sonra);
+      const sonra = JSON.stringify(reaplus_fs_snapshot(dir).kayıt);
+      const d = reaplus_fs_diff(once, sonra);
       assert.equal(d.ok, true);
       assert.deepEqual(d.kayıt.eklenen, ["yeni.txt"]);
       assert.deepEqual(d.kayıt.silinen, []);
@@ -162,10 +162,10 @@ describe("rea_fs_diff (snapshot farkı)", () => {
   it("silinen dosyayı bulur", () => {
     const dir = fsSahnesi();
     try {
-      const once = JSON.stringify(rea_fs_snapshot(dir).kayıt);
+      const once = JSON.stringify(reaplus_fs_snapshot(dir).kayıt);
       rmSync(join(dir, "a.txt"));
-      const sonra = JSON.stringify(rea_fs_snapshot(dir).kayıt);
-      const d = rea_fs_diff(once, sonra);
+      const sonra = JSON.stringify(reaplus_fs_snapshot(dir).kayıt);
+      const d = reaplus_fs_diff(once, sonra);
       assert.equal(d.ok, true);
       assert.deepEqual(d.kayıt.silinen, ["a.txt"]);
       assert.deepEqual(d.kayıt.eklenen, []);
@@ -176,10 +176,10 @@ describe("rea_fs_diff (snapshot farkı)", () => {
   it("değişen dosyayı bulur", () => {
     const dir = fsSahnesi();
     try {
-      const once = JSON.stringify(rea_fs_snapshot(dir).kayıt);
+      const once = JSON.stringify(reaplus_fs_snapshot(dir).kayıt);
       writeFileSync(join(dir, "a.txt"), "abc-degisti-uzun-icerik");
-      const sonra = JSON.stringify(rea_fs_snapshot(dir).kayıt);
-      const d = rea_fs_diff(once, sonra);
+      const sonra = JSON.stringify(reaplus_fs_snapshot(dir).kayıt);
+      const d = reaplus_fs_diff(once, sonra);
       assert.equal(d.ok, true);
       assert.deepEqual(d.kayıt.değişen, ["a.txt"]);
       assert.deepEqual(d.kayıt.eklenen, []);
@@ -191,8 +191,8 @@ describe("rea_fs_diff (snapshot farkı)", () => {
   it("aynı snapshot fark üretmez", () => {
     const dir = fsSahnesi();
     try {
-      const once = JSON.stringify(rea_fs_snapshot(dir).kayıt);
-      const d = rea_fs_diff(once, once);
+      const once = JSON.stringify(reaplus_fs_snapshot(dir).kayıt);
+      const d = reaplus_fs_diff(once, once);
       assert.equal(d.ok, true);
       assert.deepEqual(d.kayıt.eklenen, []);
       assert.deepEqual(d.kayıt.silinen, []);
@@ -202,23 +202,23 @@ describe("rea_fs_diff (snapshot farkı)", () => {
 
   // Bozuk JSON kapıdan döner.
   it("bozuk JSON unsupported verir", () => {
-    const d1 = rea_fs_diff("bozuk-degil-json", "{}");
+    const d1 = reaplus_fs_diff("bozuk-degil-json", "{}");
     assert.equal(d1.ok, false);
     assert.equal(d1.code, "capability_unsupported");
-    const d2 = rea_fs_diff("", "");
+    const d2 = reaplus_fs_diff("", "");
     assert.equal(d2.ok, false);
     assert.equal(d2.code, "capability_unsupported");
   });
 });
 
-describe("rea_storage_dump (gerçek chromium)", () => {
+describe("reaplus_storage_dump (gerçek chromium)", () => {
   // Data URL deposu okunur: çerez dizisi + localStorage nesnesi döner.
   it("data URL deposunu okur (çerez+localStorage şekli)", async () => {
     const url = dataUrl("<html><head><title>Depo</title></head><body><p>selam</p></body></html>");
-    const r = await rea_storage_dump(url);
+    const r = await reaplus_storage_dump(url);
     if (!tarayiciVar) { assert.equal(r.ok, false); assert.equal(r.code, "capability_unsupported"); return; }
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_storage_dump");
+    assert.equal(r.tool, "reaplus_storage_dump");
     assert.ok(Array.isArray(r.details.cookies), "cookies dizi olmalı");
     assert.equal(typeof r.details.localStorage, "object");
     assert.ok(r.summary.length > 0, "özet dolu olmalı");
@@ -227,21 +227,21 @@ describe("rea_storage_dump (gerçek chromium)", () => {
   // Geçersiz şemalar chromium açılmadan kapıdan döner.
   it("geçersiz url unsupported verir", async () => {
     for (const u of ["", "not-a-url", "ftp://ornek/x"]) {
-      const r = await rea_storage_dump(u);
+      const r = await reaplus_storage_dump(u);
       assert.equal(r.ok, false);
       assert.equal(r.code, "capability_unsupported");
     }
   });
 });
 
-describe("rea_console_yakala (gerçek chromium)", () => {
+describe("reaplus_console_yakala (gerçek chromium)", () => {
   // Inline betikteki log+warn iletileri tip+metin ile yakalanır.
   it("console.log iletisini yakalar", async () => {
     const url = dataUrl("<html><body><script>console.log('merhaba-konsol');console.warn('dikkat-konsol');</script></body></html>");
-    const r = await rea_console_yakala(url, 800);
+    const r = await reaplus_console_yakala(url, 800);
     if (!tarayiciVar) { assert.equal(r.ok, false); assert.equal(r.code, "capability_unsupported"); return; }
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_console_yakala");
+    assert.equal(r.tool, "reaplus_console_yakala");
     const metinler = r.details.mesajlar.map((m) => m.metin);
     assert.ok(metinler.includes("merhaba-konsol"), "log yakalanmalı");
     assert.ok(metinler.includes("dikkat-konsol"), "warn yakalanmalı");
@@ -250,23 +250,23 @@ describe("rea_console_yakala (gerçek chromium)", () => {
 
   // Geçersiz url + aralık-dışı süre kapıdan döner.
   it("geçersiz url ve aralık-dışı süre kapıdan döner", async () => {
-    const kotu = await rea_console_yakala("not-a-url", 500);
+    const kotu = await reaplus_console_yakala("not-a-url", 500);
     assert.equal(kotu.ok, false);
     assert.equal(kotu.code, "capability_unsupported");
-    const sure = await rea_console_yakala(dataUrl("<html></html>"), -1);
+    const sure = await reaplus_console_yakala(dataUrl("<html></html>"), -1);
     assert.equal(sure.ok, false);
     assert.equal(sure.code, "capability_unsupported");
   });
 });
 
-describe("rea_js_require (sahte dosyalar)", () => {
+describe("reaplus_js_require (sahte dosyalar)", () => {
   // require('./lib') + import-from aynı dosyadan çıkarılır; bağımsız dosya boş liste.
   it("require+import bağımlılıklarını çıkarır", () => {
     const dir = jsSahnesi();
     try {
-      const r = rea_js_require(dir);
+      const r = reaplus_js_require(dir);
       assert.equal(r.ok, true);
-      assert.equal(r.tool, "rea_js_require");
+      assert.equal(r.tool, "reaplus_js_require");
       assert.deepEqual(r.details.graf["index.js"].sort(), ["./lib", "node:fs"]);
       assert.deepEqual(r.details.graf["lib.js"], []);
       assert.deepEqual(r.details.graf["bos.js"], []);
@@ -275,18 +275,18 @@ describe("rea_js_require (sahte dosyalar)", () => {
 
   // Yok dizin kapıdan döner.
   it("yok dizin unsupported verir", () => {
-    const r = rea_js_require(join(tmpdir(), "rea-depth-olmayan-12345"));
+    const r = reaplus_js_require(join(tmpdir(), "rea-depth-olmayan-12345"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 });
 
-describe("rea_js_require çözümleme (sahte dosyalar)", () => {
+describe("reaplus_js_require çözümleme (sahte dosyalar)", () => {
   // Graf dokunulmaz; cozumleme her spek için tur, çözülenlerde göreli yol verir.
   it("spec'leri sınıflar ve göreli/bare çözümü yapar", () => {
     const dir = cozumSahnesi();
     try {
-      const r = rea_js_require(dir);
+      const r = reaplus_js_require(dir);
       assert.equal(r.ok, true);
       assert.equal(r.summary, "3 dosya, 8 kenar");
       assert.deepEqual(r.details.graf["main.js"], [
@@ -311,7 +311,7 @@ describe("rea_js_require çözümleme (sahte dosyalar)", () => {
   it("index/main fallback'i ve bare ayrımını işler", () => {
     const dir = cozumEkSahnesi();
     try {
-      const r = rea_js_require(dir);
+      const r = reaplus_js_require(dir);
       assert.equal(r.ok, true);
       assert.equal(r.summary, "3 dosya, 5 kenar");
       const c = r.details.cozumleme["giris.js"];
@@ -325,14 +325,14 @@ describe("rea_js_require çözümleme (sahte dosyalar)", () => {
   });
 });
 
-describe("rea_js_export_shape (sahte dosya)", () => {
+describe("reaplus_js_export_shape (sahte dosya)", () => {
   // function + ok-fonksiyon + class + default hepsi özetlenir.
   it("fonksiyon/sınıf/default özetini çıkarır", () => {
     const dir = exportSahnesi();
     try {
-      const r = rea_js_export_shape(join(dir, "ornek.js"));
+      const r = reaplus_js_export_shape(join(dir, "ornek.js"));
       assert.equal(r.ok, true);
-      assert.equal(r.tool, "rea_js_export_shape");
+      assert.equal(r.tool, "reaplus_js_export_shape");
       assert.ok(r.details.fonksiyonlar.includes("topla"), "topla bulunmalı");
       assert.ok(r.details.fonksiyonlar.includes("ikiKat"), "ikiKat bulunmalı");
       assert.ok(r.details.siniflar.includes("Kutu"), "Kutu bulunmalı");
@@ -343,7 +343,7 @@ describe("rea_js_export_shape (sahte dosya)", () => {
 
   // Yok dosya kapıdan döner.
   it("yok dosya unsupported verir", () => {
-    const r = rea_js_export_shape(join(tmpdir(), "rea-depth-olmayan-12345.js"));
+    const r = reaplus_js_export_shape(join(tmpdir(), "rea-depth-olmayan-12345.js"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -387,11 +387,11 @@ function exportsSahnesi() {
   return dir;
 }
 
-describe("rea_js_require .mts/.cts ve exports", () => {
+describe("reaplus_js_require .mts/.cts ve exports", () => {
   it(".mts ve .cts dosyaları graftadır", () => {
     const dir = mtsSahnesi();
     try {
-      const r = rea_js_require(dir);
+      const r = reaplus_js_require(dir);
       assert.equal(r.ok, true);
       assert.ok(r.details.graf["giris.mts"], ".mts grafta olmalı");
       assert.ok(r.details.graf["yan.cts"], ".cts grafta olmalı");
@@ -402,7 +402,7 @@ describe("rea_js_require .mts/.cts ve exports", () => {
   it("package.json exports alanını main'den önce çözer", () => {
     const dir = exportsSahnesi();
     try {
-      const r = rea_js_require(dir);
+      const r = reaplus_js_require(dir);
       assert.equal(r.ok, true);
       const c = r.details.cozumleme["app.js"];
       assert.deepEqual(c.yalniz, { tur: "bare", cozum: "node_modules/yalniz/giris.mjs" });
@@ -414,12 +414,12 @@ describe("rea_js_require .mts/.cts ve exports", () => {
   });
 });
 
-describe("rea_js_export_shape CJS (sahte dosya)", () => {
+describe("reaplus_js_export_shape CJS (sahte dosya)", () => {
   // exports/module.exports/defineProperty adları sıralı+tekilleşik ayrı alanda toplanır.
   it("CJS dışa aktarım adlarını toplar", () => {
     const dir = cjsSahnesi();
     try {
-      const r = rea_js_export_shape(join(dir, "cjs.js"));
+      const r = reaplus_js_export_shape(join(dir, "cjs.js"));
       assert.equal(r.ok, true);
       assert.deepEqual(r.details.cjsExportlar, ["bar", "baz", "foo"]);
       assert.equal(r.details.defaultVarMi, false);

@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_electron_fuses } from "../dist/rea-domains/electron/ElectronFuses.js";
-import { BROWSER_WINDOW_OPTIONS, rea_electron_window } from "../dist/rea-domains/electron/ElectronWindow.js";
+import { reaplus_electron_fuses } from "../dist/rea-domains/electron/ElectronFuses.js";
+import { BROWSER_WINDOW_OPTIONS, reaplus_electron_window } from "../dist/rea-domains/electron/ElectronWindow.js";
 
 const SENTINEL = "dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX";
 const ADLAR = [
@@ -25,14 +25,14 @@ function dizin() {
   return mkdtempSync(join(tmpdir(), "rea-electron-"));
 }
 
-describe("rea_electron_fuses", () => {
+describe("reaplus_electron_fuses", () => {
   it("sentinel sonrasi tel baytlarindan belgelenmis sigortalari on/off okur", () => {
     const yol = join(dizin(), "electron.bin");
     const tel = Buffer.from([1, 0x31, 0x30, 0x31, 0x30, 0x30, 0x31, 0x31, 0x30]);
     writeFileSync(yol, Buffer.concat([Buffer.from("onek-"), Buffer.from(SENTINEL), tel, Buffer.from("-kuyruk")]));
-    const r = rea_electron_fuses(yol);
+    const r = reaplus_electron_fuses(yol);
     assert.equal(r.ok, true);
-    assert.equal(r.arac, "rea_electron_fuses");
+    assert.equal(r.arac, "reaplus_electron_fuses");
     assert.equal(r.surum, 1);
     assert.deepEqual(r.fuses.map((f) => f.ad), ADLAR);
     assert.deepEqual(r.fuses.map((f) => f.durum), ["on", "off", "on", "off", "off", "on", "on", "off"]);
@@ -41,18 +41,18 @@ describe("rea_electron_fuses", () => {
   it("sentinel yoksa capability_unsupported", () => {
     const yol = join(dizin(), "duz.bin");
     writeFileSync(yol, Buffer.from("electron degil, sentinel yok"));
-    const r = rea_electron_fuses(yol);
+    const r = reaplus_electron_fuses(yol);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 
   it("dosya yoksa/sürüm baytı yoksa capability_unsupported", () => {
-    const yok = rea_electron_fuses(join(dizin(), "yok.bin"));
+    const yok = reaplus_electron_fuses(join(dizin(), "yok.bin"));
     assert.equal(yok.ok, false);
     assert.equal(yok.code, "capability_unsupported");
     const sadeceSentinel = join(dizin(), "yalniz-sentinel.bin");
     writeFileSync(sadeceSentinel, Buffer.from(SENTINEL));
-    const r = rea_electron_fuses(sadeceSentinel);
+    const r = reaplus_electron_fuses(sadeceSentinel);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -61,21 +61,21 @@ describe("rea_electron_fuses", () => {
     // Kısa tel: yalnız gelen baytlar okunur, kalan adlar unavailable listelenir.
     const kisa = join(dizin(), "kisa.bin");
     writeFileSync(kisa, Buffer.concat([Buffer.from(SENTINEL), Buffer.from([1, 0x31, 0x30])]));
-    const k = rea_electron_fuses(kisa);
+    const k = reaplus_electron_fuses(kisa);
     assert.equal(k.ok, true);
     assert.deepEqual(k.fuses, [{ ad: ADLAR[0], durum: "on" }, { ad: ADLAR[1], durum: "off" }]);
     assert.deepEqual(k.eksikFuseler, ADLAR.slice(2));
     // Sürüm 2: kanıt korunur, runtime etkileri unknown (eski davranış kapıydı).
     const surum = join(dizin(), "surum.bin");
     writeFileSync(surum, Buffer.concat([Buffer.from(SENTINEL), Buffer.from([2, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31, 0x31])]));
-    const v2 = rea_electron_fuses(surum);
+    const v2 = reaplus_electron_fuses(surum);
     assert.equal(v2.ok, true);
     assert.equal(v2.surum, 2);
     assert.ok(v2.fuses.every((f) => f.durum === "unknown"));
   });
 });
 
-describe("rea_electron_window", () => {
+describe("reaplus_electron_window", () => {
   it("belgelenmis BrowserWindow anahtarlarini bilinene, digerlerini bilinmeyene ayirir", () => {
     assert.ok(BROWSER_WINDOW_OPTIONS.includes("width"));
     assert.ok(BROWSER_WINDOW_OPTIONS.includes("height"));
@@ -83,7 +83,7 @@ describe("rea_electron_window", () => {
     assert.ok(BROWSER_WINDOW_OPTIONS.includes("frame"));
     assert.ok(BROWSER_WINDOW_OPTIONS.includes("webPreferences"));
     assert.ok(BROWSER_WINDOW_OPTIONS.includes("roundedCorners"));
-    const r = rea_electron_window(JSON.stringify({
+    const r = reaplus_electron_window(JSON.stringify({
       width: 800,
       height: 600,
       show: false,
@@ -100,10 +100,10 @@ describe("rea_electron_window", () => {
   });
 
   it("JSON yoksa veya nesne degilse capability_unsupported", () => {
-    assert.equal(rea_electron_window("").code, "capability_unsupported");
-    assert.equal(rea_electron_window("   ").code, "capability_unsupported");
-    assert.equal(rea_electron_window("{").code, "capability_unsupported");
-    assert.equal(rea_electron_window("[]").code, "capability_unsupported");
-    assert.equal(rea_electron_window("null").code, "capability_unsupported");
+    assert.equal(reaplus_electron_window("").code, "capability_unsupported");
+    assert.equal(reaplus_electron_window("   ").code, "capability_unsupported");
+    assert.equal(reaplus_electron_window("{").code, "capability_unsupported");
+    assert.equal(reaplus_electron_window("[]").code, "capability_unsupported");
+    assert.equal(reaplus_electron_window("null").code, "capability_unsupported");
   });
 });

@@ -63,7 +63,7 @@ function requireDebugSession(session_id: string, tool: string): DebugGate {
 type WorkspaceGate = { path: string; error?: undefined } | { path?: undefined; error: ReturnType<typeof jsonResult> };
 
 /**
- * REA_WORKSPACE_ROOT gate: same central rule as the rea_* surface. Runs before
+ * REA_WORKSPACE_ROOT gate: same central rule as the reaplus_* surface. Runs before
  * any engine call; with no root configured the path passes through unchanged.
  */
 function workspacePathGate(tool: string, session_id: string, path: string): WorkspaceGate {

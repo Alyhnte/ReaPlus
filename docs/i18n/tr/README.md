@@ -26,7 +26,7 @@ Your agent asks questions; rea-plus inspects the binary and answers with evidenc
 - 🐞 **Real debugging, not screenshots** — x64dbg, cdb (WinDbg), and Frida engines behind one frozen 30-tool core: breakpoints, stepping, registers, memory, call stacks, time-travel checkpoints.
 - 🧰 **161 static tools** — Ghidra headless, rizin/radare2, .NET CIL (dnfile) and ILSpy, jadx/apktool/adb, WASM + EVM, firmware, browser/HAR, UPX, PE/ELF/Mach-O readers, and more.
 - 🤝 **Honest by design** — a missing backend answers `capability_unsupported` with an install hint. Nothing fakes a result, errors come back as proper MCP `isError`, and mutating live-debug calls require `confirm:true`.
-- 🧩 **v0.17.0: 243 araç, 240 outputSchema, 243 annotations, 2 resource, 7 prompt** — yeni sondalar `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`. Üretilmiş tam katalog [`docs/TOOLS.md`](docs/TOOLS.md) içindedir; `REA_TOOLSETS` küçük bağlamlı istemcilerin yalnız bir profil dilimi yüklemesini sağlar (bkz. [Yapılandırma](#-configuration)). HTTP token yoksa tam yüzey yerine 44 araçlık salt okunur bir allowlist kaydedilir.
+- 🧩 **v0.17.0: 243 araç, 240 outputSchema, 243 annotations, 2 resource, 7 prompt** — yeni sondalar `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`. Üretilmiş tam katalog [`docs/TOOLS.md`](docs/TOOLS.md) içindedir; `REA_TOOLSETS` küçük bağlamlı istemcilerin yalnız bir profil dilimi yüklemesini sağlar (bkz. [Yapılandırma](#-configuration)). HTTP token yoksa tam yüzey yerine 44 araçlık salt okunur bir allowlist kaydedilir.
 - 🔌 **Two transports** — stdio for local agents, streamable HTTP (`/mcp` + `/health`, bearer token, localhost Host/Origin validation) for shared setups.
 - 🧪 **Proven, not promised** — a 91-file default test lane, Ubuntu CI for the released line, and protocol tests that drive the real compiled server.
 
@@ -38,7 +38,7 @@ transfer(address,uint256) -> 0xa9059cbb
 
 ```jsonc
 // One MCP call your agent makes:
-{ "name": "rea_investigate", "arguments": { "path": "sample.exe" } }
+{ "name": "reaplus_investigate", "arguments": { "path": "sample.exe" } }
 // -> sniff + confidence + provider plan + evidence bundle, in one answer
 ```
 
@@ -212,7 +212,7 @@ analysis, the CLI, and both transports work.
 
 ## 🧰 Features
 
-Üretilmiş tam referans — **v0.17.0: 243 araç, 240 outputSchema, 243 annotations, 2 resource (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 prompt (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`); yeni sondalar `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`** — [`docs/TOOLS.md`](docs/TOOLS.md) içindedir. Aşağıdaki tablo yalnız alan özetidir.
+Üretilmiş tam referans — **v0.17.0: 243 araç, 240 outputSchema, 243 annotations, 2 resource (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 prompt (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`); yeni sondalar `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`** — [`docs/TOOLS.md`](docs/TOOLS.md) içindedir. Aşağıdaki tablo yalnız alan özetidir.
 
 | Domain | What you get | Engine / backend |
 |---|---|---|
@@ -231,7 +231,7 @@ analysis, the CLI, and both transports work.
 | PCAP / TLS | Stream reassembly + keylog-based TLS decryption | tshark · keylog |
 | Android dynamic | Dynamic-analysis recipe generation + dry-run recipe validation | Built-in recipe |
 | Scale | Parallel repo scan (pool of 4, cancellable) | Built-in |
-| Investigation | One-call triage: sniff → confidence → provider plan → evidence bundle | `rea_investigate` orchestrator |
+| Investigation | One-call triage: sniff → confidence → provider plan → evidence bundle | `reaplus_investigate` orchestrator |
 | Assistance | Capability probing + caching, fallback chains, config suggestions, telemetry | Built-in, offline |
 | Onboarding | `setup` wizard writes client configs (confirm-gated); `doctor --fix` proposes install commands, runs them only with `--yes` | rea-plus-cli |
 
@@ -250,15 +250,15 @@ flowchart LR
 ```
 
 - **Frozen core.** The 30 conduit tool names are immutable (`src/facade/toolNamespace.ts`); renames are forbidden, so existing conduit clients keep working.
-- **rea domains.** 161 `rea_*` tools register centrally in `src/server/registerReaTools.ts`.
+- **rea domains.** 161 `reaplus_*` tools register centrally in `src/server/registerReaTools.ts`.
 - **Confirm gates.** Live operations that mutate a target require `confirm:true`; otherwise you get `confirmation_required`, never a silent side effect.
 - **One catalog.** `mergedCatalog()` (8 conduit + 16 rea prerequisite entries) is the single source `doctor` reads for versions and download links.
 - **Resources + prompts.** Two static, read-only resources (`rea-plus://server-info`, `rea-plus://capabilities-safety`) and seven side-effect-free prompts (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`) are registered alongside the tools; prompts only return text and never run a tool.
 - **Tipli çıktılar (kısmi).** `structuredContent` metin JSON'unu yansıtır ve kapsam bilinçli olarak kısmidir: 197 araç `outputSchema` bildirir, 200 araç annotations taşır. Şema kümesi dışındaki araçlar bildirilmiş çıktı şeması olmadan metin JSON döner — araç başına durum için [`docs/TOOLS.md`](docs/TOOLS.md).
 - **Toolset profiles.** `REA_TOOLSETS` filters registration to a profile slice (comma-separated union; unknown names fail startup instead of silently falling back to `all`). Resources and prompts are not filtered. New tools land in `all` only (fail-closed).
 - **Roots (legacy + modern).** With `REA_ROOTS=1` on the legacy stdio path, client roots can only narrow `REA_WORKSPACE_ROOT`; they can never widen it. Modern-protocol Roots uses the SDK multi-round-trip flow (`inputRequired` + `inputResponses`); `notifications/roots/list_changed` only exists pre-2026, so refresh happens on the next MRTR round.
-- **Progress (generalized).** Stage helpers (`createStageProgress`/`onAbort`) pace notifications (~20/s) and clean up on cancel; `rea_process_run` pilot unchanged, `rea_scan_repo` + `rea_jadx_full` staged. Other synchronous handlers remain out of scope.
-- **Async jobs (opt-in).** With `REA_ASYNC_JOBS=1`, five job tools (`rea_job_start/status/result/cancel/list`) run whitelisted tools (`rea_process_run`, `rea_scan_repo`, `rea_behavior_run`) through a bounded in-memory queue (2 concurrent). Varsayılan yüzey 200 araçta kalır; opt-in yüzey 205'tir.
+- **Progress (generalized).** Stage helpers (`createStageProgress`/`onAbort`) pace notifications (~20/s) and clean up on cancel; `reaplus_process_run` pilot unchanged, `reaplus_scan_repo` + `reaplus_jadx_full` staged. Other synchronous handlers remain out of scope.
+- **Async jobs (opt-in).** With `REA_ASYNC_JOBS=1`, five job tools (`reaplus_job_start/status/result/cancel/list`) run whitelisted tools (`reaplus_process_run`, `reaplus_scan_repo`, `reaplus_behavior_run`) through a bounded in-memory queue (2 concurrent). Varsayılan yüzey 200 araçta kalır; opt-in yüzey 205'tir.
 
 ## 💻 CLI
 
@@ -287,10 +287,10 @@ All configuration is environment variables — no config files to edit in the se
 | `REA_JEB_MCP_URL` · `REA_JEB_ALLOW_REMOTE` | JEB endpoint; remote (non-loopback) requires `REA_JEB_ALLOW_REMOTE=1` |
 | `REA_CDP_URL` | Attach browser tools to an existing Chrome DevTools endpoint |
 | `REA_CORELIB_DLL` | Preferred .NET runtime DLL for CIL inspection |
-| `REA_WORKSPACE_ROOT` | Workspace root(s), path-delimiter separated. When set, `rea_*` path arguments, the conduit `open_target`/`debug_open` paths, and user-visible derived writes (`.unpacked`, `.extracted`, HAR output) must resolve inside a root; unset = no restriction. Operator temp/cache surfaces stay outside this boundary by design (browser artifacts dir, Ghidra tmp project/input dirs, the hopper tmp request file, the apktool framework cache) |
+| `REA_WORKSPACE_ROOT` | Workspace root(s), path-delimiter separated. When set, `reaplus_*` path arguments, the conduit `open_target`/`debug_open` paths, and user-visible derived writes (`.unpacked`, `.extracted`, HAR output) must resolve inside a root; unset = no restriction. Operator temp/cache surfaces stay outside this boundary by design (browser artifacts dir, Ghidra tmp project/input dirs, the hopper tmp request file, the apktool framework cache) |
 | `REA_ROOTS` | Set to exactly `1` to enable the legacy-stdio Roots pilot. Client `file://` roots intersect with and can only narrow `REA_WORKSPACE_ROOT`; modern-protocol Roots is not enabled by this flag |
 | `REA_TOOLSETS` | Comma-separated tool profiles to register: `all` (varsayılan, 200), `minimal` (8), `static` (98), `android` (27), `dotnet` (20), `web` (26), `debug` (50). Combined profiles union; an unknown or empty name fails startup. Resources/prompts are unaffected |
-| `REA_ASYNC_JOBS` | Set to exactly `1` to register the 5 async job tools (192 tools total). Jobs are in-memory only, at most 2 concurrent, and the whitelist is `rea_process_run` + `rea_scan_repo` + `rea_behavior_run` |
+| `REA_ASYNC_JOBS` | Set to exactly `1` to register the 5 async job tools (192 tools total). Jobs are in-memory only, at most 2 concurrent, and the whitelist is `reaplus_process_run` + `reaplus_scan_repo` + `reaplus_behavior_run` |
 | `REA_AUDIT_LOG` | Path of a JSONL audit log (both transports). Each line carries only `ts`, `transport`, `tool`, `durationMs`, `isError` — never arguments, tokens, paths, or target content. A write error warns once and disables auditing instead of crashing the server |
 | `REA_HTTP_RATE_LIMIT_PER_MIN` | HTTP requests per client IP per minute (default 120); excess gets `429`. A non-positive-integer value fails startup |
 | `REA_HTTP_MAX_CONCURRENT` | Maximum simultaneous in-flight HTTP requests (default 16); excess gets `429`. A non-positive-integer value fails startup |
@@ -303,7 +303,7 @@ rea-plus is a debugger: by design it can launch, attach to, and instrument local
 
 - **stdio first.** The default transport never opens a port.
 - **HTTP is locked down.** Bearer token (constant-time compare), localhost Host/Origin validation against DNS-rebinding/CSRF, per-IP rate and concurrency limits (`REA_HTTP_RATE_LIMIT_PER_MIN`, `REA_HTTP_MAX_CONCURRENT`), and — when started without a token — a loud warning plus a reduced surface of 44 read-only, path-free allowlist tools (intersected with `REA_TOOLSETS`) 200'ün tamamı yerine.
-- **Workspace boundary (opt-in).** With `REA_WORKSPACE_ROOT` set, `rea_*` path arguments, the conduit `open_target`/`debug_open` paths, and user-visible derived writes must stay inside the root (realpath-checked, so junction/symlink escapes fail). Operator temp/cache surfaces (browser artifacts, Ghidra tmp dirs, the hopper tmp request file, the apktool framework cache) are a documented exception and are not forced inside the root.
+- **Workspace boundary (opt-in).** With `REA_WORKSPACE_ROOT` set, `reaplus_*` path arguments, the conduit `open_target`/`debug_open` paths, and user-visible derived writes must stay inside the root (realpath-checked, so junction/symlink escapes fail). Operator temp/cache surfaces (browser artifacts, Ghidra tmp dirs, the hopper tmp request file, the apktool framework cache) are a documented exception and are not forced inside the root.
 - **Audit without content.** `REA_AUDIT_LOG` records one JSONL line per tool call with only time, transport, tool name, duration, and `isError` — never arguments, tokens, paths, or target content.
 - **Inputs are validated.** Addresses that reach backend command languages are restricted to hex/decimal/symbol form — no `;`/`!` command injection into r2/rizin.
 - **SSRF gate.** Outbound helper calls (e.g. the JEB bridge) are loopback-only unless the operator opts in; link-local/metadata hosts are always blocked.
@@ -327,9 +327,9 @@ Details: [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/MCP-CONTRACTS.md`](docs/MC
 
 Three end-to-end analysis sessions written with **real tool commands and real output** (no invented numbers; the `capability_unsupported` path is explained when a backend is missing):
 
-- [`docs/example-sessions/ghidra-analysis.md`](docs/example-sessions/ghidra-analysis.md) — Ghidra headless: import + analysis, `rea_ghidra_*` (funcs/disasm/strings/decompile), raw `analyzeHeadless`/`pyghidraRun` equivalents, common errors
-- [`docs/example-sessions/ida-comparison.md`](docs/example-sessions/ida-comparison.md) — IDA `idat` batch (`rea_ida_idb`/`rea_ida_flirt`), behavior when IDA is not installed, Ghidra ↔ r2 function comparison (`rea_diff_*`)
-- [`docs/example-sessions/r2-triage.md`](docs/example-sessions/r2-triage.md) — 60-second triage with radare2 (`iI`/`iz`/`afl`/`pdf`) + `rea_r2_callgraph`/`rea_r2_esil`
+- [`docs/example-sessions/ghidra-analysis.md`](docs/example-sessions/ghidra-analysis.md) — Ghidra headless: import + analysis, `reaplus_ghidra_*` (funcs/disasm/strings/decompile), raw `analyzeHeadless`/`pyghidraRun` equivalents, common errors
+- [`docs/example-sessions/ida-comparison.md`](docs/example-sessions/ida-comparison.md) — IDA `idat` batch (`reaplus_ida_idb`/`reaplus_ida_flirt`), behavior when IDA is not installed, Ghidra ↔ r2 function comparison (`reaplus_diff_*`)
+- [`docs/example-sessions/r2-triage.md`](docs/example-sessions/r2-triage.md) — 60-second triage with radare2 (`iI`/`iz`/`afl`/`pdf`) + `reaplus_r2_callgraph`/`reaplus_r2_esil`
 
 ## 🗺️ Roadmap
 

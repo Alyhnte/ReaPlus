@@ -18,7 +18,7 @@ function resolveBin(tool: string): string {
   return process.env[`REA_${tool.toUpperCase()}_BIN`] || tool;
 }
 // Firmware çıkarma: gerçek binwalk/unblob çağrısı (30sn timeout, çıktı dir).
-export function rea_firmware_extract(imagePath: string, tool: "binwalk" | "unblob" = "unblob"): ReaFwResult {
+export function reaplus_firmware_extract(imagePath: string, tool: "binwalk" | "unblob" = "unblob"): ReaFwResult {
   const gate = linuxOnly(tool);
   if (gate) return gate;
   if (!imagePath) return { ok: false, code: "capability_unsupported", reason: "image yolu boş", handoff: "native:binwalk/unblob" };
@@ -31,7 +31,7 @@ export function rea_firmware_extract(imagePath: string, tool: "binwalk" | "unblo
     mkdirSync(outDir, { recursive: true }); // Çıktı dizinini hazırla.
     const args = tool === "binwalk" ? ["-e", "-C", outDir, imagePath] : ["-e", "--output-dir", outDir, imagePath];
     execFileSync(bin, args, { timeout: 30000, stdio: "pipe", encoding: "utf8" }); // Gerçek çıkarma.
-    return { ok: true, tool: `rea_firmware_${tool}`, summary: `${imagePath} -> ${outDir}` };
+    return { ok: true, tool: `reaplus_firmware_${tool}`, summary: `${imagePath} -> ${outDir}` };
   } catch (e) {
     // İkili yoksa/zaman aşımında handoff'a düş.
     const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
@@ -39,13 +39,13 @@ export function rea_firmware_extract(imagePath: string, tool: "binwalk" | "unblo
   }
 }
 // Native handoff: Linux ajanına devir kararı üretir.
-export function rea_firmware_handoff(imagePath: string, reason: string): ReaFwResult {
+export function reaplus_firmware_handoff(imagePath: string, reason: string): ReaFwResult {
   if (!imagePath) return { ok: false, code: "capability_unsupported", reason: "image yolu boş" };
-  return { ok: true, tool: "rea_firmware_handoff", summary: `handoff: ${reason}`, handoff: imagePath };
+  return { ok: true, tool: "reaplus_firmware_handoff", summary: `handoff: ${reason}`, handoff: imagePath };
 }
 // Destek matrisi sorgusu.
-export function rea_firmware_caps(): ReaFwResult {
+export function reaplus_firmware_caps(): ReaFwResult {
   const isLinux = process.platform === "linux";
   if (!isLinux) return { ok: false, code: "capability_unsupported", reason: "bu hostta çıkarma yok, handoff gerekli", handoff: "native:binwalk/unblob" };
-  return { ok: true, tool: "rea_firmware_caps", summary: "binwalk/unblob aday" };
+  return { ok: true, tool: "reaplus_firmware_caps", summary: "binwalk/unblob aday" };
 }

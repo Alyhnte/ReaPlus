@@ -1,7 +1,7 @@
 // server/artifactStore.ts:
 // Universal Zero-Loss Artifact Spillover Store for ReaPlus MCP.
-// Instead of truncating and discarding useful data from large tool outputs (e.g. 3.46 MB rea_fs_snapshot,
-// 710 KB rea_apktool_resources, huge string/symbol/EVTX/firmware dumps), persists 100% of the raw JSON
+// Instead of truncating and discarding useful data from large tool outputs (e.g. 3.46 MB reaplus_fs_snapshot,
+// 710 KB reaplus_apktool_resources, huge string/symbol/EVTX/firmware dumps), persists 100% of the raw JSON
 // payload under an `artifact_id` handle and returns a compact lossless structural index + query hints.
 // Works across BOTH long-lived stdio and stateless HTTP/CLI invocations via bounded tmpdir backing.
 import crypto from "node:crypto";
@@ -9,7 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const ARTIFACT_STORE_TOOLS = ["rea_artifact_query"] as const;
+export const ARTIFACT_STORE_TOOLS = ["reaplus_artifact_query"] as const;
 
 const ARTIFACT_DIR = path.join(os.tmpdir(), "rea-plus-artifacts");
 const SAFE_ID_RE = /^art_[a-f0-9]{12}$/;
@@ -238,7 +238,7 @@ export function maybeSpillPreservingShape(
   payload: unknown,
   cfg: SpilloverConfig = getSpilloverConfig(),
 ): { spilled: boolean; payload: unknown; artifactId?: string; rawBytes?: number } {
-  if (!cfg.enabled || toolName === "rea_artifact_query" || toolName === "rea_expert_run" || !payload || typeof payload !== "object" || Array.isArray(payload)) {
+  if (!cfg.enabled || toolName === "reaplus_artifact_query" || toolName === "reaplus_expert_run" || !payload || typeof payload !== "object" || Array.isArray(payload)) {
     return { spilled: false, payload };
   }
   const rawBytes = Buffer.byteLength(JSON.stringify(payload), "utf8");
@@ -249,7 +249,7 @@ export function maybeSpillPreservingShape(
   if (!stored) return { spilled: false, payload, rawBytes };
   const shrunk = shrinkPreservingShape(payload, 0) as Record<string, unknown>;
   const idx = buildLosslessIndex(payload);
-  const note = `[Zero-Loss Spillover: ${(stored.bytes / 1024).toFixed(1)} KB stored in ${stored.id}; query 100% of data via rea_artifact_query(artifact_id="${stored.id}", grep/path_prefix/key)]`;
+  const note = `[Zero-Loss Spillover: ${(stored.bytes / 1024).toFixed(1)} KB stored in ${stored.id}; query 100% of data via reaplus_artifact_query(artifact_id="${stored.id}", grep/path_prefix/key)]`;
   if (typeof shrunk.summary === "string") shrunk.summary = `${shrunk.summary} ${note}`;
   return {
     spilled: true,
@@ -268,14 +268,14 @@ export function maybeSpillPreservingShape(
 /**
  * Checks if a tool's raw payload exceeds the spillover threshold.
  * If so, persists 100% of the payload to ArtifactStore and returns a compact lossless index
- * envelope with `artifact_id` and ready `rea_artifact_query` instructions.
+ * envelope with `artifact_id` and ready `reaplus_artifact_query` instructions.
  */
 export function maybeSpillLargeResponse(
   toolName: string,
   payload: unknown,
   cfg: SpilloverConfig = getSpilloverConfig(),
 ): { spilled: boolean; payload: unknown; artifactId?: string; rawBytes?: number } {
-  if (!cfg.enabled || toolName === "rea_artifact_query" || !payload || typeof payload !== "object") {
+  if (!cfg.enabled || toolName === "reaplus_artifact_query" || !payload || typeof payload !== "object") {
     return { spilled: false, payload };
   }
   const rawBytes = Buffer.byteLength(JSON.stringify(payload), "utf8");
@@ -294,13 +294,13 @@ export function maybeSpillLargeResponse(
     payload: {
       ok: true,
       tool: toolName,
-      summary: `Output (${(stored.bytes / 1024).toFixed(1)} KB) stored losslessly as ${stored.id}. Use rea_artifact_query to filter/grep/page without losing any data.`,
+      summary: `Output (${(stored.bytes / 1024).toFixed(1)} KB) stored losslessly as ${stored.id}. Use reaplus_artifact_query to filter/grep/page without losing any data.`,
       spilled: true,
       artifact_id: stored.id,
       raw_bytes: stored.bytes,
       index: summaryIndex,
       how_to_read_more: {
-        tool: "rea_artifact_query",
+        tool: "reaplus_artifact_query",
         examples: [
           { artifact_id: stored.id, grep: "<regex>", limit: 30 },
           { artifact_id: stored.id, path_prefix: "<dir_or_pkg_prefix>", limit: 40 },
@@ -381,7 +381,7 @@ function extractEvidenceFeatures(payload: unknown): {
  */
 export function clusterArtifacts(opts: { artifact_ids?: string[]; imported_node_id?: string } = {}) {
   if (!fs.existsSync(ARTIFACT_DIR)) {
-    return { ok: true as const, tool: "rea_artifact_query" as const, summary: "No retained artifacts to cluster.", details: { artifact_count: 0, clusters: [], shared_iocs: {} } };
+    return { ok: true as const, tool: "reaplus_artifact_query" as const, summary: "No retained artifacts to cluster.", details: { artifact_count: 0, clusters: [], shared_iocs: {} } };
   }
   const ids = opts.artifact_ids && opts.artifact_ids.length > 0
     ? opts.artifact_ids.filter((id) => SAFE_ID_RE.test(id))
@@ -492,7 +492,7 @@ export function clusterArtifacts(opts: { artifact_ids?: string[]; imported_node_
 
   return {
     ok: true as const,
-    tool: "rea_artifact_query" as const,
+    tool: "reaplus_artifact_query" as const,
     summary: `Clustered ${items.length} retained artifact(s) into ${clusters.length} cluster(s) (${Object.keys(sharedIocs).length} shared IOC(s), ${links.length} correlation edge(s)).`,
     details: {
       mode: "cluster",
@@ -505,7 +505,7 @@ export function clusterArtifacts(opts: { artifact_ids?: string[]; imported_node_
   };
 }
 
-export function rea_artifact_query(opts: ArtifactQueryOpts) {
+export function reaplus_artifact_query(opts: ArtifactQueryOpts) {
   const id = opts.artifact_id?.trim();
   if (id === "cluster") {
     return clusterArtifacts({ artifact_ids: opts.artifact_ids, imported_node_id: opts.imported_node_id });
@@ -579,7 +579,7 @@ export function rea_artifact_query(opts: ArtifactQueryOpts) {
     }
   }
 
-  // Support querying large Record<string, unknown> maps (like rea_fs_snapshot's kayıt.dosyalar) as key/value entries!
+  // Support querying large Record<string, unknown> maps (like reaplus_fs_snapshot's kayıt.dosyalar) as key/value entries!
   if (targetVal && typeof targetVal === "object" && !Array.isArray(targetVal) && Object.keys(targetVal as Record<string, unknown>).length > 20) {
     const entries = Object.entries(targetVal as Record<string, unknown>);
     let filtered = entries;
@@ -593,7 +593,7 @@ export function rea_artifact_query(opts: ArtifactQueryOpts) {
     const nextOffset = offset + limit < filtered.length ? offset + limit : null;
     return {
       ok: true as const,
-      tool: "rea_artifact_query" as const,
+      tool: "reaplus_artifact_query" as const,
       summary: `Artifact ${id} (${stored.tool}) key=${resolvedKey}: matched ${filtered.length}/${entries.length} map entries, returning ${page.length} (offset=${offset}).`,
       details: {
         artifact_id: id,
@@ -628,7 +628,7 @@ export function rea_artifact_query(opts: ArtifactQueryOpts) {
     const nextOffset = offset + limit < filtered.length ? offset + limit : null;
     return {
       ok: true as const,
-      tool: "rea_artifact_query" as const,
+      tool: "reaplus_artifact_query" as const,
       summary: `Artifact ${id} (${stored.tool}) key=${resolvedKey}: matched ${filtered.length}/${targetVal.length} items, returning ${page.length} (offset=${offset}).`,
       details: {
         artifact_id: id,
@@ -656,7 +656,7 @@ export function rea_artifact_query(opts: ArtifactQueryOpts) {
 
   return {
     ok: true as const,
-    tool: "rea_artifact_query" as const,
+    tool: "reaplus_artifact_query" as const,
     summary: `Artifact ${id} (${stored.tool}) key=${resolvedKey}: ${matchedLines.length} lines matched, returning ${pageLines.length}.`,
     details: {
       artifact_id: id,

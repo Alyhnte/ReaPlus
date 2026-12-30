@@ -1,4 +1,4 @@
-// progress-cancel.test.mjs: rea_process_run progress/cancel pilotu.
+// progress-cancel.test.mjs: reaplus_process_run progress/cancel pilotu.
 // Kos: once `npm run build`, sonra `node --test tests/progress-cancel.test.mjs`.
 // Kapsam: (1) paced progress helper (token yoklugu, ilk bildirim, ~20/sn pacing,
 // monotonluk, notify hatasi), (2) asenkron domain cekirdegi (basari, nonzero,
@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPacedProgress, createStageProgress, LONG_TOOL_STAGES, onAbort, pilotContextFromCtx, PROGRESS_MIN_INTERVAL_MS, toolStageProgress } from "../dist/server/progress.js";
-import { rea_process_run_async } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
+import { reaplus_process_run_async } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
 import { ASYNC_EXTRA_RUNNERS, reaJadxFullStaged, reaScanRepoStaged } from "../dist/server/registerReaTools.js";
 
 const kok = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -105,11 +105,11 @@ describe("createPacedProgress (birim)", () => {
   });
 });
 
-describe("rea_process_run_async (domain)", () => {
+describe("reaplus_process_run_async (domain)", () => {
   it("kisa Node komutu basarisi senkron sozlesmeyle ayni sekli korur", async () => {
-    const r = await rea_process_run_async(process.execPath, { args: ["-e", "process.stdout.write('hello')"] });
+    const r = await reaplus_process_run_async(process.execPath, { args: ["-e", "process.stdout.write('hello')"] });
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_process_run");
+    assert.equal(r.tool, "reaplus_process_run");
     assert.equal(r.kayıt.çıkış_kodu, 0);
     assert.equal(r.kayıt.kanal, "pipe");
     assert.equal(r.kayıt.stdout_sha256_kısa, kisaHash("hello"));
@@ -117,23 +117,23 @@ describe("rea_process_run_async (domain)", () => {
   });
 
   it("nonzero exit ok:true ve ayni kodla doner", async () => {
-    const r = await rea_process_run_async(process.execPath, { args: ["-e", "process.exit(3)"] });
+    const r = await reaplus_process_run_async(process.execPath, { args: ["-e", "process.exit(3)"] });
     assert.equal(r.ok, true);
     assert.equal(r.kayıt.çıkış_kodu, 3);
   });
 
   it("olmayan komut ok:true/kod null; bos komut capability_unsupported", async () => {
-    const yok = await rea_process_run_async("kesinlikle-yok-12345.exe", {});
+    const yok = await reaplus_process_run_async("kesinlikle-yok-12345.exe", {});
     assert.equal(yok.ok, true);
     assert.equal(yok.kayıt.çıkış_kodu, null);
-    const bos = await rea_process_run_async("", {});
+    const bos = await reaplus_process_run_async("", {});
     assert.equal(bos.ok, false);
     assert.equal(bos.code, "capability_unsupported");
   });
 
   it("zaman asimi mevcut davranisla uyumlu: ok:true/kod null ve hizli biter", async () => {
     const t0 = Date.now();
-    const r = await rea_process_run_async(process.execPath, {
+    const r = await reaplus_process_run_async(process.execPath, {
       args: ["-e", "setTimeout(()=>{},10000)"],
       zaman_aşımı_ms: 400,
     });
@@ -143,7 +143,7 @@ describe("rea_process_run_async (domain)", () => {
   });
 
   it("stdout tampon siniri (1 MiB) korunur: asimda kod null, hash ilk 1 MiB uzerinden", async () => {
-    const r = await rea_process_run_async(process.execPath, {
+    const r = await reaplus_process_run_async(process.execPath, {
       args: ["-e", "process.stdout.write('x'.repeat(2*1024*1024))"],
       zaman_aşımı_ms: 10000,
     });
@@ -155,7 +155,7 @@ describe("rea_process_run_async (domain)", () => {
   it("baslamadan iptal edilmis sinyal surec dogurmadan cancelled doner", async () => {
     const ac = new AbortController();
     ac.abort();
-    const r = await rea_process_run_async(process.execPath, {
+    const r = await reaplus_process_run_async(process.execPath, {
       args: ["-e", "setTimeout(()=>{},10000)"],
       signal: ac.signal,
     });
@@ -185,7 +185,7 @@ describe("rea_process_run_async (domain)", () => {
       const ac = new AbortController();
       const ilerlemeler = [];
       const t0 = Date.now();
-      const kosu = rea_process_run_async(process.execPath, {
+      const kosu = reaplus_process_run_async(process.execPath, {
         args: [uyuyanJs, pid1Yol, pid2Yol, torunJs],
         signal: ac.signal,
         zaman_aşımı_ms: 25000,
@@ -329,7 +329,7 @@ describe("stdio JSON-RPC: progress + cancelled", () => {
   it("progressToken'li cagrida bildirim sonuctan once gelir; token yankilanir", async () => {
     mesajlar.length = 0;
     const cagri = istek("tools/call", {
-      name: "rea_process_run",
+      name: "reaplus_process_run",
       arguments: { cmd: process.execPath },
       _meta: { progressToken: "tok-stdio" },
     });
@@ -350,7 +350,7 @@ describe("stdio JSON-RPC: progress + cancelled", () => {
   it("token'suz cagrida hicbir progress bildirimi gelmez", async () => {
     mesajlar.length = 0;
     const cagri = istek("tools/call", {
-      name: "rea_process_run",
+      name: "reaplus_process_run",
       arguments: { cmd: process.execPath },
     });
     const sonuc = await cagri.soz;
@@ -361,17 +361,17 @@ describe("stdio JSON-RPC: progress + cancelled", () => {
   it("kapaliyken yuzey 296 kalir (async job araclari yok)", async () => {
     const sayfa = await istek("tools/list", {}, 10000).soz;
     assert.equal(sayfa.tools.length, 296);
-    assert.ok(!sayfa.tools.some((t) => t.name.startsWith("rea_job_")));
+    assert.ok(!sayfa.tools.some((t) => t.name.startsWith("reaplus_job_")));
   });
 
-  it("rea_scan_repo: progressToken'li cagrida asama bildirimi sonuctan once gelir", async () => {
+  it("reaplus_scan_repo: progressToken'li cagrida asama bildirimi sonuctan once gelir", async () => {
     const dir = mkdtempSync(join(tmpdir(), "rea-scanprog-"));
     try {
       writeFileSync(join(dir, "a.js"), "console.log(1);\n");
       writeFileSync(join(dir, "b.mjs"), "export const x = 1;\n");
       mesajlar.length = 0;
       const cagri = istek("tools/call", {
-        name: "rea_scan_repo",
+        name: "reaplus_scan_repo",
         arguments: { path: dir },
         _meta: { progressToken: "tok-scan" },
       });
@@ -380,7 +380,7 @@ describe("stdio JSON-RPC: progress + cancelled", () => {
       const metin = sonuc.content.find((c) => c.type === "text");
       const govde = JSON.parse(metin.text);
       assert.equal(govde.ok, true);
-      assert.equal(govde.tool, "rea_scan_repo");
+      assert.equal(govde.tool, "reaplus_scan_repo");
       const ilerlemeler = mesajlar.filter((m) => m.method === "notifications/progress");
       assert.ok(ilerlemeler.length >= 1, "en az bir asama bildirimi gelmeli");
       assert.ok(ilerlemeler.every((m) => m.params.progressToken === "tok-scan"));
@@ -395,11 +395,11 @@ describe("stdio JSON-RPC: progress + cancelled", () => {
     }
   });
 
-describe("dalga-e/2 progress genelleme: rea_scan_repo + rea_jadx_full", () => {
+describe("dalga-e/2 progress genelleme: reaplus_scan_repo + reaplus_jadx_full", () => {
   // Secim gerekcesi: ikisi de kayitli uzun araclar; saf seklin disinda gercek
   // kilometre taslari (girdi/tarama|decompile/rapor) vardir. Sahte progress YOK:
   // bildirim yalniz gerceklesen asamada advance() ile gider (timer/otomatik emit yok).
-  // Elenen: rea_behavior_run (kayitli arac degil; yeni kayit yuzeyi 171'den
+  // Elenen: reaplus_behavior_run (kayitli arac degil; yeni kayit yuzeyi 171'den
   // oynatirdi + domain sinyal almaz) — negatif kanit async-jobs testinde.
   function sahteCtx(token = "tok-e2", giden = []) {
     const ac = new AbortController();
@@ -411,10 +411,10 @@ describe("dalga-e/2 progress genelleme: rea_scan_repo + rea_jadx_full", () => {
   }
 
   it("LONG_TOOL_STAGES: iki aracin gercek asamalari kayitli; bilinmeyen arac hizli patlar", () => {
-    assert.deepEqual([...LONG_TOOL_STAGES.rea_scan_repo], ["girdi", "tarama", "rapor"]);
-    assert.deepEqual([...LONG_TOOL_STAGES.rea_jadx_full], ["girdi", "decompile", "dogrula"]);
+    assert.deepEqual([...LONG_TOOL_STAGES.reaplus_scan_repo], ["girdi", "tarama", "rapor"]);
+    assert.deepEqual([...LONG_TOOL_STAGES.reaplus_jadx_full], ["girdi", "decompile", "dogrula"]);
     const sessiz = () => Promise.resolve();
-    assert.throws(() => toolStageProgress(sessiz, "rea_coverage"), /asama|bilinmeyen/i);
+    assert.throws(() => toolStageProgress(sessiz, "reaplus_coverage"), /asama|bilinmeyen/i);
   });
 
   it("toolStageProgress: sahte saatle hiz tavani + monotonluk kanitli", async () => {
@@ -425,7 +425,7 @@ describe("dalga-e/2 progress genelleme: rea_scan_repo + rea_jadx_full", () => {
       "tok-e2",
       { now: () => simdi },
     );
-    const is = toolStageProgress(paced, "rea_scan_repo");
+    const is = toolStageProgress(paced, "reaplus_scan_repo");
     assert.equal(is.stageCount, 3);
     assert.equal(await is.advance("girdi"), true); // t=9000: ilk bildirim gecikmez
     simdi += 10; assert.equal(await is.advance("tarama"), true); // gercek asama ama pacing atar
@@ -444,7 +444,7 @@ describe("dalga-e/2 progress genelleme: rea_scan_repo + rea_jadx_full", () => {
       writeFileSync(join(dir, "x.js"), "const a = 1;\n");
       const r = await reaScanRepoStaged({ path: dir }, s.ctx);
       assert.equal(r.ok, true);
-      assert.equal(r.tool, "rea_scan_repo");
+      assert.equal(r.tool, "reaplus_scan_repo");
       assert.ok(s.giden.length >= 1, "en az ilk asama bildirimi gitmeli");
       assert.ok(s.giden.every((n) => n.params.progressToken === "tok-e2" && n.params.total === 3));
       const degerler = s.giden.map((n) => n.params.progress);
@@ -522,11 +522,11 @@ describe("dalga-e/2 progress genelleme: rea_scan_repo + rea_jadx_full", () => {
     assert.equal(s.giden.length, 0);
   });
 
-  it("ASYNC_EXTRA_RUNNERS: rea_behavior_run async-ozel kosucu kayitli, senkron yuzeyde yok", async () => {
-    assert.ok(typeof ASYNC_EXTRA_RUNNERS.rea_behavior_run === "function");
+  it("ASYNC_EXTRA_RUNNERS: reaplus_behavior_run async-ozel kosucu kayitli, senkron yuzeyde yok", async () => {
+    assert.ok(typeof ASYNC_EXTRA_RUNNERS.reaplus_behavior_run === "function");
     const ac = new AbortController();
     ac.abort();
-    const r = await ASYNC_EXTRA_RUNNERS.rea_behavior_run({ cmd: process.execPath, timeout_ms: 3000 }, ac.signal);
+    const r = await ASYNC_EXTRA_RUNNERS.reaplus_behavior_run({ cmd: process.execPath, timeout_ms: 3000 }, ac.signal);
     const zarf = r.content ? JSON.parse(r.content.find((c) => c.type === "text").text) : r;
     assert.equal(zarf.ok, false);
     assert.equal(zarf.code, "cancelled");
@@ -536,7 +536,7 @@ describe("dalga-e/2 progress genelleme: rea_scan_repo + rea_jadx_full", () => {
     writeFileSync(gateYol, "1");
     mesajlar.length = 0;
     const cagri = istek("tools/call", {
-      name: "rea_process_run",
+      name: "reaplus_process_run",
       arguments: { cmd: process.execPath },
       _meta: { progressToken: "tok-iptal" },
     }, 20000);
@@ -572,7 +572,7 @@ describe("dalga-e/2 progress genelleme: rea_scan_repo + rea_jadx_full", () => {
     const ping = istek("ping", {}, 5000);
     assert.deepEqual(await ping.soz, {});
     // Arac yuzeyi de saglam: hizli bir arac cagrisi basarili doner.
-    const kapsama = istek("tools/call", { name: "rea_coverage", arguments: { incelenen: 1, toplam: 4 } }, 5000);
+    const kapsama = istek("tools/call", { name: "reaplus_coverage", arguments: { incelenen: 1, toplam: 4 } }, 5000);
     assert.equal((await kapsama.soz).structuredContent.oran, 0.25);
     uyuyanPid = undefined; // oldu; after() tekrar ugrasmasin
   });

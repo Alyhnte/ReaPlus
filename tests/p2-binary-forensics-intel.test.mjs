@@ -1,6 +1,6 @@
 // p2-binary-forensics-intel.test.mjs: Comprehensive P2 tests for Deep Binary Intelligence,
 // Forensics/ML/APK/Wheel/EVTX/YARA, SQLite deep schema + read-only query, Ghidra batch script,
-// EvidenceStore surrogate-safe byte paging, Super-Triage rea_investigate, and 14-client CLI setup.
+// EvidenceStore surrogate-safe byte paging, Super-Triage reaplus_investigate, and 14-client CLI setup.
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -10,23 +10,23 @@ import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 
 import {
-  rea_binary_hardening,
-  rea_byte_entropy,
-  rea_file_strings,
-  rea_toolchain_identify,
-  rea_pe_deep,
-  rea_elf_deep,
+  reaplus_binary_hardening,
+  reaplus_byte_entropy,
+  reaplus_file_strings,
+  reaplus_toolchain_identify,
+  reaplus_pe_deep,
+  reaplus_elf_deep,
 } from "../dist/rea-domains/binary-intel/BinaryIntel.js";
 import {
-  rea_apk_signature,
-  rea_model_inspect,
-  rea_wheel_inspect,
-  rea_evtx_inspect,
-  rea_yara_scan,
+  reaplus_apk_signature,
+  reaplus_model_inspect,
+  reaplus_wheel_inspect,
+  reaplus_evtx_inspect,
+  reaplus_yara_scan,
 } from "../dist/rea-domains/forensics/ForensicsIntel.js";
-import { rea_sqlite_snapshot, rea_sqlite_query } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
+import { reaplus_sqlite_snapshot, reaplus_sqlite_query } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
 import { EvidenceStore, sliceUtf8Safe } from "../dist/facade/evidenceBundle.js";
-import { rea_investigate } from "../dist/facade/investigate.js";
+import { reaplus_investigate } from "../dist/facade/investigate.js";
 import { ISTEMCI_IDLER, istemciBul } from "../dist/cli/setup.js";
 
 let DIR = "";
@@ -237,10 +237,10 @@ function buildRichElf() {
 }
 
 describe("P2 Deep Binary Intelligence (6 new tools)", () => {
-  it("rea_binary_hardening scores hardened PE32+ and ELF64 with CET/BTI + risks", () => {
+  it("reaplus_binary_hardening scores hardened PE32+ and ELF64 with CET/BTI + risks", () => {
     const pePath = join(DIR, "hardened.exe");
     writeFileSync(pePath, buildRichPe());
-    const peRes = rea_binary_hardening(pePath);
+    const peRes = reaplus_binary_hardening(pePath);
     assert.equal(peRes.ok, true, JSON.stringify(peRes));
     assert.equal(peRes.details.score, 100);
     assert.equal(peRes.details.grade, "A");
@@ -249,7 +249,7 @@ describe("P2 Deep Binary Intelligence (6 new tools)", () => {
 
     const elfPath = join(DIR, "hardened.elf");
     writeFileSync(elfPath, buildRichElf());
-    const elfRes = rea_binary_hardening(elfPath);
+    const elfRes = reaplus_binary_hardening(elfPath);
     assert.equal(elfRes.ok, true, JSON.stringify(elfRes));
     assert.equal(elfRes.details.mitigations.pie, true);
     assert.equal(elfRes.details.mitigations.nx, true);
@@ -259,25 +259,25 @@ describe("P2 Deep Binary Intelligence (6 new tools)", () => {
     assert.ok(elfRes.details.score >= 85);
   });
 
-  it("rea_byte_entropy detects high-entropy random/packed blobs and UPX verdict", () => {
+  it("reaplus_byte_entropy detects high-entropy random/packed blobs and UPX verdict", () => {
     const packed = Buffer.concat([Buffer.from("UPX!"), randomBytes(8192)]);
     const p = join(DIR, "packed.bin");
     writeFileSync(p, packed);
-    const res = rea_byte_entropy(p, 2048, 7.2);
+    const res = reaplus_byte_entropy(p, 2048, 7.2);
     assert.equal(res.ok, true);
     assert.ok(res.details.overall_entropy > 7.5);
     assert.equal(res.details.verdict, "packed_upx");
     assert.ok(res.details.high_entropy_regions.length >= 1);
   });
 
-  it("rea_file_strings extracts ASCII + UTF-16LE and redacts URL credentials & home paths", () => {
+  it("reaplus_file_strings extracts ASCII + UTF-16LE and redacts URL credentials & home paths", () => {
     const p = join(DIR, "strings.bin");
     const payload = Buffer.concat([
       Buffer.from("\0https://admin:topsecret@api.example.com/v1\0VirtualAlloc\0C:\\Users\\kngal\\secret.txt\0", "latin1"),
       Buffer.from("HKEY_LOCAL_MACHINE\\Software\\TestApp\0", "utf16le"),
     ]);
     writeFileSync(p, payload);
-    const res = rea_file_strings(p, { minLength: 5, limit: 50 });
+    const res = reaplus_file_strings(p, { minLength: 5, limit: 50 });
     assert.equal(res.ok, true);
     assert.ok(!JSON.stringify(res).includes("topsecret"), "URL password must be redacted");
     assert.ok(!JSON.stringify(res).includes("kngal"), "Windows username must be redacted");
@@ -286,12 +286,12 @@ describe("P2 Deep Binary Intelligence (6 new tools)", () => {
     assert.ok(res.details.iocs.registry_keys.some((k) => k.includes("HKEY_LOCAL_MACHINE")));
   });
 
-  it("rea_toolchain_identify detects Rust + cargo-auditable zlib deps + UniFFI + Nim/Zig/Fortran", () => {
+  it("reaplus_toolchain_identify detects Rust + cargo-auditable zlib deps + UniFFI + Nim/Zig/Fortran", () => {
     const peRust = buildRichPe({ withDepV0: true });
     Buffer.from("rustc/1.82.0\0rust_begin_unwind\0uniffi_demo_fn_hello\0").copy(peRust, 0x420);
     const p = join(DIR, "rust_app.exe");
     writeFileSync(p, peRust);
-    const res = rea_toolchain_identify(p);
+    const res = reaplus_toolchain_identify(p);
     assert.equal(res.ok, true);
     assert.equal(res.details.primary_toolchain, "rust");
     assert.equal(res.details.cargo_auditable_deps.length, 2);
@@ -300,7 +300,7 @@ describe("P2 Deep Binary Intelligence (6 new tools)", () => {
 
     const nimZig = join(DIR, "polyglot.bin");
     writeFileSync(nimZig, Buffer.from("nimRawQuit\0__zig_probe_stack\0_gfortran_st_write\0caml_startup\0stg_ap_p_fast\0"));
-    const poly = rea_toolchain_identify(nimZig);
+    const poly = reaplus_toolchain_identify(nimZig);
     const names = poly.details.detected.map((d) => d.toolchain);
     assert.ok(names.includes("nim"));
     assert.ok(names.includes("zig"));
@@ -309,10 +309,10 @@ describe("P2 Deep Binary Intelligence (6 new tools)", () => {
     assert.ok(names.includes("haskell-ghc"));
   });
 
-  it("rea_pe_deep extracts Authenticode CN, Load Config CFG flags, VersionInfo, and Manifest", () => {
+  it("reaplus_pe_deep extracts Authenticode CN, Load Config CFG flags, VersionInfo, and Manifest", () => {
     const p = join(DIR, "deep.exe");
     writeFileSync(p, buildRichPe());
-    const res = rea_pe_deep(p);
+    const res = reaplus_pe_deep(p);
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(res.details.cert_status, "signed");
     assert.equal(res.details.certificates[0].has_pkcs7_signed_data, true);
@@ -322,10 +322,10 @@ describe("P2 Deep Binary Intelligence (6 new tools)", () => {
     assert.match(res.details.manifest_xml, /<assembly/);
   });
 
-  it("rea_elf_deep extracts build-id, CET properties, .gnu_debuglink, and .comment", () => {
+  it("reaplus_elf_deep extracts build-id, CET properties, .gnu_debuglink, and .comment", () => {
     const p = join(DIR, "deep.elf");
     writeFileSync(p, buildRichElf());
-    const res = rea_elf_deep(p);
+    const res = reaplus_elf_deep(p);
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(res.details.build_id, "deadbeefcafebabe");
     assert.deepEqual(res.details.gnu_properties, ["X86_IBT", "X86_SHSTK"]);
@@ -335,7 +335,7 @@ describe("P2 Deep Binary Intelligence (6 new tools)", () => {
 });
 
 describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
-  it("rea_apk_signature parses APK v1 + v2 Signing Block & extracts signer X.509 CN", () => {
+  it("reaplus_apk_signature parses APK v1 + v2 Signing Block & extracts signer X.509 CN", () => {
     const fakeCert = Buffer.concat([Buffer.from([0x06, 0x03, 0x55, 0x04, 0x03, 0x0c, 11]), Buffer.from("Android App", "utf8")]);
     const certEntry = Buffer.alloc(4 + fakeCert.length);
     certEntry.writeUInt32LE(fakeCert.length, 0); fakeCert.copy(certEntry, 4);
@@ -369,14 +369,14 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
     ], sigBlock);
     const p = join(DIR, "signed.apk");
     writeFileSync(p, apkBuf);
-    const res = rea_apk_signature(p);
+    const res = reaplus_apk_signature(p);
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(res.details.schemes.v1, true);
     assert.equal(res.details.schemes.v2, true);
     assert.ok(res.details.signers.some((s) => s.scheme === "v2" && s.common_names.includes("Android App")));
   });
 
-  it("rea_model_inspect parses GGUF, Safetensors, and catches malicious Pickle RCE gadgets statically", () => {
+  it("reaplus_model_inspect parses GGUF, Safetensors, and catches malicious Pickle RCE gadgets statically", () => {
     // GGUF
     const gguf = Buffer.alloc(32, 0);
     gguf.write("GGUF", 0, "ascii");
@@ -385,7 +385,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
     gguf.writeBigUInt64LE(0n, 16);
     const gp = join(DIR, "mini.gguf");
     writeFileSync(gp, gguf);
-    const gr = rea_model_inspect(gp);
+    const gr = reaplus_model_inspect(gp);
     assert.equal(gr.ok, true);
     assert.equal(gr.details.format, "gguf");
     assert.equal(gr.details.tensor_count, 42);
@@ -396,7 +396,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
     stHdr.writeBigUInt64LE(BigInt(stJson.length), 0);
     const sp = join(DIR, "mini.safetensors");
     writeFileSync(sp, Buffer.concat([stHdr, stJson, Buffer.alloc(64)]));
-    const sr = rea_model_inspect(sp);
+    const sr = reaplus_model_inspect(sp);
     assert.equal(sr.ok, true);
     assert.equal(sr.details.format, "safetensors");
     assert.equal(sr.details.estimated_parameters, 32);
@@ -412,13 +412,13 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
     ]);
     const pp = join(DIR, "evil.pkl");
     writeFileSync(pp, evilPkl);
-    const pr = rea_model_inspect(pp);
+    const pr = reaplus_model_inspect(pp);
     assert.equal(pr.ok, true);
     assert.equal(pr.details.risk, "critical");
     assert.ok(pr.details.findings.some((f) => f.includes("os.system")));
   });
 
-  it("rea_wheel_inspect cryptographically verifies .whl RECORD SHA-256 and catches tampered files", () => {
+  it("reaplus_wheel_inspect cryptographically verifies .whl RECORD SHA-256 and catches tampered files", () => {
     const goodCode = Buffer.from("print('hello')\n", "utf8");
     const goodHash = createHash("sha256").update(goodCode).digest("base64url");
     const tamperedCode = Buffer.from("print('hacked')\n", "utf8");
@@ -438,7 +438,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
     ]);
     const p = join(DIR, "demo-1.0.0-py3-none-any.whl");
     writeFileSync(p, whl);
-    const res = rea_wheel_inspect(p);
+    const res = reaplus_wheel_inspect(p);
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(res.details.name, "demo-pkg");
     assert.equal(res.details.record_verification.verified_count, 1);
@@ -448,7 +448,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
     assert.ok(res.details.native_extensions.includes("pkg/native.pyd"));
   });
 
-  it("rea_evtx_inspect parses EVTX header, chunk, FILETIME timestamp, and UTF-16LE event strings", () => {
+  it("reaplus_evtx_inspect parses EVTX header, chunk, FILETIME timestamp, and UTF-16LE event strings", () => {
     const evtx = Buffer.alloc(4096 + 65536, 0);
     evtx.write("ElfFile\0", 0, "ascii");
     evtx.writeUInt32LE(128, 32);
@@ -473,7 +473,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
 
     const p = join(DIR, "sec.evtx");
     writeFileSync(p, evtx);
-    const res = rea_evtx_inspect(p);
+    const res = reaplus_evtx_inspect(p);
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(res.details.parsed_chunks, 1);
     assert.equal(res.details.total_records, 1);
@@ -481,7 +481,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
     assert.ok(res.details.security_highlights.some((h) => h.event_id === 4688));
   });
 
-  it("rea_yara_scan matches text/nocase/wide/hex-wildcard rules via built-in YARA-Lite engine", () => {
+  it("reaplus_yara_scan matches text/nocase/wide/hex-wildcard rules via built-in YARA-Lite engine", () => {
     const sample = join(DIR, "sample.bin");
     writeFileSync(sample, Buffer.concat([
       Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
@@ -504,7 +504,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
           $x
       }
     `;
-    const res = rea_yara_scan(sample, rule);
+    const res = reaplus_yara_scan(sample, rule);
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(res.details.matches.length, 1);
     assert.equal(res.details.matches[0].rule, "TestCombo");
@@ -512,7 +512,7 @@ describe("P2 Forensics, ML, APK, Wheel, EVTX & YARA (5 new tools)", () => {
 });
 
 describe("P2 Core Upgrades (SQLite node:sqlite, Ghidra Batch, EvidenceStore, Super-Triage, 14-client CLI)", () => {
-  it("SQLite snapshot returns full schema via node:sqlite and rea_sqlite_query blocks writes", async () => {
+  it("SQLite snapshot returns full schema via node:sqlite and reaplus_sqlite_query blocks writes", async () => {
     let DatabaseSyncCtor = null;
     try {
       const mod = await import("node:sqlite");
@@ -524,15 +524,15 @@ describe("P2 Core Upgrades (SQLite node:sqlite, Ghidra Batch, EvidenceStore, Sup
     if (!DatabaseSyncCtor) {
       // Node 20 fallback: verify write-blocking gate even without node:sqlite
       writeFileSync(dbPath, Buffer.alloc(512, 0));
-      assert.equal(rea_sqlite_query(dbPath, "DELETE FROM users").ok, false);
-      assert.equal(rea_sqlite_query(dbPath, "SELECT 1; DROP TABLE users").ok, false);
+      assert.equal(reaplus_sqlite_query(dbPath, "DELETE FROM users").ok, false);
+      assert.equal(reaplus_sqlite_query(dbPath, "SELECT 1; DROP TABLE users").ok, false);
       return;
     }
     const db = new DatabaseSyncCtor(dbPath);
     db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO users VALUES (1, 'alice'), (2, 'bob'); CREATE INDEX idx_name ON users(name);");
     db.close();
 
-    const snap = rea_sqlite_snapshot(dbPath);
+    const snap = reaplus_sqlite_snapshot(dbPath);
     assert.equal(snap.ok, true, JSON.stringify(snap));
     assert.equal(snap.details.engine, "node:sqlite");
     assert.deepEqual(snap.tablolar, ["users"]);
@@ -540,15 +540,15 @@ describe("P2 Core Upgrades (SQLite node:sqlite, Ghidra Batch, EvidenceStore, Sup
     assert.ok(snap.details.indexes.includes("idx_name"));
     assert.equal(snap.details.schemas.users.length, 2);
 
-    const q = rea_sqlite_query(dbPath, "SELECT id, name FROM users ORDER BY id");
+    const q = reaplus_sqlite_query(dbPath, "SELECT id, name FROM users ORDER BY id");
     assert.equal(q.ok, true, JSON.stringify(q));
     assert.equal(q.details.row_count, 2);
     assert.equal(q.details.rows[0].name, "alice");
 
     // Must block write/DDL/multi-statement SQL
-    assert.equal(rea_sqlite_query(dbPath, "DELETE FROM users").ok, false);
-    assert.equal(rea_sqlite_query(dbPath, "SELECT 1; DROP TABLE users").ok, false);
-    assert.equal(rea_sqlite_query(dbPath, "PRAGMA journal_mode = WAL").ok, false);
+    assert.equal(reaplus_sqlite_query(dbPath, "DELETE FROM users").ok, false);
+    assert.equal(reaplus_sqlite_query(dbPath, "SELECT 1; DROP TABLE users").ok, false);
+    assert.equal(reaplus_sqlite_query(dbPath, "PRAGMA journal_mode = WAL").ok, false);
   });
 
   it("Ghidra single-import DumpBatchDecompile.py asset is built into dist", () => {
@@ -575,16 +575,16 @@ describe("P2 Core Upgrades (SQLite node:sqlite, Ghidra Batch, EvidenceStore, Sup
     assert.equal(s.nextByteOffset, null);
   });
 
-  it("rea_investigate enriches triage plan with live offline intelligence (entropy, hardening, toolchain)", () => {
+  it("reaplus_investigate enriches triage plan with live offline intelligence (entropy, hardening, toolchain)", () => {
     const pePath = join(DIR, "triage.exe");
     writeFileSync(pePath, buildRichPe());
-    const res = rea_investigate(pePath);
+    const res = reaplus_investigate(pePath);
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(res.tip, "pe");
     assert.ok(res.intelligence, "intelligence enrichment must be present");
     assert.equal(res.intelligence.hardening_score, 100);
     assert.equal(res.intelligence.hardening_grade, "A");
-    assert.ok(res.intelligence.recommended_tools.includes("rea_pe_deep"));
+    assert.ok(res.intelligence.recommended_tools.includes("reaplus_pe_deep"));
   });
 
   it("CLI setup supports 16 AI/IDE clients including claude-code, cline, roo, zed, gemini, antigravity, muse, pi", () => {

@@ -12,10 +12,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import http from "node:http";
-import { rea_behavior_timeline } from "../dist/rea-domains/behavior/BehaviorTimeline.js";
-import { rea_scan_repo } from "../dist/rea-domains/reposcan/RepoScan.js";
-import { resolveJadxCommand, rea_jadx_manifest } from "../dist/rea-domains/android/JadxBridge.js";
-import { rea_pdb_yolu, rea_pdb_indir } from "../dist/rea-domains/typedef/PdbReader.js";
+import { reaplus_behavior_timeline } from "../dist/rea-domains/behavior/BehaviorTimeline.js";
+import { reaplus_scan_repo } from "../dist/rea-domains/reposcan/RepoScan.js";
+import { resolveJadxCommand, reaplus_jadx_manifest } from "../dist/rea-domains/android/JadxBridge.js";
+import { reaplus_pdb_yolu, reaplus_pdb_indir } from "../dist/rea-domains/typedef/PdbReader.js";
 
 // Kök + derlenmiş CLI + corpus fixture yolları (yalnız okuma; yazma yok).
 const kok = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -59,12 +59,12 @@ describe("senaryo 1: PE triage (analyze-pe, gerçek mini_pe_x64.exe)", () => {
   });
 });
 
-describe("senaryo 2: APK manifest (rea_jadx_manifest, sahte.apk)", () => {
+describe("senaryo 2: APK manifest (reaplus_jadx_manifest, sahte.apk)", () => {
   // jadx kuruluysa gerçek parse, yoksa dürüst kapı (CI/offline yeşil kalır).
   const jadxVar = resolveJadxCommand(process.env, process.platform) !== null;
 
   it(jadxVar ? "paket adını gerçek parse ile çözer" : "jadx yoksa capability_unsupported verir", () => {
-    const r = rea_jadx_manifest(APK);
+    const r = reaplus_jadx_manifest(APK);
     if (!jadxVar) {
       assert.equal(r.ok, false);
       assert.equal(r.code, "capability_unsupported");
@@ -79,17 +79,17 @@ describe("senaryo 2: APK manifest (rea_jadx_manifest, sahte.apk)", () => {
 
   // Olmayan APK her makinede aynı kapıya takılır (araçtan bağımsız).
   it("olmayan APK capability_unsupported verir", () => {
-    const r = rea_jadx_manifest(join(tmpdir(), "kesin-olmayan-docs-9f3k2.apk"));
+    const r = reaplus_jadx_manifest(join(tmpdir(), "kesin-olmayan-docs-9f3k2.apk"));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.neden, /APK yok/);
   });
 });
 
-describe("senaryo 3: davranış profili (rea_behavior_timeline, saf fonksiyon)", () => {
+describe("senaryo 3: davranış profili (reaplus_behavior_timeline, saf fonksiyon)", () => {
   // Sabit 4 olay: kaynak önceliği + ilk/son + top_api özeti tutmalı.
   it("sıralama ve özet beklenen değerleri verir", () => {
-    const r = rea_behavior_timeline([
+    const r = reaplus_behavior_timeline([
       { kaynak: "api", zaman: 3, detay: "CreateFileW" },
       { kaynak: "net", zaman: 1, detay: "dns:ornek.test" },
       { kaynak: "api", zaman: 2, detay: "CreateFileW" },
@@ -106,13 +106,13 @@ describe("senaryo 3: davranış profili (rea_behavior_timeline, saf fonksiyon)",
 
   // Boş liste kapıdan döner (uydurma timeline yok).
   it("boş liste capability_unsupported verir", () => {
-    const r = rea_behavior_timeline([]);
+    const r = reaplus_behavior_timeline([]);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 });
 
-describe("senaryo 4: repo tarama (rea_scan_repo, 5 sihirli dosya)", () => {
+describe("senaryo 4: repo tarama (reaplus_scan_repo, 5 sihirli dosya)", () => {
   // Karışık sahne: PE+ELF+APK+JS+WASM sihir baytlı 5 dosya tmp dizinde.
   function sahne() {
     const dir = mkdtempSync(join(tmpdir(), "rea-docs-reposcan-"));
@@ -129,7 +129,7 @@ describe("senaryo 4: repo tarama (rea_scan_repo, 5 sihirli dosya)", () => {
   it("tip sayımı + plan + özet tutar", async () => {
     const dir = sahne();
     try {
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.deepEqual(r.details.tipler, { pe: 1, elf: 1, apk: 1, js: 1, wasm: 1 });
       assert.equal(r.details.planlar.length, 5);
@@ -143,7 +143,7 @@ describe("senaryo 4: repo tarama (rea_scan_repo, 5 sihirli dosya)", () => {
     const dir = mkdtempSync(join(tmpdir(), "rea-docs-bos-"));
     try {
       writeFileSync(join(dir, "not.txt"), "desteklenmeyen uzantı");
-      const r = await rea_scan_repo(dir);
+      const r = await reaplus_scan_repo(dir);
       assert.equal(r.ok, true);
       assert.deepEqual(r.details.dosyalar, []);
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -224,7 +224,7 @@ describe("senaryo 5: PDB indirme (yerel sembol sunucusu, ağ yok)", () => {
 
   // CodeView'dan PDB adı + GUID + yaş çözülür (kişisel yol assert edilmez).
   it("pdb_yolu guid+yaş çözer", () => {
-    const r = rea_pdb_yolu(PE_DBG);
+    const r = reaplus_pdb_yolu(PE_DBG);
     assert.equal(r.ok, true);
     assert.equal(r.pdb, PDB_AD);
     assert.equal(r.guid, GUID);
@@ -240,14 +240,14 @@ describe("senaryo 5: PDB indirme (yerel sembol sunucusu, ağ yok)", () => {
     const cache = join(KOK, "cache");
     try {
       const taban = `http://127.0.0.1:${srv.address().port}`;
-      const ilk = await rea_pdb_indir(PE_DBG, { cacheDir: cache, serverUrl: taban });
+      const ilk = await reaplus_pdb_indir(PE_DBG, { cacheDir: cache, serverUrl: taban });
       assert.equal(ilk.ok, true);
       assert.equal(sayac, 1);
       assert.match(ilk.url, new RegExp(`${PDB_AD}/${SIG}/${PDB_AD}$`));
       assert.equal(basename(ilk.yol), PDB_AD);
       assert.ok(existsSync(ilk.yol), "indirilen dosya yazılmalı");
       assert.equal(ilk.cache, false);
-      const ikinci = await rea_pdb_indir(PE_DBG, { cacheDir: cache, serverUrl: taban });
+      const ikinci = await reaplus_pdb_indir(PE_DBG, { cacheDir: cache, serverUrl: taban });
       assert.equal(ikinci.ok, true);
       assert.equal(ikinci.cache, true);
       assert.equal(sayac, 1, "önbellek hit: ağa gidilmemeli");
@@ -263,7 +263,7 @@ describe("senaryo 5: PDB indirme (yerel sembol sunucusu, ağ yok)", () => {
     await new Promise((cöz) => srv.listen(0, "127.0.0.1", cöz));
     const cache = join(KOK, "cache-bozuk");
     try {
-      const r = await rea_pdb_indir(PE_DBG, { cacheDir: cache, serverUrl: `http://127.0.0.1:${srv.address().port}` });
+      const r = await reaplus_pdb_indir(PE_DBG, { cacheDir: cache, serverUrl: `http://127.0.0.1:${srv.address().port}` });
       assert.equal(r.ok, false);
       assert.equal(r.code, "butunluk_hatasi");
       assert.equal(existsSync(join(cache, PDB_AD, SIG, PDB_AD)), false);

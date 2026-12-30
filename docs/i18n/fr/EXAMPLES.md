@@ -48,21 +48,21 @@ Si `jadx` est installé (sinon `capability_unsupported` + un indice d'installati
 aucun manifeste inventé n'est produit) :
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 Sortie attendue (exécution réelle, jadx 1.x) :
 
 ```json
-{"ok":true,"arac":"rea_jadx_manifest","apk":"tests/corpus/sahte.apk",
+{"ok":true,"arac":"reaplus_jadx_manifest","apk":"tests/corpus/sahte.apk",
  "paket":"com.ornek.sahte","izinler":[],"aktiviteler":[]}
 ```
 
 Ce que cela signifie : jadx ouvre les sources avec `--no-src` puis analyse
 `AndroidManifest.xml` ; l'APK de corpus factice contient un nom de paquet mais aucune
 permission ni activité — dans une application réelle, on y listerait des permissions
-comme `INTERNET` et des activités comme `.MainActivity`. Avec `rea_jadx_classes` on
-descend vers la liste des classes, avec `rea_jadx_decompile` vers la source d'une seule classe.
+comme `INTERNET` et des activités comme `.MainActivity`. Avec `reaplus_jadx_classes` on
+descend vers la liste des classes, avec `reaplus_jadx_decompile` vers la source d'une seule classe.
 
 ## 3) Profil comportemental — « ordonner les événements sur une chronologie »
 
@@ -70,7 +70,7 @@ Fonction pure, sans exécution — ordonne les événements API/syscall/net/fich
 par priorité de source, et produit un résumé premier/dernier + top-5 des API :
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -95,8 +95,8 @@ Détection PE/ELF/APK/JS/WASM par octets magiques + indice d'extension, suggesti
 plan en 5 fichiers (entièrement hors ligne, `.git`/`node_modules`/`dist` ignorés) :
 
 ```bash
-node -e "import('node:fs').then(async fs=>{const {rea_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
-const r=await rea_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
+node -e "import('node:fs').then(async fs=>{const {reaplus_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
+const r=await reaplus_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
 ```
 
 Exécution réelle dans un répertoire de 5 fichiers magiques :
@@ -116,13 +116,13 @@ Sans cible / répertoire vide : liste vide (`ok:true`) ; répertoire inexistant 
 Étape 1 — résoudre l'identité PDB depuis le record CodeView RSDS (lecture seule) :
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-bilgili.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-bilgili.exe>'))))"
 ```
 
 Exécution réelle sur un PE avec informations de débogage (exemple produit localement) :
 
 ```json
-{"ok":true,"arac":"rea_pdb_yolu","pdb":"ornek_test.pdb",
+{"ok":true,"arac":"reaplus_pdb_yolu","pdb":"ornek_test.pdb",
  "guid":"ABCDEF01-2345-6789-ABCD-EF0123456789","yas":1}
 ```
 

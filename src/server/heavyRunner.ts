@@ -2,7 +2,7 @@ import { fork, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 // Uzun surebilen, disariya surec acan arac aileleri.
-const AGIR = /^rea_(ghidra|jadx|apktool|ida|r2|cutter|kuna|managed|macho|unpack|adb|flutter|go|pcap|angr|afl|lldb|ttd)_/;
+const AGIR = /^reaplus_(ghidra|jadx|apktool|ida|r2|cutter|kuna|managed|macho|unpack|adb|flutter|go|pcap|angr|afl|lldb|ttd)_/;
 
 export function agirMi(ad: string): boolean {
   return process.env["REA_HEAVY_CHILD"] !== "1" && process.env["REA_WORKERS"] !== "0" && AGIR.test(ad);

@@ -12,10 +12,10 @@ import {
   collectClassFqcns,
   resolveJadxCommand,
   resolveJavaCommand,
-  rea_jadx_manifest,
-  rea_jadx_classes,
-  rea_jadx_decompile,
-  rea_jadx_full,
+  reaplus_jadx_manifest,
+  reaplus_jadx_classes,
+  reaplus_jadx_decompile,
+  reaplus_jadx_full,
 } from "../dist/rea-domains/android/JadxBridge.js";
 
 const INLINE_MANIFEST = `<?xml version="1.0" encoding="utf-8"?>
@@ -119,7 +119,7 @@ test("java keşfi: JAVA_HOME yoksa PATH java'sına düşer", () => {
 
 test("araç yok dalı: manifest throw etmeden capability_unsupported döner (gerçek jadx koşulmaz)", () => {
   aracYokEnv(() => {
-    const r = rea_jadx_manifest(sahteApk());
+    const r = reaplus_jadx_manifest(sahteApk());
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.neden, /jadx bulunamadı/);
@@ -129,7 +129,7 @@ test("araç yok dalı: manifest throw etmeden capability_unsupported döner (ger
 test("araç yok dalı: classes ve decompile de capability_unsupported döner", () => {
   aracYokEnv(() => {
     const apk = sahteApk();
-    for (const r of [rea_jadx_classes(apk), rea_jadx_decompile(apk, "com.ornek.MainActivity", join(tmpdir(), "jadx-cik-9f3k2"))]) {
+    for (const r of [reaplus_jadx_classes(apk), reaplus_jadx_decompile(apk, "com.ornek.MainActivity", join(tmpdir(), "jadx-cik-9f3k2"))]) {
       assert.equal(r.ok, false);
       assert.equal(r.code, "capability_unsupported");
     }
@@ -139,7 +139,7 @@ test("araç yok dalı: classes ve decompile de capability_unsupported döner", (
 test("araç yok dalı: full, önceden dolu çıktı dizinindeki eski .java'yı başarı saymaz", () => {
   aracYokEnv(() => {
     const dolu = sahteSources(); // içinde önceden var olan 2 .java
-    const r = rea_jadx_full(sahteApk(), dolu);
+    const r = reaplus_jadx_full(sahteApk(), dolu);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -196,7 +196,7 @@ const SAHTE_JADX_KISMI_HATA = {
 
 test("kısmi hata: exit=1 + finished-with-errors varken classes üretilen çıktıyla ok:true ve hatalı sayısını taşır", () => {
   sahteJadxEnv(SAHTE_JADX_KISMI_HATA, () => {
-    const r = rea_jadx_classes(sahteApk());
+    const r = reaplus_jadx_classes(sahteApk());
     assert.equal(r.ok, true);
     assert.equal(r.toplam_sinif, 1);
     assert.equal(r.hatali_sinif, 7);
@@ -206,7 +206,7 @@ test("kısmi hata: exit=1 + finished-with-errors varken classes üretilen çıkt
 test("kısmi hata: full da ok:true döner (yeni .java sayılır, hata sayısı taşınır)", () => {
   sahteJadxEnv(SAHTE_JADX_KISMI_HATA, () => {
     const cik = join(mkdtempSync(join(tmpdir(), "jadx-full-cik-")), "yeni");
-    const r = rea_jadx_full(sahteApk(), cik);
+    const r = reaplus_jadx_full(sahteApk(), cik);
     assert.equal(r.ok, true);
     assert.equal(r.java_dosya_sayisi, 1);
     assert.equal(r.hatali_sinif, 7);
@@ -215,7 +215,7 @@ test("kısmi hata: full da ok:true döner (yeni .java sayılır, hata sayısı t
 
 test("kısmi hata: manifest de ok:true döner (manifest üretildiyse kaynak hatası engellemez)", () => {
   sahteJadxEnv(SAHTE_JADX_KISMI_HATA, () => {
-    const r = rea_jadx_manifest(sahteApk());
+    const r = reaplus_jadx_manifest(sahteApk());
     assert.equal(r.ok, true);
     assert.equal(r.paket, "com.ornek.uygulama");
     assert.equal(r.hatali_sinif, 7);
@@ -228,7 +228,7 @@ test("kısmi hata ama çıktı yok: classes dürüstçe ok:false kalır (sıfır
     posix: "#!/bin/sh\necho \"ERROR - finished with errors, count: 7\"\nexit 1\n",
   };
   sahteJadxEnv(bos, () => {
-    const r = rea_jadx_classes(sahteApk());
+    const r = reaplus_jadx_classes(sahteApk());
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -237,10 +237,10 @@ test("kısmi hata ama çıktı yok: classes dürüstçe ok:false kalır (sıfır
 test("APK yokluğu: dört araç da açık ok:false döner, throw etmez", () => {
   const olmayan = join(tmpdir(), "kesin-olmayan-9f3k2.apk");
   for (const r of [
-    rea_jadx_manifest(olmayan),
-    rea_jadx_classes(olmayan),
-    rea_jadx_decompile(olmayan, "com.ornek.MainActivity", join(tmpdir(), "jadx-cik-9f3k2")),
-    rea_jadx_full(olmayan, join(tmpdir(), "jadx-cik-9f3k2")),
+    reaplus_jadx_manifest(olmayan),
+    reaplus_jadx_classes(olmayan),
+    reaplus_jadx_decompile(olmayan, "com.ornek.MainActivity", join(tmpdir(), "jadx-cik-9f3k2")),
+    reaplus_jadx_full(olmayan, join(tmpdir(), "jadx-cik-9f3k2")),
   ]) {
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");

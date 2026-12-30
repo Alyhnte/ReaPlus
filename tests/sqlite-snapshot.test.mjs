@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { rea_sqlite_snapshot } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
+import { reaplus_sqlite_snapshot } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
 
 function dizin() {
   return mkdtempSync(join(tmpdir(), "rea-sqlite-"));
@@ -85,14 +85,14 @@ function cliIle(yol) {
   return !r.error && r.status === 0;
 }
 
-describe("rea_sqlite_snapshot", () => {
+describe("reaplus_sqlite_snapshot", () => {
   it("basliktan sayfa boyutunu ve sema tablosundan tablo adlarini cozer", () => {
     const yol = join(dizin(), "mini.sqlite");
     const cli = cliIle(yol);
     if (!cli) writeFileSync(yol, minimalSqlite());
-    const r = rea_sqlite_snapshot(yol);
+    const r = reaplus_sqlite_snapshot(yol);
     assert.equal(r.ok, true);
-    assert.equal(r.arac, "rea_sqlite_snapshot");
+    assert.equal(r.arac, "reaplus_sqlite_snapshot");
     assert.ok(r.sayfaBoyutu >= 512);
     assert.ok(r.sayfaBoyutu % 2 === 0 || r.sayfaBoyutu === 1);
     assert.deepEqual([...r.tablolar].sort(), ["wave18_alpha", "wave18_beta"]);
@@ -101,9 +101,9 @@ describe("rea_sqlite_snapshot", () => {
   it("sqlite olmayan dosya capability_unsupported verir", () => {
     const yol = join(dizin(), "not.db");
     writeFileSync(yol, Buffer.from("SQLite format 3 ama null ve sayfa yok"));
-    const r = rea_sqlite_snapshot(yol);
+    const r = reaplus_sqlite_snapshot(yol);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
-    assert.equal(rea_sqlite_snapshot(join(dizin(), "yok.db")).code, "capability_unsupported");
+    assert.equal(reaplus_sqlite_snapshot(join(dizin(), "yok.db")).code, "capability_unsupported");
   });
 });

@@ -1,17 +1,17 @@
 // CoreReIntel.ts — Pillar 1: Zero-dependency Pure-TS Reverse Engineering Arsenal.
 // Tools:
-//   1. rea_crypto_constants     — findcrypt-style scanner for 20+ cryptographic tables/IVs/constants
-//   2. rea_anti_analysis_scan   — static Anti-Debug, Anti-VM/Sandbox, Anti-Frida & Anti-Root detector
-//   3. rea_string_deobfuscate   — stack-string reconstructor, XOR sweep/key decode, ROT/ADD & Base64/Hex extractor
-//   4. rea_protobuf_wire_decode — schemaless Protobuf wire-format recursive decoder + inferred .proto skeleton
+//   1. reaplus_crypto_constants     — findcrypt-style scanner for 20+ cryptographic tables/IVs/constants
+//   2. reaplus_anti_analysis_scan   — static Anti-Debug, Anti-VM/Sandbox, Anti-Frida & Anti-Root detector
+//   3. reaplus_string_deobfuscate   — stack-string reconstructor, XOR sweep/key decode, ROT/ADD & Base64/Hex extractor
+//   4. reaplus_protobuf_wire_decode — schemaless Protobuf wire-format recursive decoder + inferred .proto skeleton
 import fs from "node:fs";
 import path from "node:path";
 
 export const CORE_RE_INTEL_TOOLS = [
-  "rea_crypto_constants",
-  "rea_anti_analysis_scan",
-  "rea_string_deobfuscate",
-  "rea_protobuf_wire_decode",
+  "reaplus_crypto_constants",
+  "reaplus_anti_analysis_scan",
+  "reaplus_string_deobfuscate",
+  "reaplus_protobuf_wire_decode",
 ] as const;
 
 const MAX_READ_CAP = 32 * 1024 * 1024;
@@ -92,7 +92,7 @@ function hexBuf(hex: string): Buffer {
 }
 
 // ---------------------------------------------------------------------------
-// 1. rea_crypto_constants (findcrypt-style zero-dep scanner)
+// 1. reaplus_crypto_constants (findcrypt-style zero-dep scanner)
 // ---------------------------------------------------------------------------
 
 interface CryptoSig {
@@ -134,7 +134,7 @@ const CRYPTO_SIGNATURES: CryptoSig[] = [
   { algorithm: "Base64", constant: "URL-Safe Base64 Alphabet", endian: "ascii", confidence: "high", pattern: Buffer.from("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", "ascii") },
 ];
 
-export function rea_crypto_constants(inputPath: string, opts: { max_bytes?: number; max_hits?: number } = {}) {
+export function reaplus_crypto_constants(inputPath: string, opts: { max_bytes?: number; max_hits?: number } = {}) {
   const rd = readBounded(inputPath, opts.max_bytes ?? DEFAULT_SCAN_BYTES);
   if ("error" in rd) return { ok: false as const, code: "invalid_target", reason: rd.error };
 
@@ -198,7 +198,7 @@ export function rea_crypto_constants(inputPath: string, opts: { max_bytes?: numb
 
   return {
     ok: true as const,
-    tool: "rea_crypto_constants",
+    tool: "reaplus_crypto_constants",
     path: path.resolve(inputPath),
     summary:
       detectedAlgos.length > 0
@@ -217,7 +217,7 @@ export function rea_crypto_constants(inputPath: string, opts: { max_bytes?: numb
 }
 
 // ---------------------------------------------------------------------------
-// 2. rea_anti_analysis_scan (Anti-Debug / Anti-VM / Anti-Frida / Anti-Root)
+// 2. reaplus_anti_analysis_scan (Anti-Debug / Anti-VM / Anti-Frida / Anti-Root)
 // ---------------------------------------------------------------------------
 
 interface AntiRule {
@@ -272,7 +272,7 @@ const OPCODE_RULES: Array<{ category: AntiRule["category"]; indicator: string; b
   { category: "anti_vm_sandbox", indicator: "RDTSC + CPUID timing/hypervisor pair", bytes: hexBuf("0f31"), severity: "low", note: "RDTSC instruction presence (check near CPUID 0F A2)" },
 ];
 
-export function rea_anti_analysis_scan(inputPath: string, opts: { max_bytes?: number } = {}) {
+export function reaplus_anti_analysis_scan(inputPath: string, opts: { max_bytes?: number } = {}) {
   const rd = readBounded(inputPath, opts.max_bytes ?? DEFAULT_SCAN_BYTES);
   if ("error" in rd) return { ok: false as const, code: "invalid_target", reason: rd.error };
 
@@ -351,7 +351,7 @@ export function rea_anti_analysis_scan(inputPath: string, opts: { max_bytes?: nu
 
   return {
     ok: true as const,
-    tool: "rea_anti_analysis_scan",
+    tool: "reaplus_anti_analysis_scan",
     path: path.resolve(inputPath),
     summary:
       findings.length > 0
@@ -367,7 +367,7 @@ export function rea_anti_analysis_scan(inputPath: string, opts: { max_bytes?: nu
 }
 
 // ---------------------------------------------------------------------------
-// 3. rea_string_deobfuscate (Stack strings + XOR sweep + ROT + Base64/Hex)
+// 3. reaplus_string_deobfuscate (Stack strings + XOR sweep + ROT + Base64/Hex)
 // ---------------------------------------------------------------------------
 
 const HIGH_SIGNAL_MOTIFS = [
@@ -467,7 +467,7 @@ function extractStackStrings(buf: Buffer, minLen: number, maxOut: number): Array
   return results;
 }
 
-export function rea_string_deobfuscate(
+export function reaplus_string_deobfuscate(
   inputPath: string,
   opts: { max_bytes?: number; min_len?: number; xor_key?: string; max_results?: number } = {},
 ) {
@@ -573,7 +573,7 @@ export function rea_string_deobfuscate(
 
   return {
     ok: true as const,
-    tool: "rea_string_deobfuscate",
+    tool: "reaplus_string_deobfuscate",
     path: path.resolve(inputPath),
     summary: `Recovered ${totalRecovered} obfuscated string(s): stack=${stackStrings.length}, xor_sweep=${xorHits.length}, explicit_xor=${explicitXor.length}, shift=${shiftHits.length}, base64=${base64Decoded.length}.`,
     details: {
@@ -588,7 +588,7 @@ export function rea_string_deobfuscate(
 }
 
 // ---------------------------------------------------------------------------
-// 4. rea_protobuf_wire_decode (Schemaless Protobuf Wire Decoder + .proto gen)
+// 4. reaplus_protobuf_wire_decode (Schemaless Protobuf Wire Decoder + .proto gen)
 // ---------------------------------------------------------------------------
 
 interface ProtoField {
@@ -737,7 +737,7 @@ function buildProtoSkeleton(fields: ProtoField[], msgName = "DecodedMessage", in
   return lines.join("\n");
 }
 
-export function rea_protobuf_wire_decode(
+export function reaplus_protobuf_wire_decode(
   input: string,
   opts: { encoding?: "auto" | "hex" | "base64" | "file"; offset?: number; length?: number; max_depth?: number } = {},
 ) {
@@ -783,7 +783,7 @@ export function rea_protobuf_wire_decode(
   const protoSkeleton = `syntax = "proto3";\n\n${buildProtoSkeleton(decoded.fields)}`;
   return {
     ok: true as const,
-    tool: "rea_protobuf_wire_decode",
+    tool: "reaplus_protobuf_wire_decode",
     summary: `Decoded ${decoded.fields.length} Protobuf field(s) from ${buf.length} bytes${grpcFraming ? " (unwrapped gRPC frame)" : ""}.`,
     details: {
       bytes_len: buf.length,

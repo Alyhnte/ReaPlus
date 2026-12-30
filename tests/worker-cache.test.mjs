@@ -10,7 +10,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ResultCache, WorkerPool, dosyaHashi, runProbes } from "../dist/facade/workerCache.js";
-import { rea_scan_repo, reposcanSonucCache, reposcanIsciHavuzu } from "../dist/rea-domains/reposcan/RepoScan.js";
+import { reaplus_scan_repo, reposcanSonucCache, reposcanIsciHavuzu } from "../dist/rea-domains/reposcan/RepoScan.js";
 
 // Kısa uyku: cache ıskalamadaki pahalı işi taklit eder.
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -231,7 +231,7 @@ describe("WorkerPool kalıcılık", () => {
 });
 
 describe("RepoScan canli worker-cache bagi (Dalga I/2)", () => {
-  // Baglanan yol: rea_scan_repo dosya cozumunu paylasilan ResultCache +
+  // Baglanan yol: reaplus_scan_repo dosya cozumunu paylasilan ResultCache +
   // kalici WorkerPool uzerinden kosar. Sayac kaniti = cache/havuz delta'lari.
   // (Turkce karaktersiz yazildi: dosya duzeni ASCII kilitli.)
   const h = (hex) => Buffer.from(hex, "hex");
@@ -251,7 +251,7 @@ describe("RepoScan canli worker-cache bagi (Dalga I/2)", () => {
       const v0 = reposcanSonucCache.vurus;
       const i0 = reposcanSonucCache.iskalama;
       const h0 = reposcanIsciHavuzu.tamamlanan;
-      const ilk = await rea_scan_repo(dir);
+      const ilk = await reaplus_scan_repo(dir);
       assert.equal(ilk.ok, true);
       assert.equal(ilk.details.dosyalar.length, 5);
       assert.equal(reposcanSonucCache.iskalama - i0, 5);
@@ -260,7 +260,7 @@ describe("RepoScan canli worker-cache bagi (Dalga I/2)", () => {
       const v1 = reposcanSonucCache.vurus;
       const i1 = reposcanSonucCache.iskalama;
       const h1 = reposcanIsciHavuzu.tamamlanan;
-      const ikinci = await rea_scan_repo(dir);
+      const ikinci = await reaplus_scan_repo(dir);
       assert.equal(ikinci.ok, true);
       assert.deepEqual(ikinci, ilk); // davranis birebir ayni
       assert.equal(reposcanSonucCache.vurus - v1, 5); // sayac kaniti
@@ -275,14 +275,14 @@ describe("RepoScan canli worker-cache bagi (Dalga I/2)", () => {
     const eski = process.env.REA_CACHE;
     const dir = besliSahne("c");
     try {
-      const acik = await rea_scan_repo(dir);
+      const acik = await reaplus_scan_repo(dir);
       assert.equal(acik.ok, true);
       process.env.REA_CACHE = "0";
       const v0 = reposcanSonucCache.vurus;
       const i0 = reposcanSonucCache.iskalama;
       const b0 = reposcanSonucCache.boyut();
-      const r1 = await rea_scan_repo(dir);
-      const r2 = await rea_scan_repo(dir);
+      const r1 = await reaplus_scan_repo(dir);
+      const r2 = await reaplus_scan_repo(dir);
       assert.deepEqual(r1, acik);
       assert.deepEqual(r2, acik);
       assert.equal(reposcanSonucCache.vurus - v0, 0);

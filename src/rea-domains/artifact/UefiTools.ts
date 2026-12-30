@@ -4,7 +4,7 @@
 // rust/rea-formats (uefi.rs). Bu modül çalışma zamanı sahibidir.
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
-export const UEFI_TOOLS = ["rea_uefi_inspect", "rea_uefi_extract", "rea_uefi_nvram_inspect"] as const;
+export const UEFI_TOOLS = ["reaplus_uefi_inspect", "reaplus_uefi_extract", "reaplus_uefi_nvram_inspect"] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; reason: string };
 type Sinir = { ok: false; code: "resource_constraint"; resource: string; reason: string; maxBytes: number; size: number };
@@ -94,11 +94,11 @@ function uefiCoz(b: Buffer): UefiDetails {
   return { volumes, files };
 }
 
-export function rea_uefi_inspect(yol: string): Sonuc<UefiDetails> {
+export function reaplus_uefi_inspect(yol: string): Sonuc<UefiDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_uefi_inspect", dosya: yol, details: uefiCoz(b) };
+    return { ok: true, tool: "reaplus_uefi_inspect", dosya: yol, details: uefiCoz(b) };
   } catch (e) {
     return engel(`uefi çözülemedi: ${(e as Error).message}`);
   }
@@ -106,7 +106,7 @@ export function rea_uefi_inspect(yol: string): Sonuc<UefiDetails> {
 
 type ExtractDetails = { extracted_bytes: number; out: string; file: FfsFile };
 
-export function rea_uefi_extract(yol: string, out: string, name?: string): Sonuc<ExtractDetails> {
+export function reaplus_uefi_extract(yol: string, out: string, name?: string): Sonuc<ExtractDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   if (!out) return engel("çıktı yolu boş");
@@ -128,7 +128,7 @@ export function rea_uefi_extract(yol: string, out: string, name?: string): Sonuc
     return engel(`çıktı yazılamadı: ${(e as Error).message}`);
   }
   return {
-    ok: true, tool: "rea_uefi_extract", dosya: yol,
+    ok: true, tool: "reaplus_uefi_extract", dosya: yol,
     details: { extracted_bytes: payload.length, out, file },
   };
 }
@@ -173,11 +173,11 @@ function nvramCoz(b: Buffer): NvramDetails {
   };
 }
 
-export function rea_uefi_nvram_inspect(yol: string): Sonuc<NvramDetails> {
+export function reaplus_uefi_nvram_inspect(yol: string): Sonuc<NvramDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_uefi_nvram_inspect", dosya: yol, details: nvramCoz(b) };
+    return { ok: true, tool: "reaplus_uefi_nvram_inspect", dosya: yol, details: nvramCoz(b) };
   } catch (e) {
     return engel(`nvram çözülemedi: ${(e as Error).message}`);
   }

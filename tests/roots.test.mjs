@@ -233,36 +233,36 @@ describe("workspaceRoot entegrasyonu (tekil depo)", () => {
     setClientRoots([dis]);
     const env = { REA_WORKSPACE_ROOT: kok };
     assert.deepEqual(getWorkspaceRoots(env, kok), [gercek(kok)]);
-    assert.equal(applyWorkspaceRoot("rea_pe_info", { path: join(sub, "ic.bin") }, env, kok).path, gercek(join(sub, "ic.bin")));
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, env, kok));
+    assert.equal(applyWorkspaceRoot("reaplus_pe_info", { path: join(sub, "ic.bin") }, env, kok).path, gercek(join(sub, "ic.bin")));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, env, kok));
     // Env de yokken eski sinirsiz davranis: depo tek basina sinir ACMAZ (opt-in sart).
-    assert.deepEqual(applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, {}, kok), { path: join(dis, "dis.bin") });
+    assert.deepEqual(applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, {}, kok), { path: join(dis, "dis.bin") });
   });
 
   it("env + istemci alt koku: sinir daralir, ust kok artik disarida", () => {
     setClientRoots([sub]);
     const env = { REA_ROOTS: "1", REA_WORKSPACE_ROOT: kok };
     assert.deepEqual(getWorkspaceRoots(env, kok), [gercek(sub)]);
-    assert.equal(applyWorkspaceRoot("rea_pe_info", { path: join(sub, "ic.bin") }, env, kok).path, gercek(join(sub, "ic.bin")));
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(kok, "ust.bin") }, env, kok));
+    assert.equal(applyWorkspaceRoot("reaplus_pe_info", { path: join(sub, "ic.bin") }, env, kok).path, gercek(join(sub, "ic.bin")));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(kok, "ust.bin") }, env, kok));
   });
 
   it("env yokken istemci kokleri etkin sinirdir", () => {
     setClientRoots([sub]);
     const env = { REA_ROOTS: "1" };
     assert.deepEqual(getWorkspaceRoots(env, kok), [gercek(sub)]);
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, env, kok));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, env, kok));
   });
 
   it("genisletme denemesi sert siniri asamaz; ayrik kok siniri kaldirmaz", () => {
     const env = { REA_ROOTS: "1", REA_WORKSPACE_ROOT: kok };
     setClientRoots([base]);
     assert.deepEqual(getWorkspaceRoots(env, kok), [gercek(kok)]);
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, env, kok));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, env, kok));
     setClientRoots([dis]);
     assert.deepEqual(getWorkspaceRoots(env, kok), [gercek(kok)], "ayrik istemci koku sert siniri dusuremez");
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, env, kok));
-    assert.equal(applyWorkspaceRoot("rea_pe_info", { path: join(sub, "ic.bin") }, env, kok).path, gercek(join(sub, "ic.bin")));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, env, kok));
+    assert.equal(applyWorkspaceRoot("reaplus_pe_info", { path: join(sub, "ic.bin") }, env, kok).path, gercek(join(sub, "ic.bin")));
   });
 });
 
@@ -319,11 +319,11 @@ describe("gercek protokol (InMemoryTransport, legacy roots/list)", () => {
       // Workspace artik env koku (kok) degil, istemci alt koku (sub) ile sinirli.
       assert.deepEqual(getWorkspaceRoots(process.env, kok), [gercek(sub)]);
       assert.throws(
-        () => applyWorkspaceRoot("rea_pe_info", { path: join(kok, "ust.bin") }, process.env, kok),
+        () => applyWorkspaceRoot("reaplus_pe_info", { path: join(kok, "ust.bin") }, process.env, kok),
         WorkspaceRootError,
       );
       assert.equal(
-        applyWorkspaceRoot("rea_pe_info", { path: join(sub, "ic.bin") }, process.env, kok).path,
+        applyWorkspaceRoot("reaplus_pe_info", { path: join(sub, "ic.bin") }, process.env, kok).path,
         gercek(join(sub, "ic.bin")),
       );
     } finally {
@@ -375,7 +375,7 @@ describe("modern MRTR roots akisi (inputRequired/inputResponses)", () => {
       // Istemci env kokunu kapsayan kok verdi: etkin sinir env kokunde kalir.
       assert.deepEqual(getWorkspaceRoots(envDar(), kok), [gercek(kok)]);
       assert.throws(
-        () => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, envDar(), kok),
+        () => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, envDar(), kok),
         WorkspaceRootError,
       );
       // Ayrik kok: sert sinir dusmez, ic dosya erisimi surer.
@@ -383,11 +383,11 @@ describe("modern MRTR roots akisi (inputRequired/inputResponses)", () => {
       setClientRoots(store.get());
       assert.deepEqual(getWorkspaceRoots(envDar(), kok), [gercek(kok)]);
       assert.throws(
-        () => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, envDar(), kok),
+        () => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, envDar(), kok),
         WorkspaceRootError,
       );
       assert.equal(
-        applyWorkspaceRoot("rea_pe_info", { path: join(sub, "ic.bin") }, envDar(), kok).path,
+        applyWorkspaceRoot("reaplus_pe_info", { path: join(sub, "ic.bin") }, envDar(), kok).path,
         gercek(join(sub, "ic.bin")),
       );
     } finally {
@@ -546,7 +546,7 @@ describe("guvenlik invarianti (e): hicbir yolda workspace genislemez", () => {
         for (const e of etkin) assert.ok(icindeMi(e), `${s.ad}: etkin kok env disina tasti: ${e}`);
         // Kok disi her yolda reddedilir.
         assert.throws(
-          () => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, envDar(), kok),
+          () => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, envDar(), kok),
           WorkspaceRootError,
           s.ad,
         );

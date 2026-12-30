@@ -6,9 +6,9 @@ import { inflateRawSync, inflateSync } from "node:zlib";
 import { verifyEvidenceBundleDetailed } from "../../facade/evidenceBundle.js";
 
 export const ANDROID_MOBILE_NEXT_TOOLS = [
-  "rea_android_axml_inspect",
-  "rea_android_forensics_inspect",
-  "rea_evidence_markdown",
+  "reaplus_android_axml_inspect",
+  "reaplus_android_forensics_inspect",
+  "reaplus_evidence_markdown",
 ] as const;
 
 const MAX_READ_BYTES = 32 * 1024 * 1024;
@@ -255,7 +255,7 @@ function decodeArsc(buf: Buffer) {
   };
 }
 
-export function rea_android_axml_inspect(yol: string) {
+export function reaplus_android_axml_inspect(yol: string) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -266,7 +266,7 @@ export function rea_android_axml_inspect(yol: string) {
     if (!axml) return engel("AXML ayrıştırılamadı");
     return {
       ok: true as const,
-      tool: "rea_android_axml_inspect" as const,
+      tool: "reaplus_android_axml_inspect" as const,
       summary: `AXML package=${axml.package ?? "unknown"} perms=${axml.permissions.length} exported=${axml.exported_components.length}`,
       details: { mode: "axml", manifest: axml, resources: null, truncated, file_size: size },
     };
@@ -278,7 +278,7 @@ export function rea_android_axml_inspect(yol: string) {
     if (!arsc) return engel("resources.arsc ayrıştırılamadı");
     return {
       ok: true as const,
-      tool: "rea_android_axml_inspect" as const,
+      tool: "reaplus_android_axml_inspect" as const,
       summary: `ARSC packages=${arsc.packages.length} strings=${arsc.global_string_count}`,
       details: { mode: "arsc", manifest: null, resources: arsc, truncated, file_size: size },
     };
@@ -293,7 +293,7 @@ export function rea_android_axml_inspect(yol: string) {
     if (!axml && !arsc) return engel("APK içinde geçerli AXML AndroidManifest.xml veya resources.arsc bulunamadı");
     return {
       ok: true as const,
-      tool: "rea_android_axml_inspect" as const,
+      tool: "reaplus_android_axml_inspect" as const,
       summary: `APK(zero-java) package=${axml?.package ?? "unknown"} perms=${axml?.permissions.length ?? 0} arsc_strings=${arsc?.global_string_count ?? 0}`,
       details: { mode: "apk", manifest: axml, resources: arsc, truncated, file_size: size },
     };
@@ -303,10 +303,10 @@ export function rea_android_axml_inspect(yol: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. rea_android_forensics_inspect: Android Bugreport & .ab Backup Inspector
+// 2. reaplus_android_forensics_inspect: Android Bugreport & .ab Backup Inspector
 // ---------------------------------------------------------------------------
 
-export function rea_android_forensics_inspect(yol: string, limit = 100) {
+export function reaplus_android_forensics_inspect(yol: string, limit = 100) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -347,7 +347,7 @@ export function rea_android_forensics_inspect(yol: string, limit = 100) {
     }
     return {
       ok: true as const,
-      tool: "rea_android_forensics_inspect" as const,
+      tool: "reaplus_android_forensics_inspect" as const,
       summary: `Android Backup v${formatVer} encrypted=${encryption !== "none"} packages=${packages.size} files=${files.length}`,
       details: {
         format: "android-backup",
@@ -389,7 +389,7 @@ export function rea_android_forensics_inspect(yol: string, limit = 100) {
     if (sections.length > 0 || buildFingerprint) {
       return {
         ok: true as const,
-        tool: "rea_android_forensics_inspect" as const,
+        tool: "reaplus_android_forensics_inspect" as const,
         summary: `Android Bugreport sections=${sections.length} crashes=${crashLines.length}`,
         details: {
           format: "android-bugreport",
@@ -408,10 +408,10 @@ export function rea_android_forensics_inspect(yol: string, limit = 100) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. rea_evidence_markdown: Evidence Bundle -> Clean Deterministic Markdown Report
+// 3. reaplus_evidence_markdown: Evidence Bundle -> Clean Deterministic Markdown Report
 // ---------------------------------------------------------------------------
 
-export function rea_evidence_markdown(bundleJson: string, title = "ReaPlus Analysis Evidence Report") {
+export function reaplus_evidence_markdown(bundleJson: string, title = "ReaPlus Analysis Evidence Report") {
   let parsed: unknown;
   try {
     parsed = JSON.parse(bundleJson);
@@ -463,7 +463,7 @@ export function rea_evidence_markdown(bundleJson: string, title = "ReaPlus Analy
 
   return {
     ok: true as const,
-    tool: "rea_evidence_markdown" as const,
+    tool: "reaplus_evidence_markdown" as const,
     summary: `Markdown report (${markdown.length} chars, status=${statusBadge}, items=${items.length})`,
     details: {
       verified: verify.ok,

@@ -97,14 +97,14 @@ function sok(buf: Buffer): SokVeri | { hata: string } {
   return { sections, imports, exports, bilinmeyenBolumler };
 }
 // Section listesi + export ad/kind (sihir+versiyon doğrulamalı).
-export function rea_wasm_sections(b64dosya: string): WasmSonuc {
+export function reaplus_wasm_sections(b64dosya: string): WasmSonuc {
   if (!b64dosya) return { ok: false, code: "capability_unsupported", reason: "boş girdi" };
   const c = cozumle(b64dosya); if (!c) return { ok: false, code: "capability_unsupported", reason: "geçersiz wasm (sihir/versiyon)" };
   const s = sok(c.buf); if ("hata" in s) return { ok: false, code: "invalid_wasm", reason: s.hata };
-  return { ok: true, tool: "rea_wasm_sections", summary: `v1 ${s.sections.length} section, ${s.exports.length} export`, details: { sihir: "0061736d", versiyon: 1, sections: s.sections, exports: s.exports, bilinmeyenBolumler: s.bilinmeyenBolumler } };
+  return { ok: true, tool: "reaplus_wasm_sections", summary: `v1 ${s.sections.length} section, ${s.exports.length} export`, details: { sihir: "0061736d", versiyon: 1, sections: s.sections, exports: s.exports, bilinmeyenBolumler: s.bilinmeyenBolumler } };
 }
 // Import listesi: modül+ad (+tür).
-export function rea_wasm_imports(b64dosya: string): WasmSonuc {
+export function reaplus_wasm_imports(b64dosya: string): WasmSonuc {
   if (!b64dosya) return { ok: false, code: "capability_unsupported", reason: "boş girdi" };
   const c = cozumle(b64dosya); if (!c) return { ok: false, code: "capability_unsupported", reason: "geçersiz wasm (sihir/versiyon)" };
   const s = sok(c.buf); if ("hata" in s) return { ok: false, code: "invalid_wasm", reason: s.hata };
@@ -113,7 +113,7 @@ export function rea_wasm_imports(b64dosya: string): WasmSonuc {
   // kaydedilmemiştir: durum "bilinmiyor" kalır, uydurma boş liste verilmez.
   if (!s.sections.length) return { ok: false, code: "capability_unsupported", reason: "WASM bölümü yok (import envanteri kaydedilmemiş)" };
   return {
-    ok: true, tool: "rea_wasm_imports", summary: `${s.imports.length} import`,
+    ok: true, tool: "reaplus_wasm_imports", summary: `${s.imports.length} import`,
     details: {
       imports: s.imports, bolumSayisi: s.sections.length, recorded: true,
       bilinmeyenBolumler: s.bilinmeyenBolumler,

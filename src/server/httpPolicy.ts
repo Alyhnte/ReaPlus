@@ -21,70 +21,70 @@ import type { McpServer } from "@modelcontextprotocol/server";
 // - explain/session_*/events_pull/static_*: session durumu okur; explain canli
 //   debug oturumundan disassembly cekebilir. open_target/debug_* zaten motor
 //   sureci calistirir.
-// - rea_crash_kayit_parse/rea_crash_ozet: metin girdisi mevcut bir yolsa dosyayi
+// - reaplus_crash_kayit_parse/reaplus_crash_ozet: metin girdisi mevcut bir yolsa dosyayi
 //   okur (metniCoz) -- keyfi dosya okuma yuzeyidir.
-// - rea_managed_verify/rea_managed_import: girdisi JSON metni olsa da parametresi
+// - reaplus_managed_verify/reaplus_managed_import: girdisi JSON metni olsa da parametresi
 //   "path" adlidir; belirsiz yuzey fail-closed disarida kalir.
-// - rea_investigate ve tum path'li statik okuyucular (pe_*, jadx_read, dwarf...):
+// - reaplus_investigate ve tum path'li statik okuyucular (pe_*, jadx_read, dwarf...):
 //   host dosyasini okur. *_caps araclari alt surecle yetenek yoklar.
-// - rea_evidence_bundle/rea_obligation_ledger/advance/close/rea_crash_append/
-//   rea_recon_tag: durum kuran/ilerleten donusumlerdir, salt-okunur degildir.
+// - reaplus_evidence_bundle/reaplus_obligation_ledger/advance/close/reaplus_crash_append/
+//   reaplus_recon_tag: durum kuran/ilerleten donusumlerdir, salt-okunur degildir.
 // - Yazan (out'lu decompile/unpack/build/screencap/shot), surec calistiran
-//   (rea_process_*, ghidra/cutter/r2/ilspy/upx kopruleri), debug/Frida, adb,
+//   (reaplus_process_*, ghidra/cutter/r2/ilspy/upx kopruleri), debug/Frida, adb,
 //   browser ve ag (net_capture, jeb_sorgu, storage/console) araclarinin tamami.
 export const HTTP_READ_ONLY_TOOLS: readonly string[] = [
   // conduit: yalniz kopru canliligi + session SAYISI; motora/surece dokunmaz.
   "health",
   // toolMetadata.ts READ_ONLY kumesiyle ayni cekirdek: saf, surec-ici hesap.
-  "rea_evm_selector", // imzadan keccak selector (offline)
-  "rea_wasm_exports", // WAT metninde export taramasi
-  "rea_evm_disasm", // hex bytecode cozumleme
-  "rea_coverage", // iki sayidan oran
-  "rea_sniff", // cagiranin verdigi b64 baytlarinda magic-byte (dosya yolu almaz)
-  "rea_best_motor", // tip + aday listesinden skor
-  "rea_fallback", // isim kumelerinden yedek zinciri
-  "rea_missing_reason", // statik katalogdan neden + kurulum komutu metni
-  "rea_config_suggest", // isim listesinden config snippet metni
-  "rea_readiness", // metin girdiden hazirlik skoru
+  "reaplus_evm_selector", // imzadan keccak selector (offline)
+  "reaplus_wasm_exports", // WAT metninde export taramasi
+  "reaplus_evm_disasm", // hex bytecode cozumleme
+  "reaplus_coverage", // iki sayidan oran
+  "reaplus_sniff", // cagiranin verdigi b64 baytlarinda magic-byte (dosya yolu almaz)
+  "reaplus_best_motor", // tip + aday listesinden skor
+  "reaplus_fallback", // isim kumelerinden yedek zinciri
+  "reaplus_missing_reason", // statik katalogdan neden + kurulum komutu metni
+  "reaplus_config_suggest", // isim listesinden config snippet metni
+  "reaplus_readiness", // metin girdiden hazirlik skoru
   // WASM/EVM: b64/hex girdiyi surec icinde cozer (WasmInfo/EvmInfo saf).
-  "rea_wasm_sections",
-  "rea_wasm_imports",
-  "rea_evm_stats",
-  "rea_evm_selectors",
+  "reaplus_wasm_sections",
+  "reaplus_wasm_imports",
+  "reaplus_evm_stats",
+  "reaplus_evm_selectors",
   // DOS/MIPS: b64 baytlar uzerinde baslik/struct cozumleme.
-  "rea_dos_mz",
-  "rea_dos_int21",
-  "rea_mips_funcs",
-  "rea_mips_psp_profile",
-  "rea_dos_psp",
+  "reaplus_dos_mz",
+  "reaplus_dos_int21",
+  "reaplus_mips_funcs",
+  "reaplus_mips_psp_profile",
+  "reaplus_dos_psp",
   // AOT/Go/pwn ipuclari: b64/metin girdide imza ve kalip taramasi.
-  "rea_aot_detect",
-  "rea_aot_objc",
-  "rea_aot_swift",
-  "rea_aot_profile",
-  "rea_go_module",
-  "rea_go_version",
-  "rea_pwn_gadgets", // disassembly metninde ret ile biten gadget arar; ELF okumaz
+  "reaplus_aot_detect",
+  "reaplus_aot_objc",
+  "reaplus_aot_swift",
+  "reaplus_aot_profile",
+  "reaplus_go_module",
+  "reaplus_go_version",
+  "reaplus_pwn_gadgets", // disassembly metninde ret ile biten gadget arar; ELF okumaz
   // JS/diff/recon: metin/JSON girdiden ozet ve iskelet metni uretir, yazmaz.
-  "rea_js_sourcemap",
-  "rea_js_bundle",
-  "rea_diff_match",
-  "rea_diff_summary",
-  "rea_recon_funcs",
-  "rea_recon_harness",
+  "reaplus_js_sourcemap",
+  "reaplus_js_bundle",
+  "reaplus_diff_match",
+  "reaplus_diff_summary",
+  "reaplus_recon_funcs",
+  "reaplus_recon_harness",
   // Davranis/crash: cagiranin verdigi olay JSON'unu ozetler (kayit toplamaz).
-  "rea_behavior_timeline",
-  "rea_behavior_full",
-  "rea_dosya_izi",
-  "rea_registry_izi",
-  "rea_crash_timeline",
-  "rea_crash_hint",
+  "reaplus_behavior_timeline",
+  "reaplus_behavior_full",
+  "reaplus_dosya_izi",
+  "reaplus_registry_izi",
+  "reaplus_crash_timeline",
+  "reaplus_crash_hint",
   // Dogrulama/karsilastirma: girdiyi degistirmeden yalniz denetler/farklar.
-  "rea_evidence_verify",
-  "rea_obligation_verify",
-  "rea_managed_compare", // iki uye JSON'unun farki (a/b metindir, yol degil)
-  "rea_fs_diff", // iki snapshot JSON'unun farki; dizin tarayan snapshot disarida
-  "rea_typedef_oner", // metinden arguman adi onerisi
+  "reaplus_evidence_verify",
+  "reaplus_obligation_verify",
+  "reaplus_managed_compare", // iki uye JSON'unun farki (a/b metindir, yol degil)
+  "reaplus_fs_diff", // iki snapshot JSON'unun farki; dizin tarayan snapshot disarida
+  "reaplus_typedef_oner", // metinden arguman adi onerisi
 ];
 
 export const HTTP_READ_ONLY_TOOL_SET: ReadonlySet<string> = new Set(HTTP_READ_ONLY_TOOLS);

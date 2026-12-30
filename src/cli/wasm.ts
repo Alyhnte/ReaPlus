@@ -1,11 +1,11 @@
 // cli/wasm: WASM export listesi + wabt decode kapısı (offline)
 // Dosya okunur, WAT metni regex ile taranır, .wasm decode denenir.
 import { readFileSync } from "node:fs";
-import { rea_wasm_decode, rea_wasm_exports } from "../rea-domains/wasm-evm/WasmEvmBridge.js";
+import { reaplus_wasm_decode, reaplus_wasm_exports } from "../rea-domains/wasm-evm/WasmEvmBridge.js";
 
 // WAT metninden export adlarını çıkar (köprü fonksiyonunu kullanır).
 export function exportlariListele(watText: string): string[] {
-  const r = rea_wasm_exports(watText);
+  const r = reaplus_wasm_exports(watText);
   if (!r.ok) return [];
   const d = r.details as { names?: string[] };
   return d.names ?? [];
@@ -13,7 +13,7 @@ export function exportlariListele(watText: string): string[] {
 
 // Tek dosya analiz: .wasm ise decode kapısı, her zaman export listesi.
 export function wasmOzet(path: string): { decode: string; exports: string[] } {
-  const decode = rea_wasm_decode(path);
+  const decode = reaplus_wasm_decode(path);
   const decodeOzet = decode.ok ? decode.summary : `decode yok: ${decode.reason}`;
   let exports: string[] = [];
   try {

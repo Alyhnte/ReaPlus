@@ -33,21 +33,21 @@ Superficie: <strong>191 herramientas</strong>, <strong>187 outputSchema</strong>
 <h2 id="1-triage--qué-es-este-archivo-por-dónde-empiezo">1) Triage — &quot;¿qué es este archivo, por dónde empiezo?&quot;</h2>
 <p><strong>Objetivo:</strong> Clasificar un archivo desconocido en una sola llamada y obtener el plan de pasos siguientes.</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_investigate&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;sample.exe&quot; } }</code></pre>
 <p><strong>Salida esperada:</strong> objeto con campos <code>ok/plan/skor/tip/motor/yedekler</code> (campos de
 <code>outputSchema</code>: <code>arac, motor, ok, plan, skor, tip, yedekler</code>); tipo (pe/elf/apk/…),
 puntuación de confianza y lista de motor recomendado + planes alternativos.</p>
 <h2 id="2-manifiesto--paquete-permisos-y-actividades-de-este-apk">2) Manifiesto — &quot;¿paquete, permisos y actividades de este APK?&quot;</h2>
 <p><strong>Objetivo:</strong> Resolver la identidad <code>AndroidManifest.xml</code> del APK con jadx.</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/android/JadxBridge.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))&quot;</code></pre>
 <p><strong>Salida esperada:</strong> objeto con campos <code>ok/paket/izinler/aktiviteler</code>; sin jadx,
 <code>capability_unsupported</code> + pista de instalación en lugar de un manifiesto inventado.</p>
 <h2 id="3-comportamiento--ordena-los-eventos-en-una-línea-de-tiempo">3) Comportamiento — &quot;ordena los eventos en una línea de tiempo&quot;</h2>
 <p><strong>Objetivo:</strong> Producir un resumen por prioridad de fuente a partir de eventos de
 API/syscall/net/archivo/proceso (sin ejecución, función pura).</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.rea_behavior_timeline([
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=&gt;console.log(m.reaplus_behavior_timeline([
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:3,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
  {\&quot;kaynak\&quot;:\&quot;net\&quot;,\&quot;zaman\&quot;:1,\&quot;detay\&quot;:\&quot;dns:ornek.test\&quot;},
  {\&quot;kaynak\&quot;:\&quot;api\&quot;,\&quot;zaman\&quot;:2,\&quot;detay\&quot;:\&quot;CreateFileW\&quot;},
@@ -60,7 +60,7 @@ API/syscall/net/archivo/proceso (sin ejecución, función pura).</p>
 <p><strong>Objetivo:</strong> Detectar archivos PE/ELF/APK/JS/WASM de un directorio por bytes mágicos y obtener el
 plan de siguiente herramienta por archivo.</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;hedef-dizin&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_scan_repo&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;&lt;hedef-dizin&gt;&quot; } }</code></pre>
 <p><strong>Salida esperada:</strong> texto <code>summary</code> (formato <code>5 dosya, 5 tip …</code>) +
 conteo <code>details.tipler</code> + <code>details.planlar</code> (archivo → motor recomendado);
 en un directorio sin objetivo, lista vacía (<code>ok:true</code>).</p>
@@ -68,25 +68,25 @@ en un directorio sin objetivo, lista vacía (<code>ok:true</code>).</p>
 <p><strong>Objetivo:</strong> Resolver la identidad del PDB desde el registro CodeView RSDS del PE y descargarlo
 con diseño de servidor de símbolos de Microsoft (con integridad + caché).</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.rea_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
-<p><strong>Salida esperada:</strong> en el paso 1, <code>pdb/guid/yas</code> (campos de <code>rea_pdb_yolu</code>:
+<pre><code class="language-bash">node -e &quot;import('./dist/rea-domains/typedef/PdbReader.js').then(m=&gt;console.log(JSON.stringify(m.reaplus_pdb_yolu('&lt;debug-bilgili.exe&gt;'))))&quot;</code></pre>
+<p><strong>Salida esperada:</strong> en el paso 1, <code>pdb/guid/yas</code> (campos de <code>reaplus_pdb_yolu</code>:
 <code>arac, dosya, guid, ok, pdb, yas</code>); en el paso 2, URL con diseño
-<code>Ad/GUID-tiresiz+YAŞ/Ad</code>, información de <code>yol/cache</code> (campos de <code>rea_pdb_indir</code>:
+<code>Ad/GUID-tiresiz+YAŞ/Ad</code>, información de <code>yol/cache</code> (campos de <code>reaplus_pdb_indir</code>:
 <code>arac, cache, dosya, guid, ok, pdb, url, yas, yol</code>); con contenido corrupto,
 <code>butunluk_hatasi</code>; en la segunda llamada, <code>cache:true</code>.</p>
 <h2 id="6-diff--cuál-es-la-diferencia-de-funciones-entre-dos-versiones">6) Diff — &quot;¿cuál es la diferencia de funciones entre dos versiones?&quot;</h2>
 <p><strong>Objetivo:</strong> Comparar las listas de funciones de dos versiones de un binario y obtener los
 conjuntos añadido/eliminado/cambiado/idéntico (puerta de entrada a un análisis N-day).</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;rea_bindiff_fonksiyonlar çıktısı&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_bindiff_karsilastir&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;reaplus_bindiff_fonksiyonlar çıktısı&gt;&quot; } }</code></pre>
 <p><strong>Salida esperada:</strong> objeto con campos <code>aynen/cikarilan/degisen/eklenen/eski/yeni/istatistik/ozet</code>;
-la entrada es salida de <code>rea_bindiff_fonksiyonlar</code> (<code>path</code> obligatorio).</p>
+la entrada es salida de <code>reaplus_bindiff_fonksiyonlar</code> (<code>path</code> obligatorio).</p>
 <h2 id="7-pcap--qué-flujos-hay-en-esta-captura-se-puede-descifrar-el-tls">7) Pcap — &quot;¿qué flujos hay en esta captura, se puede descifrar el TLS?&quot;</h2>
 <p><strong>Objetivo:</strong> Reensamblar los flujos de un archivo PCAP; si hay keylog, descifrar el contenido TLS.</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot; } }</code></pre>
 <p>Con keylog:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_pcap_oku&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.pcap&quot;, &quot;keylog&quot;: &quot;sslkeylog.txt&quot; } }</code></pre>
 <p><strong>Salida esperada:</strong> lista de flujos reensamblados en <code>details/summary</code>
 (hay <code>outputSchema</code>); <code>keylog</code> es opcional: si no se da, los meta-flujos se devuelven
 sin descifrar el contenido cifrado.</p>
@@ -94,9 +94,9 @@ sin descifrar el contenido cifrado.</p>
 <p><strong>Objetivo:</strong> Generar una receta de análisis dinámico con validación en seco a partir de la ruta del APK
 (sin ejecución, plan + validación).</p>
 <p><strong>Llamada de ejemplo:</strong></p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_dinamik_recete&quot;, &quot;arguments&quot;: { &quot;path&quot;: &quot;ornek.apk&quot; } }</code></pre>
 <p>Luego, con el texto de la receta:</p>
-<pre><code class="language-json">{ &quot;name&quot;: &quot;rea_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recete-metni&gt;&quot; } }</code></pre>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;reaplus_android_recete_dogrula&quot;, &quot;arguments&quot;: { &quot;text&quot;: &quot;&lt;recete-metni&gt;&quot; } }</code></pre>
 <p><strong>Salida esperada:</strong> la primera, objeto con campo <code>recete</code>; la segunda, resultado de
 validación con campos <code>adim_sayisi/ok</code>.</p>
 <h2 id="9-fuzz--los-analizadores-se-cuelgan-con-entradas-corruptas">9) Fuzz — &quot;¿los analizadores se cuelgan con entradas corruptas?&quot;</h2>

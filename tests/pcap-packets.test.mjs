@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_pcap_packets } from "../dist/rea-domains/behavior/PcapBridge.js";
+import { reaplus_pcap_packets } from "../dist/rea-domains/behavior/PcapBridge.js";
 
 let DIR;
 before(() => { DIR = mkdtempSync(join(tmpdir(), "rea-pcap-packets-")); });
@@ -49,11 +49,11 @@ function pcapYaz(frames, { le = true, nano = false, frac = 123456 } = {}) {
 }
 const yaz = (ad, buf) => { const p = join(DIR, ad); writeFileSync(p, buf); return p; };
 
-describe("rea_pcap_packets (classic pcap)", () => {
+describe("reaplus_pcap_packets (classic pcap)", () => {
   it("LE mikro: başlık, TCP alanları ve paket özeti", () => {
-    const r = rea_pcap_packets(yaz("le.pcap", pcapYaz([tcpFrame()])));
+    const r = reaplus_pcap_packets(yaz("le.pcap", pcapYaz([tcpFrame()])));
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_pcap_packets");
+    assert.equal(r.tool, "reaplus_pcap_packets");
     assert.equal(r.details.header.endian, "little");
     assert.equal(r.details.header.nanoseconds, false);
     assert.equal(r.details.header.linktype, 1);
@@ -69,7 +69,7 @@ describe("rea_pcap_packets (classic pcap)", () => {
   });
 
   it("BE nano: endian ve frac alanı doğru", () => {
-    const r = rea_pcap_packets(yaz("be.pcap", pcapYaz([tcpFrame()], { le: false, nano: true })));
+    const r = reaplus_pcap_packets(yaz("be.pcap", pcapYaz([tcpFrame()], { le: false, nano: true })));
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.details.header.endian, "big");
     assert.equal(r.details.header.nanoseconds, true);
@@ -78,7 +78,7 @@ describe("rea_pcap_packets (classic pcap)", () => {
   });
 
   it("UDP paketi ayrıştırılır", () => {
-    const r = rea_pcap_packets(yaz("udp.pcap", pcapYaz([udpFrame()])));
+    const r = reaplus_pcap_packets(yaz("udp.pcap", pcapYaz([udpFrame()])));
     assert.equal(r.ok, true);
     assert.equal(r.details.packets[0].family, "UDP");
     assert.equal(r.details.packets[0].src_port, 5353);
@@ -86,24 +86,24 @@ describe("rea_pcap_packets (classic pcap)", () => {
 
   it("sayfalama ve açık üretici sınırları", () => {
     const dosya = yaz("uc.pcap", pcapYaz([tcpFrame(), udpFrame(), tcpFrame()]));
-    const p = rea_pcap_packets(dosya, { offset: 0, limit: 1 });
+    const p = reaplus_pcap_packets(dosya, { offset: 0, limit: 1 });
     assert.equal(p.details.page.items.length, 1);
     assert.equal(p.details.page.total, 3);
     assert.equal(p.details.page.next_offset, 1);
-    const sinirli = rea_pcap_packets(dosya, { max_packets: 1 });
+    const sinirli = reaplus_pcap_packets(dosya, { max_packets: 1 });
     assert.equal(sinirli.details.packets.length, 1);
     assert.equal(sinirli.details.truncated.packets, true);
-    const bayt = rea_pcap_packets(dosya, { max_captured_bytes_per_packet: 20 });
+    const bayt = reaplus_pcap_packets(dosya, { max_captured_bytes_per_packet: 20 });
     assert.equal(bayt.details.truncated.bytes, true);
     assert.equal(bayt.details.packets[0].bytes_limited, true);
-    const tarama = rea_pcap_packets(dosya, { total_scan_cap: 40 });
+    const tarama = reaplus_pcap_packets(dosya, { total_scan_cap: 40 });
     assert.equal(tarama.details.truncated.scan, true);
   });
 
   it("bozuk magic/kesik başlık ve sinyal kapsamı dürüst", () => {
-    assert.equal(rea_pcap_packets(yaz("yanlis.pcap", Buffer.from("bu pcap degil"))).ok, false);
-    assert.equal(rea_pcap_packets(yaz("kesik.pcap", pcapYaz([tcpFrame()]).subarray(0, 20))).ok, false);
-    const r = rea_pcap_packets(yaz("sinyal.pcap", pcapYaz([tcpFrame()])));
+    assert.equal(reaplus_pcap_packets(yaz("yanlis.pcap", Buffer.from("bu pcap degil"))).ok, false);
+    assert.equal(reaplus_pcap_packets(yaz("kesik.pcap", pcapYaz([tcpFrame()]).subarray(0, 20))).ok, false);
+    const r = reaplus_pcap_packets(yaz("sinyal.pcap", pcapYaz([tcpFrame()])));
     assert.equal(r.details.signal_coverage.supported, false);
     assert.match(r.details.signal_coverage.reason, /sigrok|format|depoda/i);
   });
@@ -116,7 +116,7 @@ describe("Rust ↔ TS pcap parity (REA_FORMATS_BIN)", () => {
     assert.ok(existsSync(bin), `binary yok: ${bin}`);
     const dosya = yaz("parity.pcap", pcapYaz([tcpFrame(), udpFrame()]));
     const rust = JSON.parse(execFileSync(bin, { input: `PCAP ${dosya}\n`, encoding: "utf8", timeout: 15000 }));
-    const ts = rea_pcap_packets(dosya);
+    const ts = reaplus_pcap_packets(dosya);
     assert.deepEqual(rust.details.header, ts.details.header);
     assert.deepEqual(rust.details.packets, ts.details.packets);
   });

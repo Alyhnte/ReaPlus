@@ -4,14 +4,14 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { rea_browser_targets } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
+import { reaplus_browser_targets } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
 
 const HEDEFLER = [
   { id: "t1", type: "page", title: "A sayfası", url: "https://ornek.test/a", webSocketDebuggerUrl: "ws://127.0.0.1/devtools/page/t1" },
   { id: "t2", type: "service_worker", title: "SW", url: "https://ornek.test/sw.js" },
 ];
 
-describe("rea_browser_targets (stub CDP)", () => {
+describe("reaplus_browser_targets (stub CDP)", () => {
   let sunucu, taban, onceki;
   before(async () => {
     onceki = process.env.REA_CDP_URL;
@@ -35,9 +35,9 @@ describe("rea_browser_targets (stub CDP)", () => {
 
   it("gerçek /json/list yanıtından hedefleri listeler", async () => {
     process.env.REA_CDP_URL = taban;
-    const r = await rea_browser_targets();
+    const r = await reaplus_browser_targets();
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_browser_targets");
+    assert.equal(r.tool, "reaplus_browser_targets");
     assert.equal(r.details.count, 2);
     assert.deepEqual(r.details.targets.map((x) => x.id), ["t1", "t2"]);
     assert.equal(r.details.targets[0].type, "page");
@@ -45,14 +45,14 @@ describe("rea_browser_targets (stub CDP)", () => {
 
   it("ws:// CDP URL http discovery origin'ine çevrilir", async () => {
     process.env.REA_CDP_URL = `${taban.replace("http://", "ws://")}/devtools/browser/xyz`;
-    const r = await rea_browser_targets();
+    const r = await reaplus_browser_targets();
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.details.count, 2);
   });
 
   it("REA_CDP_URL yoksa capability_unsupported", async () => {
     delete process.env.REA_CDP_URL;
-    const r = await rea_browser_targets();
+    const r = await reaplus_browser_targets();
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /REA_CDP_URL/);
@@ -63,7 +63,7 @@ describe("rea_browser_targets (stub CDP)", () => {
     await new Promise((r) => kotu.listen(0, "127.0.0.1", r));
     try {
       process.env.REA_CDP_URL = `http://127.0.0.1:${kotu.address().port}`;
-      const r = await rea_browser_targets();
+      const r = await reaplus_browser_targets();
       assert.equal(r.ok, false);
       assert.equal(r.code, "capability_unsupported");
       assert.match(r.reason, /json|parse|hedef/i);

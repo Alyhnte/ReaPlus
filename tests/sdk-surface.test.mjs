@@ -141,7 +141,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
   });
 
   it("pilot araclar outputSchema ve readOnly annotations tasir", () => {
-    const pilotlar = ["rea_evm_selector", "rea_wasm_exports", "rea_evm_disasm", "rea_coverage"];
+    const pilotlar = ["reaplus_evm_selector", "reaplus_wasm_exports", "reaplus_evm_disasm", "reaplus_coverage"];
     for (const ad of pilotlar) {
       const a = araclar.find((t) => t.name === ad);
       assert.ok(a, `${ad} listede olmali`);
@@ -151,44 +151,44 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(a.annotations?.idempotentHint, true, `${ad} idempotentHint true olmali`);
       assert.equal(a.annotations?.openWorldHint, false, `${ad} openWorldHint false olmali`);
     }
-    const selector = araclar.find((t) => t.name === "rea_evm_selector");
+    const selector = araclar.find((t) => t.name === "reaplus_evm_selector");
     assert.ok(selector.outputSchema.properties.details, "selector semasi details icermeli");
-    const coverage = araclar.find((t) => t.name === "rea_coverage");
+    const coverage = araclar.find((t) => t.name === "reaplus_coverage");
     assert.ok(coverage.outputSchema.properties.oran, "coverage semasi oran icermeli");
   });
 
   it("annotations yalniz siniflandirilmis kumede; yazan/surec/ag araci readOnly degil", () => {
-    const sniff = araclar.find((t) => t.name === "rea_sniff");
-    assert.equal(sniff.annotations?.readOnlyHint, true, "rea_sniff saf hesap, readOnly olmali");
-    for (const ad of ["rea_process_run", "rea_upx_unpack", "rea_browser_nav", "rea_adb_install", "rea_jeb_sorgu"]) {
+    const sniff = araclar.find((t) => t.name === "reaplus_sniff");
+    assert.equal(sniff.annotations?.readOnlyHint, true, "reaplus_sniff saf hesap, readOnly olmali");
+    for (const ad of ["reaplus_process_run", "reaplus_upx_unpack", "reaplus_browser_nav", "reaplus_adb_install", "reaplus_jeb_sorgu"]) {
       const a = araclar.find((t) => t.name === ad);
       assert.ok(a, `${ad} listede olmali`);
       assert.notEqual(a.annotations?.readOnlyHint, true, `${ad} readOnly isaretlenmemeli`);
     }
-    const semasiz = araclar.find((t) => t.name === "rea_fallback");
+    const semasiz = araclar.find((t) => t.name === "reaplus_fallback");
     assert.equal(semasiz.outputSchema, undefined, "sema disi arac outputSchema almamali");
     // Dalga E/1: iki kapi araci da etkisiz kapi oldugu icin readOnly isaretlidir.
-    const pc = araclar.find((t) => t.name === "rea_process_compare");
-    assert.equal(pc.annotations?.readOnlyHint, true, "rea_process_compare etkisiz kapi, readOnly olmali");
-    assert.equal(pc.outputSchema, undefined, "rea_process_compare outputSchema almamali");
+    const pc = araclar.find((t) => t.name === "reaplus_process_compare");
+    assert.equal(pc.annotations?.readOnlyHint, true, "reaplus_process_compare etkisiz kapi, readOnly olmali");
+    assert.equal(pc.outputSchema, undefined, "reaplus_process_compare outputSchema almamali");
     // String donen arac readOnly olabilir ama nesne semasi alamaz.
-    const motor = araclar.find((t) => t.name === "rea_best_motor");
-    assert.equal(motor.annotations?.readOnlyHint, true, "rea_best_motor readOnly olmali");
+    const motor = araclar.find((t) => t.name === "reaplus_best_motor");
+    assert.equal(motor.annotations?.readOnlyHint, true, "reaplus_best_motor readOnly olmali");
     assert.equal(motor.outputSchema, undefined, "string sonuclu arac nesne semasi almamali");
   });
 
   it("dalga-2 araclari outputSchema tasir; toplam sayilar sabittir", () => {
     const dalga2 = [
-      "rea_sniff", "rea_missing_reason", "rea_config_suggest", "rea_readiness",
-      "rea_wasm_sections", "rea_wasm_imports", "rea_evm_stats", "rea_evm_selectors",
-      "rea_dos_mz", "rea_dos_int21", "rea_mips_funcs", "rea_dos_psp",
-      "rea_go_module", "rea_go_version", "rea_pwn_gadgets", "rea_aot_objc",
-      "rea_aot_swift", "rea_js_sourcemap", "rea_js_bundle", "rea_diff_match",
-      "rea_diff_summary", "rea_recon_funcs", "rea_recon_harness", "rea_recon_tag",
-      "rea_crash_timeline", "rea_crash_hint", "rea_behavior_timeline",
-      "rea_dosya_izi", "rea_registry_izi", "rea_managed_compare",
-      "rea_managed_verify", "rea_typedef_oner", "rea_crash_kayit_parse",
-      "rea_crash_ozet",
+      "reaplus_sniff", "reaplus_missing_reason", "reaplus_config_suggest", "reaplus_readiness",
+      "reaplus_wasm_sections", "reaplus_wasm_imports", "reaplus_evm_stats", "reaplus_evm_selectors",
+      "reaplus_dos_mz", "reaplus_dos_int21", "reaplus_mips_funcs", "reaplus_dos_psp",
+      "reaplus_go_module", "reaplus_go_version", "reaplus_pwn_gadgets", "reaplus_aot_objc",
+      "reaplus_aot_swift", "reaplus_js_sourcemap", "reaplus_js_bundle", "reaplus_diff_match",
+      "reaplus_diff_summary", "reaplus_recon_funcs", "reaplus_recon_harness", "reaplus_recon_tag",
+      "reaplus_crash_timeline", "reaplus_crash_hint", "reaplus_behavior_timeline",
+      "reaplus_dosya_izi", "reaplus_registry_izi", "reaplus_managed_compare",
+      "reaplus_managed_verify", "reaplus_typedef_oner", "reaplus_crash_kayit_parse",
+      "reaplus_crash_ozet",
     ];
     assert.equal(dalga2.length, 34);
     // Crash kaydi araclari dahil tumu readOnly: kayit araclari dalga 3'te salt
@@ -214,33 +214,33 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     // degerlerini tasir; obligation_ledger zaman damgali kimligi yuzunden
     // idempotent degildir. Alt surec yoklayan iki arac openWorld'dur.
     const safKapali = [
-      "rea_crash_append", "rea_mips_psp_profile", "rea_aot_detect",
-      "rea_aot_profile", "rea_firmware_handoff", "rea_firmware_caps",
-      "rea_process_caps", "rea_evidence_bundle", "rea_evidence_verify",
-      "rea_obligation_advance", "rea_obligation_verify",
-      "rea_obligation_close", "rea_managed_import", "rea_fs_diff",
-      "rea_behavior_full",
+      "reaplus_crash_append", "reaplus_mips_psp_profile", "reaplus_aot_detect",
+      "reaplus_aot_profile", "reaplus_firmware_handoff", "reaplus_firmware_caps",
+      "reaplus_process_caps", "reaplus_evidence_bundle", "reaplus_evidence_verify",
+      "reaplus_obligation_advance", "reaplus_obligation_verify",
+      "reaplus_obligation_close", "reaplus_managed_import", "reaplus_fs_diff",
+      "reaplus_behavior_full",
     ];
     const dosyaOkuyan = [
-      "rea_jadx_methods", "rea_jadx_xrefs", "rea_jadx_read",
-      "rea_flutter_scan", "rea_flutter_payload", "rea_apple_macho",
-      "rea_apple_plist", "rea_apple_bundle", "rea_hap_liste",
-      "rea_hap_manifest", "rea_pe_info", "rea_pe_imports",
-      "rea_pe_sections", "rea_dos_com", "rea_hopper_tara",
-      "rea_ida_flirt", "rea_fs_snapshot", "rea_js_require",
-      "rea_js_export_shape", "rea_investigate", "rea_pdb_yolu",
-      "rea_dwarf_ozet", "rea_scan_repo",
+      "reaplus_jadx_methods", "reaplus_jadx_xrefs", "reaplus_jadx_read",
+      "reaplus_flutter_scan", "reaplus_flutter_payload", "reaplus_apple_macho",
+      "reaplus_apple_plist", "reaplus_apple_bundle", "reaplus_hap_liste",
+      "reaplus_hap_manifest", "reaplus_pe_info", "reaplus_pe_imports",
+      "reaplus_pe_sections", "reaplus_dos_com", "reaplus_hopper_tara",
+      "reaplus_ida_flirt", "reaplus_fs_snapshot", "reaplus_js_require",
+      "reaplus_js_export_shape", "reaplus_investigate", "reaplus_pdb_yolu",
+      "reaplus_dwarf_ozet", "reaplus_scan_repo",
     ];
-    const altSurecYoklayan = ["rea_dotnet_metadata", "rea_browser_har_import"];
+    const altSurecYoklayan = ["reaplus_dotnet_metadata", "reaplus_browser_har_import"];
     assert.equal(safKapali.length + dosyaOkuyan.length + altSurecYoklayan.length + 1, 41, "dalga-3 sema sayisi (ledger dahil)");
-    for (const ad of [...safKapali, ...dosyaOkuyan, "rea_obligation_ledger"]) {
+    for (const ad of [...safKapali, ...dosyaOkuyan, "reaplus_obligation_ledger"]) {
       const a = araclar.find((t) => t.name === ad);
       assert.ok(a, `${ad} listede olmali`);
       assert.equal(a.outputSchema?.type, "object", `${ad} outputSchema nesne olmali`);
       assert.equal(a.annotations?.readOnlyHint, true, `${ad} readOnly olmali`);
       assert.equal(a.annotations?.destructiveHint, false, `${ad} destructiveHint false olmali`);
       assert.equal(a.annotations?.openWorldHint, false, `${ad} openWorldHint false olmali`);
-      assert.equal(a.annotations?.idempotentHint, ad !== "rea_obligation_ledger", `${ad} idempotentHint`);
+      assert.equal(a.annotations?.idempotentHint, ad !== "reaplus_obligation_ledger", `${ad} idempotentHint`);
     }
     for (const ad of altSurecYoklayan) {
       const a = araclar.find((t) => t.name === ad);
@@ -251,16 +251,16 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(a.annotations?.destructiveHint, undefined, `${ad} destructive iddia etmemeli`);
     }
     // Semasiz ama dalga 3'te isaretlenen dosya-okuyan crash cifti (dalga-2 semali).
-    for (const ad of ["rea_crash_kayit_parse", "rea_crash_ozet"]) {
+    for (const ad of ["reaplus_crash_kayit_parse", "reaplus_crash_ozet"]) {
       assert.equal(araclar.find((t) => t.name === ad)?.annotations?.readOnlyHint, true, `${ad} dosya-okuyan readOnly olmali`);
     }
     // Dalga E/1: iki kapi araci da etkisiz kapi oldugu icin readOnly kumededir;
     // annotations'siz arac kalmamistir (sema disi 4 rea araci da isaretlidir).
-    const isaretsiz = araclar.filter((a) => a.name.startsWith("rea_") && !a.annotations).map((a) => a.name).sort();
+    const isaretsiz = araclar.filter((a) => a.name.startsWith("reaplus_") && !a.annotations).map((a) => a.name).sort();
     assert.deepEqual(isaretsiz, []);
     assert.equal(araclar.filter((a) => a.annotations).length, 296, "annotations tasiyan toplam 296 olmali (266 rea + 30 conduit)");
     {
-      const ad = "rea_process_compare";
+      const ad = "reaplus_process_compare";
       const a = araclar.find((t) => t.name === ad);
       assert.equal(a.annotations?.readOnlyHint, true, `${ad} etkisiz kapi, readOnly olmali`);
       assert.equal(a.annotations?.destructiveHint, false, `${ad} destructiveHint false olmali`);
@@ -268,27 +268,27 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(a.outputSchema, undefined, `${ad} basari sekli yok, sema almamali`);
     }
     {
-      const a = araclar.find((t) => t.name === "rea_pwn_elf_layout");
-      assert.equal(a.annotations?.readOnlyHint, true, "rea_pwn_elf_layout dosya okur, readOnly olmali");
-      assert.equal(a.outputSchema?.type, "object", "rea_pwn_elf_layout outputSchema nesne olmali");
+      const a = araclar.find((t) => t.name === "reaplus_pwn_elf_layout");
+      assert.equal(a.annotations?.readOnlyHint, true, "reaplus_pwn_elf_layout dosya okur, readOnly olmali");
+      assert.equal(a.outputSchema?.type, "object", "reaplus_pwn_elf_layout outputSchema nesne olmali");
     }
   });
 
   it("dalga-4 kopru araclari outputSchema tasir; annotations toplamlari degismez", () => {
     const dalga4 = [
-      "rea_ghidra_analyze", "rea_ghidra_funcs", "rea_ghidra_decompile",
-      "rea_ghidra_xrefs", "rea_ghidra_strings", "rea_ghidra_disasm",
-      "rea_ghidra_vt", "rea_ghidra_trace", "rea_cutter_funcs",
-      "rea_cutter_disasm", "rea_cutter_xrefs", "rea_cutter_strings",
-      "rea_cutter_decompile", "rea_cutter_caps", "rea_apktool_decode",
-      "rea_apktool_info", "rea_apktool_build", "rea_apktool_framework",
-      "rea_apktool_caps", "rea_adb_devices", "rea_adb_packages",
-      "rea_adb_install", "rea_adb_logcat", "rea_adb_screencap",
-      "rea_upx_info", "rea_upx_unpack", "rea_ilspy_decompile",
-      "rea_jadx_manifest", "rea_jadx_classes", "rea_jadx_decompile",
-      "rea_jadx_full", "rea_dotnet_cil", "rea_r2_callgraph",
-      "rea_r2_esil", "rea_r2_debug", "rea_wasm_decode",
-      "rea_wasm_validate", "rea_process_run",
+      "reaplus_ghidra_analyze", "reaplus_ghidra_funcs", "reaplus_ghidra_decompile",
+      "reaplus_ghidra_xrefs", "reaplus_ghidra_strings", "reaplus_ghidra_disasm",
+      "reaplus_ghidra_vt", "reaplus_ghidra_trace", "reaplus_cutter_funcs",
+      "reaplus_cutter_disasm", "reaplus_cutter_xrefs", "reaplus_cutter_strings",
+      "reaplus_cutter_decompile", "reaplus_cutter_caps", "reaplus_apktool_decode",
+      "reaplus_apktool_info", "reaplus_apktool_build", "reaplus_apktool_framework",
+      "reaplus_apktool_caps", "reaplus_adb_devices", "reaplus_adb_packages",
+      "reaplus_adb_install", "reaplus_adb_logcat", "reaplus_adb_screencap",
+      "reaplus_upx_info", "reaplus_upx_unpack", "reaplus_ilspy_decompile",
+      "reaplus_jadx_manifest", "reaplus_jadx_classes", "reaplus_jadx_decompile",
+      "reaplus_jadx_full", "reaplus_dotnet_cil", "reaplus_r2_callgraph",
+      "reaplus_r2_esil", "reaplus_r2_debug", "reaplus_wasm_decode",
+      "reaplus_wasm_validate", "reaplus_process_run",
     ];
     assert.equal(dalga4.length, 38);
     for (const ad of dalga4) {
@@ -309,18 +309,18 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     // string donenler (best_motor, fallback) + her zaman kapidan donen
     // sablon (process_compare). pwn_elf_layout artik semali.
     const yikiciVeAcik = [
-      "rea_firmware_extract", "rea_frida_pause", "rea_frida_resume",
-      "rea_frida_step", "rea_frida_cond", "rea_ida_idb",
-      "rea_unpack_try", "rea_browser_shot", "rea_browser_scenario",
-      "rea_net_capture",
+      "reaplus_firmware_extract", "reaplus_frida_pause", "reaplus_frida_resume",
+      "reaplus_frida_step", "reaplus_frida_cond", "reaplus_ida_idb",
+      "reaplus_unpack_try", "reaplus_browser_shot", "reaplus_browser_scenario",
+      "reaplus_net_capture",
     ];
     const yalnizAcik = [
-      "rea_browser_caps", "rea_browser_nav", "rea_browser_click",
-      "rea_console_yakala", "rea_storage_dump", "rea_jeb_sorgu",
-      "rea_frida_api", "rea_frida_stalker", "rea_unpack_hunt",
+      "reaplus_browser_caps", "reaplus_browser_nav", "reaplus_browser_click",
+      "reaplus_console_yakala", "reaplus_storage_dump", "reaplus_jeb_sorgu",
+      "reaplus_frida_api", "reaplus_frida_stalker", "reaplus_unpack_hunt",
     ];
     assert.equal(yikiciVeAcik.length + yalnizAcik.length + 1, 20);
-    for (const ad of [...yikiciVeAcik, ...yalnizAcik, "rea_hopper_istek"]) {
+    for (const ad of [...yikiciVeAcik, ...yalnizAcik, "reaplus_hopper_istek"]) {
       const a = araclar.find((t) => t.name === ad);
       assert.ok(a, `${ad} listede olmali`);
       assert.equal(a.outputSchema?.type, "object", `${ad} outputSchema nesne olmali`);
@@ -337,18 +337,18 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.equal(a.annotations?.openWorldHint, true, `${ad} openWorld olmali`);
     }
     // hopper_istek yalniz yerel istek dosyasi yazar: yikici ama openWorld degil.
-    const istek = araclar.find((t) => t.name === "rea_hopper_istek");
-    assert.equal(istek.annotations?.destructiveHint, true, "rea_hopper_istek destructive olmali");
-    assert.equal(istek.annotations?.openWorldHint, undefined, "rea_hopper_istek openWorld iddia etmemeli");
+    const istek = araclar.find((t) => t.name === "reaplus_hopper_istek");
+    assert.equal(istek.annotations?.destructiveHint, true, "reaplus_hopper_istek destructive olmali");
+    assert.equal(istek.annotations?.openWorldHint, undefined, "reaplus_hopper_istek openWorld iddia etmemeli");
     // unpack_try ust zarfta ok tasimaz; yontem dort literaldan biridir.
-    const yonlendir = araclar.find((t) => t.name === "rea_unpack_try");
+    const yonlendir = araclar.find((t) => t.name === "reaplus_unpack_try");
     assert.deepEqual(yonlendir.outputSchema.properties.yontem?.enum?.sort(), ["dump-hunt", "ilspy", "none", "upx"]);
-    assert.ok(yonlendir.outputSchema.properties.sonuc, "rea_unpack_try semasi sonuc icermeli");
+    assert.ok(yonlendir.outputSchema.properties.sonuc, "reaplus_unpack_try semasi sonuc icermeli");
     // Sema disi kalanlar: string/dizi donenler + kapidan donen sablonlar.
-    for (const ad of ["rea_best_motor", "rea_fallback", "rea_process_compare"]) {
+    for (const ad of ["reaplus_best_motor", "reaplus_fallback", "reaplus_process_compare"]) {
       assert.equal(araclar.find((t) => t.name === ad)?.outputSchema, undefined, `${ad} outputSchema almamali`);
     }
-    assert.equal(araclar.find((t) => t.name === "rea_pwn_elf_layout")?.outputSchema?.type, "object");
+    assert.equal(araclar.find((t) => t.name === "reaplus_pwn_elf_layout")?.outputSchema?.type, "object");
     assert.equal(araclar.filter((a) => a.outputSchema).length, 293, "toplam outputSchema 293 olmali (263 rea + 30 conduit)");
     assert.equal(araclar.filter((a) => a.annotations).length, 296, "annotations toplami 296 olmali");
   });
@@ -415,10 +415,10 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     unionUye("debug_plugin", 3);
     unionUye("debug_time", 3);
     // Sema disi kalan 3 rea araci: string/dizi sonuc + ok:true uretmeyen process_compare.
-    for (const ad of ["rea_best_motor", "rea_fallback", "rea_process_compare"]) {
+    for (const ad of ["reaplus_best_motor", "reaplus_fallback", "reaplus_process_compare"]) {
       assert.equal(araclar.find((t) => t.name === ad)?.outputSchema, undefined, `${ad} outputSchema almamali`);
     }
-    assert.equal(araclar.find((t) => t.name === "rea_pwn_elf_layout")?.outputSchema?.type, "object");
+    assert.equal(araclar.find((t) => t.name === "reaplus_pwn_elf_layout")?.outputSchema?.type, "object");
     assert.equal(araclar.filter((a) => a.outputSchema).length, 293, "toplam outputSchema 293 olmali (263 rea + 30 conduit)");
     assert.equal(araclar.filter((a) => a.annotations).length, 296, "annotations toplami 296 olmali (266 rea + 30 conduit)");
   });
@@ -426,18 +426,18 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
   it("yazanlar destructive, ag/cihaz/surec/harici araclar openWorld isaretli", () => {
     const kontrol = [
       // [ad, destructiveHint, openWorldHint] -- undefined: o alanda iddia yok
-      ["rea_adb_install", true, true],
-      ["rea_upx_unpack", true, true],
-      ["rea_process_run", true, true],
-      ["rea_jadx_full", true, true],
-      ["rea_frida_pause", true, true],
-      ["rea_hopper_istek", true, undefined], // yalniz yerel istek dosyasi yazar
-      ["rea_browser_nav", undefined, true],
-      ["rea_adb_devices", undefined, true],
-      ["rea_ghidra_funcs", undefined, true],
-      ["rea_jeb_sorgu", undefined, true],
-      ["rea_wasm_decode", undefined, true],
-      ["rea_frida_api", undefined, true],
+      ["reaplus_adb_install", true, true],
+      ["reaplus_upx_unpack", true, true],
+      ["reaplus_process_run", true, true],
+      ["reaplus_jadx_full", true, true],
+      ["reaplus_frida_pause", true, true],
+      ["reaplus_hopper_istek", true, undefined], // yalniz yerel istek dosyasi yazar
+      ["reaplus_browser_nav", undefined, true],
+      ["reaplus_adb_devices", undefined, true],
+      ["reaplus_ghidra_funcs", undefined, true],
+      ["reaplus_jeb_sorgu", undefined, true],
+      ["reaplus_wasm_decode", undefined, true],
+      ["reaplus_frida_api", undefined, true],
     ];
     for (const [ad, yikici, dis] of kontrol) {
       const a = araclar.find((t) => t.name === ad);
@@ -448,9 +448,9 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     }
   });
 
-  it("rea_evm_selector structuredContent, text JSON ile ayni", async () => {
+  it("reaplus_evm_selector structuredContent, text JSON ile ayni", async () => {
     const sonuc = await istek("tools/call", {
-      name: "rea_evm_selector",
+      name: "reaplus_evm_selector",
       arguments: { sig: "transfer(address,uint256)" },
     });
     assert.notEqual(sonuc.isError, true);
@@ -459,9 +459,9 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     assert.equal(sonuc.structuredContent.details.selector, "0xa9059cbb");
   });
 
-  it("rea_coverage ve rea_evm_disasm yapisal cikti semaya uygun doner", async () => {
+  it("reaplus_coverage ve reaplus_evm_disasm yapisal cikti semaya uygun doner", async () => {
     const kapsama = await istek("tools/call", {
-      name: "rea_coverage",
+      name: "reaplus_coverage",
       arguments: { incelenen: 1, toplam: 4 },
     });
     assert.deepEqual(kapsama.structuredContent, textJson(kapsama).json);
@@ -469,7 +469,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     assert.equal(kapsama.structuredContent.kalan, 3);
 
     const disasm = await istek("tools/call", {
-      name: "rea_evm_disasm",
+      name: "reaplus_evm_disasm",
       arguments: { hex: "0x6000" },
     });
     assert.deepEqual(disasm.structuredContent, textJson(disasm).json);
@@ -478,7 +478,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     ]);
 
     const exportsSonuc = await istek("tools/call", {
-      name: "rea_wasm_exports",
+      name: "reaplus_wasm_exports",
       arguments: { wat: '(module (export "run" (func)))' },
     });
     assert.deepEqual(exportsSonuc.structuredContent, textJson(exportsSonuc).json);
@@ -496,40 +496,40 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     const crashOlay = { signal: "SIGSEGV", pc: "0x1", regs: { rax: 0 } };
     // [ad, args, structuredContent kontrolu] -- yalniz offline/deterministik cagrilar.
     const cagrilar = [
-      ["rea_sniff", { b64dosya: Buffer.from([0x7f, 0x45, 0x4c, 0x46]).toString("base64") }, (s) => assert.equal(s.tip, "elf")],
-      ["rea_missing_reason", { eksik: "jadx", platform: "win32" }, (s) => { assert.equal(s.alternatif, "apktool"); assert.ok(s.kur.includes("winget")); }],
-      ["rea_config_suggest", { bulunan: ["jadx"] }, (s) => assert.ok(s.snippet.includes("REA_JADX_BIN"))],
-      ["rea_readiness", { text: JSON.stringify({ fonksiyonlar: 3, problemler: 0, bilinmeyenler: 1 }) }, (s) => { assert.equal(s.seviye, "hazir"); assert.equal(s.skor, 100); }],
-      ["rea_wasm_sections", { b64: b64hex("0061736d0100000007050101610000") }, (s) => assert.deepEqual(s.details.exports, [{ ad: "a", tur: "func" }])],
-      ["rea_wasm_imports", { b64: b64hex("0061736d0100000002090103656e7601660000") }, (s) => assert.deepEqual(s.details.imports, [{ modul: "env", ad: "f", tur: "func" }])],
-      ["rea_evm_stats", { hex: "0x60015b5b565b" }, (s) => { assert.equal(s.details.opSayisi, 5); assert.equal(s.details.tahminiFonksiyon, 3); }],
-      ["rea_evm_selectors", { hex: "0x5b600a5b63deadbeef" }, (s) => assert.deepEqual(s.details.adaylar, ["0x0a", "0xdeadbeef"])],
-      ["rea_dos_mz", { b64: mzBuf.toString("base64") }, (s) => assert.equal(s.details.eLfanew, 64)],
-      ["rea_dos_int21", { b64: int21Buf.toString("base64") }, (s) => assert.equal(s.details.hits, 1)],
-      ["rea_mips_funcs", { b64: mipsBuf.toString("base64") }, (s) => assert.equal(s.details.jal, 1)],
-      ["rea_dos_psp", { b64: pspBuf.toString("base64") }, (s) => { assert.equal(s.details.cmdline, "hi"); assert.equal(s.details.int20, "cd20"); }],
-      ["rea_go_module", { text: "module example.com/x\n\ngo 1.22\n" }, (s) => { assert.equal(s.details.mod, "example.com/x"); assert.equal(s.details.ver, "1.22"); }],
-      ["rea_go_version", { text: "build go1.22.1 linux/amd64" }, (s) => assert.equal(s.details.version, "go1.22.1")],
-      ["rea_pwn_gadgets", { text: "gadget: pop rdi\ngadget: ret\n" }, (s) => { assert.equal(s.details.n, 1); assert.deepEqual(s.details.gadgets, [{ text: "gadget: pop rdi; gadget: ret" }]); }],
-      ["rea_aot_objc", { text: "+ [Foo bar] - [Baz qux]" }, (s) => assert.equal(s.details.sample.length, 2)],
-      ["rea_aot_swift", { text: "$s4main3fooyyF $s4main3baryyF" }, (s) => assert.equal(s.details.mangled, 2)],
-      ["rea_js_sourcemap", { text: JSON.stringify({ sources: ["a.js"], mappings: "AAAA" }) }, (s) => assert.ok(s.summary.includes("1 kaynak"))],
-      ["rea_js_bundle", { text: "console.log(1);" }, (s) => assert.ok(s.summary.includes("char bundle"))],
-      ["rea_diff_match", { a: JSON.stringify([{ name: "f", sig: "s", body: "x y" }]), b: JSON.stringify([{ name: "f", sig: "s", body: "x y" }]) }, (s) => assert.deepEqual(s.details.matched, [{ from: "f", to: "f", score: 1 }])],
-      ["rea_diff_summary", { a: JSON.stringify([{ name: "a", sig: "", body: "" }]), b: JSON.stringify([{ name: "b", sig: "", body: "" }]) }, (s) => { assert.equal(s.details.added, 1); assert.equal(s.details.removed, 1); }],
-      ["rea_recon_funcs", { text: "function foo_bar_uzun(){} sub_401000();" }, (s) => assert.deepEqual(s.details.subs, ["sub_401000"])],
-      ["rea_recon_harness", { text: "function foo_bar_uzun(){} sub_401000();" }, (s) => { assert.equal(s.details.caseId, "3205"); assert.ok(s.details.harness.includes("sub_401000")); }],
-      ["rea_recon_tag", {}, (s) => { assert.equal(s.details.caseId, "3205"); assert.equal(s.details.note, ""); }],
-      ["rea_crash_timeline", { olaylar: JSON.stringify([crashOlay]) }, (s) => assert.deepEqual(s.details.lines, ["0: SIGSEGV @ 0x1 (1 reg)"])],
-      ["rea_crash_hint", { olaylar: JSON.stringify([crashOlay, crashOlay]) }, (s) => { assert.equal(s.details.top, "SIGSEGV@0x1"); assert.equal(s.details.topN, 2); }],
-      ["rea_behavior_timeline", { olaylar: JSON.stringify([{ kaynak: "api", zaman: 1, detay: "CreateFileW" }]) }, (s) => { assert.equal(s.details["sıralı"].length, 1); assert.deepEqual(s.details.top_api, [{ ad: "CreateFileW", n: 1 }]); }],
-      ["rea_dosya_izi", { text: JSON.stringify([{ api: "CreateFileW", yol: "a.txt" }, { api: "ReadFile", yol: "b.txt" }]) }, (s) => { assert.deepEqual(s.details.yazilanDosyalar, ["a.txt"]); assert.deepEqual(s.details.okunanDosyalar, ["b.txt"]); }],
-      ["rea_registry_izi", { text: JSON.stringify([{ api: "RegSetValueExW", anahtar: "HKCU-Run" }]) }, (s) => assert.deepEqual(s.details.yazilanAnahtarlar, ["HKCU-Run"])],
-      ["rea_managed_compare", { a: JSON.stringify([{ ad: "A", imza: "v()" }]), b: JSON.stringify([{ ad: "A", imza: "v()" }, { ad: "B", imza: "w()" }]) }, (s) => assert.deepEqual(s.detay.eklenen, [{ ad: "B", imza: "w()" }])],
-      ["rea_managed_verify", { path: JSON.stringify(["A", "B"]), beklenen: JSON.stringify(["A", "C"]) }, (s) => { assert.deepEqual(s.detay.eksik, ["C"]); assert.deepEqual(s.detay.fazla, ["B"]); }],
-      ["rea_typedef_oner", { text: JSON.stringify({ cagrilar: [{ api: "CreateFileW", args: [{ reg: "rcx" }] }] }) }, (s) => { assert.equal(s.sayi, 1); assert.equal(s.oneriler[0].oneri, "lpFileName"); }],
-      ["rea_crash_kayit_parse", { text: crashNot }, (s) => { assert.equal(s.threadSayisi, 2); assert.ok(s.sinyal.includes("SIGSEGV")); }],
-      ["rea_crash_ozet", { text: crashNot }, (s) => { assert.equal(s.threadSayisi, 2); assert.ok(s.ilkFrame.includes("0x401005")); }],
+      ["reaplus_sniff", { b64dosya: Buffer.from([0x7f, 0x45, 0x4c, 0x46]).toString("base64") }, (s) => assert.equal(s.tip, "elf")],
+      ["reaplus_missing_reason", { eksik: "jadx", platform: "win32" }, (s) => { assert.equal(s.alternatif, "apktool"); assert.ok(s.kur.includes("winget")); }],
+      ["reaplus_config_suggest", { bulunan: ["jadx"] }, (s) => assert.ok(s.snippet.includes("REA_JADX_BIN"))],
+      ["reaplus_readiness", { text: JSON.stringify({ fonksiyonlar: 3, problemler: 0, bilinmeyenler: 1 }) }, (s) => { assert.equal(s.seviye, "hazir"); assert.equal(s.skor, 100); }],
+      ["reaplus_wasm_sections", { b64: b64hex("0061736d0100000007050101610000") }, (s) => assert.deepEqual(s.details.exports, [{ ad: "a", tur: "func" }])],
+      ["reaplus_wasm_imports", { b64: b64hex("0061736d0100000002090103656e7601660000") }, (s) => assert.deepEqual(s.details.imports, [{ modul: "env", ad: "f", tur: "func" }])],
+      ["reaplus_evm_stats", { hex: "0x60015b5b565b" }, (s) => { assert.equal(s.details.opSayisi, 5); assert.equal(s.details.tahminiFonksiyon, 3); }],
+      ["reaplus_evm_selectors", { hex: "0x5b600a5b63deadbeef" }, (s) => assert.deepEqual(s.details.adaylar, ["0x0a", "0xdeadbeef"])],
+      ["reaplus_dos_mz", { b64: mzBuf.toString("base64") }, (s) => assert.equal(s.details.eLfanew, 64)],
+      ["reaplus_dos_int21", { b64: int21Buf.toString("base64") }, (s) => assert.equal(s.details.hits, 1)],
+      ["reaplus_mips_funcs", { b64: mipsBuf.toString("base64") }, (s) => assert.equal(s.details.jal, 1)],
+      ["reaplus_dos_psp", { b64: pspBuf.toString("base64") }, (s) => { assert.equal(s.details.cmdline, "hi"); assert.equal(s.details.int20, "cd20"); }],
+      ["reaplus_go_module", { text: "module example.com/x\n\ngo 1.22\n" }, (s) => { assert.equal(s.details.mod, "example.com/x"); assert.equal(s.details.ver, "1.22"); }],
+      ["reaplus_go_version", { text: "build go1.22.1 linux/amd64" }, (s) => assert.equal(s.details.version, "go1.22.1")],
+      ["reaplus_pwn_gadgets", { text: "gadget: pop rdi\ngadget: ret\n" }, (s) => { assert.equal(s.details.n, 1); assert.deepEqual(s.details.gadgets, [{ text: "gadget: pop rdi; gadget: ret" }]); }],
+      ["reaplus_aot_objc", { text: "+ [Foo bar] - [Baz qux]" }, (s) => assert.equal(s.details.sample.length, 2)],
+      ["reaplus_aot_swift", { text: "$s4main3fooyyF $s4main3baryyF" }, (s) => assert.equal(s.details.mangled, 2)],
+      ["reaplus_js_sourcemap", { text: JSON.stringify({ sources: ["a.js"], mappings: "AAAA" }) }, (s) => assert.ok(s.summary.includes("1 kaynak"))],
+      ["reaplus_js_bundle", { text: "console.log(1);" }, (s) => assert.ok(s.summary.includes("char bundle"))],
+      ["reaplus_diff_match", { a: JSON.stringify([{ name: "f", sig: "s", body: "x y" }]), b: JSON.stringify([{ name: "f", sig: "s", body: "x y" }]) }, (s) => assert.deepEqual(s.details.matched, [{ from: "f", to: "f", score: 1 }])],
+      ["reaplus_diff_summary", { a: JSON.stringify([{ name: "a", sig: "", body: "" }]), b: JSON.stringify([{ name: "b", sig: "", body: "" }]) }, (s) => { assert.equal(s.details.added, 1); assert.equal(s.details.removed, 1); }],
+      ["reaplus_recon_funcs", { text: "function foo_bar_uzun(){} sub_401000();" }, (s) => assert.deepEqual(s.details.subs, ["sub_401000"])],
+      ["reaplus_recon_harness", { text: "function foo_bar_uzun(){} sub_401000();" }, (s) => { assert.equal(s.details.caseId, "3205"); assert.ok(s.details.harness.includes("sub_401000")); }],
+      ["reaplus_recon_tag", {}, (s) => { assert.equal(s.details.caseId, "3205"); assert.equal(s.details.note, ""); }],
+      ["reaplus_crash_timeline", { olaylar: JSON.stringify([crashOlay]) }, (s) => assert.deepEqual(s.details.lines, ["0: SIGSEGV @ 0x1 (1 reg)"])],
+      ["reaplus_crash_hint", { olaylar: JSON.stringify([crashOlay, crashOlay]) }, (s) => { assert.equal(s.details.top, "SIGSEGV@0x1"); assert.equal(s.details.topN, 2); }],
+      ["reaplus_behavior_timeline", { olaylar: JSON.stringify([{ kaynak: "api", zaman: 1, detay: "CreateFileW" }]) }, (s) => { assert.equal(s.details["sıralı"].length, 1); assert.deepEqual(s.details.top_api, [{ ad: "CreateFileW", n: 1 }]); }],
+      ["reaplus_dosya_izi", { text: JSON.stringify([{ api: "CreateFileW", yol: "a.txt" }, { api: "ReadFile", yol: "b.txt" }]) }, (s) => { assert.deepEqual(s.details.yazilanDosyalar, ["a.txt"]); assert.deepEqual(s.details.okunanDosyalar, ["b.txt"]); }],
+      ["reaplus_registry_izi", { text: JSON.stringify([{ api: "RegSetValueExW", anahtar: "HKCU-Run" }]) }, (s) => assert.deepEqual(s.details.yazilanAnahtarlar, ["HKCU-Run"])],
+      ["reaplus_managed_compare", { a: JSON.stringify([{ ad: "A", imza: "v()" }]), b: JSON.stringify([{ ad: "A", imza: "v()" }, { ad: "B", imza: "w()" }]) }, (s) => assert.deepEqual(s.detay.eklenen, [{ ad: "B", imza: "w()" }])],
+      ["reaplus_managed_verify", { path: JSON.stringify(["A", "B"]), beklenen: JSON.stringify(["A", "C"]) }, (s) => { assert.deepEqual(s.detay.eksik, ["C"]); assert.deepEqual(s.detay.fazla, ["B"]); }],
+      ["reaplus_typedef_oner", { text: JSON.stringify({ cagrilar: [{ api: "CreateFileW", args: [{ reg: "rcx" }] }] }) }, (s) => { assert.equal(s.sayi, 1); assert.equal(s.oneriler[0].oneri, "lpFileName"); }],
+      ["reaplus_crash_kayit_parse", { text: crashNot }, (s) => { assert.equal(s.threadSayisi, 2); assert.ok(s.sinyal.includes("SIGSEGV")); }],
+      ["reaplus_crash_ozet", { text: crashNot }, (s) => { assert.equal(s.threadSayisi, 2); assert.ok(s.ilkFrame.includes("0x401005")); }],
     ];
     assert.equal(cagrilar.length, 34);
     for (const [ad, args, kontrolEt] of cagrilar) {
@@ -539,12 +539,12 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       kontrolEt(sonuc.structuredContent);
     }
     // Opsiyonel alan: go directive yoksa ver dusurulur, sema yine gecer.
-    const versiz = await istek("tools/call", { name: "rea_go_module", arguments: { text: "module example.com/y\n" } });
+    const versiz = await istek("tools/call", { name: "reaplus_go_module", arguments: { text: "module example.com/y\n" } });
     assert.notEqual(versiz.isError, true);
     assert.equal(versiz.structuredContent.details.ver, undefined);
     // Ek alanli olay: behavior_timeline sirali icin cekirdek + serbest ek alan.
     const ekAlanli = await istek("tools/call", {
-      name: "rea_behavior_timeline",
+      name: "reaplus_behavior_timeline",
       arguments: { olaylar: JSON.stringify([{ kaynak: "api", zaman: 2, detay: "ReadFile", ekstra: 7 }]) },
     });
     assert.notEqual(ekAlanli.isError, true);
@@ -571,39 +571,39 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       kapatıldı: false,
     });
     // [ad, args, kontrol] -- corpus yollari salt-okunur; yazma/surec/browser cagrisi yok.
-    // Cagrilmayan 12 sema (fixture yok/platform/alt surec): rea_firmware_caps,
-    // rea_jadx_read, rea_flutter_scan, rea_flutter_payload, rea_apple_macho,
-    // rea_apple_plist, rea_apple_bundle, rea_hap_manifest, rea_pdb_yolu,
-    // rea_dwarf_ozet, rea_dotnet_metadata, rea_browser_har_import.
+    // Cagrilmayan 12 sema (fixture yok/platform/alt surec): reaplus_firmware_caps,
+    // reaplus_jadx_read, reaplus_flutter_scan, reaplus_flutter_payload, reaplus_apple_macho,
+    // reaplus_apple_plist, reaplus_apple_bundle, reaplus_hap_manifest, reaplus_pdb_yolu,
+    // reaplus_dwarf_ozet, reaplus_dotnet_metadata, reaplus_browser_har_import.
     const cagrilar = [
-      ["rea_crash_append", { olaylar: JSON.stringify([olay]), olay: JSON.stringify(olay) }, (s) => assert.equal(s.details.count, 2)],
-      ["rea_mips_psp_profile", { b64: dosMips.toString("base64") }, (s) => { assert.equal(s.details.dos.ok, true); assert.equal(s.details.mips.details.jal, 1); assert.equal(s.details.iskelet, true); }],
-      ["rea_aot_detect", { b64dosya: mz128.toString("base64"), metin: "NativeAOT" }, (s) => assert.deepEqual(s.details.hit, ["NativeAOT"])],
-      ["rea_aot_profile", { b64dosya: mz128.toString("base64"), metin: "NativeAOT + [Foo bar] $s4main3fooyyF" }, (s) => { assert.equal(s.details.aot.ok, true); assert.equal(s.details.swift.ok, true); assert.equal(s.details.iskelet, true); }],
-      ["rea_firmware_handoff", { path: "fw.bin", neden: "linux gerekir" }, (s) => assert.equal(s.handoff, "fw.bin")],
-      ["rea_process_caps", {}, (s) => { assert.equal(s["kayıt"].kanal, "pipe"); assert.equal(s["kayıt"].komut, "caps"); }],
-      ["rea_evidence_bundle", { ogeler: JSON.stringify([{ ad: "x", inline: "1" }]), sakli: JSON.stringify([{ id: "ev_abc", sha256: "s", bytes: 1, mime: "text/plain" }]) }, (s) => { assert.equal(s.digest.length, 64); assert.deepEqual(s.items, [{ ad: "x", inline: "1" }]); }],
-      ["rea_obligation_ledger", { bulgular: ["B1"], tools_sha256: "t", evidence_digest: "e" }, (s) => { assert.ok(s.ledger_id.startsWith("obl_")); assert.equal(s.links[0].durum, "açık"); assert.equal(s["kapatıldı"], false); }],
-      ["rea_obligation_advance", { defter: acikDefter, bulgu: "B1", kod: "src/x.ts:1" }, (s) => assert.equal(s.links[0].durum, "kodlandı")],
-      ["rea_obligation_verify", { text: tamDefter }, (s) => assert.deepEqual(s.eksik, [])],
-      ["rea_obligation_close", { text: tamDefter }, (s) => { assert.equal(s["kapatıldı"], true); assert.equal(s.links[0].durum, "kapalı"); }],
-      ["rea_managed_import", { path: JSON.stringify([{ bulgu: "F1", uye: "U1" }]) }, (s) => assert.deepEqual(s.detay.esleme, [{ bulgu: "F1", uye: "U1" }])],
-      ["rea_fs_diff", { once: JSON.stringify({ dosyalar: { "a.txt": { boyut: 1, mtime: 1 } } }), sonra: JSON.stringify({ dosyalar: { "a.txt": { boyut: 2, mtime: 1 }, "b.txt": { boyut: 1, mtime: 1 } } }) }, (s) => { assert.deepEqual(s["kayıt"].eklenen, ["b.txt"]); assert.deepEqual(s["kayıt"]["değişen"], ["a.txt"]); }],
-      ["rea_behavior_full", { api: JSON.stringify([{ api: "CreateFileW", yol: "a.txt" }, { api: "RegSetValueExW", anahtar: "HKCU-Run" }]) }, (s) => { assert.equal(s.cizelge.length, 2); assert.ok(s.bulgular.includes("dosya_yazma=1")); }],
-      ["rea_jadx_methods", { dir: corpus }, (s) => assert.deepEqual(s.methodlar, [])],
-      ["rea_jadx_xrefs", { dir: corpus, terim: "selamla" }, (s) => assert.deepEqual(s.kayitlar, [])],
-      ["rea_hap_liste", { path: APK }, (s) => assert.deepEqual(s.dosyalar, ["AndroidManifest.xml"])],
-      ["rea_pe_info", { path: PE }, (s) => { assert.equal(s.machine, 0x8664); assert.equal(s.bit, "64"); assert.equal(s.section_sayisi, 1); }],
-      ["rea_pe_imports", { path: PE }, (s) => { assert.deepEqual(s.dlls, ["kernel32.dll"]); assert.deepEqual(s.fonksiyonlar, ["kernel32.dll!ExitProcess"]); }],
-      ["rea_pe_sections", { path: PE }, (s) => assert.deepEqual(s.bolumler, [{ ad: ".text", vsize: 0x1000, vaddr: 0x1000 }])],
-      ["rea_dos_com", { path: WASM }, (s) => assert.deepEqual(s.details, { boyut: 11, com: true })],
-      ["rea_hopper_tara", { path: JS, desen: "selamla" }, (s) => { assert.equal(s.sayi, 3); assert.equal(s.eslesmeler[0].satir, 4); }],
-      ["rea_ida_flirt", { path: JS }, (s) => { assert.equal(s.sayi, 0); assert.deepEqual(s.eslesmeler, []); }],
-      ["rea_fs_snapshot", { path: corpus }, (s) => assert.deepEqual(Object.keys(s["kayıt"].dosyalar).filter((f) => !["HASHES.json", "README.md"].includes(f)).sort(), ["mini.dex", "mini_branch.elf", "mini_pe_x64.exe", "ornek.js", "ornek.wasm", "real_dll.dll", "real_tiny.exe", "real_tiny.obj", "real_tiny_console.exe", "real_tiny_o2.exe", "sahte.apk", "src/dll_add.c", "src/hello.c", "src/tiny_exit.c"])],
-      ["rea_js_require", { path: corpus }, (s) => assert.deepEqual(s.details.graf, { "ornek.js": ["node:path", "node:fs"] })],
-      ["rea_js_export_shape", { path: JS }, (s) => { assert.deepEqual(s.details.fonksiyonlar, ["selamla"]); assert.equal(s.details.defaultVarMi, true); }],
-      ["rea_investigate", { path: PE }, (s) => { assert.equal(s.tip, "pe"); assert.equal(s.motor, "cutter"); assert.equal(s.plan.length, 3); }],
-      ["rea_scan_repo", { path: corpus }, (s) => { const gercek = s.details.dosyalar.filter((d) => !["HASHES.json", "README.md"].includes((d.yol ?? "").split(/[\\/]/).pop())); assert.equal(gercek.length, 10); assert.deepEqual(s.details.tipler, { elf: 1, pe: 5, js: 1, wasm: 1, apk: 1, dex: 1 }); }],
+      ["reaplus_crash_append", { olaylar: JSON.stringify([olay]), olay: JSON.stringify(olay) }, (s) => assert.equal(s.details.count, 2)],
+      ["reaplus_mips_psp_profile", { b64: dosMips.toString("base64") }, (s) => { assert.equal(s.details.dos.ok, true); assert.equal(s.details.mips.details.jal, 1); assert.equal(s.details.iskelet, true); }],
+      ["reaplus_aot_detect", { b64dosya: mz128.toString("base64"), metin: "NativeAOT" }, (s) => assert.deepEqual(s.details.hit, ["NativeAOT"])],
+      ["reaplus_aot_profile", { b64dosya: mz128.toString("base64"), metin: "NativeAOT + [Foo bar] $s4main3fooyyF" }, (s) => { assert.equal(s.details.aot.ok, true); assert.equal(s.details.swift.ok, true); assert.equal(s.details.iskelet, true); }],
+      ["reaplus_firmware_handoff", { path: "fw.bin", neden: "linux gerekir" }, (s) => assert.equal(s.handoff, "fw.bin")],
+      ["reaplus_process_caps", {}, (s) => { assert.equal(s["kayıt"].kanal, "pipe"); assert.equal(s["kayıt"].komut, "caps"); }],
+      ["reaplus_evidence_bundle", { ogeler: JSON.stringify([{ ad: "x", inline: "1" }]), sakli: JSON.stringify([{ id: "ev_abc", sha256: "s", bytes: 1, mime: "text/plain" }]) }, (s) => { assert.equal(s.digest.length, 64); assert.deepEqual(s.items, [{ ad: "x", inline: "1" }]); }],
+      ["reaplus_obligation_ledger", { bulgular: ["B1"], tools_sha256: "t", evidence_digest: "e" }, (s) => { assert.ok(s.ledger_id.startsWith("obl_")); assert.equal(s.links[0].durum, "açık"); assert.equal(s["kapatıldı"], false); }],
+      ["reaplus_obligation_advance", { defter: acikDefter, bulgu: "B1", kod: "src/x.ts:1" }, (s) => assert.equal(s.links[0].durum, "kodlandı")],
+      ["reaplus_obligation_verify", { text: tamDefter }, (s) => assert.deepEqual(s.eksik, [])],
+      ["reaplus_obligation_close", { text: tamDefter }, (s) => { assert.equal(s["kapatıldı"], true); assert.equal(s.links[0].durum, "kapalı"); }],
+      ["reaplus_managed_import", { path: JSON.stringify([{ bulgu: "F1", uye: "U1" }]) }, (s) => assert.deepEqual(s.detay.esleme, [{ bulgu: "F1", uye: "U1" }])],
+      ["reaplus_fs_diff", { once: JSON.stringify({ dosyalar: { "a.txt": { boyut: 1, mtime: 1 } } }), sonra: JSON.stringify({ dosyalar: { "a.txt": { boyut: 2, mtime: 1 }, "b.txt": { boyut: 1, mtime: 1 } } }) }, (s) => { assert.deepEqual(s["kayıt"].eklenen, ["b.txt"]); assert.deepEqual(s["kayıt"]["değişen"], ["a.txt"]); }],
+      ["reaplus_behavior_full", { api: JSON.stringify([{ api: "CreateFileW", yol: "a.txt" }, { api: "RegSetValueExW", anahtar: "HKCU-Run" }]) }, (s) => { assert.equal(s.cizelge.length, 2); assert.ok(s.bulgular.includes("dosya_yazma=1")); }],
+      ["reaplus_jadx_methods", { dir: corpus }, (s) => assert.deepEqual(s.methodlar, [])],
+      ["reaplus_jadx_xrefs", { dir: corpus, terim: "selamla" }, (s) => assert.deepEqual(s.kayitlar, [])],
+      ["reaplus_hap_liste", { path: APK }, (s) => assert.deepEqual(s.dosyalar, ["AndroidManifest.xml"])],
+      ["reaplus_pe_info", { path: PE }, (s) => { assert.equal(s.machine, 0x8664); assert.equal(s.bit, "64"); assert.equal(s.section_sayisi, 1); }],
+      ["reaplus_pe_imports", { path: PE }, (s) => { assert.deepEqual(s.dlls, ["kernel32.dll"]); assert.deepEqual(s.fonksiyonlar, ["kernel32.dll!ExitProcess"]); }],
+      ["reaplus_pe_sections", { path: PE }, (s) => assert.deepEqual(s.bolumler, [{ ad: ".text", vsize: 0x1000, vaddr: 0x1000 }])],
+      ["reaplus_dos_com", { path: WASM }, (s) => assert.deepEqual(s.details, { boyut: 11, com: true })],
+      ["reaplus_hopper_tara", { path: JS, desen: "selamla" }, (s) => { assert.equal(s.sayi, 3); assert.equal(s.eslesmeler[0].satir, 4); }],
+      ["reaplus_ida_flirt", { path: JS }, (s) => { assert.equal(s.sayi, 0); assert.deepEqual(s.eslesmeler, []); }],
+      ["reaplus_fs_snapshot", { path: corpus }, (s) => assert.deepEqual(Object.keys(s["kayıt"].dosyalar).filter((f) => !["HASHES.json", "README.md"].includes(f)).sort(), ["mini.dex", "mini_branch.elf", "mini_pe_x64.exe", "ornek.js", "ornek.wasm", "real_dll.dll", "real_tiny.exe", "real_tiny.obj", "real_tiny_console.exe", "real_tiny_o2.exe", "sahte.apk", "src/dll_add.c", "src/hello.c", "src/tiny_exit.c"])],
+      ["reaplus_js_require", { path: corpus }, (s) => assert.deepEqual(s.details.graf, { "ornek.js": ["node:path", "node:fs"] })],
+      ["reaplus_js_export_shape", { path: JS }, (s) => { assert.deepEqual(s.details.fonksiyonlar, ["selamla"]); assert.equal(s.details.defaultVarMi, true); }],
+      ["reaplus_investigate", { path: PE }, (s) => { assert.equal(s.tip, "pe"); assert.equal(s.motor, "cutter"); assert.equal(s.plan.length, 3); }],
+      ["reaplus_scan_repo", { path: corpus }, (s) => { const gercek = s.details.dosyalar.filter((d) => !["HASHES.json", "README.md"].includes((d.yol ?? "").split(/[\\/]/).pop())); assert.equal(gercek.length, 10); assert.deepEqual(s.details.tipler, { elf: 1, pe: 5, js: 1, wasm: 1, apk: 1, dex: 1 }); }],
     ];
     assert.equal(cagrilar.length, 28);
     let paket;
@@ -612,11 +612,11 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       assert.notEqual(sonuc.isError, true, `${ad} basarili olmali: ${sonuc.content?.[0]?.text ?? ""}`);
       assert.deepEqual(sonuc.structuredContent, textJson(sonuc).json, `${ad} iki kanal ayni JSON'u tasimali`);
       kontrolEt(sonuc.structuredContent);
-      if (ad === "rea_evidence_bundle") paket = sonuc.structuredContent;
+      if (ad === "reaplus_evidence_bundle") paket = sonuc.structuredContent;
     }
     // Zincir: uretilen gercek paket evidence_verify ile dogrulanir.
     const dogrula = await istek("tools/call", {
-      name: "rea_evidence_verify",
+      name: "reaplus_evidence_verify",
       arguments: { text: JSON.stringify(paket) },
     });
     assert.notEqual(dogrula.isError, true);
@@ -628,7 +628,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     // Varolmayan yol: unpack_try hizli "none" dalina duser (upx yoklamasi
     // yapilmaz, alt surec yok); ust zarf basaridir ve semaya uyar.
     const yonlendir = await istek("tools/call", {
-      name: "rea_unpack_try",
+      name: "reaplus_unpack_try",
       arguments: { path: "yok-boyle-bir-dosya.bin" },
     });
     assert.notEqual(yonlendir.isError, true);
@@ -637,7 +637,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     assert.equal(yonlendir.structuredContent.sonuc.ok, false);
     // Ayni yol unpack_hunt'ta erken kapiya duser: isError kalir, iki kanal ayni.
     const av = await istek("tools/call", {
-      name: "rea_unpack_hunt",
+      name: "reaplus_unpack_hunt",
       arguments: { path: "yok-boyle-bir-dosya.bin" },
     });
     assert.equal(av.isError, true);
@@ -707,14 +707,14 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
 
   it("nesne sonucu structuredContent alir, nesne disi sonuc almaz", async () => {
     const sniffSonuc = await istek("tools/call", {
-      name: "rea_sniff",
+      name: "reaplus_sniff",
       arguments: { b64dosya: Buffer.from([0x7f, 0x45, 0x4c, 0x46]).toString("base64") },
     });
     assert.deepEqual(sniffSonuc.structuredContent, textJson(sniffSonuc).json);
     assert.equal(sniffSonuc.structuredContent.tip, "elf");
 
     const motor = await istek("tools/call", {
-      name: "rea_best_motor",
+      name: "reaplus_best_motor",
       arguments: { tip: "apk", adaylar: ["apktool", "jadx"] },
     });
     const { metin } = textJson(motor);
@@ -724,7 +724,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
 
   it("ok:false sonucu isError doner ve iki kanal yine ayni JSON'u tasir", async () => {
     const sonuc = await istek("tools/call", {
-      name: "rea_coverage",
+      name: "reaplus_coverage",
       arguments: { incelenen: 5, toplam: 4 },
     });
     assert.equal(sonuc.isError, true);
@@ -735,7 +735,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
 
   it("dalga-2 hata dali isError kalir ve sema dogrulanmaz", async () => {
     const bozukWasm = await istek("tools/call", {
-      name: "rea_wasm_sections",
+      name: "reaplus_wasm_sections",
       arguments: { b64: Buffer.from("not a wasm").toString("base64") },
     });
     assert.equal(bozukWasm.isError, true);
@@ -743,7 +743,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
     assert.equal(json.ok, false);
     assert.deepEqual(bozukWasm.structuredContent, json);
     const bozukHazirlik = await istek("tools/call", {
-      name: "rea_readiness",
+      name: "reaplus_readiness",
       arguments: { text: "bozuk" },
     });
     assert.equal(bozukHazirlik.isError, true);

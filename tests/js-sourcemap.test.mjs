@@ -3,7 +3,7 @@
 // Koş: node --test tests/js-sourcemap.test.mjs tests/js-cross-bundle.test.mjs
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { rea_js_sourcemap } from "../dist/rea-domains/javascript/JsAnalyzer.js";
+import { reaplus_js_sourcemap } from "../dist/rea-domains/javascript/JsAnalyzer.js";
 
 const J = (o) => JSON.stringify(o);
 
@@ -14,7 +14,7 @@ describe("JS-SM1: indexli source-map", () => {
   };
 
   it("kind=indexed, section haritası ve kaynakları korunur", () => {
-    const r = rea_js_sourcemap(J(INDEX));
+    const r = reaplus_js_sourcemap(J(INDEX));
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(r.details.kind, "indexed");
     assert.equal(r.details.sections.length, 1);
@@ -28,7 +28,7 @@ describe("JS-SM1: indexli source-map", () => {
   });
 
   it("harici section yolu (url) kaybolmaz; harita bilinmiyor olarak işaretlenir", () => {
-    const r = rea_js_sourcemap(J({ version: 3, sections: [{ offset: { line: 2, column: 1 }, url: "maps/b.map" }] }));
+    const r = reaplus_js_sourcemap(J({ version: 3, sections: [{ offset: { line: 2, column: 1 }, url: "maps/b.map" }] }));
     assert.equal(r.ok, true);
     assert.equal(r.details.kind, "indexed");
     assert.equal(r.details.sections.length, 1);
@@ -42,7 +42,7 @@ describe("JS-SM1: indexli source-map", () => {
 
 describe("JS-SM2: mappings ve sürüm dürüstlüğü", () => {
   it("temel map'te mappings sayılır", () => {
-    const r = rea_js_sourcemap(J({ version: 3, sources: ["a.js"], mappings: "AAAA" }));
+    const r = reaplus_js_sourcemap(J({ version: 3, sources: ["a.js"], mappings: "AAAA" }));
     assert.equal(r.ok, true);
     assert.equal(r.details.kind, "basic");
     assert.deepEqual(r.details.sources, ["a.js"]);
@@ -51,7 +51,7 @@ describe("JS-SM2: mappings ve sürüm dürüstlüğü", () => {
   });
 
   it("mappings yoksa ok:true ama bilinmiyor işareti", () => {
-    const r = rea_js_sourcemap(J({ version: 3, sources: ["a.js"] }));
+    const r = reaplus_js_sourcemap(J({ version: 3, sources: ["a.js"] }));
     assert.equal(r.ok, true);
     assert.equal(r.details.mappingsDurum, "unknown");
     assert.equal(r.details.mappingsChars, 0);
@@ -59,21 +59,21 @@ describe("JS-SM2: mappings ve sürüm dürüstlüğü", () => {
   });
 
   it("desteklenmeyen sürüm ok:false döner", () => {
-    const r = rea_js_sourcemap(J({ version: 9, sources: ["a.js"], mappings: "AAAA" }));
+    const r = reaplus_js_sourcemap(J({ version: 9, sources: ["a.js"], mappings: "AAAA" }));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /sürüm|version/i);
   });
 
   it("sürüm alanı yoksa uydurma v3 denmez", () => {
-    const r = rea_js_sourcemap(J({ sources: ["a.js"], mappings: "AAAA" }));
+    const r = reaplus_js_sourcemap(J({ sources: ["a.js"], mappings: "AAAA" }));
     assert.equal(r.ok, true);
     assert.equal(r.details.version, null);
     assert.ok(r.summary.includes("1 kaynak"));
   });
 
   it("bozuk JSON kapıdan döner", () => {
-    const r = rea_js_sourcemap("bozuk-json");
+    const r = reaplus_js_sourcemap("bozuk-json");
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

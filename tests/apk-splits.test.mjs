@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
-import { rea_apk_splits } from "../dist/rea-domains/android/ApkSplits.js";
+import { reaplus_apk_splits } from "../dist/rea-domains/android/ApkSplits.js";
 
 function dizin() {
   return mkdtempSync(join(tmpdir(), "rea-apk-"));
@@ -113,7 +113,7 @@ function zipYaz(girdiler) {
   return Buffer.concat([...yereller, cd, eocd]);
 }
 
-describe("rea_apk_splits", () => {
+describe("reaplus_apk_splits", () => {
   it("base ve split_ dosyalarinin rolunu, giris sayisini ve manifest split adini okur", () => {
     const kok = dizin();
     const manifest = axmlSplit("config.xxhdpi");
@@ -126,7 +126,7 @@ describe("rea_apk_splits", () => {
       { ad: "resources.arsc", data: Buffer.from("arsc"), yontem: 0 },
     ]));
     writeFileSync(join(kok, "not-an.apk.txt"), Buffer.from("yok say"));
-    const r = rea_apk_splits(kok);
+    const r = reaplus_apk_splits(kok);
     assert.equal(r.ok, true);
     assert.equal(r.apkler.length, 2);
     const base = r.apkler.find((a) => a.dosya === "base.apk");
@@ -151,7 +151,7 @@ describe("rea_apk_splits", () => {
       { ad: "classes.dex", data: Buffer.from("dex"), yontem: 0 },
     ]));
     writeFileSync(join(kok, "readme.txt"), "yok say");
-    const r = rea_apk_splits(kok);
+    const r = reaplus_apk_splits(kok);
     assert.equal(r.ok, true);
     assert.ok(r.apkler.some((a) => a.dosya === "split_base"), "yapısal paket kabul edilmeli");
     const s = r.apkler.find((a) => a.dosya === "split_base");
@@ -163,10 +163,10 @@ describe("rea_apk_splits", () => {
   it("apk yoksa, dizin yoksa veya zip degilse capability_unsupported", () => {
     const bos = dizin();
     writeFileSync(join(bos, "readme.txt"), "apk yok");
-    assert.equal(rea_apk_splits(bos).code, "capability_unsupported");
-    assert.equal(rea_apk_splits(join(bos, "yok-dizin")).code, "capability_unsupported");
+    assert.equal(reaplus_apk_splits(bos).code, "capability_unsupported");
+    assert.equal(reaplus_apk_splits(join(bos, "yok-dizin")).code, "capability_unsupported");
     const kotu = dizin();
     writeFileSync(join(kotu, "base.apk"), Buffer.from("bu zip degil"));
-    assert.equal(rea_apk_splits(kotu).code, "capability_unsupported");
+    assert.equal(reaplus_apk_splits(kotu).code, "capability_unsupported");
   });
 });

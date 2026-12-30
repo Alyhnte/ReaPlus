@@ -21,7 +21,7 @@
 
 - Stage 1 (cheap, honest): a new area under `src/rea-domains/` (for example `symbolic/`), a gate provider in the Hopper/IDA/JEB shape: probe WSL and the conda env, and on a miss return `capability_unsupported` plus a recipe or handoff (like the Android dynamic recipe) **[in-repo]** (patterns in `docs/DETECTION.md` section 5 and `docs/ROADMAP.md` section F).
 - Stage 2 (expensive): a real engine bridge. Send work to WSL, serialize the trace and the state, timeout plus cancel (the same shape as the job model) **[in-repo]** (job pattern in `docs/ROADMAP.md` section B).
-- A new provider follows the `rea_` prefix and the collision rule (`qualifyReaTool`, `assertNoCollision`) **[in-repo]** (`docs/MCP-CONTRACTS.md`).
+- A new provider follows the `reaplus_` prefix and the collision rule (`qualifyReaTool`, `assertNoCollision`) **[in-repo]** (`docs/MCP-CONTRACTS.md`).
 - Wave 19 (not done) is the planned real angr/Triton integration: `capability_unsupported` when the dependency is absent, working when it is present. New tools, if any are added then, land in the `all` profile only. That is not this document's job, and it is not in the tree today.
 
 ## 4. Effort

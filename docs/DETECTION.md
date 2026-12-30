@@ -13,7 +13,7 @@ Pipeline (5 stages, fail-closed):
    - Every entry carries `url` + `nereye` (where to install / which env var, e.g. `REA_GHIDRA_DIR`, `REA_IDA_URL`, `REA_JEB_MCP_URL`, `REA_HOPPER_PATH`, `REA_WABT_BIN`, `JAVA_HOME`, `DBG_BRIDGE_R2`).
 3. **`src/conduit-core/prereq.ts` + `prerequisites` tool — runtime check**
    - PATH scan (`pathDirs()` + `findOnPath()`), env overrides (`DBG_BRIDGE_R2`, `CDB_DIR`, `X64DBG_DIR`), `ToolStatus{ id, durum: var|yok, yol, oneri, indir, nereye }`.
-   - `prerequisites` is a frozen conduit name (`src/facade/toolNamespace.ts`, 30 names); rea-side collisions must use `rea_` prefix (`qualifyReaTool()`, `assertNoCollision()`).
+   - `prerequisites` is a frozen conduit name (`src/facade/toolNamespace.ts`, 30 names); rea-side collisions must use `reaplus_` prefix (`qualifyReaTool()`, `assertNoCollision()`).
 4. **`src/facade/sessionRouter.ts` — conduit vs rea-domains**
    - `CONDUIT_ENGINES = { radare2, x64dbg, cdb, frida }` → `"conduit"`; everything else (`hopper`, `ghidra`, `ida`, `jeb`, `jadx`, `apktool`, `adb`, `dotnet`, `wasm`, `evm`, `go`, `firmware`, `browser`, `electron`) → `"rea-domains"`.
    - Conduit registry is untouched; rea sessions live in a separate namespace.
@@ -27,13 +27,13 @@ Pipeline (5 stages, fail-closed):
 
 ### Request flow examples
 
-- `app.apk` → router: `rea-domains` → `kapi()` in `JadxBridge.ts`: JDK ok + jadx on PATH → `rea_jadx_decompile`; else `capability_unsupported` (no fake output).
+- `app.apk` → router: `rea-domains` → `kapi()` in `JadxBridge.ts`: JDK ok + jadx on PATH → `reaplus_jadx_decompile`; else `capability_unsupported` (no fake output).
 - `firmware.elf` → router: `conduit` (`radare2`) → `findRadare2()` in `prereq.ts`; present → `static_info`/`disassemble`; absent → catalog hint (`TOOL_CATALOG[radare2].url`).
-- `transfer(address,uint256)` → `rea_evm_selector()` in `WasmEvmBridge.ts` (offline, no probe):
+- `transfer(address,uint256)` → `reaplus_evm_selector()` in `WasmEvmBridge.ts` (offline, no probe):
 
 ```ts
-import { rea_evm_selector } from "./src/rea-domains/wasm-evm/WasmEvmBridge.js";
-console.log(rea_evm_selector("transfer(address,uint256)")); // { ok: true, summary: "0xa9059cbb" }
+import { reaplus_evm_selector } from "./src/rea-domains/wasm-evm/WasmEvmBridge.js";
+console.log(reaplus_evm_selector("transfer(address,uint256)")); // { ok: true, summary: "0xa9059cbb" }
 ```
 
 ## 2. Improvement directions

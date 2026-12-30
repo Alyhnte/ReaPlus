@@ -102,643 +102,643 @@ surface MCP réelle du serveur compilé (<code>dist/server.js</code>). Pour le r
 <h3 id="prerequisites"><code>prerequisites</code></h3>
 <p>Vérifie les programmes qu'utilise Conduit (radare2, x64dbg, cdb, Python, Frida, Graphviz, ScyllaHide). Les manquants incluent une URL de téléchargement et où déposer les fichiers. Le pont ne les télécharge pas. Appelez ceci quand un outil manque ou avant de choisir un moteur.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : araclar, ozet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=true, readOnlyHint=true)</li></ul>
-<h3 id="rea_adb_devices"><code>rea_adb_devices</code></h3>
+<h3 id="reaplus_adb_devices"><code>reaplus_adb_devices</code></h3>
 <p>Liste des appareils connectés.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : arac, cihazlar, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_adb_install"><code>rea_adb_install</code></h3>
+<h3 id="reaplus_adb_install"><code>reaplus_adb_install</code></h3>
 <p>Installation d'un APK sur l'appareil.</p>
 <ul><li>Champs d'entrée :</li><li><code>apk_path</code> (string, requis)</li><li><code>seri</code> (string, optionnel)</li><li>outputSchema : présent (champs : apk, arac, ok, sonuc)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_adb_logcat"><code>rea_adb_logcat</code></h3>
+<h3 id="reaplus_adb_logcat"><code>reaplus_adb_logcat</code></h3>
 <p>Dump logcat de l'appareil.</p>
 <ul><li>Champs d'entrée :</li><li><code>seri</code> (string, optionnel)</li><li>outputSchema : présent (champs : arac, ok, satirlar, toplam_satir)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_adb_ls"><code>rea_adb_ls</code></h3>
+<h3 id="reaplus_adb_ls"><code>reaplus_adb_ls</code></h3>
 <p>List a remote directory via adb shell ls (bounded paging).</p>
 <ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>seri</code> (string, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>girdiler</code>, <code>limit</code>, <code>offset</code>, <code>ok</code>, <code>toplam</code>, <code>yol</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_adb_packages"><code>rea_adb_packages</code></h3>
+<h3 id="reaplus_adb_packages"><code>reaplus_adb_packages</code></h3>
 <p>Liste des paquets installés.</p>
 <ul><li>Champs d'entrée :</li><li><code>filtre</code> (string, optionnel)</li><li><code>seri</code> (string, optionnel)</li><li>outputSchema : présent (champs : arac, ok, paketler)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_adb_pull"><code>rea_adb_pull</code></h3>
+<h3 id="reaplus_adb_pull"><code>reaplus_adb_pull</code></h3>
 <p>Exécuter adb pull vers un fichier local (REA_ADB_BIN ou adb sur le PATH).</p>
 <ul><li>Champs d'entrée:</li><li><code>out</code> (string, requis)</li><li><code>remote</code> (string, requis)</li><li><code>seri</code> (string, optionnel)</li><li>outputSchema : présent (champs : <code>arac</code>, <code>bayt</code>, <code>cikis</code>, <code>ok</code>, <code>uzak</code>, <code>yerel</code>)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_adb_screencap"><code>rea_adb_screencap</code></h3>
+<h3 id="reaplus_adb_screencap"><code>reaplus_adb_screencap</code></h3>
 <p>Capture d'écran de l'appareil.</p>
 <ul><li>Champs d'entrée :</li><li><code>out</code> (string, requis)</li><li><code>seri</code> (string, optionnel)</li><li>outputSchema : présent (champs : arac, bayt, ok, yol)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_afl_fuzz"><code>rea_afl_fuzz</code></h3>
+<h3 id="reaplus_afl_fuzz"><code>reaplus_afl_fuzz</code></h3>
 <p>Exécuter REA_AFL_BIN --version et analyser la version afl-fuzz++ ainsi que execs_done. Ne démarre pas de campagne de fuzz et ne passe pas de cible. Binaire absent ou ligne execs_done absente : capability_unsupported.</p>
 <ul><li>Champs d'entrée: aucun</li><li>outputSchema : présent (champs : <code>arac</code>, <code>execs_done</code>, <code>ok</code>, <code>version</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_analysis_settings"><code>rea_analysis_settings</code></h3>
+<h3 id="reaplus_analysis_settings"><code>reaplus_analysis_settings</code></h3>
 <p>Effective analysis settings from the real env parsers (per-section errors, no silent defaults).</p>
 <ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_analysis_settings_validate"><code>rea_analysis_settings_validate</code></h3>
+<h3 id="reaplus_analysis_settings_validate"><code>reaplus_analysis_settings_validate</code></h3>
 <p>Validate proposed setting changes with the real parsers (never mutates process.env).</p>
 <ul><li>Input fields:</li><li><code>changes</code> (object, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_android_dinamik_recete"><code>rea_android_dinamik_recete</code></h3>
+<h3 id="reaplus_android_dinamik_recete"><code>reaplus_android_dinamik_recete</code></h3>
 <p>Production d'une recette d'analyse dynamique Android.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ok, recete)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_android_jni"><code>rea_android_jni</code></h3>
+<h3 id="reaplus_android_jni"><code>reaplus_android_jni</code></h3>
 <p>Extract static JNI bindings from native source text (offline).</p>
 <ul><li>Input fields:</li><li><code>dosya</code> (string, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_android_recete_dogrula"><code>rea_android_recete_dogrula</code></h3>
+<h3 id="reaplus_android_recete_dogrula"><code>reaplus_android_recete_dogrula</code></h3>
 <p>Validation à sec d'une recette.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : adim_sayisi, arac, ok)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_angr_explore"><code>rea_angr_explore</code></h3>
+<h3 id="reaplus_angr_explore"><code>reaplus_angr_explore</code></h3>
 <p>Exécuter REA_ANGR_BIN (ou python sur le PATH) comme <code>&lt;bin&gt; --explore &lt;path&gt;</code> et analyser une ligne JSON {ok,paths,constraints}. Binaire absent, stdout non JSON ou sortie non nulle : capability_unsupported. N'invente pas un nombre de chemins.</p>
 <ul><li>Champs d'entrée:</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : <code>arac</code>, <code>constraints</code>, <code>ok</code>, <code>paths</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_aot_detect"><code>rea_aot_detect</code></h3>
+<h3 id="reaplus_aot_detect"><code>reaplus_aot_detect</code></h3>
 <p>Signal NativeAOT.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64dosya</code> (string, requis)</li><li><code>metin</code> (string, optionnel)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_aot_objc"><code>rea_aot_objc</code></h3>
+<h3 id="reaplus_aot_objc"><code>reaplus_aot_objc</code></h3>
 <p>Traces de dispatch ObjC.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_aot_profile"><code>rea_aot_profile</code></h3>
+<h3 id="reaplus_aot_profile"><code>reaplus_aot_profile</code></h3>
 <p>Profil AOT.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64dosya</code> (string, requis)</li><li><code>metin</code> (string, optionnel)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_aot_swift"><code>rea_aot_swift</code></h3>
+<h3 id="reaplus_aot_swift"><code>reaplus_aot_swift</code></h3>
 <p>Traces de dispatch Swift.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_apk_splits"><code>rea_apk_splits</code></h3>
+<h3 id="reaplus_apk_splits"><code>reaplus_apk_splits</code></h3>
 <p>Lire les rôles des split APK et le nombre d'entrées zip d'un répertoire. N'exécute pas apktool.</p>
 <ul><li>Champs d'entrée:</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : <code>apkler</code>, <code>arac</code>, <code>dizin</code>, <code>ok</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_apktool_build"><code>rea_apktool_build</code></h3>
+<h3 id="reaplus_apktool_build"><code>reaplus_apktool_build</code></h3>
 <p>Reconstruction d'un APK depuis un répertoire décodé.</p>
 <ul><li>Champs d'entrée :</li><li><code>dir</code> (string, requis)</li><li><code>out</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ciktiApk, ok, proje)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_apktool_caps"><code>rea_apktool_caps</code></h3>
+<h3 id="reaplus_apktool_caps"><code>reaplus_apktool_caps</code></h3>
 <p>Sondage des capacités apktool.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : aapt2, aapt2Tamam, apktool, arac, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_apktool_decode"><code>rea_apktool_decode</code></h3>
+<h3 id="reaplus_apktool_decode"><code>reaplus_apktool_decode</code></h3>
 <p>Décodage d'APK (resources).</p>
 <ul><li>Champs d'entrée :</li><li><code>apk_path</code> (string, requis)</li><li><code>out</code> (string, requis)</li><li>outputSchema : présent (champs : apk, arac, ciktiDir, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_apktool_framework"><code>rea_apktool_framework</code></h3>
+<h3 id="reaplus_apktool_framework"><code>reaplus_apktool_framework</code></h3>
 <p>Installation d'un APK framework.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : apk, arac, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_apktool_info"><code>rea_apktool_info</code></h3>
+<h3 id="reaplus_apktool_info"><code>reaplus_apktool_info</code></h3>
 <p>Versions apktool+aapt2.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : arac, ok, surum)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_apktool_resources"><code>rea_apktool_resources</code></h3>
+<h3 id="reaplus_apktool_resources"><code>reaplus_apktool_resources</code></h3>
 <p>List apktool res/values locale tables with bounded paging.</p>
 <ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>locale</code> (string, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>projeDir</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_app_graph"><code>rea_app_graph</code></h3>
+<h3 id="reaplus_app_graph"><code>reaplus_app_graph</code></h3>
 <p>Project an application graph from supplied nodes/edges JSON (bounded).</p>
 <ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_apple_bundle"><code>rea_apple_bundle</code></h3>
+<h3 id="reaplus_apple_bundle"><code>reaplus_apple_bundle</code></h3>
 <p>Anatomie d'un bundle.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_apple_macho"><code>rea_apple_macho</code></h3>
+<h3 id="reaplus_apple_macho"><code>reaplus_apple_macho</code></h3>
 <p>Magie Mach-O + liste dyld.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_apple_plist"><code>rea_apple_plist</code></h3>
+<h3 id="reaplus_apple_plist"><code>reaplus_apple_plist</code></h3>
 <p>Lecture de clés Info.plist.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_auditlog_inspect"><code>rea_auditlog_inspect</code></h3>
+<h3 id="reaplus_auditlog_inspect"><code>reaplus_auditlog_inspect</code></h3>
 <p>Inspect an auditd text log offline: record count, types and timestamps.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_beam_inspect"><code>rea_beam_inspect</code></h3>
+<h3 id="reaplus_beam_inspect"><code>reaplus_beam_inspect</code></h3>
 <p>Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_behavior_full"><code>rea_behavior_full</code></h3>
+<h3 id="reaplus_behavior_full"><code>reaplus_behavior_full</code></h3>
 <p>Rapport comportemental en un seul appel.</p>
 <ul><li>Champs d'entrée :</li><li><code>api</code> (string, requis)</li><li><code>net</code> (string, optionnel)</li><li>outputSchema : présent (champs : bulgular, cizelge, ok, ozet, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_behavior_timeline"><code>rea_behavior_timeline</code></h3>
+<h3 id="reaplus_behavior_timeline"><code>reaplus_behavior_timeline</code></h3>
 <p>Chronologie d'événements + résumé.</p>
 <ul><li>Champs d'entrée :</li><li><code>olaylar</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_best_motor"><code>rea_best_motor</code></h3>
+<h3 id="reaplus_best_motor"><code>reaplus_best_motor</code></h3>
 <p>Meilleur moteur (score) pour un type de cible.</p>
 <ul><li>Champs d'entrée :</li><li><code>adaylar</code> (string[], requis)</li><li><code>tip</code> (string, requis)</li><li>outputSchema : absent</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_bindiff_fonksiyonlar"><code>rea_bindiff_fonksiyonlar</code></h3>
+<h3 id="reaplus_bindiff_fonksiyonlar"><code>reaplus_bindiff_fonksiyonlar</code></h3>
 <p>Liste de fonctions d'un binaire (nom/adresse + hash).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, bicim, dosya, fonksiyonlar, istatistik, ok, sayi, sembollu)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_bindiff_karsilastir"><code>rea_bindiff_karsilastir</code></h3>
+<h3 id="reaplus_bindiff_karsilastir"><code>reaplus_bindiff_karsilastir</code></h3>
 <p>Diff de fonctions entre deux versions.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : arac, aynen, cikarilan, degisen, eklenen, eski, istatistik, ok, ozet, yeni)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_browser_caps"><code>rea_browser_caps</code></h3>
+<h3 id="reaplus_browser_caps"><code>reaplus_browser_caps</code></h3>
 <p>Sondage des capacités navigateur.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_browser_click"><code>rea_browser_click</code></h3>
+<h3 id="reaplus_browser_click"><code>reaplus_browser_click</code></h3>
 <p>Clic + état après clic.</p>
 <ul><li>Champs d'entrée :</li><li><code>selector</code> (string, requis)</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_browser_compare"><code>rea_browser_compare</code></h3>
+<h3 id="reaplus_browser_compare"><code>reaplus_browser_compare</code></h3>
 <p>Compare two offline HAR captures by method+URL.</p>
 <ul><li>Input fields:</li><li><code>a</code> (string, required)</li><li><code>b</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_browser_har_import"><code>rea_browser_har_import</code></h3>
+<h3 id="reaplus_browser_har_import"><code>reaplus_browser_har_import</code></h3>
 <p>Import HAR.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_browser_nav"><code>rea_browser_nav</code></h3>
+<h3 id="reaplus_browser_nav"><code>reaplus_browser_nav</code></h3>
 <p>Ouverture de page + titre.</p>
 <ul><li>Champs d'entrée :</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_browser_scenario"><code>rea_browser_scenario</code></h3>
+<h3 id="reaplus_browser_scenario"><code>reaplus_browser_scenario</code></h3>
 <p>Enregistrement de scénario.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_browser_shot"><code>rea_browser_shot</code></h3>
+<h3 id="reaplus_browser_shot"><code>reaplus_browser_shot</code></h3>
 <p>Capture d'écran pleine page.</p>
 <ul><li>Champs d'entrée :</li><li><code>out</code> (string, requis)</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_browser_targets"><code>rea_browser_targets</code></h3>
+<h3 id="reaplus_browser_targets"><code>reaplus_browser_targets</code></h3>
 <p>List CDP targets from the configured endpoint (no browser launch).</p>
 <ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_config_suggest"><code>rea_config_suggest</code></h3>
+<h3 id="reaplus_config_suggest"><code>reaplus_config_suggest</code></h3>
 <p>Snippet de config MCP pour les outils trouvés.</p>
 <ul><li>Champs d'entrée :</li><li><code>bulunan</code> (string[], requis)</li><li>outputSchema : présent (champs : snippet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_console_yakala"><code>rea_console_yakala</code></h3>
+<h3 id="reaplus_console_yakala"><code>reaplus_console_yakala</code></h3>
 <p>Messages de console.</p>
 <ul><li>Champs d'entrée :</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_coverage"><code>rea_coverage</code></h3>
+<h3 id="reaplus_coverage"><code>reaplus_coverage</code></h3>
 <p>Taux de couverture.</p>
 <ul><li>Champs d'entrée :</li><li><code>incelenen</code> (integer, requis)</li><li><code>toplam</code> (integer, requis)</li><li>outputSchema : présent (champs : arac, kalan, ok, oran)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_crash_append"><code>rea_crash_append</code></h3>
+<h3 id="reaplus_crash_append"><code>reaplus_crash_append</code></h3>
 <p>Ajout d'un événement de plantage.</p>
 <ul><li>Champs d'entrée :</li><li><code>olay</code> (string, requis)</li><li><code>olaylar</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_crash_hint"><code>rea_crash_hint</code></h3>
+<h3 id="reaplus_crash_hint"><code>reaplus_crash_hint</code></h3>
 <p>Indice de plantage.</p>
 <ul><li>Champs d'entrée :</li><li><code>olaylar</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_crash_kayit_parse"><code>rea_crash_kayit_parse</code></h3>
+<h3 id="reaplus_crash_kayit_parse"><code>reaplus_crash_kayit_parse</code></h3>
 <p>Analyse d'une note de plantage.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ok, registerlar, sinyal, threadSayisi, threadler)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_crash_ozet"><code>rea_crash_ozet</code></h3>
+<h3 id="reaplus_crash_ozet"><code>reaplus_crash_ozet</code></h3>
 <p>Résumé de plantage.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ilkFrame, ok, registerSayisi, sinyal, threadSayisi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_crash_timeline"><code>rea_crash_timeline</code></h3>
+<h3 id="reaplus_crash_timeline"><code>reaplus_crash_timeline</code></h3>
 <p>Chronologie de plantage.</p>
 <ul><li>Champs d'entrée :</li><li><code>olaylar</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_cutter_caps"><code>rea_cutter_caps</code></h3>
+<h3 id="reaplus_cutter_caps"><code>reaplus_cutter_caps</code></h3>
 <p>Sondage des capacités Cutter/rizin.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : arac, ok, pdc, surum)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_cutter_decompile"><code>rea_cutter_decompile</code></h3>
+<h3 id="reaplus_cutter_decompile"><code>reaplus_cutter_decompile</code></h3>
 <p>Pseudo-décompilation Cutter.</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, arac, hedef, kaynak, kod, not, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_cutter_disasm"><code>rea_cutter_disasm</code></h3>
+<h3 id="reaplus_cutter_disasm"><code>reaplus_cutter_disasm</code></h3>
 <p>Désassemblage Cutter/rizin.</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, arac, hedef, ok, ops)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_cutter_funcs"><code>rea_cutter_funcs</code></h3>
+<h3 id="reaplus_cutter_funcs"><code>reaplus_cutter_funcs</code></h3>
 <p>Liste de fonctions Cutter/rizin.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, fonksiyonlar, hedef, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_cutter_strings"><code>rea_cutter_strings</code></h3>
+<h3 id="reaplus_cutter_strings"><code>reaplus_cutter_strings</code></h3>
 <p>Liste de chaînes Cutter/rizin.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, hedef, ok, strings)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_cutter_xrefs"><code>rea_cutter_xrefs</code></h3>
+<h3 id="reaplus_cutter_xrefs"><code>reaplus_cutter_xrefs</code></h3>
 <p>Liste de xrefs Cutter/rizin.</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, arac, hedef, ok, xrefs)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_deb_inspect"><code>rea_deb_inspect</code></h3>
+<h3 id="reaplus_deb_inspect"><code>reaplus_deb_inspect</code></h3>
 <p>Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_devicetree_inspect"><code>rea_devicetree_inspect</code></h3>
+<h3 id="reaplus_devicetree_inspect"><code>reaplus_devicetree_inspect</code></h3>
 <p>Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_diff_match"><code>rea_diff_match</code></h3>
+<h3 id="reaplus_diff_match"><code>reaplus_diff_match</code></h3>
 <p>Mise en correspondance de fonctions (tableaux JSON).</p>
 <ul><li>Champs d'entrée :</li><li><code>a</code> (string, requis)</li><li><code>b</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_diff_summary"><code>rea_diff_summary</code></h3>
+<h3 id="reaplus_diff_summary"><code>reaplus_diff_summary</code></h3>
 <p>Résumé ajoutés/supprimés.</p>
 <ul><li>Champs d'entrée :</li><li><code>a</code> (string, requis)</li><li><code>b</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_dos_com"><code>rea_dos_com</code></h3>
+<h3 id="reaplus_dos_com"><code>reaplus_dos_com</code></h3>
 <p>Détection COM.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_dos_int21"><code>rea_dos_int21</code></h3>
+<h3 id="reaplus_dos_int21"><code>reaplus_dos_int21</code></h3>
 <p>Balayage d'appels INT21.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_dos_mz"><code>rea_dos_mz</code></h3>
+<h3 id="reaplus_dos_mz"><code>reaplus_dos_mz</code></h3>
 <p>Vérification d'en-tête MZ.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_dos_psp"><code>rea_dos_psp</code></h3>
+<h3 id="reaplus_dos_psp"><code>reaplus_dos_psp</code></h3>
 <p>Analyse de struct PSP.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_dosya_izi"><code>rea_dosya_izi</code></h3>
+<h3 id="reaplus_dosya_izi"><code>reaplus_dosya_izi</code></h3>
 <p>Écritures/lectures de fichiers depuis des événements API.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_dotnet_cil"><code>rea_dotnet_cil</code></h3>
+<h3 id="reaplus_dotnet_cil"><code>reaplus_dotnet_cil</code></h3>
 <p>Dump de méthodes CIL (dnfile).</p>
 <ul><li>Champs d'entrée :</li><li><code>filtre</code> (string, optionnel)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, assembly, dosya, filtre, method_sayisi, methods, not, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_dotnet_metadata"><code>rea_dotnet_metadata</code></h3>
+<h3 id="reaplus_dotnet_metadata"><code>reaplus_dotnet_metadata</code></h3>
 <p>Lecture de métadonnées d'assembly.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, clr, dosya, not, ok, okuyucu)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_dwarf_ozet"><code>rea_dwarf_ozet</code></h3>
+<h3 id="reaplus_dwarf_ozet"><code>reaplus_dwarf_ozet</code></h3>
 <p>Résumé DWARF d'ELF.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, dosya, fonksiyonAdlari, ok, subprogramSayisi, unitSayisi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_electron_fuses"><code>rea_electron_fuses</code></h3>
+<h3 id="reaplus_electron_fuses"><code>reaplus_electron_fuses</code></h3>
 <p>Lire les octets du wire de fuse Electron après le sentinel de fuse. Ne lance pas Electron.</p>
 <ul><li>Champs d'entrée:</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : <code>arac</code>, <code>dosya</code>, <code>fuses</code>, <code>ok</code>, <code>surum</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_electron_ipc"><code>rea_electron_ipc</code></h3>
+<h3 id="reaplus_electron_ipc"><code>reaplus_electron_ipc</code></h3>
 <p>Extract static IPC channels from Electron source text (offline, no execution).</p>
 <ul><li>Input fields:</li><li><code>dosya</code> (string, optional)</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_electron_window"><code>rea_electron_window</code></h3>
+<h3 id="reaplus_electron_window"><code>reaplus_electron_window</code></h3>
 <p>Classer les clés d'options du constructeur BrowserWindow. N'ouvre pas de fenêtre.</p>
 <ul><li>Champs d'entrée:</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : <code>arac</code>, <code>bilinen</code>, <code>bilinmeyen</code>, <code>calisiyor</code>, <code>ok</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_evidence_bundle"><code>rea_evidence_bundle</code></h3>
+<h3 id="reaplus_evidence_bundle"><code>reaplus_evidence_bundle</code></h3>
 <p>Assemblage d'un paquet de preuves.</p>
 <ul><li>Champs d'entrée :</li><li><code>ogeler</code> (string, requis)</li><li><code>sakli</code> (string, requis)</li><li>outputSchema : présent (champs : digest, items, retained, tools_sha256)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_evidence_verify"><code>rea_evidence_verify</code></h3>
+<h3 id="reaplus_evidence_verify"><code>reaplus_evidence_verify</code></h3>
 <p>Vérification d'un paquet de preuves.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : ok)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_evm_disasm"><code>rea_evm_disasm</code></h3>
+<h3 id="reaplus_evm_disasm"><code>reaplus_evm_disasm</code></h3>
 <p>Désassemblage de bytecode EVM (hors ligne).</p>
 <ul><li>Champs d'entrée :</li><li><code>hex</code> (string, requis)</li><li>outputSchema : présent (champs : arac, detay, ok, ozet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_evm_selector"><code>rea_evm_selector</code></h3>
+<h3 id="reaplus_evm_selector"><code>reaplus_evm_selector</code></h3>
 <p>Sélecteur EVM 4 octets (keccak, hors ligne).</p>
 <ul><li>Champs d'entrée :</li><li><code>sig</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_evm_selectors"><code>rea_evm_selectors</code></h3>
+<h3 id="reaplus_evm_selectors"><code>reaplus_evm_selectors</code></h3>
 <p>Candidats sélecteurs EVM.</p>
 <ul><li>Champs d'entrée :</li><li><code>hex</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_evm_stats"><code>rea_evm_stats</code></h3>
+<h3 id="reaplus_evm_stats"><code>reaplus_evm_stats</code></h3>
 <p>Statistique d'opcodes EVM.</p>
 <ul><li>Champs d'entrée :</li><li><code>hex</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_fallback"><code>rea_fallback</code></h3>
+<h3 id="reaplus_fallback"><code>reaplus_fallback</code></h3>
 <p>Chaîne de repli quand le primaire manque.</p>
 <ul><li>Champs d'entrée :</li><li><code>birincil</code> (string, requis)</li><li><code>mevcut</code> (string[], requis)</li><li>outputSchema : absent</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_firmware_caps"><code>rea_firmware_caps</code></h3>
+<h3 id="reaplus_firmware_caps"><code>reaplus_firmware_caps</code></h3>
 <p>Sondage des capacités firmware.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_firmware_extract"><code>rea_firmware_extract</code></h3>
+<h3 id="reaplus_firmware_extract"><code>reaplus_firmware_extract</code></h3>
 <p>Extraction de firmware.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : ok, summary, tool)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_firmware_handoff"><code>rea_firmware_handoff</code></h3>
+<h3 id="reaplus_firmware_handoff"><code>reaplus_firmware_handoff</code></h3>
 <p>Note de handoff firmware.</p>
 <ul><li>Champs d'entrée :</li><li><code>neden</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : handoff, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_flutter_aot_header"><code>rea_flutter_aot_header</code></h3>
+<h3 id="reaplus_flutter_aot_header"><code>reaplus_flutter_aot_header</code></h3>
 <p>Dart AOT f5 snapshot header (magic/version/simulator, bounded).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_flutter_blutter"><code>rea_flutter_blutter</code></h3>
+<h3 id="reaplus_flutter_blutter"><code>reaplus_flutter_blutter</code></h3>
 <p>Analyse Dart avec Blutter (erreur honnête si absent).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : izler, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_flutter_payload"><code>rea_flutter_payload</code></h3>
+<h3 id="reaplus_flutter_payload"><code>reaplus_flutter_payload</code></h3>
 <p>Traces de payload Flutter.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : izler, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_flutter_scan"><code>rea_flutter_scan</code></h3>
+<h3 id="reaplus_flutter_scan"><code>reaplus_flutter_scan</code></h3>
 <p>Balayage de traces Flutter/Dart.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : buildId, dartMi, motor, ok, summary, tool, tur)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_flutter_snapshot"><code>rea_flutter_snapshot</code></h3>
+<h3 id="reaplus_flutter_snapshot"><code>reaplus_flutter_snapshot</code></h3>
 <p>Infos de snapshot AOT Flutter (magie Dart + version).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : dartMi, dartSurumu, izolasyon, magic, ok, summary, tool, tur)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_frida_api"><code>rea_frida_api</code></h3>
+<h3 id="reaplus_frida_api"><code>reaplus_frida_api</code></h3>
 <p>Traceur d'API (nom+args+retval).</p>
 <ul><li>Champs d'entrée :</li><li><code>desen</code> (string, optionnel)</li><li><code>pid</code> (integer, requis)</li><li>outputSchema : présent (champs : arac, cagrilar, ok, pid, sayi)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_frida_cond"><code>rea_frida_cond</code></h3>
+<h3 id="reaplus_frida_cond"><code>reaplus_frida_cond</code></h3>
 <p>Breakpoint conditionnel.</p>
 <ul><li>Champs d'entrée :</li><li><code>adres</code> (string, requis)</li><li><code>kosul</code> (string, requis)</li><li><code>pid</code> (integer, requis)</li><li>outputSchema : présent (champs : adres, arac, hitSayisi, ok, pid, tuttu)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_frida_pause"><code>rea_frida_pause</code></h3>
+<h3 id="reaplus_frida_pause"><code>reaplus_frida_pause</code></h3>
 <p>Mise en pause du processus cible (NtSuspend).</p>
 <ul><li>Champs d'entrée :</li><li><code>pid</code> (integer, requis)</li><li>outputSchema : présent (champs : arac, durum, ok, pid)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_frida_resume"><code>rea_frida_resume</code></h3>
+<h3 id="reaplus_frida_resume"><code>reaplus_frida_resume</code></h3>
 <p>Reprise d'un processus en pause.</p>
 <ul><li>Champs d'entrée :</li><li><code>pid</code> (integer, requis)</li><li>outputSchema : présent (champs : arac, durum, ok, pid)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_frida_stalker"><code>rea_frida_stalker</code></h3>
+<h3 id="reaplus_frida_stalker"><code>reaplus_frida_stalker</code></h3>
 <p>Suivi d'appels Stalker.</p>
 <ul><li>Champs d'entrée :</li><li><code>pid</code> (integer, requis)</li><li><code>sure_ms</code> (integer, optionnel)</li><li>outputSchema : présent (champs : arac, cagrilar, ok, pid, sayi)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_frida_step"><code>rea_frida_step</code></h3>
+<h3 id="reaplus_frida_step"><code>reaplus_frida_step</code></h3>
 <p>Émulation de l'instruction suivante.</p>
 <ul><li>Champs d'entrée :</li><li><code>adres</code> (string, optionnel)</li><li><code>pid</code> (integer, requis)</li><li>outputSchema : présent (champs : adres, arac, ok, pid, sonraki, vurdu)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_fs_diff"><code>rea_fs_diff</code></h3>
+<h3 id="reaplus_fs_diff"><code>reaplus_fs_diff</code></h3>
 <p>Diff d'instantanés.</p>
 <ul><li>Champs d'entrée :</li><li><code>once</code> (string, requis)</li><li><code>sonra</code> (string, requis)</li><li>outputSchema : présent (champs : kayıt, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_fs_snapshot"><code>rea_fs_snapshot</code></h3>
+<h3 id="reaplus_fs_snapshot"><code>reaplus_fs_snapshot</code></h3>
 <p>Instantané de répertoire.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : kayıt, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_fwimage_inspect"><code>rea_fwimage_inspect</code></h3>
+<h3 id="reaplus_fwimage_inspect"><code>reaplus_fwimage_inspect</code></h3>
 <p>Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_ghidra_analyze"><code>rea_ghidra_analyze</code></h3>
+<h3 id="reaplus_ghidra_analyze"><code>reaplus_ghidra_analyze</code></h3>
 <p>Import+analyse Ghidra headless.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, hedef, log, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_apply_signature"><code>rea_ghidra_apply_signature</code></h3>
+<h3 id="reaplus_ghidra_apply_signature"><code>reaplus_ghidra_apply_signature</code></h3>
 <p>Apply a function prototype/name in the ephemeral Ghidra project (headless only).</p>
 <ul><li>Input fields:</li><li><code>addr</code> (string, required)</li><li><code>path</code> (string, required)</li><li><code>signature</code> (string, required)</li><li>outputSchema: present (fields: <code>addr</code>, <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_batch_decompile"><code>rea_ghidra_batch_decompile</code></h3>
+<h3 id="reaplus_ghidra_batch_decompile"><code>reaplus_ghidra_batch_decompile</code></h3>
 <p>Batch-decompile up to 50 addresses in one call (bounded headless runs).</p>
 <ul><li>Input fields:</li><li><code>addrs</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuclar</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_ghidra_decompile"><code>rea_ghidra_decompile</code></h3>
+<h3 id="reaplus_ghidra_decompile"><code>reaplus_ghidra_decompile</code></h3>
 <p>Pseudo-code Ghidra.</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, arac, hedef, kod, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_define_type"><code>rea_ghidra_define_type</code></h3>
+<h3 id="reaplus_ghidra_define_type"><code>reaplus_ghidra_define_type</code></h3>
 <p>Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li><code>spec</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>hedef</code>, <code>ok</code>, <code>sonuc</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_disasm"><code>rea_ghidra_disasm</code></h3>
+<h3 id="reaplus_ghidra_disasm"><code>reaplus_ghidra_disasm</code></h3>
 <p>Désassemblage Ghidra.</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, arac, hedef, kod, ok, sayi, talimatlar)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_funcs"><code>rea_ghidra_funcs</code></h3>
+<h3 id="reaplus_ghidra_funcs"><code>reaplus_ghidra_funcs</code></h3>
 <p>Liste de fonctions Ghidra.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, fonksiyonlar, hedef, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_strings"><code>rea_ghidra_strings</code></h3>
+<h3 id="reaplus_ghidra_strings"><code>reaplus_ghidra_strings</code></h3>
 <p>Liste de chaînes Ghidra.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, hedef, ok, strings)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_trace"><code>rea_ghidra_trace</code></h3>
+<h3 id="reaplus_ghidra_trace"><code>reaplus_ghidra_trace</code></h3>
 <p>Import d'instantané vers Ghidra Trace.</p>
 <ul><li>Champs d'entrée :</li><li><code>kayit</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, hedef, ok, sonuc)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_vt"><code>rea_ghidra_vt</code></h3>
+<h3 id="reaplus_ghidra_vt"><code>reaplus_ghidra_vt</code></h3>
 <p>Diff de fonctions entre deux binaires (version tracking).</p>
 <ul><li>Champs d'entrée :</li><li><code>eski</code> (string, requis)</li><li><code>yeni</code> (string, requis)</li><li>outputSchema : présent (champs : arac, degisen, eklenen, eski, ok, ozet, silinen, yeni)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ghidra_xrefs"><code>rea_ghidra_xrefs</code></h3>
+<h3 id="reaplus_ghidra_xrefs"><code>reaplus_ghidra_xrefs</code></h3>
 <p>Liste de xrefs Ghidra.</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, arac, hedef, ok, xrefs)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_go_buildinfo"><code>rea_go_buildinfo</code></h3>
+<h3 id="reaplus_go_buildinfo"><code>reaplus_go_buildinfo</code></h3>
 <p>Build-id Go + dépendances de modules.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_go_funclines"><code>rea_go_funclines</code></h3>
+<h3 id="reaplus_go_funclines"><code>reaplus_go_funclines</code></h3>
 <p>Fonctions Go + mise en correspondance fichier:ligne.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_go_goresym"><code>rea_go_goresym</code></h3>
+<h3 id="reaplus_go_goresym"><code>reaplus_go_goresym</code></h3>
 <p>Analyse GoReSym (erreur honnête si absent).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_go_module"><code>rea_go_module</code></h3>
+<h3 id="reaplus_go_module"><code>reaplus_go_module</code></h3>
 <p>Infos de module Go.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_go_version"><code>rea_go_version</code></h3>
+<h3 id="reaplus_go_version"><code>reaplus_go_version</code></h3>
 <p>Trace de version Go.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_gpu_header_inspect"><code>rea_gpu_header_inspect</code></h3>
+<h3 id="reaplus_gpu_header_inspect"><code>reaplus_gpu_header_inspect</code></h3>
 <p>Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_guided_workflows"><code>rea_guided_workflows</code></h3>
+<h3 id="reaplus_guided_workflows"><code>reaplus_guided_workflows</code></h3>
 <p>List guided workflow descriptors over registered rea tools (no execution).</p>
 <ul><li>Input fields:</li><li><code>id</code> (string, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_hap_liste"><code>rea_hap_liste</code></h3>
+<h3 id="reaplus_hap_liste"><code>reaplus_hap_liste</code></h3>
 <p>Liste de fichiers HAP.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, dosya, dosyalar, ok, sayi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_hap_manifest"><code>rea_hap_manifest</code></h3>
+<h3 id="reaplus_hap_manifest"><code>reaplus_hap_manifest</code></h3>
 <p>Manifeste HAP (bundle/version).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, bundleName, dosya, kaynak, ok, version)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_hopper_istek"><code>rea_hopper_istek</code></h3>
+<h3 id="reaplus_hopper_istek"><code>reaplus_hopper_istek</code></h3>
 <p>Production d'un fichier de requête Hopper.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : adresler, arac, hedef, hopper, istekDosyasi, ok)</li><li>annotations : présentes (destructiveHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_hopper_tara"><code>rea_hopper_tara</code></h3>
+<h3 id="reaplus_hopper_tara"><code>reaplus_hopper_tara</code></h3>
 <p>Balayage string/regex dans un fichier.</p>
 <ul><li>Champs d'entrée :</li><li><code>desen</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, desen, eslesmeler, hedef, ok, regex, sayi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_ida_flirt"><code>rea_ida_flirt</code></h3>
-<p>Estimation compilateur/bibliothèque basée sur les chaînes (pas une vraie signature FLIRT ; si IDA est installé, utilisez la sortie rea_ida_idb en appliquant la signature dans IDA pour vérifier).</p>
+<h3 id="reaplus_ida_flirt"><code>reaplus_ida_flirt</code></h3>
+<p>Estimation compilateur/bibliothèque basée sur les chaînes (pas une vraie signature FLIRT ; si IDA est installé, utilisez la sortie reaplus_ida_idb en appliquant la signature dans IDA pour vérifier).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_ida_hexrays_caps"><code>rea_ida_hexrays_caps</code></h3>
+<h3 id="reaplus_ida_hexrays_caps"><code>reaplus_ida_hexrays_caps</code></h3>
 <p>Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).</p>
 <ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>protocol</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_ida_idb"><code>rea_ida_idb</code></h3>
+<h3 id="reaplus_ida_idb"><code>reaplus_ida_idb</code></h3>
 <p>Production batch d'IDB (idat).</p>
 <ul><li>Champs d'entrée :</li><li><code>out</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, hedef, idat, idb, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_il2cpp_dump"><code>rea_il2cpp_dump</code></h3>
+<h3 id="reaplus_il2cpp_dump"><code>reaplus_il2cpp_dump</code></h3>
 <p>Dump avec Il2CppDumper (erreur honnête si absent).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, cikti, dosya, dosyaSayisi, log, ok, ozet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_il2cpp_metadata"><code>rea_il2cpp_metadata</code></h3>
+<h3 id="reaplus_il2cpp_metadata"><code>reaplus_il2cpp_metadata</code></h3>
 <p>Comptage classes/méthodes des métadonnées globales IL2CPP.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, assemblySayisi, dosya, goruntuSayisi, metodSayisi, not, ok, ozet, sinifSayisi, surum)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_il2cpp_methods"><code>rea_il2cpp_methods</code></h3>
+<h3 id="reaplus_il2cpp_methods"><code>reaplus_il2cpp_methods</code></h3>
 <p>Signatures de méthodes IL2CPP (marqueur honnête si limité).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, dosya, imzaSayisi, imzalar, metodSayisi, not, ok, sinirli, surum)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_ilspy_decompile"><code>rea_ilspy_decompile</code></h3>
+<h3 id="reaplus_ilspy_decompile"><code>reaplus_ilspy_decompile</code></h3>
 <p>Décompilation .NET C#.</p>
 <ul><li>Champs d'entrée :</li><li><code>out</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ciktiDir, cs_sayisi, dosya, not, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_investigate"><code>rea_investigate</code></h3>
+<h3 id="reaplus_investigate"><code>reaplus_investigate</code></h3>
 <p>Plan d'investigation automatique (reniflage+score+repli).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li><code>soru</code> (string, optionnel)</li><li>outputSchema : présent (champs : arac, motor, ok, plan, skor, tip, yedekler)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_jadx_class_view"><code>rea_jadx_class_view</code></h3>
+<h3 id="reaplus_jadx_class_view"><code>reaplus_jadx_class_view</code></h3>
 <p>Bounded class view over existing jadx output (fields/methods pages).</p>
 <ul><li>Input fields:</li><li><code>ciktiDir</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>sinif</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>sinif</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_jadx_classes"><code>rea_jadx_classes</code></h3>
+<h3 id="reaplus_jadx_classes"><code>reaplus_jadx_classes</code></h3>
 <p>Liste de classes d'APK.</p>
 <ul><li>Champs d'entrée :</li><li><code>apk_path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ok, siniflar, toplam_sinif)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_jadx_decompile"><code>rea_jadx_decompile</code></h3>
+<h3 id="reaplus_jadx_decompile"><code>reaplus_jadx_decompile</code></h3>
 <p>Décompilation d'une seule classe d'APK.</p>
 <ul><li>Champs d'entrée :</li><li><code>apk_path</code> (string, requis)</li><li><code>out</code> (string, requis)</li><li><code>sinif</code> (string, requis)</li><li>outputSchema : présent (champs : arac, bayt, ciktiDir, dosya, ok, sinif)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_jadx_full"><code>rea_jadx_full</code></h3>
+<h3 id="reaplus_jadx_full"><code>reaplus_jadx_full</code></h3>
 <p>Décompilation complète d'APK.</p>
 <ul><li>Champs d'entrée :</li><li><code>apk_path</code> (string, requis)</li><li><code>out</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ciktiDir, java_dosya_sayisi, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_jadx_manifest"><code>rea_jadx_manifest</code></h3>
+<h3 id="reaplus_jadx_manifest"><code>reaplus_jadx_manifest</code></h3>
 <p>Résumé de manifeste APK.</p>
 <ul><li>Champs d'entrée :</li><li><code>apk_path</code> (string, requis)</li><li>outputSchema : présent (champs : aktiviteler, apk, arac, izinler, ok, paket)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_jadx_method_view"><code>rea_jadx_method_view</code></h3>
+<h3 id="reaplus_jadx_method_view"><code>reaplus_jadx_method_view</code></h3>
 <p>Bounded method body view over existing jadx output.</p>
 <ul><li>Input fields:</li><li><code>ciktiDir</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>sinif</code> (string, required)</li><li><code>yontem</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>sinif</code>, <code>tool</code>, <code>yontem</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_jadx_methods"><code>rea_jadx_methods</code></h3>
+<h3 id="reaplus_jadx_methods"><code>reaplus_jadx_methods</code></h3>
 <p>Liste de méthodes dans une sortie décompilée.</p>
 <ul><li>Champs d'entrée :</li><li><code>dir</code> (string, requis)</li><li>outputSchema : présent (champs : arac, methodlar, ok)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_jadx_read"><code>rea_jadx_read</code></h3>
+<h3 id="reaplus_jadx_read"><code>reaplus_jadx_read</code></h3>
 <p>Lecture de classe décompilée (400 lignes).</p>
 <ul><li>Champs d'entrée :</li><li><code>dir</code> (string, requis)</li><li><code>sinif</code> (string, requis)</li><li>outputSchema : présent (champs : arac, dosya, ok, satirlar, toplam_satir)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_jadx_xrefs"><code>rea_jadx_xrefs</code></h3>
+<h3 id="reaplus_jadx_xrefs"><code>reaplus_jadx_xrefs</code></h3>
 <p>Recherche de terme dans une sortie décompilée.</p>
 <ul><li>Champs d'entrée :</li><li><code>dir</code> (string, requis)</li><li><code>terim</code> (string, requis)</li><li>outputSchema : présent (champs : arac, kayitlar, ok)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_jeb_sorgu"><code>rea_jeb_sorgu</code></h3>
+<h3 id="reaplus_jeb_sorgu"><code>reaplus_jeb_sorgu</code></h3>
 <p>Requête MCP JEB.</p>
 <ul><li>Champs d'entrée :</li><li><code>govde</code> (string, optionnel)</li><li><code>url</code> (string, requis)</li><li><code>yontem</code> (string, requis)</li><li>outputSchema : présent (champs : arac, durum, govde, ok, url, yontem)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_jeb_units"><code>rea_jeb_units</code></h3>
+<h3 id="reaplus_jeb_units"><code>reaplus_jeb_units</code></h3>
 <p>List JEB units from a bridge script output file (bounded paging).</p>
 <ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_js_bundle"><code>rea_js_bundle</code></h3>
+<h3 id="reaplus_js_bundle"><code>reaplus_js_bundle</code></h3>
 <p>Résumé de bundle.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_js_export_shape"><code>rea_js_export_shape</code></h3>
+<h3 id="reaplus_js_export_shape"><code>reaplus_js_export_shape</code></h3>
 <p>Forme des exports.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_js_require"><code>rea_js_require</code></h3>
+<h3 id="reaplus_js_require"><code>reaplus_js_require</code></h3>
 <p>Graphe require/import.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_js_runtime_observe"><code>rea_js_runtime_observe</code></h3>
+<h3 id="reaplus_js_runtime_observe"><code>reaplus_js_runtime_observe</code></h3>
 <p>Statically observe JS tool registrations and fetch/XHR endpoints (no execution).</p>
 <ul><li>Input fields:</li><li><code>detail</code> (enum, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_js_source_bundle"><code>rea_js_source_bundle</code></h3>
+<h3 id="reaplus_js_source_bundle"><code>reaplus_js_source_bundle</code></h3>
 <p>Compare source-map sources with bundle modules (added/removed/shared).</p>
 <ul><li>Input fields:</li><li><code>bundle</code> (string, required)</li><li><code>limit</code> (integer, optional)</li><li><code>map</code> (string, required)</li><li><code>offset</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_js_sourcemap"><code>rea_js_sourcemap</code></h3>
+<h3 id="reaplus_js_sourcemap"><code>reaplus_js_sourcemap</code></h3>
 <p>Résolution de source-map.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_kuna_caps"><code>rea_kuna_caps</code></h3>
+<h3 id="reaplus_kuna_caps"><code>reaplus_kuna_caps</code></h3>
 <p>Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).</p>
 <ul><li>Input fields: none</li><li>outputSchema: present (fields: <code>arac</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>surum</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_kuna_selection"><code>rea_kuna_selection</code></h3>
+<h3 id="reaplus_kuna_selection"><code>reaplus_kuna_selection</code></h3>
 <p>Kuna engine selection for a target (decision only; no analysis run).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>fallback_engine</code>, <code>hedef</code>, <code>hedef_turu</code>, <code>kurulu</code>, <code>neden</code>, <code>ok</code>, <code>secilen</code>, <code>yol</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_lldb_script"><code>rea_lldb_script</code></h3>
+<h3 id="reaplus_lldb_script"><code>reaplus_lldb_script</code></h3>
 <p>Exécuter REA_LLDB_BIN --version et analyser <code>stop reason = …</code>. Ne s'attache pas et n'ouvre pas de session de débogage live. Binaire absent ou stop reason absent : capability_unsupported.</p>
 <ul><li>Champs d'entrée: aucun</li><li>outputSchema : présent (champs : <code>arac</code>, <code>ok</code>, <code>stop_reason</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_macho_classdump"><code>rea_macho_classdump</code></h3>
+<h3 id="reaplus_macho_classdump"><code>reaplus_macho_classdump</code></h3>
 <p>Sortie class-dump (erreur honnête si absent).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_macho_function_starts"><code>rea_macho_function_starts</code></h3>
+<h3 id="reaplus_macho_function_starts"><code>reaplus_macho_function_starts</code></h3>
 <p>Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_macho_info"><code>rea_macho_info</code></h3>
+<h3 id="reaplus_macho_info"><code>reaplus_macho_info</code></h3>
 <p>En-tête Mach-O (architecture + type de fichier).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_macho_loads"><code>rea_macho_loads</code></h3>
+<h3 id="reaplus_macho_loads"><code>reaplus_macho_loads</code></h3>
 <p>Commandes load Mach-O (segment/dylib).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_macho_objc"><code>rea_macho_objc</code></h3>
+<h3 id="reaplus_macho_objc"><code>reaplus_macho_objc</code></h3>
 <p>Liste classes/catégories ObjC (lecture pure).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_macho_otool"><code>rea_macho_otool</code></h3>
+<h3 id="reaplus_macho_otool"><code>reaplus_macho_otool</code></h3>
 <p>Sortie otool (erreur honnête si absent).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_managed_compare"><code>rea_managed_compare</code></h3>
+<h3 id="reaplus_managed_compare"><code>reaplus_managed_compare</code></h3>
 <p>Diff de membres managed.</p>
 <ul><li>Champs d'entrée :</li><li><code>a</code> (string, requis)</li><li><code>b</code> (string, requis)</li><li>outputSchema : présent (champs : arac, detay, ok, ozet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_managed_import"><code>rea_managed_import</code></h3>
+<h3 id="reaplus_managed_import"><code>reaplus_managed_import</code></h3>
 <p>Enregistrement de reconstruction.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, detay, ok, ozet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_managed_verify"><code>rea_managed_verify</code></h3>
+<h3 id="reaplus_managed_verify"><code>reaplus_managed_verify</code></h3>
 <p>Vérification de dépendances natives.</p>
 <ul><li>Champs d'entrée :</li><li><code>beklenen</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, detay, ok, ozet)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_mips_funcs"><code>rea_mips_funcs</code></h3>
+<h3 id="reaplus_mips_funcs"><code>reaplus_mips_funcs</code></h3>
 <p>Pré-balayage de fonctions MIPS.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_mips_psp_profile"><code>rea_mips_psp_profile</code></h3>
+<h3 id="reaplus_mips_psp_profile"><code>reaplus_mips_psp_profile</code></h3>
 <p>Profil MIPS/PSP.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_missing_reason"><code>rea_missing_reason</code></h3>
+<h3 id="reaplus_missing_reason"><code>reaplus_missing_reason</code></h3>
 <p>Outil manquant + commande d'installation.</p>
 <ul><li>Champs d'entrée :</li><li><code>eksik</code> (string, requis)</li><li><code>platform</code> (string, optionnel)</li><li>outputSchema : présent (champs : alternatif, eksik, kur, neden)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_net_capture"><code>rea_net_capture</code></h3>
+<h3 id="reaplus_net_capture"><code>reaplus_net_capture</code></h3>
 <p>Capture réseau locale (HAR).</p>
 <ul><li>Champs d'entrée :</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : kayıt, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_obligation_advance"><code>rea_obligation_advance</code></h3>
+<h3 id="reaplus_obligation_advance"><code>reaplus_obligation_advance</code></h3>
 <p>Avancement d'anneau.</p>
 <ul><li>Champs d'entrée :</li><li><code>bulgu</code> (string, requis)</li><li><code>defter</code> (string, requis)</li><li><code>kod</code> (string, requis)</li><li>outputSchema : présent (champs : links)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_obligation_close"><code>rea_obligation_close</code></h3>
+<h3 id="reaplus_obligation_close"><code>reaplus_obligation_close</code></h3>
 <p>Scellement du registre.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : kapatıldı, links)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_obligation_ledger"><code>rea_obligation_ledger</code></h3>
+<h3 id="reaplus_obligation_ledger"><code>reaplus_obligation_ledger</code></h3>
 <p>Création du registre.</p>
 <ul><li>Champs d'entrée :</li><li><code>bulgular</code> (string[], requis)</li><li><code>evidence_digest</code> (string, requis)</li><li><code>tools_sha256</code> (string, requis)</li><li>outputSchema : présent (champs : evidence_digest, kapatıldı, ledger_id, links, tools_sha256)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_obligation_summary"><code>rea_obligation_summary</code></h3>
+<h3 id="reaplus_obligation_summary"><code>reaplus_obligation_summary</code></h3>
 <p>Ledger state counts, coverage and open findings.</p>
 <ul><li>Input fields:</li><li><code>text</code> (string, required)</li><li>outputSchema: present (fields: <code>acik_bulgular</code>, <code>coverage_percent</code>, <code>durumlar</code>, <code>kapatildi</code>, <code>total</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_obligation_verify"><code>rea_obligation_verify</code></h3>
+<h3 id="reaplus_obligation_verify"><code>reaplus_obligation_verify</code></h3>
 <p>Vérification de chaîne.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : eksik, ok)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_oci_inspect"><code>rea_oci_inspect</code></h3>
+<h3 id="reaplus_oci_inspect"><code>reaplus_oci_inspect</code></h3>
 <p>Inspect an OCI image layout offline: layout version, index manifests and blob digest verification. Does not pull.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pcap_oku"><code>rea_pcap_oku</code></h3>
+<h3 id="reaplus_pcap_oku"><code>reaplus_pcap_oku</code></h3>
 <p>Fusion de flux PCAP + déchiffrement TLS par keylog.</p>
 <ul><li>Champs d'entrée :</li><li><code>keylog</code> (string, optionnel)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pcap_packets"><code>rea_pcap_packets</code></h3>
+<h3 id="reaplus_pcap_packets"><code>reaplus_pcap_packets</code></h3>
 <p>Bounded classic-pcap packet inventory (producer limits explicit).</p>
 <ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>max_captured_bytes_per_packet</code> (integer, optional)</li><li><code>max_packets</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, required)</li><li><code>total_scan_cap</code> (integer, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pdb_indir"><code>rea_pdb_indir</code></h3>
+<h3 id="reaplus_pdb_indir"><code>reaplus_pdb_indir</code></h3>
 <p>Téléchargement de PDB depuis le serveur de symboles Microsoft via le record CodeView RSDS du répertoire de debug PE + intégrité + cache.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, cache, dosya, guid, ok, pdb, url, yas, yol)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_pdb_yolu"><code>rea_pdb_yolu</code></h3>
+<h3 id="reaplus_pdb_yolu"><code>reaplus_pdb_yolu</code></h3>
 <p>Chemin PDB depuis le répertoire de debug PE.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, dosya, guid, ok, pdb, yas)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pe_imports"><code>rea_pe_imports</code></h3>
+<h3 id="reaplus_pe_imports"><code>reaplus_pe_imports</code></h3>
 <p>Liste d'imports PE.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, dlls, dosya, fonksiyonlar, not, ok, sayi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pe_info"><code>rea_pe_info</code></h3>
+<h3 id="reaplus_pe_info"><code>reaplus_pe_info</code></h3>
 <p>Infos d'en-tête PE.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pe_overlay"><code>rea_pe_overlay</code></h3>
+<h3 id="reaplus_pe_overlay"><code>reaplus_pe_overlay</code></h3>
 <p>PE overlay size, certificate table and load-config summary (offline, bounded).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>arac</code>, <code>details</code>, <code>dosya</code>, <code>ok</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pe_sections"><code>rea_pe_sections</code></h3>
+<h3 id="reaplus_pe_sections"><code>reaplus_pe_sections</code></h3>
 <p>Table de sections PE.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, bolumler, dosya, ok, sayi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pkg_inspect"><code>rea_pkg_inspect</code></h3>
+<h3 id="reaplus_pkg_inspect"><code>reaplus_pkg_inspect</code></h3>
 <p>Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_process_caps"><code>rea_process_caps</code></h3>
+<h3 id="reaplus_process_caps"><code>reaplus_process_caps</code></h3>
 <p>Sondage des capacités de processus.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : kayıt, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_process_compare"><code>rea_process_compare</code></h3>
+<h3 id="reaplus_process_compare"><code>reaplus_process_compare</code></h3>
 <p>Comparaison pipe/PTY.</p>
 <ul><li>Champs d'entrée :</li><li><code>cmd</code> (string, requis)</li><li>outputSchema : absent</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_process_run"><code>rea_process_run</code></h3>
+<h3 id="reaplus_process_run"><code>reaplus_process_run</code></h3>
 <p>Enregistrement d'exécution de processus.</p>
 <ul><li>Champs d'entrée :</li><li><code>cmd</code> (string, requis)</li><li>outputSchema : présent (champs : kayıt, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_pwn_elf_layout"><code>rea_pwn_elf_layout</code></h3>
+<h3 id="reaplus_pwn_elf_layout"><code>reaplus_pwn_elf_layout</code></h3>
 <p>Disposition ELF + mitigations.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : absent</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pwn_gadgets"><code>rea_pwn_gadgets</code></h3>
+<h3 id="reaplus_pwn_gadgets"><code>reaplus_pwn_gadgets</code></h3>
 <p>Indice de gadgets.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_pyc_inspect"><code>rea_pyc_inspect</code></h3>
+<h3 id="reaplus_pyc_inspect"><code>reaplus_pyc_inspect</code></h3>
 <p>Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_r2_callgraph"><code>rea_r2_callgraph</code></h3>
+<h3 id="reaplus_r2_callgraph"><code>reaplus_r2_callgraph</code></h3>
 <p>Graphe d'appels de fonctions r2.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, fonksiyonlar, hedef, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_r2_debug"><code>rea_r2_debug</code></h3>
+<h3 id="reaplus_r2_debug"><code>reaplus_r2_debug</code></h3>
 <p>Debug groupé r2 (bp+regs).</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, bpAddr, cikti, hedef, not, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_r2_esil"><code>rea_r2_esil</code></h3>
+<h3 id="reaplus_r2_esil"><code>reaplus_r2_esil</code></h3>
 <p>Regs d'émulation r2 ESIL.</p>
 <ul><li>Champs d'entrée :</li><li><code>addr</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : addr, adim, arac, hedef, ok, regs)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_readiness"><code>rea_readiness</code></h3>
+<h3 id="reaplus_readiness"><code>reaplus_readiness</code></h3>
 <p>Score de préparation à la reconstruction.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : arac, eksik, ok, seviye, skor)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_recon_funcs"><code>rea_recon_funcs</code></h3>
+<h3 id="reaplus_recon_funcs"><code>reaplus_recon_funcs</code></h3>
 <p>Liste de fonctions en pseudo-code.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_recon_harness"><code>rea_recon_harness</code></h3>
+<h3 id="reaplus_recon_harness"><code>reaplus_recon_harness</code></h3>
 <p>Squelette de harnais C.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_recon_tag"><code>rea_recon_tag</code></h3>
+<h3 id="reaplus_recon_tag"><code>reaplus_recon_tag</code></h3>
 <p>Étiquette d'affaire.</p>
 <ul><li>Champs d'entrée : aucun</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_registry_izi"><code>rea_registry_izi</code></h3>
+<h3 id="reaplus_registry_izi"><code>reaplus_registry_izi</code></h3>
 <p>Écritures registre depuis des événements API.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_release_exposure"><code>rea_release_exposure</code></h3>
+<h3 id="reaplus_release_exposure"><code>reaplus_release_exposure</code></h3>
 <p>Scan a file/dir inventory for exposure facts (credential names, home paths, signing fields; values never returned).</p>
 <ul><li>Input fields:</li><li><code>limit</code> (integer, optional)</li><li><code>max_bytes_per_file</code> (integer, optional)</li><li><code>max_files</code> (integer, optional)</li><li><code>offset</code> (integer, optional)</li><li><code>path</code> (string, optional)</li><li><code>text</code> (string, optional)</li><li>outputSchema: present (fields: <code>details</code>, <code>ok</code>, <code>summary</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_rom_inspect"><code>rea_rom_inspect</code></h3>
+<h3 id="reaplus_rom_inspect"><code>reaplus_rom_inspect</code></h3>
 <p>Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_scan_repo"><code>rea_scan_repo</code></h3>
+<h3 id="reaplus_scan_repo"><code>reaplus_scan_repo</code></h3>
 <p>Analyse de dépôt (type+plan).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_scan_repo_paralel"><code>rea_scan_repo_paralel</code></h3>
+<h3 id="reaplus_scan_repo_paralel"><code>reaplus_scan_repo_paralel</code></h3>
 <p>Analyse parallèle de dépôt (pool de 4, annulable).</p>
 <ul><li>Champs d'entrée :</li><li><code>eszamanlilik</code> (integer, optionnel)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, iptalEdildi, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_session_snapshot"><code>rea_session_snapshot</code></h3>
+<h3 id="reaplus_session_snapshot"><code>reaplus_session_snapshot</code></h3>
 <p>Bounded snapshot of a conduit session event buffer (in-process only).</p>
 <ul><li>Input fields:</li><li><code>after</code> (integer, optional)</li><li><code>limit</code> (integer, optional)</li><li><code>session_id</code> (string, required)</li><li><code>tail</code> (boolean, optional)</li><li>outputSchema: present (fields: <code>arac</code>, <code>createdAt</code>, <code>engine</code>, <code>event</code>, <code>ok</code>, <code>session_id</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_sniff"><code>rea_sniff</code></h3>
+<h3 id="reaplus_sniff"><code>reaplus_sniff</code></h3>
 <p>Type de fichier + moteur suggéré (octets magiques).</p>
 <ul><li>Champs d'entrée :</li><li><code>b64dosya</code> (string, requis)</li><li>outputSchema : présent (champs : motor, tip)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_sqlite_snapshot"><code>rea_sqlite_snapshot</code></h3>
+<h3 id="reaplus_sqlite_snapshot"><code>reaplus_sqlite_snapshot</code></h3>
 <p>Lire l'en-tête SQLite et les noms de tables du schéma dans un fichier de base.</p>
 <ul><li>Champs d'entrée:</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : <code>arac</code>, <code>dosya</code>, <code>ok</code>, <code>sayfaBoyutu</code>, <code>tablolar</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_storage_dump"><code>rea_storage_dump</code></h3>
+<h3 id="reaplus_storage_dump"><code>reaplus_storage_dump</code></h3>
 <p>Cookies + localStorage.</p>
 <ul><li>Champs d'entrée :</li><li><code>url</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_ttd_info"><code>rea_ttd_info</code></h3>
+<h3 id="reaplus_ttd_info"><code>reaplus_ttd_info</code></h3>
 <p>Exécuter REA_TTD_BIN --version et analyser ModuleCount. N'ouvre pas de session time-travel. Binaire absent ou ModuleCount absent : capability_unsupported.</p>
 <ul><li>Champs d'entrée: aucun</li><li>outputSchema : présent (champs : <code>arac</code>, <code>module_count</code>, <code>ok</code>)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_typedef_oner"><code>rea_typedef_oner</code></h3>
+<h3 id="reaplus_typedef_oner"><code>reaplus_typedef_oner</code></h3>
 <p>Suggestion de noms d'arguments + propagation.</p>
 <ul><li>Champs d'entrée :</li><li><code>text</code> (string, requis)</li><li>outputSchema : présent (champs : arac, ok, oneriler, sayi)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_uefi_extract"><code>rea_uefi_extract</code></h3>
+<h3 id="reaplus_uefi_extract"><code>reaplus_uefi_extract</code></h3>
 <p>Extract one FFS file payload from a UEFI image to a new output path (never overwrites).</p>
 <ul><li>Input fields:</li><li><code>name</code> (string, optional)</li><li><code>out</code> (string, required)</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_uefi_inspect"><code>rea_uefi_inspect</code></h3>
+<h3 id="reaplus_uefi_inspect"><code>reaplus_uefi_inspect</code></h3>
 <p>Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not flash or execute.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_uefi_nvram_inspect"><code>rea_uefi_nvram_inspect</code></h3>
+<h3 id="reaplus_uefi_nvram_inspect"><code>reaplus_uefi_nvram_inspect</code></h3>
 <p>Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. Does not write variables.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_unpack_hunt"><code>rea_unpack_hunt</code></h3>
+<h3 id="reaplus_unpack_hunt"><code>reaplus_unpack_hunt</code></h3>
 <p>Flux guidé pour packer inconnu.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : adimlar, arac, karar, ok)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_unpack_try"><code>rea_unpack_try</code></h3>
+<h3 id="reaplus_unpack_try"><code>reaplus_unpack_try</code></h3>
 <p>Routage automatique d'unpack.</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : sonuc, yontem)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_upx_info"><code>rea_upx_info</code></h3>
+<h3 id="reaplus_upx_info"><code>reaplus_upx_info</code></h3>
 <p>Info « compressé UPX ou non ».</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, cikti, dosya, not, ok, sikisik)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_upx_unpack"><code>rea_upx_unpack</code></h3>
+<h3 id="reaplus_upx_unpack"><code>reaplus_upx_unpack</code></h3>
 <p>Décompression UPX.</p>
 <ul><li>Champs d'entrée :</li><li><code>out</code> (string, requis)</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, cikti, dosya, log, ok)</li><li>annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_v8cache_inspect"><code>rea_v8cache_inspect</code></h3>
+<h3 id="reaplus_v8cache_inspect"><code>reaplus_v8cache_inspect</code></h3>
 <p>Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_vsix_inspect"><code>rea_vsix_inspect</code></h3>
+<h3 id="reaplus_vsix_inspect"><code>reaplus_vsix_inspect</code></h3>
 <p>Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.</p>
 <ul><li>Input fields:</li><li><code>path</code> (string, required)</li><li>outputSchema: present (fields: <code>details</code>, <code>dosya</code>, <code>ok</code>, <code>tool</code>)</li><li>annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_wasm_decode"><code>rea_wasm_decode</code></h3>
+<h3 id="reaplus_wasm_decode"><code>reaplus_wasm_decode</code></h3>
 <p>Décodage WASM/WAT (wabt).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
-<h3 id="rea_wasm_exports"><code>rea_wasm_exports</code></h3>
+<h3 id="reaplus_wasm_exports"><code>reaplus_wasm_exports</code></h3>
 <p>Liste d'exports WAT (hors ligne).</p>
 <ul><li>Champs d'entrée :</li><li><code>wat</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_wasm_imports"><code>rea_wasm_imports</code></h3>
+<h3 id="reaplus_wasm_imports"><code>reaplus_wasm_imports</code></h3>
 <p>Liste d'imports WASM.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_wasm_sections"><code>rea_wasm_sections</code></h3>
+<h3 id="reaplus_wasm_sections"><code>reaplus_wasm_sections</code></h3>
 <p>Table de sections WASM.</p>
 <ul><li>Champs d'entrée :</li><li><code>b64</code> (string, requis)</li><li>outputSchema : présent (champs : details, ok, summary, tool)</li><li>annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)</li></ul>
-<h3 id="rea_wasm_validate"><code>rea_wasm_validate</code></h3>
+<h3 id="reaplus_wasm_validate"><code>reaplus_wasm_validate</code></h3>
 <p>Validation WASM (wasm-validate).</p>
 <ul><li>Champs d'entrée :</li><li><code>path</code> (string, requis)</li><li>outputSchema : présent (champs : arac, detay, ok, ozet)</li><li>annotations : présentes (openWorldHint=true, readOnlyHint=false)</li></ul>
 <h3 id="session_close"><code>session_close</code></h3>

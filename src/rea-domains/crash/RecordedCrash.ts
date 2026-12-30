@@ -19,7 +19,7 @@ function sinyalBul(metin: string): string {
   return m2 ? (m2[0] as string).trim() : "bilinmiyor";
 }
 // Kayıt parse: thread blokları + frame satırları + register satırları.
-export function rea_crash_kayit_parse(girdi: string) {
+export function reaplus_crash_kayit_parse(girdi: string) {
   const metin = metniCoz(girdi);
   if (!metin.trim()) return { ok: false as const, code: "capability_unsupported" as const, neden: "boş crash kaydı" };
   const parcalar = metin.split(/(?=^Thread \d+|^thread #\d+)/gim).filter((s) => s.trim());
@@ -33,12 +33,12 @@ export function rea_crash_kayit_parse(girdi: string) {
     return { baslik, frameSayisi: frameler.length, frameler };
   });
   const registerlar = metin.split("\n").filter((s) => /^\s*(rax|rbx|rcx|rdx|rsi|rdi|rbp|rsp|rip|r8|r9|r1[0-5]|eax|ebx|pc|sp|lr|x\d+)\s*[:=]/im).map((s) => s.trim().slice(0, 120)).slice(0, 32);
-  return { ok: true as const, arac: "rea_crash_kayit_parse", sinyal: sinyalBul(metin), threadSayisi: threadler.length, threadler, registerlar };
+  return { ok: true as const, arac: "reaplus_crash_kayit_parse", sinyal: sinyalBul(metin), threadSayisi: threadler.length, threadler, registerlar };
 }
 // Özet: thread sayısı + sinyal + ilk frame (crashed thread öncelikli).
-export function rea_crash_ozet(girdi: string) {
-  const p = rea_crash_kayit_parse(girdi);
+export function reaplus_crash_ozet(girdi: string) {
+  const p = reaplus_crash_kayit_parse(girdi);
   if (!p.ok) return p;
   const crashed = p.threadler.find((t) => /crash/i.test(t.baslik)) ?? p.threadler[0];
-  return { ok: true as const, arac: "rea_crash_ozet", sinyal: p.sinyal, threadSayisi: p.threadSayisi, ilkFrame: crashed?.frameler[0] ?? "yok", registerSayisi: p.registerlar.length };
+  return { ok: true as const, arac: "reaplus_crash_ozet", sinyal: p.sinyal, threadSayisi: p.threadSayisi, ilkFrame: crashed?.frameler[0] ?? "yok", registerSayisi: p.registerlar.length };
 }

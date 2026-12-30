@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// rea-plus çalışır MCP sunucusu: conduit araçları + rea_* araçları (stdio/HTTP).
+// rea-plus çalışır MCP sunucusu: conduit araçları + reaplus_* araçları (stdio/HTTP).
 import { GUVENILMEYEN_VERI_TALIMATI } from "./server/untrusted.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { realpathSync } from "node:fs";
@@ -226,7 +226,7 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
       registerWithConduitSurface(server, () => registerTools(server)); // conduit 30 araç (isimler dondurulmuş)
       registerReaTools(server);
     });
-  }); // rea_* araçları (merkezi gerçek kayıt)
+  }); // reaplus_* araçları (merkezi gerçek kayıt)
   });
   const updateChecker = createUpdateChecker(REA_PLUS_VERSION, { env: process.env });
   registerResourcesPrompts(server, { name: REA_PLUS_NAME, version: REA_PLUS_VERSION, getUpdateStatus: () => updateChecker.getStatus() }); // 2 resource + 7 prompt

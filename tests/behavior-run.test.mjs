@@ -4,7 +4,7 @@
 // Koş: node --test tests/behavior-run.test.mjs
 import { describe, it, after } from "node:test";
 import assert from "node:assert/strict";
-import { rea_behavior_run } from "../dist/rea-domains/behavior/BehaviorRun.js";
+import { reaplus_behavior_run } from "../dist/rea-domains/behavior/BehaviorRun.js";
 
 // Canlı mı? pid sinyal 0 ile yoklanır (ölüyse true).
 const öldüMü = (pid) => {
@@ -32,15 +32,15 @@ const API = [
 // Enjekte net olayı.
 const NET = [{ kaynak: "net", zaman: 5, detay: "n1" }];
 
-describe("rea_behavior_run tam profil", () => {
+describe("reaplus_behavior_run tam profil", () => {
   // (a) Kısa zararsız süreç + api + net birleşir: tek çağrıda tam profil.
   it("kısa süreçte tam profil döner", async () => {
-    const r = await rea_behavior_run(process.execPath, {
+    const r = await reaplus_behavior_run(process.execPath, {
       args: HELLO, timeout_ms: 15000, apiOlaylari: API, netOlaylari: NET,
     });
     izle(r);
     assert.equal(r.ok, true);
-    assert.equal(r.tool, "rea_behavior_run");
+    assert.equal(r.tool, "reaplus_behavior_run");
     assert.equal(r.zaman_aşımı, false);
     assert.equal(r.crash, false);
     assert.deepEqual(r.eksik_katmanlar, []);
@@ -55,11 +55,11 @@ describe("rea_behavior_run tam profil", () => {
   });
 });
 
-describe("rea_behavior_run zaman aşımı", () => {
+describe("reaplus_behavior_run zaman aşımı", () => {
   // (b) Süre dolunca kısmi profil + zaman aşımı işareti (sahte tam profil YOK).
   it("süre dolunca kısmi + işaret döner", async () => {
     const baş = Date.now();
-    const r = await rea_behavior_run(process.execPath, {
+    const r = await reaplus_behavior_run(process.execPath, {
       args: UYKU, timeout_ms: 800, apiOlaylari: API, netOlaylari: NET,
     });
     const geçen = Date.now() - baş;
@@ -76,10 +76,10 @@ describe("rea_behavior_run zaman aşımı", () => {
   });
 });
 
-describe("rea_behavior_run eksik backend", () => {
+describe("reaplus_behavior_run eksik backend", () => {
   // (c) Ağır izleme yoksa hangi katman + kısmi (süreç sağlamken bile tam iddia yok).
   it("eksik katmanı adıyla + kısmi döner", async () => {
-    const r = await rea_behavior_run(process.execPath, { args: HELLO, timeout_ms: 15000 });
+    const r = await reaplus_behavior_run(process.execPath, { args: HELLO, timeout_ms: 15000 });
     izle(r);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
@@ -93,10 +93,10 @@ describe("rea_behavior_run eksik backend", () => {
   });
 });
 
-describe("rea_behavior_run çöküş", () => {
+describe("reaplus_behavior_run çöküş", () => {
   // Hedef çökerse crash işareti + kanıt (sahte başarı YOK).
   it("anormal çıkışta crash + kanıt döner", async () => {
-    const r = await rea_behavior_run(process.execPath, {
+    const r = await reaplus_behavior_run(process.execPath, {
       args: ÇÖKÜŞ, timeout_ms: 15000, apiOlaylari: API, netOlaylari: NET,
     });
     izle(r);
@@ -111,10 +111,10 @@ describe("rea_behavior_run çöküş", () => {
   });
 });
 
-describe("rea_behavior_run kapı", () => {
+describe("reaplus_behavior_run kapı", () => {
   // Boş komut: hiç spawn yok, kapıdan döner.
   it("boş komut capability_unsupported verir", async () => {
-    const r = await rea_behavior_run("", { timeout_ms: 1000 });
+    const r = await reaplus_behavior_run("", { timeout_ms: 1000 });
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

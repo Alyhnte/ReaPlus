@@ -108,8 +108,8 @@ npx -y -p rea-plus rea-plus-cli analyze-evm "transfer(address,uint256)"
 | Capability | **ReaPlus (`rea-plus`)** | **Upstream `rea`** |
 |---|---|---|
 | **MoE-MCP Sparse Activation** | ✅ **8 Shared Experts (`7.3 KB`)** + 14 on-demand experts | ❌ Full schema dump |
-| **Zero-Loss Artifact Spillover** | ✅ `rea_artifact_query` lossless grep/slice (no truncation) | ❌ Raw dumps / manual paging |
-| **Autonomous Server-Side Triage** | ✅ `rea_autopilot` across **25+ formats** + risk score | ❌ Manual multi-turn chaining |
+| **Zero-Loss Artifact Spillover** | ✅ `reaplus_artifact_query` lossless grep/slice (no truncation) | ❌ Raw dumps / manual paging |
+| **Autonomous Server-Side Triage** | ✅ `reaplus_autopilot` across **25+ formats** + risk score | ❌ Manual multi-turn chaining |
 | **Live Debugging Core** | ✅ **x64dbg, cdb, Frida, Radare2** (`30` Conduit tools) | ❌ Static-first |
 | **Weak-Agent Self-Healing** | ✅ Bilingual router + alias normalizer + offline fallbacks | ❌ Raw schema rejections |
 | **Zero-Java Android + NextGen RE** | ✅ Pure-TS AXML/ARSC, Minidump, 20+ packers, Firmware, Web3 | ◐ External tools / open PRs |
@@ -123,12 +123,12 @@ npx -y -p rea-plus rea-plus-cli analyze-evm "transfer(address,uint256)"
 
 ```mermaid
 flowchart LR
-    A["AI Agent"] -->|"7.3 KB (8 Shared)"| B["rea_autopilot"]
+    A["AI Agent"] -->|"7.3 KB (8 Shared)"| B["reaplus_autopilot"]
     B -->|"472ms offline triage"| C{"Need deep dive?"}
     C -->|"No"| D["Verified Evidence"]
-    C -->|"Yes"| E["rea_expert_gate → 14 Experts"]
+    C -->|"Yes"| E["reaplus_expert_gate → 14 Experts"]
     E -->|"296 tools on-demand"| F["Zero-Loss ArtifactStore"]
-    F -->|"rea_artifact_query"| A
+    F -->|"reaplus_artifact_query"| A
 ```
 
 ---
@@ -153,9 +153,9 @@ All **296 tools** (`293` `outputSchema`, `296` annotations) work offline with bo
 
 Real end-to-end walkthroughs with actual commands and payloads:
 
-- [Ghidra Headless Analysis](docs/example-sessions/ghidra-analysis.md) — `analyzeHeadless`, `rea_ghidra_*`, and `REA_GHIDRA_DIR` workflows
-- [IDA Pro Comparison](docs/example-sessions/ida-comparison.md) — `idat`, `rea_ida_*`, and `REA_IDA_PATH` cross-checks
-- [Radare2 Fast Triage](docs/example-sessions/r2-triage.md) — `r2 -A`, `rea_r2_*`, and offline binary triage
+- [Ghidra Headless Analysis](docs/example-sessions/ghidra-analysis.md) — `analyzeHeadless`, `reaplus_ghidra_*`, and `REA_GHIDRA_DIR` workflows
+- [IDA Pro Comparison](docs/example-sessions/ida-comparison.md) — `idat`, `reaplus_ida_*`, and `REA_IDA_PATH` cross-checks
+- [Radare2 Fast Triage](docs/example-sessions/r2-triage.md) — `r2 -A`, `reaplus_r2_*`, and offline binary triage
 
 ---
 

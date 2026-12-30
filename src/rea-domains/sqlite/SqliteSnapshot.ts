@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 
-export const SQLITE_SNAPSHOT_TOOLS = ["rea_sqlite_snapshot", "rea_sqlite_query"] as const;
+export const SQLITE_SNAPSHOT_TOOLS = ["reaplus_sqlite_snapshot", "reaplus_sqlite_query"] as const;
 
 type NodeSqliteModule = {
   DatabaseSync: new (path: string, options?: { readOnly?: boolean; open?: boolean }) => {
@@ -200,7 +200,7 @@ function semaTablolari(dosya: Buffer, sayfaBoyutu: number, reserved: number, enc
   return yuru(1, 0) ? tablolar : null;
 }
 
-export function rea_sqlite_snapshot(yol: string) {
+export function reaplus_sqlite_snapshot(yol: string) {
   if (!yol) return engel("yol boş");
   if (!existsSync(yol)) return engel(`dosya yok: ${yol}`);
   let bilgi;
@@ -305,13 +305,13 @@ export function rea_sqlite_snapshot(yol: string) {
     }
   }
 
-  return { ok: true as const, arac: "rea_sqlite_snapshot" as const, dosya: yol, sayfaBoyutu, tablolar, details };
+  return { ok: true as const, arac: "reaplus_sqlite_snapshot" as const, dosya: yol, sayfaBoyutu, tablolar, details };
 }
 
 const READONLY_SQL_START = /^\s*(?:SELECT|WITH|EXPLAIN|PRAGMA)\b/i;
 const FORBIDDEN_SQL_TOKENS = /\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|VACUUM|REINDEX|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 
-export function rea_sqlite_query(yol: string, sql: string, limit = 100) {
+export function reaplus_sqlite_query(yol: string, sql: string, limit = 100) {
   if (!yol) return engel("yol boş");
   if (!existsSync(yol)) return engel(`dosya yok: ${yol}`);
   if (!sql || typeof sql !== "string" || sql.trim().length === 0) return engel("SQL sorgusu boş");
@@ -354,7 +354,7 @@ export function rea_sqlite_query(yol: string, sql: string, limit = 100) {
     }
     return {
       ok: true as const,
-      tool: "rea_sqlite_query" as const,
+      tool: "reaplus_sqlite_query" as const,
       summary: `${rows.length} satır${truncated ? " (kesik)" : ""}`,
       details: {
         row_count: rows.length,
@@ -371,10 +371,10 @@ export function rea_sqlite_query(yol: string, sql: string, limit = 100) {
 }
 
 // Fast O(N) wide-table SQLite state diff using single-pass composite-key hashing (#19846)
-export function rea_sqlite_diff(yolA: string, yolB: string, maxRowsPerTable = 2000) {
-  const snapA = rea_sqlite_snapshot(yolA);
+export function reaplus_sqlite_diff(yolA: string, yolB: string, maxRowsPerTable = 2000) {
+  const snapA = reaplus_sqlite_snapshot(yolA);
   if (!snapA.ok) return snapA;
-  const snapB = rea_sqlite_snapshot(yolB);
+  const snapB = reaplus_sqlite_snapshot(yolB);
   if (!snapB.ok) return snapB;
   const sqlite = loadNodeSqlite();
   if (!sqlite) return engel("node:sqlite bu Node çalışma zamanında kullanılamıyor");
@@ -425,7 +425,7 @@ export function rea_sqlite_diff(yolA: string, yolB: string, maxRowsPerTable = 20
     }
     return {
       ok: true as const,
-      tool: "rea_sqlite_diff" as const,
+      tool: "reaplus_sqlite_diff" as const,
       summary: `+${addedTables.length} -${removedTables.length} tables, ${tableDiffs.length} changed table(s)`,
       details: { added_tables: addedTables, removed_tables: removedTables, changed_tables: tableDiffs },
     };

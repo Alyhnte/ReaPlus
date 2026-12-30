@@ -307,7 +307,7 @@ function subpathImportsÇöz(importerTam: string, spec: string, kosul: JsKosul):
 // Graf: her JS dosyasının require/import bağımlılıkları (göreli yol->liste).
 // Ek alanlar: cozumleme (spec->tur/cozum) + eksik (yalnız çözülemeyen göreli spec'ler).
 // İsteğe bağlı importedNodeId filtresi (#19872): yalnızca bu modülü/hedefi ithal eden kenarları döndürür.
-export function rea_js_require(dizin: string, importedNodeId?: string): ReaJsDerinlikSonuç {
+export function reaplus_js_require(dizin: string, importedNodeId?: string): ReaJsDerinlikSonuç {
   if (!dizin) return { ok: false, code: "capability_unsupported", reason: "boş dizin" };
   if (!existsSync(dizin)) return { ok: false, code: "capability_unsupported", reason: `dizin yok: ${dizin}` };
   try {
@@ -368,7 +368,7 @@ export function rea_js_require(dizin: string, importedNodeId?: string): ReaJsDer
     const kenar = Object.values(graf).reduce((t, l) => t + l.length, 0);
     return {
       ok: true,
-      tool: "rea_js_require",
+      tool: "reaplus_js_require",
       summary: filterTarget
         ? `${dosyalar.length} dosya, ${filteredReferences!.length} referans -> ${filterTarget}`
         : `${dosyalar.length} dosya, ${kenar} kenar`,
@@ -399,7 +399,7 @@ function cjsAdları(kod: string): string[] {
 }
 
 // Şekil: dosyadaki fonksiyon/sınıf adları + default export var mı + CJS adları.
-export function rea_js_export_shape(dosya: string): ReaJsDerinlikSonuç {
+export function reaplus_js_export_shape(dosya: string): ReaJsDerinlikSonuç {
   if (!dosya) return { ok: false, code: "capability_unsupported", reason: "boş dosya yolu" };
   if (!existsSync(dosya)) return { ok: false, code: "capability_unsupported", reason: `dosya yok: ${dosya}` };
   try {
@@ -409,6 +409,6 @@ export function rea_js_export_shape(dosya: string): ReaJsDerinlikSonuç {
     const siniflar = adları(SINIF_RE, kod);
     const defaultVarMi = DEFAULT_RE.test(kod);
     const cjsExportlar = cjsAdları(kod);
-    return { ok: true, tool: "rea_js_export_shape", summary: `${fonksiyonlar.length} fonksiyon, ${siniflar.length} sınıf, default=${defaultVarMi ? "var" : "yok"}`, details: { fonksiyonlar, siniflar, defaultVarMi, cjsExportlar } };
+    return { ok: true, tool: "reaplus_js_export_shape", summary: `${fonksiyonlar.length} fonksiyon, ${siniflar.length} sınıf, default=${defaultVarMi ? "var" : "yok"}`, details: { fonksiyonlar, siniflar, defaultVarMi, cjsExportlar } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `okuma başarısız: ${(e as Error).message}` }; }
 }

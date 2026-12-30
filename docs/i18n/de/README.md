@@ -26,7 +26,7 @@ Ihr Agent stellt Fragen; rea-plus untersucht die Binärdatei und antwortet mit B
 - 🐞 **Echtes Debugging statt Screenshots** — x64dbg-, cdb- (WinDbg-) und Frida-Engines hinter einem eingefrorenen 30-Werkzeug-Kern: Breakpoints, Stepping, Register, Speicher, Callstacks, Time-Travel-Checkpoints.
 - 🧰 **157 statische Werkzeuge** — Ghidra headless, rizin/radare2, .NET-CIL (dnfile) und ILSpy, jadx/apktool/adb, WASM + EVM, Firmware, Browser/HAR, UPX, PE-/ELF-/Mach-O-Reader und mehr.
 - 🤝 **Ehrlich per Design** — ein fehlendes Backend antwortet `capability_unsupported` mit Installationshinweis. Nichts fälscht ein Ergebnis, Fehler kommen als saubere MCP-`isError` zurück, und mutierende Live-Debug-Aufrufe erfordern `confirm:true`.
-- 🧩 **v0.17.0: 200 Werkzeuge, 197 outputSchema, 200 Annotations, 2 Ressourcen, 7 Prompts** — neue Sonden `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`. Der vollständige generierte Katalog liegt in [`docs/TOOLS.md`](docs/TOOLS.md); mit `REA_TOOLSETS` laden kleine Clients nur einen Profil-Ausschnitt (siehe [Konfiguration](#-konfiguration)). Ohne HTTP-Token wird statt der vollen Oberfläche nur eine schreibgeschützte Allowlist mit 44 Werkzeugen registriert.
+- 🧩 **v0.17.0: 200 Werkzeuge, 197 outputSchema, 200 Annotations, 2 Ressourcen, 7 Prompts** — neue Sonden `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`. Der vollständige generierte Katalog liegt in [`docs/TOOLS.md`](docs/TOOLS.md); mit `REA_TOOLSETS` laden kleine Clients nur einen Profil-Ausschnitt (siehe [Konfiguration](#-konfiguration)). Ohne HTTP-Token wird statt der vollen Oberfläche nur eine schreibgeschützte Allowlist mit 44 Werkzeugen registriert.
 - 🔌 **Zwei Transporte** — stdio für lokale Agenten, streambarer HTTP (`/mcp` + `/health`, Bearer-Token, localhost-Host-/Origin-Validierung) für geteilte Setups.
 - 🧪 **Bewährt statt versprochen** — eine 91-Dateien-Standard-Teststrecke, Ubuntu-CI für die releaste Linie und Protokolltests, die den echten kompilierten Server ansteuern.
 
@@ -38,7 +38,7 @@ transfer(address,uint256) -> 0xa9059cbb
 
 ```jsonc
 // One MCP call your agent makes:
-{ "name": "rea_investigate", "arguments": { "path": "sample.exe" } }
+{ "name": "reaplus_investigate", "arguments": { "path": "sample.exe" } }
 // -> sniff + confidence + provider plan + evidence bundle, in one answer
 ```
 
@@ -204,7 +204,7 @@ Analyse, CLI und beide Transporte funktionieren.
 
 ## 🧰 Funktionen
 
-Die vollständige, generierte Referenz — **v0.17.0: 200 Werkzeuge, 197 outputSchema, 200 Annotations, 2 Ressourcen (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 Prompts (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`); neue Sonden `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`** — liegt in [`docs/TOOLS.md`](docs/TOOLS.md). Die Tabelle unten ist nur eine Domänenübersicht.
+Die vollständige, generierte Referenz — **v0.17.0: 200 Werkzeuge, 197 outputSchema, 200 Annotations, 2 Ressourcen (`rea-plus://server-info`, `rea-plus://capabilities-safety`), 7 Prompts (`packer-triage`, `dotnet-malware-triage`, `android-triage`, `pe-crash-triage`, `elf-linux-triage`, `binary-diff`, `evidence-report`); neue Sonden `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`** — liegt in [`docs/TOOLS.md`](docs/TOOLS.md). Die Tabelle unten ist nur eine Domänenübersicht.
 
 | Domäne | Was Sie erhalten | Engine / Backend |
 |---|---|---|
@@ -223,7 +223,7 @@ Die vollständige, generierte Referenz — **v0.17.0: 200 Werkzeuge, 197 outputS
 | PCAP / TLS | Stream-Reassemblierung + Keylog-basierte TLS-Entschlüsselung | tshark · Keylog |
 | Android dynamisch | Rezepturerzeugung für dynamische Analyse + Trockenlauf-Rezepturvalidierung | Eingebaute Rezeptur |
 | Skalierung | Paralleler Repo-Scan (4er-Pool, abbrechbar) | Eingebaut |
-| Untersuchung | Triage in einem Aufruf: Sniff → Konfidenz → Provider-Plan → Evidenzpaket | `rea_investigate`-Orchestrator |
+| Untersuchung | Triage in einem Aufruf: Sniff → Konfidenz → Provider-Plan → Evidenzpaket | `reaplus_investigate`-Orchestrator |
 | Assistenz | Capability-Probing + Caching, Fallback-Ketten, Konfigurationsvorschläge, Telemetrie | Eingebaut, offline |
 | Onboarding | `setup`-Assistent schreibt Client-Konfigs (confirm-gesteuert); `doctor --fix` schlägt Installationsbefehle vor, führt sie nur mit `--yes` aus | rea-plus-cli |
 
@@ -242,15 +242,15 @@ flowchart LR
 ```
 
 - **Eingefrorener Kern.** Die 30 Conduit-Werkzeugnamen sind unveränderlich (`src/facade/toolNamespace.ts`); Umbenennungen sind verboten, damit bestehende Conduit-Clients weiter funktionieren.
-- **rea-Domänen.** 157 `rea_*`-Werkzeuge registrieren sich zentral in `src/server/registerReaTools.ts`.
+- **rea-Domänen.** 157 `reaplus_*`-Werkzeuge registrieren sich zentral in `src/server/registerReaTools.ts`.
 - **Confirm-Gates.** Live-Operationen, die ein Ziel mutieren, erfordern `confirm:true`; sonst erhalten Sie `confirmation_required`, niemals einen stillen Seiteneffekt.
 - **Ein Katalog.** `mergedCatalog()` (8 Conduit- + 16 rea-Prerequisite-Einträge) ist die einzige Quelle, die `doctor` für Versionen und Download-Links liest.
 - **Ressourcen + Prompts.** Zwei statische, schreibgeschützte Ressourcen (`rea-plus://server-info`, `rea-plus://capabilities-safety`) und drei nebeneffektfreie Prompts (`packer-triage`, `dotnet-malware-triage`, `android-triage`) werden neben den Werkzeugen registriert; Prompts geben nur Text zurück und führen niemals ein Werkzeug aus.
 - **Typisierte Ausgaben (partiell).** `structuredContent` spiegelt das Text-JSON, und die Abdeckung ist bewusst partiell: 197 Werkzeuge deklarieren ein `outputSchema` und 200 Werkzeuge tragen Annotations. Werkzeuge außerhalb der Schemamenge geben Text-JSON ohne deklariertes Ausgabeschema zurück — siehe [`docs/TOOLS.md`](docs/TOOLS.md) pro Werkzeug.
 - **Toolset-Profile.** `REA_TOOLSETS` filtert die Registrierung auf einen Profil-Ausschnitt (kommagetrennte Vereinigung; unbekannte Namen lassen den Start fehlschlagen, statt still auf `all` zurückzufallen). Ressourcen und Prompts werden nicht gefiltert. Neue Werkzeuge landen nur in `all` (fail-closed).
 - **Roots (legacy + modern).** Mit `REA_ROOTS=1` auf dem Legacy-stdio-Pfad können Client-Roots `REA_WORKSPACE_ROOT` nur einengen; erweitern können sie ihn nie. Modern-Protokoll-Roots nutzt den SDK-Multi-Roundtrip-Ablauf (`inputRequired` + `inputResponses`); `notifications/roots/list_changed` existiert nur vor 2026, daher erfolgt die Aktualisierung in der nächsten MRTR-Runde.
-- **Progress (generalisiert).** Stage-Helfer (`createStageProgress`/`onAbort`) takten Benachrichtigungen (~20/s) und räumen bei Abbruch auf; `rea_process_run`-Pilot unverändert, `rea_scan_repo` + `rea_jadx_full` gestuft. Andere synchrone Handler bleiben außen vor.
-- **Async-Jobs (Opt-in).** Mit `REA_ASYNC_JOBS=1` führen fünf Job-Werkzeuge (`rea_job_start/status/result/cancel/list`) gewhitelistete Werkzeuge (`rea_process_run`, `rea_scan_repo`, `rea_behavior_run`) durch eine begrenzte In-Memory-Queue (2 gleichzeitig). Die Standardoberfläche bleibt 200 Werkzeuge; die Opt-in-Oberfläche ist 205.
+- **Progress (generalisiert).** Stage-Helfer (`createStageProgress`/`onAbort`) takten Benachrichtigungen (~20/s) und räumen bei Abbruch auf; `reaplus_process_run`-Pilot unverändert, `reaplus_scan_repo` + `reaplus_jadx_full` gestuft. Andere synchrone Handler bleiben außen vor.
+- **Async-Jobs (Opt-in).** Mit `REA_ASYNC_JOBS=1` führen fünf Job-Werkzeuge (`reaplus_job_start/status/result/cancel/list`) gewhitelistete Werkzeuge (`reaplus_process_run`, `reaplus_scan_repo`, `reaplus_behavior_run`) durch eine begrenzte In-Memory-Queue (2 gleichzeitig). Die Standardoberfläche bleibt 200 Werkzeuge; die Opt-in-Oberfläche ist 205.
 
 ## 💻 CLI
 
@@ -279,10 +279,10 @@ Alle Konfiguration sind Umgebungsvariablen — keine zu editierenden Konfigurati
 | `REA_JEB_MCP_URL` · `REA_JEB_ALLOW_REMOTE` | JEB-Endpunkt; Remote (nicht-Loopback) erfordert `REA_JEB_ALLOW_REMOTE=1` |
 | `REA_CDP_URL` | Browser-Werkzeuge an einen bestehenden Chrome-DevTools-Endpunkt anhängen |
 | `REA_CORELIB_DLL` | Bevorzugte .NET-Runtime-DLL für CIL-Inspektion |
-| `REA_WORKSPACE_ROOT` | Workspace-Wurzel(n), pfadtrennzeichengetrennt. Wenn gesetzt, müssen `rea_*`-Pfadargumente, die Conduit-`open_target`/`debug_open`-Pfade und nutzersichtbare abgeleitete Schreibvorgänge (`.unpacked`, `.extracted`, HAR-Ausgabe) innerhalb einer Wurzel auflösen; nicht gesetzt = keine Einschränkung. Operator-Temp-/Cache-Oberflächen bleiben per Design außerhalb dieser Grenze (Browser-Artefaktverzeichnis, Ghidra-TMP-Projekt-/Eingabeverzeichnisse, die Hopper-TMP-Requestdatei, der apktool-Framework-Cache) |
+| `REA_WORKSPACE_ROOT` | Workspace-Wurzel(n), pfadtrennzeichengetrennt. Wenn gesetzt, müssen `reaplus_*`-Pfadargumente, die Conduit-`open_target`/`debug_open`-Pfade und nutzersichtbare abgeleitete Schreibvorgänge (`.unpacked`, `.extracted`, HAR-Ausgabe) innerhalb einer Wurzel auflösen; nicht gesetzt = keine Einschränkung. Operator-Temp-/Cache-Oberflächen bleiben per Design außerhalb dieser Grenze (Browser-Artefaktverzeichnis, Ghidra-TMP-Projekt-/Eingabeverzeichnisse, die Hopper-TMP-Requestdatei, der apktool-Framework-Cache) |
 | `REA_ROOTS` | Genau auf `1` setzen, um den Legacy-stdio-Roots-Pilot zu aktivieren. Client-`file://`-Roots schneiden sich mit `REA_WORKSPACE_ROOT` und können ihn nur einengen; Modern-Protokoll-Roots wird durch dieses Flag nicht aktiviert |
 | `REA_TOOLSETS` | Kommagetrennte zu registrierende Werkzeugprofile: `all` (Standard, 200), `minimal` (8), `static` (98), `android` (27), `dotnet` (20), `web` (26), `debug` (50). Kombinierte Profile vereinigen; ein unbekannter oder leerer Name lässt den Start fehlschlagen. Ressourcen/Prompts sind unbetroffen |
-| `REA_ASYNC_JOBS` | Genau auf `1` setzen, um die 5 Async-Job-Werkzeuge zu registrieren (192 Werkzeuge gesamt). Jobs sind nur In-Memory, höchstens 2 gleichzeitig, und die Whitelist ist `rea_process_run` + `rea_scan_repo` + `rea_behavior_run` |
+| `REA_ASYNC_JOBS` | Genau auf `1` setzen, um die 5 Async-Job-Werkzeuge zu registrieren (192 Werkzeuge gesamt). Jobs sind nur In-Memory, höchstens 2 gleichzeitig, und die Whitelist ist `reaplus_process_run` + `reaplus_scan_repo` + `reaplus_behavior_run` |
 | `REA_AUDIT_LOG` | Pfad eines JSONL-Audit-Logs (beide Transporte). Jede Zeile trägt nur `ts`, `transport`, `tool`, `durationMs`, `isError` — niemals Argumente, Token, Pfade oder Zielinhalte. Ein Schreibfehler warnt einmal und deaktiviert Auditing, statt den Server abzustürzen |
 | `REA_HTTP_RATE_LIMIT_PER_MIN` | HTTP-Anfragen pro Client-IP pro Minute (Standard 120); Überschuss erhält `429`. Ein nicht-positiv-ganzzahliger Wert lässt den Start fehlschlagen |
 | `REA_HTTP_MAX_CONCURRENT` | Maximale gleichzeitige laufende HTTP-Anfragen (Standard 16); Überschuss erhält `429`. Ein nicht-positiv-ganzzahliger Wert lässt den Start fehlschlagen |
@@ -295,7 +295,7 @@ rea-plus ist ein Debugger: Per Design kann es lokale Prozesse starten, sich an s
 
 - **stdio zuerst.** Der Standardtransport öffnet niemals einen Port.
 - **HTTP ist abgeriegelt.** Bearer-Token (konstantzeitiger Vergleich), localhost-Host-/Origin-Validierung gegen DNS-Rebinding/CSRF, Pro-IP-Raten- und Nebenläufigkeitslimits (`REA_HTTP_RATE_LIMIT_PER_MIN`, `REA_HTTP_MAX_CONCURRENT`) und — beim Start ohne Token — eine laute Warnung plus eine reduzierte Oberfläche aus 44 schreibgeschützten, pfadfreien Allowlist-Werkzeugen (geschnitten mit `REA_TOOLSETS`) statt aller 200.
-- **Workspace-Grenze (Opt-in).** Mit gesetztem `REA_WORKSPACE_ROOT` müssen `rea_*`-Pfadargumente, die Conduit-`open_target`/`debug_open`-Pfade und nutzersichtbare abgeleitete Schreibvorgänge innerhalb der Wurzel bleiben (realpath-geprüft, sodass Junction-/Symlink-Fluchten scheitern). Operator-Temp-/Cache-Oberflächen (Browser-Artefakte, Ghidra-TMP-Verzeichnisse, die Hopper-TMP-Requestdatei, der apktool-Framework-Cache) sind eine dokumentierte Ausnahme und werden nicht in die Wurzel gezwungen.
+- **Workspace-Grenze (Opt-in).** Mit gesetztem `REA_WORKSPACE_ROOT` müssen `reaplus_*`-Pfadargumente, die Conduit-`open_target`/`debug_open`-Pfade und nutzersichtbare abgeleitete Schreibvorgänge innerhalb der Wurzel bleiben (realpath-geprüft, sodass Junction-/Symlink-Fluchten scheitern). Operator-Temp-/Cache-Oberflächen (Browser-Artefakte, Ghidra-TMP-Verzeichnisse, die Hopper-TMP-Requestdatei, der apktool-Framework-Cache) sind eine dokumentierte Ausnahme und werden nicht in die Wurzel gezwungen.
 - **Audit ohne Inhalt.** `REA_AUDIT_LOG` zeichnet eine JSONL-Zeile pro Werkzeugaufruf mit nur Zeit, Transport, Werkzeugname, Dauer und `isError` auf — niemals Argumente, Token, Pfade oder Zielinhalte.
 - **Eingaben sind validiert.** Adressen, die Backend-Kommandosprachen erreichen, sind auf Hex-/Dezimal-/Symbolform beschränkt — keine `;`/`!`-Kommandoinjektion in r2/rizin.
 - **SSRF-Gate.** Ausgehende Hilfsaufrufe (z. B. die JEB-Bridge) sind Loopback-only, sofern der Operator nicht opt-in wählt; Link-Local-/Metadata-Hosts sind immer blockiert.

@@ -11,9 +11,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   apktoolSurumGozlem,
-  rea_apktool_info,
-  rea_apktool_caps,
-  rea_apktool_resources,
+  reaplus_apktool_info,
+  reaplus_apktool_caps,
+  reaplus_apktool_resources,
 } from "../dist/rea-domains/android/ApktoolBridge.js";
 import { reaToolMetadata } from "../dist/server/toolMetadata.js";
 
@@ -70,29 +70,29 @@ test("gözlem şekli: yalnız ham+sayisal, kanıt statü alanı yok", () => {
 // (g) outputSchema additive: surumGozlem opsiyonel alan olarak kabul edilir,
 // alan yokken de eski başarı şekli geçerli kalır.
 test("outputSchema: surumGozlem opsiyonel; eski şekil bozulmaz", () => {
-  const infoMeta = reaToolMetadata("rea_apktool_info");
-  assert.ok(infoMeta?.outputSchema, "rea_apktool_info outputSchema almali");
+  const infoMeta = reaToolMetadata("reaplus_apktool_info");
+  assert.ok(infoMeta?.outputSchema, "reaplus_apktool_info outputSchema almali");
   const infoAlanlar = Object.keys(infoMeta.outputSchema.shape);
   assert.ok(infoAlanlar.includes("surumGozlem"), "info şemasında surumGozlem olmalı");
   const infoDolu = infoMeta.outputSchema.parse({
-    ok: true, arac: "rea_apktool_info", surum: "2.12.0",
+    ok: true, arac: "reaplus_apktool_info", surum: "2.12.0",
     surumGozlem: { ham: "2.12.0", sayisal: "2.12.0" },
   });
   assert.equal(infoDolu.surumGozlem.ham, "2.12.0");
-  const infoEski = infoMeta.outputSchema.parse({ ok: true, arac: "rea_apktool_info", surum: "2.12.0" });
+  const infoEski = infoMeta.outputSchema.parse({ ok: true, arac: "reaplus_apktool_info", surum: "2.12.0" });
   assert.equal(infoEski.surumGozlem, undefined);
 
-  const capsMeta = reaToolMetadata("rea_apktool_caps");
-  assert.ok(capsMeta?.outputSchema, "rea_apktool_caps outputSchema almali");
+  const capsMeta = reaToolMetadata("reaplus_apktool_caps");
+  assert.ok(capsMeta?.outputSchema, "reaplus_apktool_caps outputSchema almali");
   const capsAlanlar = Object.keys(capsMeta.outputSchema.shape);
   assert.ok(capsAlanlar.includes("surumGozlem"), "caps şemasında surumGozlem olmalı");
   const capsDolu = capsMeta.outputSchema.parse({
-    ok: true, arac: "rea_apktool_caps", apktool: "2.12.0", aapt2: null, aapt2Tamam: false,
+    ok: true, arac: "reaplus_apktool_caps", apktool: "2.12.0", aapt2: null, aapt2Tamam: false,
     surumGozlem: { ham: "2.12.0" },
   });
   assert.equal(capsDolu.surumGozlem.ham, "2.12.0");
   const capsEski = capsMeta.outputSchema.parse({
-    ok: true, arac: "rea_apktool_caps", apktool: "2.12.0", aapt2: "x", aapt2Tamam: true,
+    ok: true, arac: "reaplus_apktool_caps", apktool: "2.12.0", aapt2: "x", aapt2Tamam: true,
   });
   assert.equal(capsEski.surumGozlem, undefined);
 });
@@ -100,7 +100,7 @@ test("outputSchema: surumGozlem opsiyonel; eski şekil bozulmaz", () => {
 // (h) Köprü entegrasyonu: alan ancak saf fonksiyon derse üretilir; apktool
 // kurulu değilse kapı sözleşmesi (capability_unsupported) hiç değişmez.
 test("köprü: surumGozlem saf fonksiyonla birebir; kurulum yoksa kapı korunur", () => {
-  const info = rea_apktool_info();
+  const info = reaplus_apktool_info();
   if (!info.ok) {
     assert.equal(info.code, "capability_unsupported");
     assert.ok(!("surumGozlem" in info));
@@ -109,7 +109,7 @@ test("köprü: surumGozlem saf fonksiyonla birebir; kurulum yoksa kapı korunur"
     assert.ok(!("kanit" in (info.surumGozlem ?? {})));
   }
 
-  const caps = rea_apktool_caps();
+  const caps = reaplus_apktool_caps();
   if (!caps.ok) {
     assert.equal(caps.code, "capability_unsupported");
     assert.ok(!("surumGozlem" in caps));
@@ -130,12 +130,12 @@ function decodeProjesi() {
   return dir;
 }
 
-test("rea_apktool_resources: locale tabloları sayfalı listelenir", () => {
+test("reaplus_apktool_resources: locale tabloları sayfalı listelenir", () => {
   const proje = decodeProjesi();
   try {
-    const r = rea_apktool_resources(proje);
+    const r = reaplus_apktool_resources(proje);
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_apktool_resources");
+    assert.equal(r.tool, "reaplus_apktool_resources");
     assert.deepEqual(r.details.locales.map((l) => l.locale), ["default", "de", "tr"]);
     assert.ok(r.details.locales.every((l) => l.kayitlar.length === 2));
     assert.equal(r.details.page.total, 3);
@@ -145,25 +145,25 @@ test("rea_apktool_resources: locale tabloları sayfalı listelenir", () => {
   }
 });
 
-test("rea_apktool_resources: locale seçimi ve limit/truncated", () => {
+test("reaplus_apktool_resources: locale seçimi ve limit/truncated", () => {
   const proje = decodeProjesi();
   try {
-    const secili = rea_apktool_resources(proje, { locale: "tr" });
+    const secili = reaplus_apktool_resources(proje, { locale: "tr" });
     assert.equal(secili.ok, true);
     assert.deepEqual(secili.details.locales.map((l) => l.locale), ["tr"]);
-    const r = rea_apktool_resources(proje, { offset: 0, limit: 1 });
+    const r = reaplus_apktool_resources(proje, { offset: 0, limit: 1 });
     assert.equal(r.details.locales.length, 1);
     assert.equal(r.details.page.next_offset, 1);
     assert.equal(r.details.truncated.locales, true);
-    assert.equal(rea_apktool_resources(proje, { offset: -1 }).ok, false);
+    assert.equal(reaplus_apktool_resources(proje, { offset: -1 }).ok, false);
   } finally {
     rmSync(proje, { recursive: true, force: true });
   }
 });
 
-test("rea_apktool_resources: proje/res yoksa capability_unsupported", () => {
-  assert.equal(rea_apktool_resources(join(tmpdir(), "rea-apktool-res-yok-12345")).ok, false);
+test("reaplus_apktool_resources: proje/res yoksa capability_unsupported", () => {
+  assert.equal(reaplus_apktool_resources(join(tmpdir(), "rea-apktool-res-yok-12345")).ok, false);
   const bos = mkdtempSync(join(tmpdir(), "rea-apktool-res-bos-"));
-  assert.equal(rea_apktool_resources(bos).ok, false);
+  assert.equal(reaplus_apktool_resources(bos).ok, false);
   rmSync(bos, { recursive: true, force: true });
 });

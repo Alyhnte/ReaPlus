@@ -47,21 +47,21 @@ Falls `jadx` installiert ist (sonst kommt `capability_unsupported` + Installatio
 kein erfundenes Manifest wird erzeugt):
 
 ```bash
-node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.rea_jadx_manifest('tests/corpus/sahte.apk'))))"
+node -e "import('./dist/rea-domains/android/JadxBridge.js').then(m=>console.log(JSON.stringify(m.reaplus_jadx_manifest('tests/corpus/sahte.apk'))))"
 ```
 
 Erwartete Ausgabe (echter Lauf, jadx 1.x):
 
 ```json
-{"ok":true,"arac":"rea_jadx_manifest","apk":"tests/corpus/sahte.apk",
+{"ok":true,"arac":"reaplus_jadx_manifest","apk":"tests/corpus/sahte.apk",
  "paket":"com.ornek.sahte","izinler":[],"aktiviteler":[]}
 ```
 
 Was es bedeutet: jadx öffnet mit `--no-src` die Quellen und parst `AndroidManifest.xml`;
 in der gefälschten Korpus-APK gibt es einen Paketnamen, aber keine Berechtigungen/Aktivitäten —
 in einer echten App stünden hier Berechtigungen wie `INTERNET` und Aktivitäten wie `.MainActivity`.
-Mit `rea_jadx_classes` geht es hinunter zur Klassenliste,
-mit `rea_jadx_decompile` zur Quelle einer einzelnen Klasse.
+Mit `reaplus_jadx_classes` geht es hinunter zur Klassenliste,
+mit `reaplus_jadx_decompile` zur Quelle einer einzelnen Klasse.
 
 ## 3) Verhaltensprofil — „Ereignisse auf eine Timeline legen“
 
@@ -69,7 +69,7 @@ Reine Funktion, keine Ausführung — reiht API-/Syscall-/Netz-/Datei-/Prozess-E
 nach Quellenpriorität, erzeugt Erst-/Letzt- + Top-5-API-Zusammenfassung:
 
 ```bash
-node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.rea_behavior_timeline([
+node -e "import('./dist/rea-domains/behavior/BehaviorTimeline.js').then(m=>console.log(m.reaplus_behavior_timeline([
  {\"kaynak\":\"api\",\"zaman\":3,\"detay\":\"CreateFileW\"},
  {\"kaynak\":\"net\",\"zaman\":1,\"detay\":\"dns:ornek.test\"},
  {\"kaynak\":\"api\",\"zaman\":2,\"detay\":\"CreateFileW\"},
@@ -94,8 +94,8 @@ PE-/ELF-/APK-/JS-/WASM-Erkennung per Magie-Byte + Erweiterungshinweis, Engine-Em
 5-Dateien-Plan (vollständig offline, `.git`/`node_modules`/`dist` werden übersprungen):
 
 ```bash
-node -e "import('node:fs').then(async fs=>{const {rea_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
-const r=await rea_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
+node -e "import('node:fs').then(async fs=>{const {reaplus_scan_repo}=await import('./dist/rea-domains/reposcan/RepoScan.js');
+const r=await reaplus_scan_repo('<hedef-dizin>');console.log(r.summary,JSON.stringify(r.details.tipler));})"
 ```
 
 Echter Lauf in einem Verzeichnis mit 5 magischen Dateien:
@@ -115,13 +115,13 @@ nicht vorhandenen Verzeichnis `capability_unsupported`.
 Schritt 1 — PDB-Identität aus dem CodeView-RSDS-Datensatz auflösen (schreibgeschützt):
 
 ```bash
-node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.rea_pdb_yolu('<debug-bilgili.exe>'))))"
+node -e "import('./dist/rea-domains/typedef/PdbReader.js').then(m=>console.log(JSON.stringify(m.reaplus_pdb_yolu('<debug-bilgili.exe>'))))"
 ```
 
 Echter Lauf auf einer PE mit Debug-Info (lokal erzeugtes Beispiel):
 
 ```json
-{"ok":true,"arac":"rea_pdb_yolu","pdb":"ornek_test.pdb",
+{"ok":true,"arac":"reaplus_pdb_yolu","pdb":"ornek_test.pdb",
  "guid":"ABCDEF01-2345-6789-ABCD-EF0123456789","yas":1}
 ```
 

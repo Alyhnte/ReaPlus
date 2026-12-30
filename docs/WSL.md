@@ -12,5 +12,5 @@ pip install unblob
 
 ## Use
 
-Once installed, `rea_firmware_extract` runs on the Linux side.
+Once installed, `reaplus_firmware_extract` runs on the Linux side.
 Check: `wsl -d Ubuntu -- binwalk -h`

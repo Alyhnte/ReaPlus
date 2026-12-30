@@ -6,14 +6,14 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 
-import { rea_js_deobfuscate, parseHermesBytecode } from "../dist/rea-domains/re-workbench/DeepDomainUpgrades.js";
-import { rea_js_require } from "../dist/rea-domains/javascript/JsDepth.js";
-import { rea_js_runtime_observe } from "../dist/rea-domains/javascript/JsAnalyzer.js";
-import { rea_elf_deep, rea_binary_hardening, detectElfGhidraProfile, crc32Buffer } from "../dist/rea-domains/binary-intel/BinaryIntel.js";
+import { reaplus_js_deobfuscate, parseHermesBytecode } from "../dist/rea-domains/re-workbench/DeepDomainUpgrades.js";
+import { reaplus_js_require } from "../dist/rea-domains/javascript/JsDepth.js";
+import { reaplus_js_runtime_observe } from "../dist/rea-domains/javascript/JsAnalyzer.js";
+import { reaplus_elf_deep, reaplus_binary_hardening, detectElfGhidraProfile, crc32Buffer } from "../dist/rea-domains/binary-intel/BinaryIntel.js";
 import { parseDisabledGhidraAnalyzers } from "../dist/rea-domains/ghidra/GhidraBridge.js";
 import { reaFirmwareFsInspect } from "../dist/rea-domains/nextgen/FirmwareHardwareNext.js";
-import { rea_legacy_native_inspect } from "../dist/rea-domains/nextgen/WindowsNativeNext.js";
-import { rea_wheel_inspect, rea_evtx_inspect } from "../dist/rea-domains/forensics/ForensicsIntel.js";
+import { reaplus_legacy_native_inspect } from "../dist/rea-domains/nextgen/WindowsNativeNext.js";
+import { reaplus_wheel_inspect, reaplus_evtx_inspect } from "../dist/rea-domains/forensics/ForensicsIntel.js";
 import { reaGameArchiveInspect } from "../dist/rea-domains/nextgen/Web3GameProvidersNext.js";
 import {
   analyzeSupabaseAndBaas,
@@ -23,16 +23,16 @@ import {
   encodePngRgba,
   decodePng,
 } from "../dist/rea-domains/re-workbench/AppEcosystemIntel.js";
-import { rea_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
-import { rea_apple_plist } from "../dist/rea-domains/apple/Apple.js";
-import { rea_il2cpp_metadata, rea_dotnet_metadata } from "../dist/rea-domains/dotnet/ManagedInspector.js";
-import { rea_sqlite_snapshot, rea_sqlite_diff } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
+import { reaplus_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
+import { reaplus_apple_plist } from "../dist/rea-domains/apple/Apple.js";
+import { reaplus_il2cpp_metadata, reaplus_dotnet_metadata } from "../dist/rea-domains/dotnet/ManagedInspector.js";
+import { reaplus_sqlite_snapshot, reaplus_sqlite_diff } from "../dist/rea-domains/sqlite/SqliteSnapshot.js";
 import { parseWiresharkVersion } from "../dist/rea-domains/behavior/PcapBridge.js";
-import { rea_browser_compare, gecerliUrl, redactSocketUrl } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
-import { storeArtifact, rea_artifact_query } from "../dist/server/artifactStore.js";
+import { reaplus_browser_compare, gecerliUrl, redactSocketUrl } from "../dist/rea-domains/firmware-browser/BrowserBridge.js";
+import { storeArtifact, reaplus_artifact_query } from "../dist/server/artifactStore.js";
 import { ISTEMCILER, planla, quotedManualSetupCommand } from "../dist/cli/setup.js";
 import { configuredWorkflowSummary, detectPathShadowing } from "../dist/cli/doctor.js";
-import { rea_autopilot } from "../dist/facade/autopilot.js";
+import { reaplus_autopilot } from "../dist/facade/autopilot.js";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rea-72-test-"));
 after(() => {
@@ -242,7 +242,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
     assert.ok(direct.recovered_urls.some((u) => u.includes("supabase.co/rest/v1/users")));
     assert.ok(direct.baas_signals.includes("supabase"));
 
-    const res = rea_js_deobfuscate(hbcPath);
+    const res = reaplus_js_deobfuscate(hbcPath);
     assert.equal(res.ok, true);
     assert.equal(res.details.kind, "hermes_bytecode");
   });
@@ -253,7 +253,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
       __d(function(g,r,i,a,m,e,d){ fetch("https://user:pass@api.example.com/v1"); }, 42, [1, 2]);
       __webpack_require__.O(0, ["vendor", "runtime"], () => __webpack_require__("app/main.js"));
     `);
-    const deob = rea_js_deobfuscate(bundlePath);
+    const deob = reaplus_js_deobfuscate(bundlePath);
     assert.equal(deob.ok, true);
     assert.equal(deob.details.kind, "react_native_jsbundle");
     assert.equal(deob.details.react_native.metro_module_count, 1);
@@ -270,13 +270,13 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
     }));
     fs.writeFileSync(path.join(jsDir, "src", "utils", "auth.js"), "export const x = 1;");
     fs.writeFileSync(path.join(jsDir, "src", "entry.js"), 'import { x } from "#utils/auth";');
-    const reqRes = rea_js_require(jsDir, "src/utils/auth.js");
+    const reqRes = reaplus_js_require(jsDir, "src/utils/auth.js");
     assert.equal(reqRes.ok, true);
     assert.equal(reqRes.details.cozumleme["src/entry.js"]["#utils/auth"].cozum, "src/utils/auth.js");
     assert.equal(reqRes.details.filtered_references.length, 1);
 
     // Shadowed fetch excluded from endpoint candidates (#19539)
-    const obs = rea_js_runtime_observe('function fetch(u){ return u; } fetch("https://shadowed.invalid/x");');
+    const obs = reaplus_js_runtime_observe('function fetch(u){ return u; } fetch("https://shadowed.invalid/x");');
     assert.equal(obs.ok, true);
     assert.equal(obs.details.retained.endpoints.length, 0);
     assert.equal(obs.details.shadowed_network_calls, 1);
@@ -285,7 +285,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
   it("3. ELF deep: stripped PT_DYNAMIC symbols, load bases, Linux .ko extended versions, debuglink CRC32 & budgets", () => {
     const strippedPath = path.join(tmp, "stripped.elf");
     fs.writeFileSync(strippedPath, buildStrippedElf64WithDynamic());
-    const deep = rea_elf_deep(strippedPath);
+    const deep = reaplus_elf_deep(strippedPath);
     assert.equal(deep.ok, true);
     assert.equal(deep.details.dynamic_symbols.source, "pt_dynamic");
     assert.equal(deep.details.dynamic_symbols.soname, "libdemo.so");
@@ -320,26 +320,26 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
         { name: ".modinfo", data: Buffer.from("vermagic=6.12.0-rea SMP\0license=GPL\0depends=nf_tables,xt_mark\0") },
         { name: "__versions", data: modverStd },
         { name: ".modversion_ext", data: modverExt },
-        { name: "__ksymtab_strings", data: Buffer.from("rea_exported_kfunc\0") },
+        { name: "__ksymtab_strings", data: Buffer.from("reaplus_exported_kfunc\0") },
         { name: ".gnu_debuglink", data: dlBufFull },
       ],
     }));
 
-    const koRes = rea_elf_deep(koPath, { candidate_path: debugCandPath, max_candidate_bytes: 1024 });
+    const koRes = reaplus_elf_deep(koPath, { candidate_path: debugCandPath, max_candidate_bytes: 1024 });
     assert.equal(koRes.ok, true);
     assert.equal(koRes.details.kernel_module.vermagic, "6.12.0-rea SMP");
     assert.equal(koRes.details.kernel_module.module_versions.length, 2);
-    assert.ok(koRes.details.kernel_module.ksymtab_strings.includes("rea_exported_kfunc"));
+    assert.ok(koRes.details.kernel_module.ksymtab_strings.includes("reaplus_exported_kfunc"));
     assert.equal(koRes.details.debug_candidate.crc_matches, true);
 
     // Over-budget candidate returns typed resource_constraint with details.limit
-    const overCand = rea_elf_deep(koPath, { candidate_path: debugCandPath, max_candidate_bytes: 4 });
+    const overCand = reaplus_elf_deep(koPath, { candidate_path: debugCandPath, max_candidate_bytes: 4 });
     assert.equal(overCand.ok, false);
     assert.equal(overCand.code, "resource_constraint");
     assert.equal(overCand.details.limit, 4);
 
-    // rea_binary_hardening adjustable max_table_entries budget (#14772)
-    const overHard = rea_binary_hardening(koPath, { max_table_entries: 2 });
+    // reaplus_binary_hardening adjustable max_table_entries budget (#14772)
+    const overHard = reaplus_binary_hardening(koPath, { max_table_entries: 2 });
     assert.equal(overHard.ok, false);
     assert.equal(overHard.refusal_kind, "adjustable_budget");
     assert.equal(overHard.details.limit, 2);
@@ -449,7 +449,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
     hunk.writeUInt32BE(0x000003f2, hp); hp += 4; // HUNK_END
     const hunkPath = path.join(tmp, "demo.amiga");
     fs.writeFileSync(hunkPath, hunk.subarray(0, hp));
-    const hRes = rea_legacy_native_inspect(hunkPath);
+    const hRes = reaplus_legacy_native_inspect(hunkPath);
     assert.equal(hRes.ok, true);
     assert.ok(hRes.details.families.includes("amiga-hunk"));
     assert.equal(hRes.details.findings.amiga_hunk.code_hunk_count, 1);
@@ -488,7 +488,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
     cookie.writeUInt32BE(312, 20); // pyver
     const pyPath = path.join(tmp, "sample-pyinst.bin");
     fs.writeFileSync(pyPath, Buffer.concat([pyData, pyToc, cookie]));
-    const pyRes = rea_wheel_inspect(pyPath);
+    const pyRes = reaplus_wheel_inspect(pyPath);
     assert.equal(pyRes.ok, true);
     assert.equal(pyRes.details.toc_accounted_bytes, 20);
     assert.equal(pyRes.details.unaccounted_archive_bytes, 80);
@@ -508,7 +508,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
       requestReceivedTimestamp: "2026-12-16T01:02:03.456789+00:00",
       stageTimestamp: "2026-12-16T01:02:03.999999+00:00",
     }) + "\n");
-    const kRes = rea_evtx_inspect(k8sPath, 10);
+    const kRes = reaplus_evtx_inspect(k8sPath, 10);
     assert.equal(kRes.ok, true);
     assert.equal(kRes.details.format, "kubernetes_audit_log");
     assert.equal(kRes.details.events[0].request_received_timestamp_raw, "2026-12-16T01:02:03.456789+00:00");
@@ -539,7 +539,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
     assert.ok(svcs.some((s) => s.vendor === "Sentry" && !s.endpoint.includes("0123456789abcdef")));
     assert.ok(svcs.some((s) => s.vendor === "Sparkle" && s.security_risk?.includes("CRITICAL")));
 
-    const exp = rea_release_exposure({ text: sample });
+    const exp = reaplus_release_exposure({ text: sample });
     assert.equal(exp.ok, true);
     assert.ok(exp.details.counts.supabase_service_role_jwt >= 1);
     assert.ok(exp.details.counts.insecure_updater >= 1);
@@ -590,7 +590,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
     fs.writeFileSync(pA, encodePngRgba(w, h, rgbaA));
     fs.writeFileSync(pB, encodePngRgba(w, h, rgbaB));
 
-    const diff = rea_browser_compare(pA, pB, { regions: [{ x: 0, y: 0, width: 16, height: 16 }], diff_image_path: pDiff });
+    const diff = reaplus_browser_compare(pA, pB, { regions: [{ x: 0, y: 0, width: 16, height: 16 }], diff_image_path: pDiff });
     assert.equal(diff.ok, true);
     assert.equal(diff.details.changed_pixels, 16);
     assert.deepEqual(diff.details.changed_regions[0], { x: 4, y: 6, width: 4, height: 4, changed_pixels: 16 });
@@ -610,7 +610,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
       <key>com.apple.developer.carplay-video</key><true/>
       <key>UISceneClassName</key><string>CPTemplateApplicationSceneSessionRoleApplication</string>
     </dict></plist>`);
-    const pl = rea_apple_plist(plistPath);
+    const pl = reaplus_apple_plist(plistPath);
     assert.equal(pl.ok, true);
     assert.equal(pl.details.subject_sha256.length, 64);
     assert.equal(pl.details.carplay.detected, true);
@@ -622,7 +622,7 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
     ilBuf.writeUInt32LE(0xfab11baf, 0);
     ilBuf.writeUInt32LE(29, 4);
     fs.writeFileSync(ilPath, ilBuf);
-    const ilRefusal = rea_il2cpp_metadata(ilPath, { max_file_bytes: 128 });
+    const ilRefusal = reaplus_il2cpp_metadata(ilPath, { max_file_bytes: 128 });
     assert.equal(ilRefusal.ok, false);
     assert.equal(ilRefusal.refusal_kind, "adjustable_budget");
     assert.equal(ilRefusal.details.limit, 128);
@@ -645,10 +645,10 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
         if (extra) db.exec("INSERT INTO users VALUES(2, 'bob'); UPDATE users SET name='alice2' WHERE id=1;");
         db.close();
       }
-      const snap = rea_sqlite_snapshot(dbA);
+      const snap = reaplus_sqlite_snapshot(dbA);
       assert.equal(snap.ok, true);
       assert.equal(snap.details.index_owners.idx_users_name, "users");
-      const sdiff = rea_sqlite_diff(dbA, dbB);
+      const sdiff = reaplus_sqlite_diff(dbA, dbB);
       assert.equal(sdiff.ok, true);
       assert.equal(sdiff.details.changed_tables[0].added, 1);
       assert.equal(sdiff.details.changed_tables[0].modified, 1);
@@ -656,11 +656,11 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
   });
 
   it("9. Artifact Store SHA-256 tamper protection & cross-artifact IOC clustering + Setup (Muse/Pi) + Doctor workflow", () => {
-    const a1 = storeArtifact("rea_js_deobfuscate", { urls: ["https://evil.example/c2", "https://shared.example/api"], module: "src/auth.js" });
-    const a2 = storeArtifact("rea_pcap_streams_ja3", { urls: ["https://shared.example/api"], ip: "203.0.113.55" });
+    const a1 = storeArtifact("reaplus_js_deobfuscate", { urls: ["https://evil.example/c2", "https://shared.example/api"], module: "src/auth.js" });
+    const a2 = storeArtifact("reaplus_pcap_streams_ja3", { urls: ["https://shared.example/api"], ip: "203.0.113.55" });
     assert.ok(a1 && a2 && a1.sha256.length === 64);
 
-    const cl = rea_artifact_query({ artifact_id: "cluster", artifact_ids: [a1.id, a2.id], imported_node_id: "src/auth.js" });
+    const cl = reaplus_artifact_query({ artifact_id: "cluster", artifact_ids: [a1.id, a2.id], imported_node_id: "src/auth.js" });
     assert.equal(cl.ok, true);
     assert.equal(cl.details.clusters.length, 1);
     assert.equal(cl.details.clusters[0].size, 2);
@@ -690,8 +690,8 @@ describe("ReaPlus v0.24.0 — rea-agents-7.2.0 Parity + Leapfrog Upgrades", () =
   it("10. Autopilot auto-triages Hermes HBC & Linux romfs at 0 extra LLM tokens", async () => {
     const hbcPath = path.join(tmp, "auto.hbc");
     fs.writeFileSync(hbcPath, buildHermesHbcFixture());
-    const ap = await rea_autopilot({ path: hbcPath });
+    const ap = await reaplus_autopilot({ path: hbcPath });
     assert.equal(ap.ok, true);
-    assert.ok(ap.details.executed_tools.some((t) => t.tool === "rea_js_deobfuscate" && t.ok));
+    assert.ok(ap.details.executed_tools.some((t) => t.tool === "reaplus_js_deobfuscate" && t.ok));
   });
 });

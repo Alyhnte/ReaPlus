@@ -4,9 +4,9 @@ import { execFileSync } from "node:child_process";
 import type { NextgenToolOutput, NextgenToolResult } from "./FirmwareHardwareNext.js";
 
 export const WEB3_GAME_PROVIDERS_NEXT_TOOLS = [
-  "rea_web3_deep_inspect",
-  "rea_game_archive_inspect",
-  "rea_pro_bridges_caps",
+  "reaplus_web3_deep_inspect",
+  "reaplus_game_archive_inspect",
+  "reaplus_pro_bridges_caps",
 ] as const;
 
 const engel = (reason: string): NextgenToolResult => ({ ok: false, code: "capability_unsupported", reason });
@@ -266,7 +266,7 @@ export function reaWeb3DeepInspect(input: string): NextgenToolResult {
   if (solana) {
     return {
       ok: true,
-      tool: "rea_web3_deep_inspect",
+      tool: "reaplus_web3_deep_inspect",
       summary: `Solana sBPF ELF (${String(solana.elf_machine_name)}): ${(solana.syscalls as string[]).length} syscall(s), Anchor=${String(solana.is_anchor_program)}.`,
       details: { source_kind: sourceKind, ...solana },
     };
@@ -279,7 +279,7 @@ export function reaWeb3DeepInspect(input: string): NextgenToolResult {
 
   return {
     ok: true,
-    tool: "rea_web3_deep_inspect",
+    tool: "reaplus_web3_deep_inspect",
     summary: `EVM bytecode (${buf.length}B): EIP-1167=${proxyImpl ?? "none"}, ERC-1967 slots=${slotsCount}, solc=${String(solcVer ?? "none")}.`,
     details: { source_kind: sourceKind, ...evm },
   };
@@ -504,7 +504,7 @@ export function reaGameArchiveInspect(yol: string, limit = 100): NextgenToolResu
   const fmt = parsed ? String(parsed.format) : "unknown";
   return {
     ok: true,
-    tool: "rea_game_archive_inspect",
+    tool: "reaplus_game_archive_inspect",
     summary: parsed
       ? `Parsed game archive format '${fmt}' (${fileSize} bytes).`
       : `No supported game archive signature (Unreal .pak, UnityFS/Addressables, PSP PBP/PARAM.SFO) detected in ${fileSize} bytes.`,
@@ -588,7 +588,7 @@ export function reaProBridgesCaps(yol?: string, mode: "probe" | "floss" = "probe
 
   return {
     ok: true,
-    tool: "rea_pro_bridges_caps",
+    tool: "reaplus_pro_bridges_caps",
     summary: `Pro bridges probe: FLOSS=${floss.available}, Unicorn=${unicorn.available}, BinaryNinja=${Boolean(binjaUrl || binjaBin.available)}, GhidraFindTypeRefs=${hasFindTypeRefs}.`,
     details: {
       mode,

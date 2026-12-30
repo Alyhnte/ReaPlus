@@ -6,8 +6,8 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sniffBytes } from "../dist/facade/sniff.js";
-import { rea_apple_macho } from "../dist/rea-domains/apple/Apple.js";
-import { rea_macho_info } from "../dist/rea-domains/apple/MachoBridge.js";
+import { reaplus_apple_macho } from "../dist/rea-domains/apple/Apple.js";
+import { reaplus_macho_info } from "../dist/rea-domains/apple/MachoBridge.js";
 
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), "rea-fat-admission-")); });
@@ -43,7 +43,7 @@ describe("JVM class is not a Mach-O FAT", () => {
 
   it("apple gate refuses a Java class before dyld scanning", () => {
     const p = fixture("Example.class", Buffer.from("cafebabe00000034", "hex"));
-    const r = rea_apple_macho(p);
+    const r = reaplus_apple_macho(p);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
     assert.match(r.reason, /JVM|Java|class/i);
@@ -53,14 +53,14 @@ describe("JVM class is not a Mach-O FAT", () => {
 describe("FAT table and slice extents", () => {
   it("rejects a truncated FAT table", () => {
     const p = fixture("truncated-fat", fatHeader(2, [[0x0100000c, 0, 4096, 128]]));
-    const r = rea_apple_macho(p);
+    const r = reaplus_apple_macho(p);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
 
   it("rejects a slice beyond the file", () => {
     const p = fixture("slice-out-of-file", fatHeader(1, [[0x0100000c, 0, 1000, 100]]));
-    const r = rea_macho_info(p);
+    const r = reaplus_macho_info(p);
     assert.equal(r.ok, false);
     assert.match(r.reason, /kesik|snır|sinir|bounds/i);
   });
@@ -78,7 +78,7 @@ describe("thin CPU identity", () => {
     buf.writeUInt32LE(0, 24);
     buf.writeUInt32LE(0, 28);
     const p = fixture("arm64_32.bin", buf);
-    const r = rea_macho_info(p);
+    const r = reaplus_macho_info(p);
     assert.equal(r.ok, true);
     assert.equal(r.details.arch, "arm64_32");
   });

@@ -3,7 +3,7 @@
 // abbrev_offset + ad için çoklu FORM (string/strp/line_strp) çözülür.
 // Desteklenmeyen sürümde dürüst "desteklenmiyor" döner (sahte boş özet YOK).
 import { existsSync, readFileSync } from "node:fs";
-export const TYPEDEF_DWARF_TOOLS = ["rea_dwarf_ozet"] as const;
+export const TYPEDEF_DWARF_TOOLS = ["reaplus_dwarf_ozet"] as const;
 type Engel = { ok: false; code: "bulunamadi" | "desteklenmiyor"; neden: string };
 const engel = (n: string): Engel => ({ ok: false, code: "bulunamadi", neden: n });
 const destekDisi = (n: string): Engel => ({ ok: false, code: "desteklenmiyor", neden: n });
@@ -131,7 +131,7 @@ function nitelikAtla(info: Buffer, o: { p: number }, nitelikler: Nitelik[], addr
 }
 function dv32(info: Buffer, p: number): number { return (info[p]! | (info[p + 1]! << 8) | (info[p + 2]! << 16) | (info[p + 3]! << 24)) >>> 0; }
 // CU başlığı + abbrev güdümlü DIE yürüyüşü; subprogram say + adları topla (ilk 50).
-export function rea_dwarf_ozet(elfYolu: string) {
+export function reaplus_dwarf_ozet(elfYolu: string) {
   if (!elfYolu) return engel("yol boş");
   if (!existsSync(elfYolu)) return engel(`dosya yok: ${elfYolu}`);
   const b = readFileSync(elfYolu);
@@ -179,5 +179,5 @@ export function rea_dwarf_ozet(elfYolu: string) {
     o.p = son;
   }
   if (!unitSayisi) return engel("DWARF CU kaydı yok (.debug_info boş/bozuk)");
-  return { ok: true as const, arac: "rea_dwarf_ozet", dosya: elfYolu, unitSayisi, subprogramSayisi, fonksiyonAdlari: adlar };
+  return { ok: true as const, arac: "reaplus_dwarf_ozet", dosya: elfYolu, unitSayisi, subprogramSayisi, fonksiyonAdlari: adlar };
 }

@@ -8,7 +8,7 @@ import { parseSessionQueueConfig, sessionQueueEnabled } from "../server/sessionQ
 import { parseToolsets, parseToolFamilies, parseCatalogProfile } from "../server/toolsets.js";
 import { asyncJobsEnabled } from "../server/asyncJobs.js";
 
-export const ANALYSIS_SETTINGS_TOOLS = ["rea_analysis_settings", "rea_analysis_settings_validate"] as const;
+export const ANALYSIS_SETTINGS_TOOLS = ["reaplus_analysis_settings", "reaplus_analysis_settings_validate"] as const;
 
 export interface AnalysisSettingsSnapshot {
   sessionTtlEnabled: boolean | null;
@@ -25,7 +25,7 @@ export interface AnalysisSettingsSnapshot {
   asyncJobsEnabled: boolean;
 }
 
-export function rea_analysis_settings(env: NodeJS.ProcessEnv = process.env) {
+export function reaplus_analysis_settings(env: NodeJS.ProcessEnv = process.env) {
   const errors: Array<{ section: string; error: string }> = [];
   const settings: AnalysisSettingsSnapshot = {
     sessionTtlEnabled: null,
@@ -79,7 +79,7 @@ export function rea_analysis_settings(env: NodeJS.ProcessEnv = process.env) {
   });
   return {
     ok: true as const,
-    tool: "rea_analysis_settings" as const,
+    tool: "reaplus_analysis_settings" as const,
     summary: `analysis settings (${errors.length} bolum hatasi)`,
     details: { settings, errors },
   };
@@ -99,7 +99,7 @@ const BILINEN_AYARLAR: Readonly<Record<string, (env: NodeJS.ProcessEnv) => void>
   REA_ASYNC_JOBS: () => { asyncJobsEnabled; },
 };
 
-export function rea_analysis_settings_validate(
+export function reaplus_analysis_settings_validate(
   changes: Record<string, string>,
   baseEnv: NodeJS.ProcessEnv = process.env,
 ) {
@@ -117,7 +117,7 @@ export function rea_analysis_settings_validate(
   });
   return {
     ok: true as const,
-    tool: "rea_analysis_settings_validate" as const,
+    tool: "reaplus_analysis_settings_validate" as const,
     summary: `${results.filter((r) => r.valid).length}/${results.length} gecerli`,
     details: { valid: results.every((r) => r.valid), results },
   };

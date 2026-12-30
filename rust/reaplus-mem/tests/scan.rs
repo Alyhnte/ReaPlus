@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-fn rea_mem(cmd: &str, req: Value) -> Value {
+fn reaplus_mem(cmd: &str, req: Value) -> Value {
     let mut child = Command::new(env!("CARGO_BIN_EXE_reaplus-mem"))
         .arg(cmd)
         .stdin(Stdio::piped())
@@ -20,7 +20,7 @@ fn rea_mem(cmd: &str, req: Value) -> Value {
 #[test]
 fn search_commands_are_unsupported_off_windows() {
     for cmd in ["scan", "pointers"] {
-        let reply = rea_mem(cmd, json!({ "pid": 1, "address": "0x1000", "pattern": "90" }));
+        let reply = reaplus_mem(cmd, json!({ "pid": 1, "address": "0x1000", "pattern": "90" }));
         assert_eq!(reply["code"], "capability_unsupported", "{cmd}: {reply}");
     }
 }
@@ -183,7 +183,7 @@ mod windows {
         let scan = |extra: Value| {
             let mut req = json!({ "pid": pid, "pattern": pattern() });
             req.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
-            rea_mem("scan", req)
+            reaplus_mem("scan", req)
         };
 
         let reply = scan(json!({}));
@@ -209,7 +209,7 @@ mod windows {
         assert_eq!(scan(json!({ "limit": 6 }))["truncated"], false);
 
         // The guard page was not touched.
-        let regions = rea_mem("regions", json!({ "pid": pid }));
+        let regions = reaplus_mem("regions", json!({ "pid": pid }));
         let guard = at(block + 4 * MIB as u64);
         assert!(regions["regions"].as_array().unwrap().iter().any(|r| r["base"] == guard && r["guard"] == true));
     }
@@ -220,14 +220,14 @@ mod windows {
         let pid = target.0.id();
         let [root, a, b, goal] = [values[1], values[2], values[3], values[4]];
 
-        let reply = rea_mem("pointers", json!({ "pid": pid, "address": at(goal), "max_offset": 0x100 }));
+        let reply = reaplus_mem("pointers", json!({ "pid": pid, "address": at(goal), "max_offset": 0x100 }));
         assert_eq!(reply["ok"], true, "{reply}");
         let chains = reply["chains"].as_array().unwrap();
         let chain = chains.iter().find(|c| c["address"] == at(root)).expect("static chain missing");
         assert_eq!(chain["offsets"], json!([0x30, 0x18, 0x40]), "{chain}");
         let exe = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().to_lowercase();
         assert_eq!(chain["base"]["module"].as_str().unwrap().to_lowercase(), exe);
-        let modules = rea_mem("modules", json!({ "pid": pid }));
+        let modules = reaplus_mem("modules", json!({ "pid": pid }));
         let module = modules["modules"].as_array().unwrap().iter().find(|m| m["name"] == chain["base"]["module"]).unwrap();
         assert_eq!(parse(&module["base"]) + chain["base"]["offset"].as_u64().unwrap(), root);
         // Static chains are listed before the others.
@@ -235,7 +235,7 @@ mod windows {
         assert!(chains[first_loose..].iter().all(|c| c["base"].is_null()));
 
         // One level only reaches the heap slot in b, which has no static base.
-        let reply = rea_mem("pointers", json!({ "pid": pid, "address": at(goal), "depth": 1, "max_offset": 0x40 }));
+        let reply = reaplus_mem("pointers", json!({ "pid": pid, "address": at(goal), "depth": 1, "max_offset": 0x40 }));
         let chains = reply["chains"].as_array().unwrap();
         let chain = chains.iter().find(|c| c["address"] == at(b + 0x18)).expect("direct pointer missing");
         assert_eq!(chain["base"], Value::Null);
@@ -243,10 +243,10 @@ mod windows {
         assert!(!chains.iter().any(|c| c["address"] == at(a + 0x30) || c["address"] == at(root)));
 
         // An offset limit below the planted one finds nothing through that slot.
-        let reply = rea_mem("pointers", json!({ "pid": pid, "address": at(goal), "max_offset": 0x3f }));
+        let reply = reaplus_mem("pointers", json!({ "pid": pid, "address": at(goal), "max_offset": 0x3f }));
         assert!(!reply["chains"].as_array().unwrap().iter().any(|c| c["address"] == at(root)), "{reply}");
 
-        let reply = rea_mem("pointers", json!({ "pid": pid, "address": at(goal), "limit": 1, "max_offset": 0x100 }));
+        let reply = reaplus_mem("pointers", json!({ "pid": pid, "address": at(goal), "limit": 1, "max_offset": 0x100 }));
         assert_eq!(reply["chains"].as_array().unwrap().len(), 1, "{reply}");
         assert!(!reply["chains"][0]["base"].is_null());
     }
@@ -264,7 +264,7 @@ mod windows {
         // The banner shows that the loader has finished.
         target.0.stdout.as_mut().unwrap().read_exact(&mut [0u8; 1]).unwrap();
         let pid = target.0.id();
-        let modules = rea_mem("modules", json!({ "pid": pid }));
+        let modules = reaplus_mem("modules", json!({ "pid": pid }));
         let exe = modules["modules"]
             .as_array()
             .unwrap()
@@ -273,15 +273,15 @@ mod windows {
             .expect("32-bit cmd.exe missing");
         let base = parse(&exe["base"]);
 
-        let reply = rea_mem("scan", json!({ "pid": pid, "pattern": "4d 5a", "limit": 10000 }));
+        let reply = reaplus_mem("scan", json!({ "pid": pid, "pattern": "4d 5a", "limit": 10000 }));
         assert!(matches(&reply).contains(&base), "{reply}");
 
         // The loader keeps 4-byte pointers to the image base.
-        let reply = rea_mem("pointers", json!({ "pid": pid, "address": at(base), "depth": 1, "max_offset": 0 }));
+        let reply = reaplus_mem("pointers", json!({ "pid": pid, "address": at(base), "depth": 1, "max_offset": 0 }));
         let chains = reply["chains"].as_array().unwrap();
         assert!(!chains.is_empty(), "{reply}");
         for chain in chains.iter().take(5) {
-            let value = rea_mem("read", json!({ "pid": pid, "address": chain["address"], "length": 4 }));
+            let value = reaplus_mem("read", json!({ "pid": pid, "address": chain["address"], "length": 4 }));
             let hex = value["hex"].as_str().unwrap();
             assert_eq!(u64::from(u32::from_str_radix(hex, 16).unwrap().swap_bytes()), base, "{chain}");
         }
@@ -296,14 +296,14 @@ mod windows {
             json!({ "pid": pid, "pattern": "90", "protect": "rz" }),
             json!({ "pid": pid, "pattern": "90", "limit": 10001 }),
         ] {
-            assert_eq!(rea_mem("scan", req.clone())["code"], "invalid_argument", "{req}");
+            assert_eq!(reaplus_mem("scan", req.clone())["code"], "invalid_argument", "{req}");
         }
         for (key, value) in [("depth", 0), ("depth", 6), ("max_offset", 0x10001)] {
             let mut req = json!({ "pid": pid, "address": "0x1000" });
             req[key] = json!(value);
-            assert_eq!(rea_mem("pointers", req)["code"], "invalid_argument", "{key}={value}");
+            assert_eq!(reaplus_mem("pointers", req)["code"], "invalid_argument", "{key}={value}");
         }
-        let reply = rea_mem("scan", json!({ "pid": u32::MAX - 2, "pattern": "90" }));
+        let reply = reaplus_mem("scan", json!({ "pid": u32::MAX - 2, "pattern": "90" }));
         assert_eq!(reply["code"], "not_found", "{reply}");
     }
 
@@ -316,14 +316,14 @@ mod windows {
         let (pid, block, root, goal) = (target.0.id(), values[0], values[1], values[2]);
 
         let start = Instant::now();
-        let reply = rea_mem("scan", json!({ "pid": pid, "pattern": pattern() }));
+        let reply = reaplus_mem("scan", json!({ "pid": pid, "pattern": pattern() }));
         let took = start.elapsed();
         let planted: Vec<u64> = (0..8).map(|i| block + (i * 128 * MIB + 64 * MIB - 3) as u64).collect();
         assert_eq!(matches(&reply), planted);
         println!("scan: {took:?}, scanned {} bytes", reply["scanned_bytes"]);
 
         let start = Instant::now();
-        let reply = rea_mem("pointers", json!({ "pid": pid, "address": at(goal) }));
+        let reply = reaplus_mem("pointers", json!({ "pid": pid, "address": at(goal) }));
         println!("pointers depth 3: {:?}", start.elapsed());
         assert!(reply["chains"].as_array().unwrap().iter().any(|c| c["address"] == at(root)), "{reply}");
     }

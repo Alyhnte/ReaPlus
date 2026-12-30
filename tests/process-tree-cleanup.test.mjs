@@ -4,7 +4,7 @@
 // Koş: node --test tests/process-tree-cleanup.test.mjs
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { __procTestHooks, rea_process_run_async } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
+import { __procTestHooks, reaplus_process_run_async } from "../dist/rea-domains/firmware-browser/ProcessCapture.js";
 
 const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,7 +36,7 @@ describe("RP-PROC-01: temizlik sahipliği ve await", () => {
       };
     };
     const ac = new AbortController();
-    const kosu = rea_process_run_async(process.execPath, {
+    const kosu = reaplus_process_run_async(process.execPath, {
       args: ["-e", "setTimeout(()=>{},10000)"],
       signal: ac.signal,
     });
@@ -62,7 +62,7 @@ describe("RP-PROC-01: temizlik sahipliği ve await", () => {
       return { owner: "group", completed: true, failures: [] };
     };
     const ac = new AbortController();
-    const kosu = rea_process_run_async(process.execPath, {
+    const kosu = reaplus_process_run_async(process.execPath, {
       args: ["-e", "setTimeout(()=>{},10000)"],
       signal: ac.signal,
     });
@@ -84,7 +84,7 @@ describe("RP-PROC-01: temizlik sahipliği ve await", () => {
       try { child.kill("SIGKILL"); } catch { /* zaten ölü */ }
       return { owner: "taskkill", completed: true, failures: [] };
     };
-    const kosu = rea_process_run_async(process.execPath, {
+    const kosu = reaplus_process_run_async(process.execPath, {
       args: ["-e", "setTimeout(()=>{},10000)"],
       zaman_aşımı_ms: 100,
     });

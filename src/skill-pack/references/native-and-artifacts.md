@@ -11,20 +11,20 @@
 
 ## 2. PE lane (Windows)
 
-1. Bridge order: `rea_pe_info` -> `rea_pe_imports` -> `rea_pe_sections`.
+1. Bridge order: `reaplus_pe_info` -> `reaplus_pe_imports` -> `reaplus_pe_sections`.
 2. Record machine (`0x8664` x64), bitness, entry point, section table.
 3. Evidence: `machine_hex`, `entry_hex`, dll list, `dll!func` thunks (max 200).
 
 ## 3. Apple lane (Mach-O / bundle)
 
-1. Bridge order: `rea_apple_macho` -> `rea_apple_plist` -> `rea_apple_bundle`.
+1. Bridge order: `reaplus_apple_macho` -> `reaplus_apple_plist` -> `reaplus_apple_bundle`.
 2. Collect magic, fat flag, dyld paths (max 50), bundle id, executable.
 3. Evidence: `sihir`, `dyld[]`, `bundleId`, `macos` + `frameworks` counts.
 
 ## 4. Flutter / Go lane (ELF content)
 
-1. Flutter: `rea_flutter_scan` (gate: needs Dart trace) then `rea_flutter_payload`.
-2. Go: `rea_go_pclntab` (buildid + pclntab flags) then `rea_go_vendor` (paths).
+1. Flutter: `reaplus_flutter_scan` (gate: needs Dart trace) then `reaplus_flutter_payload`.
+2. Go: `reaplus_go_pclntab` (buildid + pclntab flags) then `reaplus_go_vendor` (paths).
 3. Evidence: `tur`, `buildId`, `motor`, `tahminiFonksiyon`, vendor path list.
 
 ## 5. Handle closed gates honestly

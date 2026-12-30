@@ -27,20 +27,20 @@ const YAZAN = new Set(["createfilew", "createfilea", "writefile", "ntcreatefile"
 const OKUNAN = new Set(["readfile", "ntreadfile"]);
 const REG_YAZAN = new Set(["regsetvaluew", "regsetvaluea", "regsetvalueexw", "regsetvalueexa", "ntsetvaluekey", "regcreatekeyw", "regcreatekeyexw", "ntcreatekey"]);
 // Dosya izi: yazılan/okunan ayrımı (girdi değişmez, saf).
-export function rea_dosya_izi(apiOlaylariJson: ApiOlay[]): DosyaSonuç {
+export function reaplus_dosya_izi(apiOlaylariJson: ApiOlay[]): DosyaSonuç {
 if (!Array.isArray(apiOlaylariJson) || apiOlaylariJson.length === 0) return { ok: false, code: "capability_unsupported", reason: "api olay listesi boş" };
 const yaz: string[] = [], oku: string[] = [];
 for (const o of apiOlaylariJson) { const k = ad(o as ApiOlay), y = yolAl(o as ApiOlay); if (!k || !y) continue; if (YAZAN.has(k)) yaz.push(y); else if (OKUNAN.has(k)) oku.push(y); }
 const yazilanDosyalar = tekil(yaz), okunanDosyalar = tekil(oku);
-return { ok: true, tool: "rea_dosya_izi", summary: `${yazilanDosyalar.length} yazma ${okunanDosyalar.length} okuma`, details: { yazilanDosyalar, okunanDosyalar } };
+return { ok: true, tool: "reaplus_dosya_izi", summary: `${yazilanDosyalar.length} yazma ${okunanDosyalar.length} okuma`, details: { yazilanDosyalar, okunanDosyalar } };
 }
 // Registry izi: değer/anahtar yazımları (girdi değişmez, saf).
-export function rea_registry_izi(apiOlaylariJson: ApiOlay[]): RegistrySonuç {
+export function reaplus_registry_izi(apiOlaylariJson: ApiOlay[]): RegistrySonuç {
 if (!Array.isArray(apiOlaylariJson) || apiOlaylariJson.length === 0) return { ok: false, code: "capability_unsupported", reason: "api olay listesi boş" };
 const yaz: string[] = [];
 for (const o of apiOlaylariJson) { const k = ad(o as ApiOlay); if (!REG_YAZAN.has(k)) continue; const a = anahtarAl(o as ApiOlay); if (a) yaz.push(a); }
 const yazilanAnahtarlar = tekil(yaz);
-return { ok: true, tool: "rea_registry_izi", summary: `${yazilanAnahtarlar.length} anahtar yazımı`, details: { yazilanAnahtarlar } };
+return { ok: true, tool: "reaplus_registry_izi", summary: `${yazilanAnahtarlar.length} anahtar yazımı`, details: { yazilanAnahtarlar } };
 }
 // --- Dalga C/1: CreateFileW + RegSet profilleri (saf, exec yok) ---
 // Ham işaretçi metni mi? "0x..." salt sayıysa ad/yol sayılmaz (sahte eşleşme yok).
@@ -63,7 +63,7 @@ const CREATEFILE_AILESI = new Set(["createfilew", "createfilea"]);
 export type CreateFileWProfili = { api: string; yol: string; erisim: number | null; yazma: boolean; salt: boolean };
 export type CreateFileWSonuç = { ok: true; tool: string; summary: string; details: { profiller: CreateFileWProfili[] } } | { ok: false; code: "capability_unsupported"; reason: string };
 // CreateFileW profili: her çağrıda yol + erişim + yazma/salt ayrımı.
-export function rea_createfilew_profili(apiOlaylariJson: ApiOlay[]): CreateFileWSonuç {
+export function reaplus_createfilew_profili(apiOlaylariJson: ApiOlay[]): CreateFileWSonuç {
 if (!Array.isArray(apiOlaylariJson) || apiOlaylariJson.length === 0) return { ok: false, code: "capability_unsupported", reason: "api olay listesi boş" };
 const profiller: CreateFileWProfili[] = [];
 for (const o of apiOlaylariJson) {
@@ -80,14 +80,14 @@ const yazma = erisim === null ? true : (erisim & YAZMA_BITLERI) !== 0;
 profiller.push({ api: String((o as ApiOlay)?.api ?? ""), yol, erisim, yazma, salt: !yazma });
 }
 const y = profiller.filter((p) => p.yazma).length, s = profiller.length - y;
-return { ok: true, tool: "rea_createfilew_profili", summary: `${y} yazma ${s} salt`, details: { profiller } };
+return { ok: true, tool: "reaplus_createfilew_profili", summary: `${y} yazma ${s} salt`, details: { profiller } };
 }
 const REGSET_AILESI = new Set(["regsetvaluew", "regsetvaluea", "regsetvalueexw", "regsetvalueexa", "ntsetvaluekey"]);
 // Tek profil: anahtar + değer adı (çözülemeyen boş kalır, uydurulmaz).
 export type RegSetProfili = { api: string; anahtar: string; degerAdi: string };
 export type RegSetSonuç = { ok: true; tool: string; summary: string; details: { profiller: RegSetProfili[] } } | { ok: false; code: "capability_unsupported"; reason: string };
 // RegSet profili: her yazımda anahtar + değer adı çıkar.
-export function rea_regset_profili(apiOlaylariJson: ApiOlay[]): RegSetSonuç {
+export function reaplus_regset_profili(apiOlaylariJson: ApiOlay[]): RegSetSonuç {
 if (!Array.isArray(apiOlaylariJson) || apiOlaylariJson.length === 0) return { ok: false, code: "capability_unsupported", reason: "api olay listesi boş" };
 const profiller: RegSetProfili[] = [];
 for (const o of apiOlaylariJson) {
@@ -104,5 +104,5 @@ const degerAdi = metinMi(ham?.degerAdi) ? String(ham.degerAdi).trim()
 : metinMi(a1) && !/^\d+$/.test(String(a1).trim()) ? String(a1).trim() : "";
 profiller.push({ api: String((o as ApiOlay)?.api ?? ""), anahtar, degerAdi });
 }
-return { ok: true, tool: "rea_regset_profili", summary: `${profiller.length} değer yazımı`, details: { profiller } };
+return { ok: true, tool: "reaplus_regset_profili", summary: `${profiller.length} değer yazımı`, details: { profiller } };
 }

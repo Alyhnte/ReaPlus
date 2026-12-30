@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
 
-export const APK_SPLIT_TOOLS = ["rea_apk_splits"] as const;
+export const APK_SPLIT_TOOLS = ["reaplus_apk_splits"] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
 const engel = (neden: string): Engel => ({ ok: false, code: "capability_unsupported", neden });
@@ -171,7 +171,7 @@ function rolVeAd(dosya: string): { rol: "base" | "split" | "diger"; ad: string |
   return { rol: "diger", ad: null };
 }
 
-export function rea_apk_splits(yol: string) {
+export function reaplus_apk_splits(yol: string) {
   if (!yol) return engel("yol boş");
   if (!existsSync(yol)) return engel(`dizin yok: ${yol}`);
   let bilgi;
@@ -235,5 +235,5 @@ export function rea_apk_splits(yol: string) {
       girisSayisi: m.length,
     });
   }
-  return { ok: true as const, arac: "rea_apk_splits" as const, dizin: yol, apkler };
+  return { ok: true as const, arac: "reaplus_apk_splits" as const, dizin: yol, apkler };
 }

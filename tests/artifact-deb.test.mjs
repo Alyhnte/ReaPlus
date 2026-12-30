@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_deb_inspect, rea_pkg_inspect } from "../dist/rea-domains/artifact/DebPkgTools.js";
+import { reaplus_deb_inspect, reaplus_pkg_inspect } from "../dist/rea-domains/artifact/DebPkgTools.js";
 
 let DIR;
 before(() => { DIR = mkdtempSync(join(tmpdir(), "rea-artifact-")); });
@@ -79,11 +79,11 @@ function pkgHam(xmlBuf, uncompressedOverride) {
 }
 const yaz = (ad, buf) => { const p = join(DIR, ad); writeFileSync(p, buf); return p; };
 
-describe("rea_deb_inspect (ar + control.tar)", () => {
+describe("reaplus_deb_inspect (ar + control.tar)", () => {
   it("geçerli deb üyeleri ve kontrol dosyalarını raporlar", () => {
-    const r = rea_deb_inspect(yaz("gecerli.deb", deb()));
+    const r = reaplus_deb_inspect(yaz("gecerli.deb", deb()));
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_deb_inspect");
+    assert.equal(r.tool, "reaplus_deb_inspect");
     assert.equal(r.details.magic, "!<arch>\n");
     assert.equal(r.details.debian_binary, "2.0\n");
     assert.equal(r.details.control, "control.tar");
@@ -96,20 +96,20 @@ describe("rea_deb_inspect (ar + control.tar)", () => {
   });
 
   it("kesik arşiv ve yanlış magic capability_unsupported döner", () => {
-    const kesik = rea_deb_inspect(yaz("kesik.deb", deb().subarray(0, 20)));
+    const kesik = reaplus_deb_inspect(yaz("kesik.deb", deb().subarray(0, 20)));
     assert.equal(kesik.ok, false);
     assert.equal(kesik.code, "capability_unsupported");
-    const yanlis = rea_deb_inspect(yaz("yanlis.deb", Buffer.from("bu bir deb degil")));
+    const yanlis = reaplus_deb_inspect(yaz("yanlis.deb", Buffer.from("bu bir deb degil")));
     assert.equal(yanlis.ok, false);
     assert.equal(yanlis.code, "capability_unsupported");
   });
 });
 
-describe("rea_pkg_inspect (xar)", () => {
+describe("reaplus_pkg_inspect (xar)", () => {
   it("geçerli xar başlığı ve TOC üyeleri okunur", () => {
-    const r = rea_pkg_inspect(yaz("gecerli.pkg", pkg()));
+    const r = reaplus_pkg_inspect(yaz("gecerli.pkg", pkg()));
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "rea_pkg_inspect");
+    assert.equal(r.tool, "reaplus_pkg_inspect");
     assert.equal(r.details.magic, "xar!");
     assert.equal(r.details.header_size, 28);
     assert.equal(r.details.version, 1);
@@ -123,22 +123,22 @@ describe("rea_pkg_inspect (xar)", () => {
 
   it("TOC XML varliklari cozulur (&amp;)", () => {
     const xml = Buffer.from('<?xml version="1.0"?><xar><toc><file id="1"><name>A &amp; B</name><type>file</type><length>3</length></file></toc></xar>');
-    const r = rea_pkg_inspect(yaz("varlik.pkg", pkgHam(xml)));
+    const r = reaplus_pkg_inspect(yaz("varlik.pkg", pkgHam(xml)));
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.equal(r.details.members[0].name, "A & B");
   });
 
   it("asiri buyuk uncompressed TOC boyutu sinirsiz inflate edilmez", () => {
-    const r = rea_pkg_inspect(yaz("sisme.pkg", pkgHam(TOC_XML, 200 * 1024 * 1024)));
+    const r = reaplus_pkg_inspect(yaz("sisme.pkg", pkgHam(TOC_XML, 200 * 1024 * 1024)));
     assert.equal(r.ok, false, JSON.stringify(r));
     assert.equal(r.code, "capability_unsupported");
   });
 
   it("kesik başlık ve yanlış magic capability_unsupported döner", () => {
-    const kesik = rea_pkg_inspect(yaz("kesik.pkg", pkg().subarray(0, 10)));
+    const kesik = reaplus_pkg_inspect(yaz("kesik.pkg", pkg().subarray(0, 10)));
     assert.equal(kesik.ok, false);
     assert.equal(kesik.code, "capability_unsupported");
-    const yanlis = rea_pkg_inspect(yaz("yanlis.pkg", Buffer.from("XAR! degil")));
+    const yanlis = reaplus_pkg_inspect(yaz("yanlis.pkg", Buffer.from("XAR! degil")));
     assert.equal(yanlis.ok, false);
     assert.equal(yanlis.code, "capability_unsupported");
   });
@@ -155,10 +155,10 @@ describe("Rust ↔ TS parity (REA_FORMATS_BIN)", () => {
     const rust = (komut) => JSON.parse(execFileSync(bin, { input: `${komut}\n`, encoding: "utf8", timeout: 15_000 }));
 
     const debYol = yaz("parity.deb", deb());
-    assert.deepEqual(rust(`DEB ${debYol}`).details, rea_deb_inspect(debYol).details);
+    assert.deepEqual(rust(`DEB ${debYol}`).details, reaplus_deb_inspect(debYol).details);
 
     const pkgYol = yaz("parity.pkg", pkg());
     const tocYol = yaz("parity.toc", TOC_XML); // TS zlib ile açılmış TOC
-    assert.deepEqual(rust(`XARTOC ${pkgYol} ${tocYol}`).details, rea_pkg_inspect(pkgYol).details);
+    assert.deepEqual(rust(`XARTOC ${pkgYol} ${tocYol}`).details, reaplus_pkg_inspect(pkgYol).details);
   });
 });

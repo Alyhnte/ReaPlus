@@ -4,10 +4,10 @@ import { existsSync, statSync } from "node:fs";
 import { baslikOku, sniffBytes } from "./sniff.js";
 import { scoreTarget, bestMotor } from "./confidence.js";
 import { resolveChain } from "./fallback.js";
-import { rea_binary_hardening, rea_byte_entropy, rea_toolchain_identify } from "../rea-domains/binary-intel/BinaryIntel.js";
-import { rea_packer_identify } from "../rea-domains/nextgen/WindowsNativeNext.js";
+import { reaplus_binary_hardening, reaplus_byte_entropy, reaplus_toolchain_identify } from "../rea-domains/binary-intel/BinaryIntel.js";
+import { reaplus_packer_identify } from "../rea-domains/nextgen/WindowsNativeNext.js";
 
-export const INVESTIGATE_TOOLS = ["rea_investigate"] as const;
+export const INVESTIGATE_TOOLS = ["reaplus_investigate"] as const;
 
 // Tip -> aday motorlar (skor tablosuyla uyumlu).
 const ADAYLAR: Readonly<Record<string, readonly string[]>> = {
@@ -46,7 +46,7 @@ export interface SorusturmaPlani {
 
 const MAX_AUTO_INTEL_BYTES = 16 * 1024 * 1024;
 
-export function rea_investigate(yol: string, soru = ""): SorusturmaPlani | { ok: false; code: "capability_unsupported"; neden: string } {
+export function reaplus_investigate(yol: string, soru = ""): SorusturmaPlani | { ok: false; code: "capability_unsupported"; neden: string } {
   if (!yol || !existsSync(yol)) {
     return { ok: false, code: "capability_unsupported", neden: `hedef yok: ${yol}` };
   }
@@ -71,8 +71,8 @@ export function rea_investigate(yol: string, soru = ""): SorusturmaPlani | { ok:
   const plan = [
     { adim: 1, tool: motor, neden: `birincil motor (skor ${skor})` },
     ...yedekler.map((y, i) => ({ adim: i + 2, tool: y, neden: "yedek zincir" })),
-    { adim: yedekler.length + 2, tool: "rea_evidence_bundle", neden: "kanıt paketi" },
-    { adim: yedekler.length + 3, tool: "rea_readiness", neden: "hazırlık skoru" },
+    { adim: yedekler.length + 2, tool: "reaplus_evidence_bundle", neden: "kanıt paketi" },
+    { adim: yedekler.length + 3, tool: "reaplus_readiness", neden: "hazırlık skoru" },
   ];
 
   // Çevrimdışı hızlı istihbarat zenginleştirmesi (<=16 MiB dosyalarda milisaniyeler içinde).
@@ -82,35 +82,35 @@ export function rea_investigate(yol: string, soru = ""): SorusturmaPlani | { ok:
     if (sz > 0 && sz <= MAX_AUTO_INTEL_BYTES) {
       const recommended: string[] = [];
       const intel: SorusturmaIstihbarat = { recommended_tools: recommended };
-      const ent = rea_byte_entropy(yol);
+      const ent = reaplus_byte_entropy(yol);
       if (ent.ok) {
         intel.entropy = ent.details.overall_entropy;
         intel.entropy_verdict = ent.details.verdict;
-        if (ent.details.verdict === "packed_upx") recommended.push("rea_upx_info", "rea_upx_unpack");
-        else if (ent.details.verdict === "likely_packed_or_encrypted") recommended.push("rea_unpack_hunt", "rea_byte_entropy");
+        if (ent.details.verdict === "packed_upx") recommended.push("reaplus_upx_info", "reaplus_upx_unpack");
+        else if (ent.details.verdict === "likely_packed_or_encrypted") recommended.push("reaplus_unpack_hunt", "reaplus_byte_entropy");
       }
       if (tip === "pe" || tip === "elf" || tip === "macho") {
-        const hard = rea_binary_hardening(yol);
+        const hard = reaplus_binary_hardening(yol);
         if (hard.ok) {
           intel.hardening_score = hard.details.score;
           intel.hardening_grade = hard.details.grade;
         }
-        const tc = rea_toolchain_identify(yol);
+        const tc = reaplus_toolchain_identify(yol);
         if (tc.ok) intel.primary_toolchain = tc.details.primary_toolchain;
-        const pk = rea_packer_identify(yol);
+        const pk = reaplus_packer_identify(yol);
         if (pk.ok && Array.isArray(pk.details.detections) && pk.details.detections.length > 0) {
           intel.packers = pk.details.detections.map((p) => p.name);
-          recommended.push("rea_packer_identify");
+          recommended.push("reaplus_packer_identify");
         }
-        if (tip === "pe") recommended.push("rea_pe_deep", "rea_binary_hardening", "rea_file_strings", "rea_legacy_native_inspect");
-        if (tip === "elf") recommended.push("rea_elf_deep", "rea_binary_hardening", "rea_file_strings", "rea_web3_deep_inspect");
-        if (tip === "macho") recommended.push("rea_macho_info", "rea_binary_hardening", "rea_file_strings");
+        if (tip === "pe") recommended.push("reaplus_pe_deep", "reaplus_binary_hardening", "reaplus_file_strings", "reaplus_legacy_native_inspect");
+        if (tip === "elf") recommended.push("reaplus_elf_deep", "reaplus_binary_hardening", "reaplus_file_strings", "reaplus_web3_deep_inspect");
+        if (tip === "macho") recommended.push("reaplus_macho_info", "reaplus_binary_hardening", "reaplus_file_strings");
       } else if (tip === "apk") {
-        recommended.push("rea_android_axml_inspect", "rea_apk_signature", "rea_jadx_manifest", "rea_apk_splits");
+        recommended.push("reaplus_android_axml_inspect", "reaplus_apk_signature", "reaplus_jadx_manifest", "reaplus_apk_splits");
       } else if ((tip as string) === "firmware") {
-        recommended.push("rea_firmware_fs_inspect", "rea_firmware_mmio_scan");
+        recommended.push("reaplus_firmware_fs_inspect", "reaplus_firmware_mmio_scan");
       } else if ((tip as string) === "evm") {
-        recommended.push("rea_web3_deep_inspect");
+        recommended.push("reaplus_web3_deep_inspect");
       }
       intel.recommended_tools = [...new Set(recommended)];
       intelligence = intel;
@@ -120,5 +120,5 @@ export function rea_investigate(yol: string, soru = ""): SorusturmaPlani | { ok:
   }
 
   void soru;
-  return { ok: true, arac: "rea_investigate", tip, motor, skor, yedekler, plan, ...(intelligence ? { intelligence } : {}) };
+  return { ok: true, arac: "reaplus_investigate", tip, motor, skor, yedekler, plan, ...(intelligence ? { intelligence } : {}) };
 }

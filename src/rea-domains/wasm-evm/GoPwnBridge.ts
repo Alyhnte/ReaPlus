@@ -54,18 +54,18 @@ function sinirliMetinOku(yol: string): { metin: string } | GoEngel {
 }
 
 // Go.mod özeti: module + go directive satırlarını çeker.
-export function rea_go_module(gomod: string): ReaGpResult {
+export function reaplus_go_module(gomod: string): ReaGpResult {
   const mod = gomod.match(/^module\s+(\S+)/m)?.[1];
   const ver = gomod.match(/^go\s+(\S+)/m)?.[1];
   if (!mod) return { ok: false, code: "capability_unsupported", reason: "go.mod parse edilemedi" };
-  return { ok: true, tool: "rea_go_module", summary: `${mod} (go ${ver ?? "?"})`, details: { mod, ver } };
+  return { ok: true, tool: "reaplus_go_module", summary: `${mod} (go ${ver ?? "?"})`, details: { mod, ver } };
 }
 
 // Go build version dizesi: "go1.22..." kalıbını arar.
-export function rea_go_version(binHead: string): ReaGpResult {
+export function reaplus_go_version(binHead: string): ReaGpResult {
   const m = binHead.match(/go1\.\d+(\.\d+)?/);
   if (!m) return { ok: false, code: "capability_unsupported", reason: "go version izi yok" };
-  return { ok: true, tool: "rea_go_version", summary: m[0], details: { version: m[0] } };
+  return { ok: true, tool: "reaplus_go_version", summary: m[0], details: { version: m[0] } };
 }
 
 // sniff.ts ile aynı kanonik adlar; import döngüsü olmasın diye kopya.
@@ -140,7 +140,7 @@ function dynamicBindNow(buf: Buffer, ph: Phdr, elf64: boolean, be: boolean): boo
 }
 
 // ELF başlığı + program başlıkları: PIE/NX/RELRO tahmin edilmez, bayttan okunur.
-export function rea_pwn_elf_layout(elfPath: string): ReaGpResult {
+export function reaplus_pwn_elf_layout(elfPath: string): ReaGpResult {
   if (!elfPath) return destekYok("elf yolu boş");
   if (!existsSync(elfPath)) return destekYok("dosya yok");
   let buf: Buffer;
@@ -297,7 +297,7 @@ export function rea_pwn_elf_layout(elfPath: string): ReaGpResult {
     needed,
     unwind,
   };
-  return { ok: true, tool: "rea_pwn_elf_layout", summary: `${eName} class=${elfClass} pie=${eType === 3} nx=${nx} relro=${relro} loads=${loads}`, details };
+  return { ok: true, tool: "reaplus_pwn_elf_layout", summary: `${eName} class=${elfClass} pie=${eType === 3} nx=${nx} relro=${relro} loads=${loads}`, details };
 }
 
 const RET_MNEM = /^(ret|retn|retf)$/i;
@@ -314,7 +314,7 @@ function adresSoy(line: string): string {
 }
 
 // Gadget: ret/retn/retf ile biten 1..5 komut. "gadget:" satırı tek başına sayılmaz.
-export function rea_pwn_gadgets(hintText: string): ReaGpResult {
+export function reaplus_pwn_gadgets(hintText: string): ReaGpResult {
   const ins: string[] = [];
   for (const raw of String(hintText ?? "").split(/\r?\n/)) {
     const line = adresSoy(raw.trim());
@@ -334,13 +334,13 @@ export function rea_pwn_gadgets(hintText: string): ReaGpResult {
   }
   if (!gadgets.length) return destekYok("no ret-terminated gadget in the disassembly text");
   return {
-    ok: true, tool: "rea_pwn_gadgets", summary: `${gadgets.length} gadget`,
+    ok: true, tool: "reaplus_pwn_gadgets", summary: `${gadgets.length} gadget`,
     details: { n: gadgets.length, gadgets: gadgets.slice(0, 32) },
   };
 }
 
 // Go pclntab izi: buildid + pclnametab + fonksiyon tahmini (tamamen offline).
-export function rea_go_pclntab(yol: string): ReaGpResult {
+export function reaplus_go_pclntab(yol: string): ReaGpResult {
   // Yoksa erken kapı: dosya erişimi şart.
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
   // Ham baytı latin1 metne çevir: Go izleri ASCII'dir (bayt sınırı zorunlu).
@@ -357,11 +357,11 @@ export function rea_go_pclntab(yol: string): ReaGpResult {
   const funcs = metin.match(/[A-Za-z0-9_/.@-]+\.func[A-Za-z0-9_.]*/g) ?? [];
   const gosat = metin.match(/\.go:\d+/g) ?? [];
   const tahmin = Math.max(funcs.length, gosat.length, metin.split("func").length - 1);
-  return { ok: true, tool: "rea_go_pclntab", summary: `${buildid ?? "?"} pclntab=${pclntab ? "var" : "yok"} ~${tahmin} func`, details: { buildid, pclntab, pclnametab, tahminiFonksiyon: tahmin } };
+  return { ok: true, tool: "reaplus_go_pclntab", summary: `${buildid ?? "?"} pclntab=${pclntab ? "var" : "yok"} ~${tahmin} func`, details: { buildid, pclntab, pclnametab, tahminiFonksiyon: tahmin } };
 }
 
 // Go vendor/modül yolları: ilk 100 benzersiz yol (tamamen offline).
-export function rea_go_vendor(yol: string): ReaGpResult {
+export function reaplus_go_vendor(yol: string): ReaGpResult {
   // Yoksa erken kapı.
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
   // latin1 metin: vendor öneki ve bilinen domain kalıpları aranır.
@@ -371,7 +371,7 @@ export function rea_go_vendor(yol: string): ReaGpResult {
   // Tekille + ilk 100 ile kırp.
   const yollar = [...new Set(ham)].slice(0, 100);
   if (!yollar.length) return { ok: false, code: "capability_unsupported", reason: "vendor/modül yolu yok" };
-  return { ok: true, tool: "rea_go_vendor", summary: `${yollar.length} yol`, details: { yollar, sayi: yollar.length } };
+  return { ok: true, tool: "reaplus_go_vendor", summary: `${yollar.length} yol`, details: { yollar, sayi: yollar.length } };
 }
 
 // --- Go derinliği: pclntab fonksiyon + dosya:satır eşlemesi (saf TS, yürütme yok) ---
@@ -395,7 +395,7 @@ function goAracBul(envAd: string, adaylar: string[]): string | null {
 export interface GoEsleme { fonksiyon: string | null; dosya: string; satir: number }
 // Fonksiyon + dosya:satır: ofsetli tarama, her satır en yakın önceki func ile eşlenir
 // (4KB yakınlık heuristic; sembol tablosu çözümü değil, notta belirtilir).
-export function rea_go_funclines(yol: string): ReaGpResult {
+export function reaplus_go_funclines(yol: string): ReaGpResult {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
   const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
   const metin = okuma.metin;
@@ -414,12 +414,12 @@ export function rea_go_funclines(yol: string): ReaGpResult {
     return { fonksiyon: once?.ad ?? null, dosya: s.dosya, satir: s.satir };
   });
   return {
-    ok: true, tool: "rea_go_funclines", summary: `${fonksiyonlar.length} func ${esleme.length} eşleme`,
+    ok: true, tool: "reaplus_go_funclines", summary: `${fonksiyonlar.length} func ${esleme.length} eşleme`,
     details: { fonksiyonlar, dosyaSatir, esleme, eslemeNotu: "yakınlık heuristic (4KB pencere), sembol tablosu çözümü değil" },
   };
 }
 // GoReSym: araç yoksa dürüst kapı + kurulum ipucu; varsa timeout'lu gerçek çağrı.
-export function rea_go_goresym(yol: string): ReaGpResult {
+export function reaplus_go_goresym(yol: string): ReaGpResult {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
   const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
   const metin = okuma.metin;
@@ -428,7 +428,7 @@ export function rea_go_goresym(yol: string): ReaGpResult {
   if (!arac) return { ok: false, code: "capability_unsupported", reason: "GoReSym yok (kurulum: https://github.com/mandiant/GoReSym ; bulunan exe yolunu REA_GORESYM_BIN ile ver)" };
   try {
     const cikti = execFileSync(arac, ["-f", yol], { encoding: "utf8", timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
-    return { ok: true, tool: "rea_go_goresym", summary: "goresym çıktısı", details: { cikti: String(cikti).slice(0, 4000) } };
+    return { ok: true, tool: "reaplus_go_goresym", summary: "goresym çıktısı", details: { cikti: String(cikti).slice(0, 4000) } };
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `GoReSym çalışmadı: ${(e as Error)?.message ?? e}` };
   }
@@ -440,7 +440,7 @@ export function rea_go_goresym(yol: string): ReaGpResult {
 // Blok ilk yabancı satırda biter; "=>" (replace) satırları atlanır. ELF not/sembol
 // çözümü değildir — bu sınır `not` alanında belirtilir.
 export interface GoModul { yol: string; surum: string }
-export function rea_go_buildinfo(yol: string): ReaGpResult {
+export function reaplus_go_buildinfo(yol: string): ReaGpResult {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
   const okuma = sinirliMetinOku(yol); if (!("metin" in okuma)) return okuma;
   const metin = okuma.metin;
@@ -450,7 +450,7 @@ export function rea_go_buildinfo(yol: string): ReaGpResult {
   const isaret = metin.indexOf("Go buildinf:");
   if (isaret < 0) {
     return {
-      ok: true, tool: "rea_go_buildinfo", summary: `${surum ?? "?"} buildinfo yok (sınırlı)`,
+      ok: true, tool: "reaplus_go_buildinfo", summary: `${surum ?? "?"} buildinfo yok (sınırlı)`,
       details: {
         buildid: surum, goSurumu: surum, modul: null, anaModul: null,
         moduller: [] as GoModul[], modulSayisi: 0, sinirli: true,
@@ -490,7 +490,7 @@ export function rea_go_buildinfo(yol: string): ReaGpResult {
   }
   const sinirli = !satirGordu || blokBozuk;
   return {
-    ok: true, tool: "rea_go_buildinfo",
+    ok: true, tool: "reaplus_go_buildinfo",
     summary: `${surum ?? "?"} modul=${moduller.length}${sinirli ? " sinirli" : ""}`,
     details: {
       buildid: surum, goSurumu: surum, modul, anaModul, moduller,

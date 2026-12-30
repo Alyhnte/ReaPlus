@@ -1,10 +1,10 @@
 // rea-domains/firmware-browser: süreç yakalama (process capture)
 // Koşu çıktısı boru (pipe) ile alınır. Gerçek PTY uygulanmadı; PTY etiketiyle
 // sahte fark raporlanmaz — kanal her zaman "pipe", karşılaştırma kapıdan döner.
-// Pilot (progress/cancel): MCP rea_process_run araci asenkron cekirdegi
-// (rea_process_run_async) kullanir; iptalde cocuk surec agaci oldurulur ve
+// Pilot (progress/cancel): MCP reaplus_process_run araci asenkron cekirdegi
+// (reaplus_process_run_async) kullanir; iptalde cocuk surec agaci oldurulur ve
 // sonuc ok:false/code:"cancelled" doner (kayit katmaninda isError zarfina cevrilir).
-// Senkron rea_process_run, mevcut senkron cagiranlar/testler icin aynen korunur.
+// Senkron reaplus_process_run, mevcut senkron cagiranlar/testler icin aynen korunur.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { addAbortListener } from "node:events";
@@ -86,7 +86,7 @@ export const __procTestHooks: { treeKill?: (pid: number, child: ChildProcess) =>
 // Süreç koşusu (senkron uyumluluk): spawnSync boru kanalı; pty istense bile kanal pipe raporlanır.
 // NOT: Event-loop'u blokladigi icin calisirken iptal/progress isleyemez; pilot arac
 // asenkron cekirdegi kullanir. Bu senkron yol yalniz eski dogrudan cagiranlar icin kalir.
-export function rea_process_run(komut: string, opts: ProcKoşuSeçenek = {}): ReaProcSonuç {
+export function reaplus_process_run(komut: string, opts: ProcKoşuSeçenek = {}): ReaProcSonuç {
   if (!komut) return { ok: false, code: "capability_unsupported", reason: "komut boş" };
   const args = opts.args ?? [];
   const kanal: "pty" | "pipe" = "pipe";
@@ -104,7 +104,7 @@ export function rea_process_run(komut: string, opts: ProcKoşuSeçenek = {}): Re
     çıkış_kodu: kod, stdout_sha256_kısa: kısaHash(String(r.stdout ?? "")),
     ...(neden === undefined ? {} : { neden }),
   };
-  return { ok: true, tool: "rea_process_run", summary: `${komut} [${kanal}] kod=${kod}`, kayıt };
+  return { ok: true, tool: "reaplus_process_run", summary: `${komut} [${kanal}] kod=${kod}`, kayıt };
 }
 
 // RP-PROC-01: sahiplik temizlik bitene kadar bırakılmaz. taskkill'ın stderr'i
@@ -197,7 +197,7 @@ async function ağacıÖldür(child: ChildProcess): Promise<ProcTemizlikSonucu> 
 // sifirdan farkli cikis, spawn hatasi ve zaman aşımı senkron sözleşmedeki gibi ok:true döner
 // (çıkış_kodu null olabilir). AbortSignal tetiklenirse süreç ağacı öldürülür ve
 // ok:false/code:"cancelled" döner. onProgress önce 0 ile, sonra kalp atışıyla beslenir.
-export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {}): Promise<ReaProcSonuç> {
+export function reaplus_process_run_async(komut: string, opts: ProcKoşuSeçenek = {}): Promise<ReaProcSonuç> {
   if (!komut) return Promise.resolve({ ok: false, code: "capability_unsupported", reason: "komut boş" });
   const args = opts.args ?? [];
   const kanal: "pty" | "pipe" = "pipe";
@@ -230,7 +230,7 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       });
     } catch {
       // Senkron spawn hatasi (gecersiz arguman vb.): senkron yoldaki gibi ok:true/kod=null.
-      resolve({ ok: true, tool: "rea_process_run", summary: `${komut} [${kanal}] kod=null`, kayıt: kayıtYap(null, "") });
+      resolve({ ok: true, tool: "reaplus_process_run", summary: `${komut} [${kanal}] kod=null`, kayıt: kayıtYap(null, "") });
       return;
     }
 
@@ -344,7 +344,7 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
       const kod = tamponAşıldı || zamanAşıldı ? null : sonuçKodu ?? null;
       const neden = procSonuçNedeni({ zamanAşıldı, tamponAşıldı, sinyalli });
       resolve({
-        ok: true, tool: "rea_process_run", summary: `${komut} [${kanal}] kod=${kod}`,
+        ok: true, tool: "reaplus_process_run", summary: `${komut} [${kanal}] kod=${kod}`,
         kayıt: { ...kayıtYap(kod, stdout), ...(neden === undefined ? {} : { neden }) },
         ...ek,
       });
@@ -370,13 +370,13 @@ export function rea_process_run_async(komut: string, opts: ProcKoşuSeçenek = {
 }
 
 // Karşılaştırma: gerçek PTY (node-pty vb.) yokken pipe'ı iki kez koşup fark uydurulmaz.
-export function rea_process_compare(komut: string, args: string[] = []): ReaProcSonuç {
+export function reaplus_process_compare(komut: string, args: string[] = []): ReaProcSonuç {
   void komut; void args;
   return { ok: false, code: "capability_unsupported", reason: `gerçek PTY uygulanmadı; pipe/pty karşılaştırması yapılamaz (platform=${process.platform})` };
 }
 
 // Yetenek sorgusu: yalnız pipe desteği tek satırda raporlanır.
-export function rea_process_caps(): ReaProcSonuç {
+export function reaplus_process_caps(): ReaProcSonuç {
   const kayıt: ProcKaydı = { komut: "caps", args: [], kanal: "pipe", süre_ms: 0, çıkış_kodu: 0, stdout_sha256_kısa: kısaHash(process.platform) };
-  return { ok: true, tool: "rea_process_caps", summary: "yalnız pipe (gerçek PTY uygulanmadı)", kayıt };
+  return { ok: true, tool: "reaplus_process_caps", summary: "yalnız pipe (gerçek PTY uygulanmadı)", kayıt };
 }

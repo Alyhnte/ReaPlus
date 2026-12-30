@@ -3,7 +3,7 @@
 // API'si YOKTUR. Resmi yüzey (https://www.hopperapp.com/) yalnız GUI + GUI-içi
 // Python betikleri + SDK + yapay-zekâ MCP sunucusu belgeler; toplu (batch) CLI
 // yoktur. Topluluk dışa-aktarım iş-akışı da Hopper İÇİNDE koşar (Scripts menüsü).
-// Bu yüzden rea_hopper_istek "istek hazırlama" aracıdır: Hopper KOŞMAZ, alt
+// Bu yüzden reaplus_hopper_istek "istek hazırlama" aracıdır: Hopper KOŞMAZ, alt
 // süreç AÇMAZ, yalnız istek JSON'u yazar. Lisanslı Hopper yoksa (bu makinede
 // yok: win32) yok dalı test edilir; kişisel yol/anahtar YOK (sahte yollar).
 // Koş: önce `npm run build`, sonra `node --test tests/hopper-bridge.test.mjs`.
@@ -17,8 +17,8 @@ import {
   HOPPER_EDINME,
   HopperProvider,
   hopperDurumu,
-  rea_hopper_istek,
-  rea_hopper_tara,
+  reaplus_hopper_istek,
+  reaplus_hopper_tara,
 } from "../dist/rea-domains/hopper/HopperProvider.js";
 import { reaToolMetadata } from "../dist/server/toolMetadata.js";
 
@@ -64,7 +64,7 @@ describe("hopper-bridge arastirmasi (Dalga G/4)", () => {
   it("(b) yok dali: durum tamam=false, istek unsupported + edinme + fallback, dosya uretilmez", () => {
     hopperEnv(undefined, () => {
       assert.equal(hopperDurumu().tamam, false);
-      const s = rea_hopper_istek(SAHTE, ["0x401000"]);
+      const s = reaplus_hopper_istek(SAHTE, ["0x401000"]);
       assert.equal(s.ok, false);
       assert.equal(s.code, "capability_unsupported");
       assert.match(s.neden, /hopperapp\.com/);
@@ -78,7 +78,7 @@ describe("hopper-bridge arastirmasi (Dalga G/4)", () => {
     hopperEnv(SAHTE_EXE, () => {
       const durum = hopperDurumu();
       assert.equal(durum.tamam, false);
-      const s = rea_hopper_istek(SAHTE, ["0x401000"]);
+      const s = reaplus_hopper_istek(SAHTE, ["0x401000"]);
       assert.equal(s.ok, false);
       assert.equal(s.code, "capability_unsupported");
       assert.ok(!("istekDosyasi" in s));
@@ -94,26 +94,26 @@ describe("hopper-bridge arastirmasi (Dalga G/4)", () => {
   });
 
   it("(c) istek JSON semasi korunur: outputSchema alanlari birebir", () => {
-    const meta = reaToolMetadata("rea_hopper_istek");
-    assert.ok(meta?.outputSchema, "rea_hopper_istek outputSchema almali");
+    const meta = reaToolMetadata("reaplus_hopper_istek");
+    assert.ok(meta?.outputSchema, "reaplus_hopper_istek outputSchema almali");
     const alanlar = Object.keys(meta.outputSchema.shape).sort();
     assert.deepEqual(alanlar, ["adresler", "arac", "hedef", "hopper", "istekDosyasi", "ok"]);
     const ornek = meta.outputSchema.parse({
-      ok: true, arac: "rea_hopper_istek", hedef: SAHTE,
+      ok: true, arac: "reaplus_hopper_istek", hedef: SAHTE,
       adresler: ["0x401000"], istekDosyasi: join(TMP, "istek.json"), hopper: SAHTE_EXE,
     });
     assert.equal(ornek.adresler.length, 1);
   });
 
   it("(c) tara offline calisir: bilinen dosyada sayi gercek degere esit", () => {
-    const s = rea_hopper_tara(SAHTE, "0x40100");
+    const s = reaplus_hopper_tara(SAHTE, "0x40100");
     assert.equal(s.ok, true);
     assert.equal(s.sayi, 2);
     assert.equal(s.eslesmeler.length, 2);
   });
 
   it("hedef yoksa unsupported (throw yok)", () => {
-    const s = rea_hopper_istek(YOK, ["0x401000"]);
+    const s = reaplus_hopper_istek(YOK, ["0x401000"]);
     assert.equal(s.ok, false);
     assert.equal(s.code, "capability_unsupported");
   });

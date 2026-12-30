@@ -12,9 +12,9 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 // Kopru once (GHIDRA_TOOLS calisma aninda genisler), saglayici sonra.
 import {
-  rea_ghidra_disasm,
-  rea_ghidra_vt,
-  rea_ghidra_trace,
+  reaplus_ghidra_disasm,
+  reaplus_ghidra_vt,
+  reaplus_ghidra_trace,
 } from "../dist/rea-domains/ghidra/GhidraBridge.js";
 import {
   GHIDRA_TOOLS,
@@ -108,13 +108,13 @@ describe("prof2 kapilar (gercek ortam, mock yok)", () => {
     assert.ok(existsSync(dir), `dizin mevcut olmali: ${dir}`);
     const durum = ghidraDurumu();
     assert.equal(durum.tamam, true, `ghidra durumu acik olmali: ${durum.tamam ? "ok" : durum.neden}`);
-    for (const ad of ["rea_ghidra_disasm", "rea_ghidra_vt", "rea_ghidra_trace"]) {
+    for (const ad of ["reaplus_ghidra_disasm", "reaplus_ghidra_vt", "reaplus_ghidra_trace"]) {
       assert.ok(
         (GHIDRA_TOOLS).includes(ad),
         `${ad} GHIDRA_TOOLS icinde olmali: ${GHIDRA_TOOLS.join(",")}`,
       );
     }
-    for (const ad of GHIDRA_TOOLS) assert.ok(ad.startsWith("rea_ghidra_"), `${ad} prefixli olmali`);
+    for (const ad of GHIDRA_TOOLS) assert.ok(ad.startsWith("reaplus_ghidra_"), `${ad} prefixli olmali`);
   });
   it("Java 17+ gercek (JDK 21 beklenir)", T300, () => {
     headlessEnvHazirla();
@@ -128,7 +128,7 @@ describe("prof2 disasm (gercek headless, DumpDisasm.py)", () => {
   it("disasm entry hex: ilk op LEA, dal izleri", T300, () => {
     headlessEnvHazirla();
     assert.ok(existsSync(ELF), `fixture mevcut olmali: ${ELF}`);
-    const r = rea_ghidra_disasm(ELF, "0x400200", 20);
+    const r = reaplus_ghidra_disasm(ELF, "0x400200", 20);
     assert.equal(r.ok, true, `disasm ok olmali: ${JSON.stringify(r).slice(0, 400)}`);
     assert.ok(r.talimatlar.length >= 8, `op sayisi >=8 olmali (${r.talimatlar.length})`);
     assert.equal(r.talimatlar[0].mnemonic.toUpperCase(), "LEA");
@@ -143,7 +143,7 @@ describe("prof2 disasm (gercek headless, DumpDisasm.py)", () => {
   it("disasm sembol cozumu: entry0 -> LEA", T300, () => {
     headlessEnvHazirla();
     // rizin tarzi "entry0" adi Ghidra "entry" fonksiyonuna cozulur.
-    const r = rea_ghidra_disasm(ELF, "entry0", 10);
+    const r = reaplus_ghidra_disasm(ELF, "entry0", 10);
     assert.equal(r.ok, true, `sembol disasm ok olmali: ${JSON.stringify(r).slice(0, 400)}`);
     assert.equal(r.talimatlar[0].mnemonic.toUpperCase(), "LEA");
   });
@@ -152,7 +152,7 @@ describe("prof2 disasm (gercek headless, DumpDisasm.py)", () => {
 describe("prof2 vt (gercek headless funcs diff)", () => {
   it("vt ayni dosya: diff bos", T300, () => {
     headlessEnvHazirla();
-    const r = rea_ghidra_vt(ELF, ELF);
+    const r = reaplus_ghidra_vt(ELF, ELF);
     assert.equal(r.ok, true, `vt ok olmali: ${JSON.stringify(r).slice(0, 400)}`);
     assert.deepEqual(r.eklenen, []);
     assert.deepEqual(r.silinen, []);
@@ -162,7 +162,7 @@ describe("prof2 vt (gercek headless funcs diff)", () => {
   it("vt varyant: entry boy degisimi yakalanir", T300, () => {
     headlessEnvHazirla();
     const varyant = varyantElfKur();
-    const r = rea_ghidra_vt(ELF, varyant);
+    const r = reaplus_ghidra_vt(ELF, varyant);
     assert.equal(r.ok, true, `vt ok olmali: ${JSON.stringify(r).slice(0, 500)}`);
     assert.equal(r.ozet.degisen, 1, `1 degisen beklenir: ${JSON.stringify(r.degisen)}`);
     assert.equal(r.degisen[0].name, "entry");
@@ -175,12 +175,12 @@ describe("prof2 vt (gercek headless funcs diff)", () => {
 describe("prof2 trace (gercek headless, ImportTrace.py)", () => {
   it("trace snapshot yaz-ok: tamam dogrulamali", T300, () => {
     headlessEnvHazirla();
-    const d = rea_ghidra_disasm(ELF, "0x400200", 4);
+    const d = reaplus_ghidra_disasm(ELF, "0x400200", 4);
     assert.equal(d.ok, true, "snapshot icin disasm ok olmali");
     const snap = {};
     for (const t of d.talimatlar) snap[`0x${t.addr}`] = t.bytes;
     assert.ok(Object.keys(snap).length >= 4);
-    const r = rea_ghidra_trace(ELF, JSON.stringify(snap));
+    const r = reaplus_ghidra_trace(ELF, JSON.stringify(snap));
     assert.equal(r.ok, true, `trace ok olmali: ${JSON.stringify(r).slice(0, 500)}`);
     assert.equal(r.sonuc.tamam, true);
     assert.ok(r.sonuc.yazilan > 0);
@@ -192,10 +192,10 @@ describe("prof2 trace (gercek headless, ImportTrace.py)", () => {
     const kok = mkdtempSync(join(tmpdir(), "rea-ghidra-tr-"));
     const yol = join(kok, "snap.json");
     writeFileSync(yol, JSON.stringify({ "0x400200": "488d05f9000000" }), "utf8");
-    const r = rea_ghidra_trace(ELF, yol);
+    const r = reaplus_ghidra_trace(ELF, yol);
     assert.equal(r.ok, true, `dosya yolu trace ok olmali: ${JSON.stringify(r).slice(0, 400)}`);
     assert.equal(r.sonuc.tamam, true);
-    const kotu = rea_ghidra_trace(ELF, JSON.stringify({ "0x400200": "ZZ" }));
+    const kotu = reaplus_ghidra_trace(ELF, JSON.stringify({ "0x400200": "ZZ" }));
     assert.equal(kotu.ok, false);
     assert.equal(kotu.code, "capability_unsupported");
   });
@@ -205,8 +205,8 @@ describe("prof2 kapi hatalari (headless kosmaz)", () => {
   it("olmayan hedef capability_unsupported", T300, () => {
     headlessEnvHazirla();
     const yok = "C:\\yok\\boyle-bir-dosya.elf";
-    assert.equal(rea_ghidra_disasm(yok, "0x400200").ok, false);
-    assert.equal(rea_ghidra_vt(yok, ELF).ok, false);
-    assert.equal(rea_ghidra_trace(yok, JSON.stringify({ "0x400200": "90" })).ok, false);
+    assert.equal(reaplus_ghidra_disasm(yok, "0x400200").ok, false);
+    assert.equal(reaplus_ghidra_vt(yok, ELF).ok, false);
+    assert.equal(reaplus_ghidra_trace(yok, JSON.stringify({ "0x400200": "90" })).ok, false);
   });
 });

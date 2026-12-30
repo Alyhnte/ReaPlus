@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_js_require, rea_js_export_shape } from "../dist/rea-domains/javascript/JsDepth.js";
+import { reaplus_js_require, reaplus_js_export_shape } from "../dist/rea-domains/javascript/JsDepth.js";
 
 function sahne(ad) {
   const dir = mkdtempSync(join(tmpdir(), `js-cond-${ad}-`));
@@ -18,7 +18,7 @@ function sahne(ad) {
   };
   return { dir, pkg };
 }
-const coz = (dir, dosya) => rea_js_require(dir).details.cozumleme[dosya];
+const coz = (dir, dosya) => reaplus_js_require(dir).details.cozumleme[dosya];
 
 describe("JS-R1: exports koşulu istek tipine göre seçilir", () => {
   it("require('cond') cjs.cjs'yi, import 'cond' esm.mjs'yi seçer", () => {
@@ -86,12 +86,12 @@ describe("JS-R6: defineProperty export alıcıları", () => {
     try {
       const p = join(dir, "dprop.js");
       writeFileSync(p, 'Object.defineProperty(module.exports, "sanal", { value: 1 });\n');
-      const r = rea_js_export_shape(p);
+      const r = reaplus_js_export_shape(p);
       assert.equal(r.ok, true);
       assert.deepEqual(r.details.cjsExportlar, ["sanal"]);
       const q = join(dir, "eski.js");
       writeFileSync(q, 'Object.defineProperty(exports, "eski", { value: 1 });\n');
-      assert.deepEqual(rea_js_export_shape(q).details.cjsExportlar, ["eski"]);
+      assert.deepEqual(reaplus_js_export_shape(q).details.cjsExportlar, ["eski"]);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

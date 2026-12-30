@@ -9,12 +9,12 @@ import { runSetupCommand } from "./setup.js";
 import { runEvmCommand } from "./evm.js";
 import { runJsCommand } from "./js.js";
 import { runWasmCommand } from "./wasm.js";
-import { rea_flutter_scan, rea_flutter_payload } from "../rea-domains/flutter/Flutter.js";
-import { rea_apple_macho, rea_apple_plist, rea_apple_bundle } from "../rea-domains/apple/Apple.js";
-import { rea_hap_liste, rea_hap_manifest } from "../rea-domains/harmony/Harmony.js";
-import { rea_pe_info, rea_pe_imports, rea_pe_sections } from "../rea-domains/winpe/PeReader.js";
-import { rea_go_pclntab, rea_go_vendor } from "../rea-domains/wasm-evm/GoPwnBridge.js";
-import { rea_wasm_sections, rea_wasm_imports } from "../rea-domains/wasm-evm/WasmInfo.js";
+import { reaplus_flutter_scan, reaplus_flutter_payload } from "../rea-domains/flutter/Flutter.js";
+import { reaplus_apple_macho, reaplus_apple_plist, reaplus_apple_bundle } from "../rea-domains/apple/Apple.js";
+import { reaplus_hap_liste, reaplus_hap_manifest } from "../rea-domains/harmony/Harmony.js";
+import { reaplus_pe_info, reaplus_pe_imports, reaplus_pe_sections } from "../rea-domains/winpe/PeReader.js";
+import { reaplus_go_pclntab, reaplus_go_vendor } from "../rea-domains/wasm-evm/GoPwnBridge.js";
+import { reaplus_wasm_sections, reaplus_wasm_imports } from "../rea-domains/wasm-evm/WasmInfo.js";
 
 // Desteklenen komutlar: analiz üçlüsü + yeni altılı + ortam raporu.
 const KOMUTLAR = [
@@ -66,7 +66,7 @@ function runFlutterCommand(args: string[], json: boolean): void {
     return;
   }
   // İki köprüyü de koş: scan kapıdan dönerse payload denenmez.
-  const tara = rea_flutter_scan(yol);
+  const tara = reaplus_flutter_scan(yol);
   if (!tara.ok) {
     const msg = kopruHata(tara);
     if (json) console.log(JSON.stringify({ ok: false, code: tara.code, reason: msg, path: yol }));
@@ -75,7 +75,7 @@ function runFlutterCommand(args: string[], json: boolean): void {
     return;
   }
   // Payload opsiyoneldir: iz yoksa boş liste ver, komut yine ok döner.
-  const yuk = rea_flutter_payload(yol);
+  const yuk = reaplus_flutter_payload(yol);
   const izler = yuk.ok ? yuk.izler : [];
   if (json) {
     console.log(
@@ -101,7 +101,7 @@ function runAppleCommand(args: string[], json: boolean): void {
     return;
   }
   // Sıralı deneme: her köprü kendi kapısını bilir, ilk ok kazanır.
-  const adaylar = [rea_apple_macho(yol), rea_apple_plist(yol), rea_apple_bundle(yol)];
+  const adaylar = [reaplus_apple_macho(yol), reaplus_apple_plist(yol), reaplus_apple_bundle(yol)];
   const secilen = adaylar.find((a) => a.ok);
   if (!secilen || !secilen.ok) {
     const son = adaylar[adaylar.length - 1];
@@ -130,7 +130,7 @@ function runHapCommand(args: string[], json: boolean): void {
     process.exitCode = 1;
     return;
   }
-  const liste = rea_hap_liste(yol);
+  const liste = reaplus_hap_liste(yol);
   if (!liste.ok) {
     const msg = kopruHata(liste);
     if (json) console.log(JSON.stringify({ ok: false, code: liste.code, reason: msg, path: yol }));
@@ -139,7 +139,7 @@ function runHapCommand(args: string[], json: boolean): void {
     return;
   }
   // Manifest yoksa null basılır, liste başarısı bozulmaz.
-  const man = rea_hap_manifest(yol);
+  const man = reaplus_hap_manifest(yol);
   const manifest = man.ok ? { kaynak: man.kaynak, bundleName: man.bundleName, version: man.version } : null;
   if (json) console.log(JSON.stringify({ ok: true, path: yol, sayi: liste.sayi, dosyalar: liste.dosyalar, manifest }));
   else {
@@ -160,7 +160,7 @@ function runPeCommand(args: string[], json: boolean): void {
     process.exitCode = 1;
     return;
   }
-  const bilgi = rea_pe_info(yol);
+  const bilgi = reaplus_pe_info(yol);
   if (!bilgi.ok) {
     const msg = kopruHata(bilgi);
     if (json) console.log(JSON.stringify({ ok: false, code: bilgi.code, reason: msg, path: yol }));
@@ -169,8 +169,8 @@ function runPeCommand(args: string[], json: boolean): void {
     return;
   }
   // Import/section köprüleri de kapı dönebilir, boş listeye indirgenir.
-  const imp = rea_pe_imports(yol);
-  const sec = rea_pe_sections(yol);
+  const imp = reaplus_pe_imports(yol);
+  const sec = reaplus_pe_sections(yol);
   const dlls = imp.ok ? imp.dlls : [];
   const fonksiyonlar = imp.ok ? imp.fonksiyonlar : [];
   const bolumler = sec.ok ? sec.bolumler : [];
@@ -209,8 +209,8 @@ function runGoCommand(args: string[], json: boolean): void {
     process.exitCode = 1;
     return;
   }
-  const tablo = rea_go_pclntab(yol);
-  const vendor = rea_go_vendor(yol);
+  const tablo = reaplus_go_pclntab(yol);
+  const vendor = reaplus_go_vendor(yol);
   // İkisi de kapıysa Go izi yoktur, ilk hatayı raporla.
   if (!tablo.ok && !vendor.ok) {
     const msg = kopruHata(tablo);
@@ -254,7 +254,7 @@ function runWasm2Command(args: string[], json: boolean): void {
   } catch {
     b64 = girdi;
   }
-  const secs = rea_wasm_sections(b64);
+  const secs = reaplus_wasm_sections(b64);
   if (!secs.ok) {
     if (json) console.log(JSON.stringify({ ok: false, code: secs.code, reason: secs.reason, path: girdi }));
     else console.error(`hata: ${secs.reason}`);
@@ -262,7 +262,7 @@ function runWasm2Command(args: string[], json: boolean): void {
     return;
   }
   // Import tablosu opsiyoneldir: yoksa null basılır.
-  const imps = rea_wasm_imports(b64);
+  const imps = reaplus_wasm_imports(b64);
   const secDet = secs.details as { sections?: unknown; exports?: unknown };
   if (json) {
     console.log(

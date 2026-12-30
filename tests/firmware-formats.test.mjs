@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_rom_inspect, rea_auditlog_inspect, rea_devicetree_inspect, rea_fwimage_inspect } from "../dist/rea-domains/artifact/FirmwareImageTools.js";
+import { reaplus_rom_inspect, reaplus_auditlog_inspect, reaplus_devicetree_inspect, reaplus_fwimage_inspect } from "../dist/rea-domains/artifact/FirmwareImageTools.js";
 
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), "rea-fw-formats-")); });
@@ -17,7 +17,7 @@ describe("console ROM headers", () => {
     const b = Buffer.alloc(16);
     b.write("NES\x1a", 0, "latin1");
     b[4] = 2; b[5] = 1; b[6] = 0; b[7] = 0;
-    const r = rea_rom_inspect(yaz("a.nes", b));
+    const r = reaplus_rom_inspect(yaz("a.nes", b));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "ines");
     assert.equal(r.details.prg_rom_16k, 2);
@@ -27,7 +27,7 @@ describe("console ROM headers", () => {
     const b = Buffer.alloc(0x200);
     b.write("SEGA GENESIS    ", 0x100, "ascii");
     b.write("TEST GAME", 0x120, "ascii");
-    const r = rea_rom_inspect(yaz("a.md", b));
+    const r = reaplus_rom_inspect(yaz("a.md", b));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "genesis");
     assert.match(r.details.console_name, /SEGA/);
@@ -39,14 +39,14 @@ describe("console ROM headers", () => {
     b.write("ATST", 0xac, "ascii");
     b[0xb2] = 0x96;
     b[0xbc] = 3;
-    const r = rea_rom_inspect(yaz("a.gba", b));
+    const r = reaplus_rom_inspect(yaz("a.gba", b));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "gba");
     assert.equal(r.details.title, "TEST");
     assert.equal(r.details.game_code, "ATST");
   });
   it("unknown bytes fail honestly", () => {
-    assert.equal(rea_rom_inspect(yaz("x.bin", Buffer.from("hello world"))).ok, false);
+    assert.equal(reaplus_rom_inspect(yaz("x.bin", Buffer.from("hello world"))).ok, false);
   });
 });
 
@@ -58,7 +58,7 @@ describe("auditd text log", () => {
       "node=test msg=audit(1700000002.333:3): type=SYSCALL",
       "garbage line without audit",
     ].join("\n");
-    const r = rea_auditlog_inspect(yaz("audit.log", Buffer.from(text)));
+    const r = reaplus_auditlog_inspect(yaz("audit.log", Buffer.from(text)));
     assert.equal(r.ok, true);
     assert.equal(r.details.record_count, 3);
     assert.deepEqual(r.details.types, ["SYSCALL", "USER_CMD"]);
@@ -67,7 +67,7 @@ describe("auditd text log", () => {
     assert.equal(r.details.coverage, "auditd-text");
   });
   it("non-audit text fails honestly", () => {
-    assert.equal(rea_auditlog_inspect(yaz("x.log", Buffer.from("just some text\n"))).ok, false);
+    assert.equal(reaplus_auditlog_inspect(yaz("x.log", Buffer.from("just some text\n"))).ok, false);
   });
 });
 
@@ -116,7 +116,7 @@ function dtbFixture() {
 
 describe("devicetree (DTB)", () => {
   it("walks node names and properties", () => {
-    const r = rea_devicetree_inspect(yaz("a.dtb", dtbFixture()));
+    const r = reaplus_devicetree_inspect(yaz("a.dtb", dtbFixture()));
     assert.equal(r.ok, true);
     assert.ok(r.details.nodes.includes(""));
     assert.ok(r.details.nodes.includes("memory"));
@@ -126,7 +126,7 @@ describe("devicetree (DTB)", () => {
   });
   it("truncated DTB fails honestly", () => {
     const full = dtbFixture();
-    const r = rea_devicetree_inspect(yaz("t.dtb", full.subarray(0, full.length - 10)));
+    const r = reaplus_devicetree_inspect(yaz("t.dtb", full.subarray(0, full.length - 10)));
     assert.equal(r.ok, false);
   });
 });
@@ -136,7 +136,7 @@ describe("firmware image headers (UBI / DTBO / Image4)", () => {
     const b = Buffer.alloc(64);
     b.write("UBI#", 0, "ascii");
     b[4] = 1;
-    const r = rea_fwimage_inspect(yaz("a.ubi", b));
+    const r = reaplus_fwimage_inspect(yaz("a.ubi", b));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "ubi-ec");
     assert.equal(r.details.version, 1);
@@ -151,19 +151,19 @@ describe("firmware image headers (UBI / DTBO / Image4)", () => {
     b.writeUInt32BE(32, 20);  // dt_entries_offset
     b.writeUInt32BE(2048, 24); // page_size
     b.writeUInt32BE(32, 28);  // dt_total_size
-    const r = rea_fwimage_inspect(yaz("a.dtbo", b));
+    const r = reaplus_fwimage_inspect(yaz("a.dtbo", b));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "dtbo");
     assert.equal(r.details.total_count, 1);
   });
   it("Image4 DER sequence is header-only", () => {
     const b = Buffer.concat([Buffer.from([0x30, 0x0c]), Buffer.from("IMG4testdata")]);
-    const r = rea_fwimage_inspect(yaz("a.img4", b));
+    const r = reaplus_fwimage_inspect(yaz("a.img4", b));
     assert.equal(r.ok, true);
     assert.equal(r.details.format, "image4");
     assert.equal(r.details.coverage, "der-header-only");
   });
   it("unknown bytes fail honestly", () => {
-    assert.equal(rea_fwimage_inspect(yaz("z.bin", Buffer.from("random-random-bytes"))).ok, false);
+    assert.equal(reaplus_fwimage_inspect(yaz("z.bin", Buffer.from("random-random-bytes"))).ok, false);
   });
 });

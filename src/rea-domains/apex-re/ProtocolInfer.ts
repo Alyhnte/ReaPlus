@@ -4,9 +4,9 @@
 // and text/encrypted payloads — generating ready-to-use Kaitai Struct (.ksy) & Wireshark Lua dissectors.
 import fs from "node:fs";
 import { crc32Buffer } from "../binary-intel/BinaryIntel.js";
-import { rea_pcap_streams_ja3 } from "../re-workbench/DeepDomainUpgrades.js";
+import { reaplus_pcap_streams_ja3 } from "../re-workbench/DeepDomainUpgrades.js";
 
-export const PROTOCOL_INFER_TOOLS = ["rea_protocol_infer"] as const;
+export const PROTOCOL_INFER_TOOLS = ["reaplus_protocol_infer"] as const;
 
 export interface InferredField {
   name: string;
@@ -142,7 +142,7 @@ function generateWiresharkLua(protoName: string, fields: InferredField[], defaul
   return lines.join("\n");
 }
 
-export function rea_protocol_infer(opts: {
+export function reaplus_protocol_infer(opts: {
   samples?: string[];
   pcap_path?: string;
   encoding?: "auto" | "hex" | "base64";
@@ -158,7 +158,7 @@ export function rea_protocol_infer(opts: {
       if (b && b.length > 0) buffers.push(b);
     }
   } else if (opts.pcap_path && fs.existsSync(opts.pcap_path)) {
-    const pcapRes = rea_pcap_streams_ja3(opts.pcap_path, { max_streams: 32 });
+    const pcapRes = reaplus_pcap_streams_ja3(opts.pcap_path, { max_streams: 32 });
     if (pcapRes.ok && Array.isArray(pcapRes.details.tcp_streams)) {
       for (const st of pcapRes.details.tcp_streams) {
         if (st.preview) {
@@ -379,7 +379,7 @@ export function rea_protocol_infer(opts: {
 
   return {
     ok: true as const,
-    tool: "rea_protocol_infer" as const,
+    tool: "reaplus_protocol_infer" as const,
     summary: `Inferred '${protoName}' from ${buffers.length} sample(s) (${minLen}-${maxLen}B): ${fields.length} field(s)${foundLength ? ", length-prefixed" : ""}${foundSeq ? ", sequence-numbered" : ""}${crcTrailer ? `, CRC32(${crcTrailer})` : ""}${tlv.detected ? ", TLV" : ""}.`,
     details: {
       protocol_name: protoName,

@@ -3,7 +3,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import frida from "frida";
-import { FRIDA_API_TOOLS, rea_frida_api } from "../dist/rea-domains/frida-plus/ApiTracer.js";
+import { FRIDA_API_TOOLS, reaplus_frida_api } from "../dist/rea-domains/frida-plus/ApiTracer.js";
 // Hedef: etkileşimsiz GUI, spawn sonrası canlı kalır.
 const NOTEPAD = "C:\\Windows\\System32\\notepad.exe";
 // Kısa bekleme (init otursun, flaky attach önlenir).
@@ -21,14 +21,14 @@ async function hedefOldur(dev, pid) { try { await dev.kill(pid); } catch { /* za
 async function canliMi(dev, pid) { const l = await dev.enumerateProcesses(); return l.some((p) => p.pid === pid); }
 const HEX = /^0x[0-9a-f]+$/i;
 describe("frida-api katalog", () => {
-  // rea_ önekli araç listelenir.
-  it("rea_frida_api aracını listeler", () => {
-    assert.ok(FRIDA_API_TOOLS.includes("rea_frida_api"));
+  // reaplus_ önekli araç listelenir.
+  it("reaplus_frida_api aracını listeler", () => {
+    assert.ok(FRIDA_API_TOOLS.includes("reaplus_frida_api"));
   });
   // Boş pid kapıdan döner.
   it("boş pid unsupported", async () => {
-    assert.equal((await rea_frida_api(0)).code, "capability_unsupported");
-    assert.equal((await rea_frida_api(-1)).code, "capability_unsupported");
+    assert.equal((await reaplus_frida_api(0)).code, "capability_unsupported");
+    assert.equal((await reaplus_frida_api(-1)).code, "capability_unsupported");
   });
 });
 describe("frida-api canlı hedef (notepad)", () => {
@@ -36,7 +36,7 @@ describe("frida-api canlı hedef (notepad)", () => {
   it("default iz boş dönmez (CreateFileW tetiklenir)", async () => {
     const { dev, pid } = await hedefAc();
     try {
-      const r = await rea_frida_api(pid, "*", 200, 1200);
+      const r = await reaplus_frida_api(pid, "*", 200, 1200);
       assert.equal(r.ok, true);
       assert.ok(r.sayi >= 1);
       assert.ok(r.cagrilar.length >= 1);
@@ -47,7 +47,7 @@ describe("frida-api canlı hedef (notepad)", () => {
   it("arg formatı hex + tid + retval", async () => {
     const { dev, pid } = await hedefAc();
     try {
-      const r = await rea_frida_api(pid, "kernel32.dll", 200, 1200);
+      const r = await reaplus_frida_api(pid, "kernel32.dll", 200, 1200);
       assert.equal(r.ok, true);
       const ilk = r.cagrilar[0];
       assert.equal(ilk.args.length, 4);
@@ -60,7 +60,7 @@ describe("frida-api canlı hedef (notepad)", () => {
   it("limit saygısı (5)", async () => {
     const { dev, pid } = await hedefAc();
     try {
-      const r = await rea_frida_api(pid, "*", 5, 1200);
+      const r = await reaplus_frida_api(pid, "*", 5, 1200);
       assert.equal(r.ok, true);
       assert.ok(r.cagrilar.length >= 1);
       assert.ok(r.cagrilar.length <= 5);
@@ -70,7 +70,7 @@ describe("frida-api canlı hedef (notepad)", () => {
   it("kernel32 izi api isimleri taşır", async () => {
     const { dev, pid } = await hedefAc();
     try {
-      const r = await rea_frida_api(pid, "kernel32.dll", 50, 1200);
+      const r = await reaplus_frida_api(pid, "kernel32.dll", 50, 1200);
       assert.equal(r.ok, true);
       assert.ok(r.cagrilar.every((c) => typeof c.api === "string" && c.api.length > 0));
       assert.ok(r.cagrilar.some((c) => c.api === "CreateFileW" || c.api === "GetTickCount"));
@@ -80,7 +80,7 @@ describe("frida-api canlı hedef (notepad)", () => {
   it("hedefi öldürmez (iz sonrası canlı)", async () => {
     const { dev, pid } = await hedefAc();
     try {
-      const r = await rea_frida_api(pid, "*", 20, 800);
+      const r = await reaplus_frida_api(pid, "*", 20, 800);
       assert.equal(r.ok, true);
       assert.equal(await canliMi(dev, pid), true);
     } finally { await hedefOldur(dev, pid); }

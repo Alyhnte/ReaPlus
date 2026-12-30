@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { hashFileSha256 } from "./ProjectCache.js";
 
-export const KNOWLEDGE_BASE_TOOLS = ["rea_kb_annotate", "rea_kb_export"] as const;
+export const KNOWLEDGE_BASE_TOOLS = ["reaplus_kb_annotate", "reaplus_kb_export"] as const;
 
 export interface KbAnnotation {
   address: string;
@@ -92,7 +92,7 @@ function saveKb(doc: KbDocument, env: NodeJS.ProcessEnv = process.env): string {
   return fp;
 }
 
-export function rea_kb_annotate(
+export function reaplus_kb_annotate(
   opts: {
     target: string;
     action?: "upsert" | "get" | "list" | "delete" | "summary" | "clear";
@@ -119,7 +119,7 @@ export function rea_kb_annotate(
     saveKb(doc, env);
     return {
       ok: true as const,
-      tool: "rea_kb_annotate",
+      tool: "reaplus_kb_annotate",
       summary: `Cleared ${count} annotation(s) for ${doc.target_name} (${doc.sha256.slice(0, 12)}).`,
       details: { sha256: doc.sha256, target_name: doc.target_name, cleared: count },
     };
@@ -155,7 +155,7 @@ export function rea_kb_annotate(
     const savedPath = saveKb(doc, env);
     return {
       ok: true as const,
-      tool: "rea_kb_annotate",
+      tool: "reaplus_kb_annotate",
       summary: `Saved KB annotation at ${normAddr}${entry.name ? ` (${entry.name})` : ""} for ${doc.target_name} (${Object.keys(doc.annotations).length} total).`,
       details: { sha256: doc.sha256, target_name: doc.target_name, kb_file: savedPath, annotation: entry, total_annotations: Object.keys(doc.annotations).length },
     };
@@ -172,7 +172,7 @@ export function rea_kb_annotate(
     }
     return {
       ok: true as const,
-      tool: "rea_kb_annotate",
+      tool: "reaplus_kb_annotate",
       summary: existed ? `Deleted annotation at ${normAddr}.` : `No annotation existed at ${normAddr}.`,
       details: { sha256: doc.sha256, deleted: existed, address: normAddr, total_annotations: Object.keys(doc.annotations).length },
     };
@@ -185,7 +185,7 @@ export function rea_kb_annotate(
     const entry = doc.annotations[normAddr] ?? null;
     return {
       ok: true as const,
-      tool: "rea_kb_annotate",
+      tool: "reaplus_kb_annotate",
       summary: entry ? `Found annotation at ${normAddr}${entry.name ? ` (${entry.name})` : ""}.` : `No annotation at ${normAddr}.`,
       details: { sha256: doc.sha256, target_name: doc.target_name, annotation: entry },
     };
@@ -214,7 +214,7 @@ export function rea_kb_annotate(
 
   return {
     ok: true as const,
-    tool: "rea_kb_annotate",
+    tool: "reaplus_kb_annotate",
     summary: `Knowledge base for ${doc.target_name} (${doc.sha256.slice(0, 12)}): ${items.length} matching annotation(s) (${Object.keys(doc.annotations).length} total).`,
     details: {
       sha256: doc.sha256,
@@ -230,7 +230,7 @@ function pyStr(s: string): string {
   return JSON.stringify(s);
 }
 
-export function rea_kb_export(
+export function reaplus_kb_export(
   opts: { target: string; format: "ghidra" | "ida" | "x64dbg" | "radare2" | "markdown" | "json"; module_name?: string },
   env: NodeJS.ProcessEnv = process.env,
 ) {
@@ -345,7 +345,7 @@ export function rea_kb_export(
 
   return {
     ok: true as const,
-    tool: "rea_kb_export",
+    tool: "reaplus_kb_export",
     summary: `Exported ${items.length} KB annotation(s) for ${doc.target_name} as ${fmt} (${pyStr(fileExt)}).`,
     details: {
       sha256: doc.sha256,

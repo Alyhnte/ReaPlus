@@ -40,28 +40,28 @@ describe("workspaceRoot kok cozumleme", () => {
   });
 
   it("goreli yol cwd'ye gore cozulur", () => {
-    const r = applyWorkspaceRoot("rea_pe_info", { path: join("sub", "ic.bin") }, envKok(), kok);
+    const r = applyWorkspaceRoot("reaplus_pe_info", { path: join("sub", "ic.bin") }, envKok(), kok);
     assert.equal(r.path, gercek(join(kok, "sub", "ic.bin")));
   });
 
   it(".. ile kacis reddedilir", () => {
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join("..", "outside", "dis.bin") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join("..", "outside", "dis.bin") }, envKok(), kok));
     reddet(() => resolveWorkspacePath(join(kok, "..", "outside", "dis.bin"), "read", envKok(), kok));
   });
 
   it("prefix kardesi kok sayilmaz", () => {
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(kardes, "kardes.bin") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(kardes, "kardes.bin") }, envKok(), kok));
   });
 
   it("junction uzerinden kacis realpath ile yakalanir", (t) => {
     if (!baglantiHazir) return t.skip("junction olusturulamadi");
-    reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(kok, "kacis", "dis.bin") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(kok, "kacis", "dis.bin") }, envKok(), kok));
   });
 
   it("birden cok kok delimiter ile desteklenir", () => {
     const env = { REA_WORKSPACE_ROOT: kok + delimiter + kok2 };
     assert.equal(getWorkspaceRoots(env, kok).length, 2);
-    const r = applyWorkspaceRoot("rea_pe_info", { path: join(kok2, "iki.bin") }, env, kok);
+    const r = applyWorkspaceRoot("reaplus_pe_info", { path: join(kok2, "iki.bin") }, env, kok);
     assert.equal(r.path, gercek(join(kok2, "iki.bin")));
   });
 
@@ -86,50 +86,50 @@ describe("workspaceRoot kok cozumleme", () => {
 
 describe("workspaceRoot parametre siniflari", () => {
   it("apk_path okuma, dir dizin, eski/yeni okuma uygulanir", () => {
-    reddet(() => applyWorkspaceRoot("rea_jadx_manifest", { apk_path: join(dis, "dis.bin") }, envKok(), kok));
-    reddet(() => applyWorkspaceRoot("rea_jadx_methods", { dir: dis }, envKok(), kok));
-    assert.equal(applyWorkspaceRoot("rea_jadx_methods", { dir: kok }, envKok(), kok).dir, gercek(kok));
-    reddet(() => applyWorkspaceRoot("rea_ghidra_vt", { eski: join(kok, "sub", "ic.bin"), yeni: join(dis, "dis.bin") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_jadx_manifest", { apk_path: join(dis, "dis.bin") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_jadx_methods", { dir: dis }, envKok(), kok));
+    assert.equal(applyWorkspaceRoot("reaplus_jadx_methods", { dir: kok }, envKok(), kok).dir, gercek(kok));
+    reddet(() => applyWorkspaceRoot("reaplus_ghidra_vt", { eski: join(kok, "sub", "ic.bin"), yeni: join(dis, "dis.bin") }, envKok(), kok));
   });
 
   it("elf layout dosya okur: kok ici kabul, disi ret", () => {
-    assert.equal(applyWorkspaceRoot("rea_pwn_elf_layout", { path: join(kok, "sub", "ic.bin") }, envKok(), kok).path, gercek(join(kok, "sub", "ic.bin")));
-    reddet(() => applyWorkspaceRoot("rea_pwn_elf_layout", { path: join(dis, "dis.bin") }, envKok(), kok));
+    assert.equal(applyWorkspaceRoot("reaplus_pwn_elf_layout", { path: join(kok, "sub", "ic.bin") }, envKok(), kok).path, gercek(join(kok, "sub", "ic.bin")));
+    reddet(() => applyWorkspaceRoot("reaplus_pwn_elf_layout", { path: join(dis, "dis.bin") }, envKok(), kok));
   });
 
   it("dizin path araclari koku ve icini kabul eder, disi reddeder", () => {
-    for (const arac of ["rea_apple_bundle", "rea_apk_splits", "rea_fs_snapshot", "rea_js_require", "rea_scan_repo"]) {
+    for (const arac of ["reaplus_apple_bundle", "reaplus_apk_splits", "reaplus_fs_snapshot", "reaplus_js_require", "reaplus_scan_repo"]) {
       assert.equal(applyWorkspaceRoot(arac, { path: kok }, envKok(), kok).path, gercek(kok), arac);
       reddet(() => applyWorkspaceRoot(arac, { path: dis }, envKok(), kok));
     }
   });
 
   it("yazma hedefi ebeveyn uzerinden dogrulanir", (t) => {
-    const ic = applyWorkspaceRoot("rea_upx_unpack", { path: join(kok, "sub", "ic.bin"), out: join(kok, "sub", "yeni", "out.bin") }, envKok(), kok);
+    const ic = applyWorkspaceRoot("reaplus_upx_unpack", { path: join(kok, "sub", "ic.bin"), out: join(kok, "sub", "yeni", "out.bin") }, envKok(), kok);
     assert.equal(ic.out, join(gercek(join(kok, "sub")), "yeni", "out.bin"));
-    reddet(() => applyWorkspaceRoot("rea_upx_unpack", { path: join(kok, "sub", "ic.bin"), out: join(dis, "out.bin") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_upx_unpack", { path: join(kok, "sub", "ic.bin"), out: join(dis, "out.bin") }, envKok(), kok));
     if (!baglantiHazir) return t.skip("junction olusturulamadi");
-    reddet(() => applyWorkspaceRoot("rea_upx_unpack", { path: join(kok, "sub", "ic.bin"), out: join(kok, "kacis", "out.bin") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_upx_unpack", { path: join(kok, "sub", "ic.bin"), out: join(kok, "kacis", "out.bin") }, envKok(), kok));
   });
 
   it("atlanan araclar ve cmd/url/sinif degismez", () => {
-    for (const arac of ["rea_managed_import", "rea_firmware_handoff"]) {
+    for (const arac of ["reaplus_managed_import", "reaplus_firmware_handoff"]) {
       assert.equal(applyWorkspaceRoot(arac, { path: join(dis, "dis.bin") }, envKok(), kok).path, join(dis, "dis.bin"), arac);
     }
-    assert.equal(applyWorkspaceRoot("rea_managed_verify", { path: join(dis, "dis.bin"), beklenen: "x" }, envKok(), kok).path, join(dis, "dis.bin"));
-    assert.equal(applyWorkspaceRoot("rea_process_run", { cmd: "..\\evil.exe --x" }, envKok(), kok).cmd, "..\\evil.exe --x");
-    const r = applyWorkspaceRoot("rea_jadx_decompile", { apk_path: join(kok, "sub", "ic.bin"), sinif: "../DisSinif", out: join(kok, "out") }, envKok(), kok);
+    assert.equal(applyWorkspaceRoot("reaplus_managed_verify", { path: join(dis, "dis.bin"), beklenen: "x" }, envKok(), kok).path, join(dis, "dis.bin"));
+    assert.equal(applyWorkspaceRoot("reaplus_process_run", { cmd: "..\\evil.exe --x" }, envKok(), kok).cmd, "..\\evil.exe --x");
+    const r = applyWorkspaceRoot("reaplus_jadx_decompile", { apk_path: join(kok, "sub", "ic.bin"), sinif: "../DisSinif", out: join(kok, "out") }, envKok(), kok);
     assert.equal(r.sinif, "../DisSinif");
-    const b = applyWorkspaceRoot("rea_browser_shot", { url: "https://ornek.invalid/../x", out: join(kok, "s.png") }, envKok(), kok);
+    const b = applyWorkspaceRoot("reaplus_browser_shot", { url: "https://ornek.invalid/../x", out: join(kok, "s.png") }, envKok(), kok);
     assert.equal(b.url, "https://ornek.invalid/../x");
   });
 
   it("kayit JSON ise dokunulmaz, mevcut dosya ise okuma kurali uygulanir", () => {
-    const j = applyWorkspaceRoot("rea_ghidra_trace", { path: join(kok, "sub", "ic.bin"), kayit: '{"401000":"aa"}' }, envKok(), kok);
+    const j = applyWorkspaceRoot("reaplus_ghidra_trace", { path: join(kok, "sub", "ic.bin"), kayit: '{"401000":"aa"}' }, envKok(), kok);
     assert.equal(j.kayit, '{"401000":"aa"}');
-    const f = applyWorkspaceRoot("rea_ghidra_trace", { path: join(kok, "sub", "ic.bin"), kayit: join(kok, "kayit.json") }, envKok(), kok);
+    const f = applyWorkspaceRoot("reaplus_ghidra_trace", { path: join(kok, "sub", "ic.bin"), kayit: join(kok, "kayit.json") }, envKok(), kok);
     assert.equal(f.kayit, gercek(join(kok, "kayit.json")));
-    reddet(() => applyWorkspaceRoot("rea_ghidra_trace", { path: join(kok, "sub", "ic.bin"), kayit: join(dis, "kayit.json") }, envKok(), kok));
+    reddet(() => applyWorkspaceRoot("reaplus_ghidra_trace", { path: join(kok, "sub", "ic.bin"), kayit: join(dis, "kayit.json") }, envKok(), kok));
   });
 
   it("conduit adlari open_target/debug_open ayni merkezi kurala girer", () => {
@@ -145,8 +145,8 @@ describe("workspaceRoot parametre siniflari", () => {
 
   it("kok tanimsizsa davranis aynen korunur", () => {
     const girdi = { path: join("goreli", "dis.bin"), out: "..\\cikti.bin" };
-    assert.deepEqual(applyWorkspaceRoot("rea_upx_unpack", girdi, {}, kok), girdi);
-    assert.deepEqual(applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, { REA_WORKSPACE_ROOT: "" }, kok), { path: join(dis, "dis.bin") });
+    assert.deepEqual(applyWorkspaceRoot("reaplus_upx_unpack", girdi, {}, kok), girdi);
+    assert.deepEqual(applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, { REA_WORKSPACE_ROOT: "" }, kok), { path: join(dis, "dis.bin") });
     assert.deepEqual(getWorkspaceRoots({}, kok), []);
   });
 });
@@ -159,10 +159,10 @@ describe("registerReaTools workspace zarfi", () => {
     const onceki = process.env.REA_WORKSPACE_ROOT;
     process.env.REA_WORKSPACE_ROOT = kok;
     try {
-      const disR = await araclar.get("rea_scan_repo")({ path: dis });
+      const disR = await araclar.get("reaplus_scan_repo")({ path: dis });
       assert.equal(disR.isError, true);
       assert.equal(JSON.parse(disR.content[0].text).ok, false);
-      const icR = await araclar.get("rea_scan_repo")({ path: kok });
+      const icR = await araclar.get("reaplus_scan_repo")({ path: kok });
       assert.notEqual(icR.isError, true);
     } finally {
       if (onceki === undefined) delete process.env.REA_WORKSPACE_ROOT; else process.env.REA_WORKSPACE_ROOT = onceki;
@@ -173,7 +173,7 @@ describe("registerReaTools workspace zarfi", () => {
     const onceki = process.env.REA_WORKSPACE_ROOT;
     delete process.env.REA_WORKSPACE_ROOT;
     try {
-      const r = await araclar.get("rea_scan_repo")({ path: dis });
+      const r = await araclar.get("reaplus_scan_repo")({ path: dis });
       assert.notEqual(r.isError, true);
     } finally {
       if (onceki !== undefined) process.env.REA_WORKSPACE_ROOT = onceki;
@@ -193,14 +193,14 @@ describe("roots daraltma baglantisi (modern MRTR deposu)", () => {
       );
       assert.equal(alt.status, "ok");
       assert.deepEqual(getWorkspaceRoots(env, kok), [gercek(join(kok, "sub"))]);
-      reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(kok, "kayit.json") }, env, kok));
+      reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(kok, "kayit.json") }, env, kok));
       const ayrik = await refreshRootsFromInputResponses(
         { [MODERN_ROOTS_REQUEST_KEY]: { roots: [{ uri: href(dis) }] } },
         { enabled: true },
       );
       assert.equal(ayrik.status, "ok");
       assert.deepEqual(getWorkspaceRoots(env, kok), [gercek(kok)], "ayrik kok env sinirini dusuremez");
-      reddet(() => applyWorkspaceRoot("rea_pe_info", { path: join(dis, "dis.bin") }, env, kok));
+      reddet(() => applyWorkspaceRoot("reaplus_pe_info", { path: join(dis, "dis.bin") }, env, kok));
     } finally {
       clearClientRoots();
     }

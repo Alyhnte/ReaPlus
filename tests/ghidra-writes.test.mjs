@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  rea_ghidra_apply_signature,
-  rea_ghidra_define_type,
-  rea_ghidra_batch_decompile,
+  reaplus_ghidra_apply_signature,
+  reaplus_ghidra_define_type,
+  reaplus_ghidra_batch_decompile,
   ghidraSignatureScript,
   ghidraDefineTypeScript,
 } from "../dist/rea-domains/ghidra/GhidraBridge.js";
@@ -17,11 +17,11 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
 describe("signature validation happens before any headless run", () => {
   it("rejects a bad address", () => {
-    const r = rea_ghidra_apply_signature("hedef.bin", "not-an-addr", "int foo()");
+    const r = reaplus_ghidra_apply_signature("hedef.bin", "not-an-addr", "int foo()");
     assert.equal(r.ok, false);
   });
   it("rejects a signature with statement separators", () => {
-    const r = rea_ghidra_apply_signature("hedef.bin", "0x401000", "int foo(); system(1)");
+    const r = reaplus_ghidra_apply_signature("hedef.bin", "0x401000", "int foo(); system(1)");
     assert.equal(r.ok, false);
   });
   it("generated script carries the address and prototype", () => {
@@ -39,27 +39,27 @@ describe("data type definition validation", () => {
     assert.match(s, /Structure|addField/i);
   });
   it("unknown kind is rejected", () => {
-    const r = rea_ghidra_define_type("hedef.bin", JSON.stringify({ kind: "galaxy", name: "X" }));
+    const r = reaplus_ghidra_define_type("hedef.bin", JSON.stringify({ kind: "galaxy", name: "X" }));
     assert.equal(r.ok, false);
   });
   it("malformed JSON is rejected", () => {
-    const r = rea_ghidra_define_type("hedef.bin", "{nope");
+    const r = reaplus_ghidra_define_type("hedef.bin", "{nope");
     assert.equal(r.ok, false);
   });
 });
 
 describe("batch decompile bounds", () => {
   it("empty address list is rejected", () => {
-    const r = rea_ghidra_batch_decompile("hedef.bin", JSON.stringify([]));
+    const r = reaplus_ghidra_batch_decompile("hedef.bin", JSON.stringify([]));
     assert.equal(r.ok, false);
   });
   it("more than 50 addresses is rejected", () => {
     const many = JSON.stringify(Array.from({ length: 51 }, (_, i) => `0x${(0x401000 + i).toString(16)}`));
-    const r = rea_ghidra_batch_decompile("hedef.bin", many);
+    const r = reaplus_ghidra_batch_decompile("hedef.bin", many);
     assert.equal(r.ok, false);
   });
   it("missing Ghidra gates before any run", () => {
-    const r = rea_ghidra_batch_decompile("hedef.bin", JSON.stringify(["0x401000"]));
+    const r = reaplus_ghidra_batch_decompile("hedef.bin", JSON.stringify(["0x401000"]));
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });

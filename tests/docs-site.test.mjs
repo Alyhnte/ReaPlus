@@ -30,14 +30,14 @@ const SAYFALAR = [
 // PROMPTS.md'de geçmesi zorunlu gerçek araç/iz adları (TOOLS.md'de doğrulanmış
 // adlar + repo-içi gerçek dosyalar; uydurma ad YOK).
 const GEREKLI_TERIMLER = [
-  "rea_investigate",
-  "rea_jadx_manifest",
-  "rea_behavior_timeline",
-  "rea_scan_repo",
-  "rea_pdb_yolu",
-  "rea_bindiff_karsilastir",
-  "rea_pcap_oku",
-  "rea_android_dinamik_recete",
+  "reaplus_investigate",
+  "reaplus_jadx_manifest",
+  "reaplus_behavior_timeline",
+  "reaplus_scan_repo",
+  "reaplus_pdb_yolu",
+  "reaplus_bindiff_karsilastir",
+  "reaplus_pcap_oku",
+  "reaplus_android_dinamik_recete",
   "fuzz-parsers",
   "perf-budget",
 ];

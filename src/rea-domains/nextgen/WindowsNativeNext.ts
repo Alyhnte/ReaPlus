@@ -1,19 +1,19 @@
 // rea-domains/nextgen/WindowsNativeNext.ts:
 // Zero-dep offline Windows & Native NextGen RE tools (Tier 1 + Tier 2):
-//   - rea_minidump_inspect: Windows Minidump (.dmp MDMP) streams, modules, threads, crash module resolution
-//   - rea_packer_identify: 20+ static PE/ELF packers/protectors/installers + EP/section entropy scoring
-//   - rea_legacy_native_inspect: AutoIt, AutoHotkey, Delphi/C++Builder DFM, VB5/VB6, Nuitka, Squirrel.Windows
-//   - rea_raw_bytes_inspect: Bounded file-offset hex+ASCII dump, window entropy & wildcard byte search
+//   - reaplus_minidump_inspect: Windows Minidump (.dmp MDMP) streams, modules, threads, crash module resolution
+//   - reaplus_packer_identify: 20+ static PE/ELF packers/protectors/installers + EP/section entropy scoring
+//   - reaplus_legacy_native_inspect: AutoIt, AutoHotkey, Delphi/C++Builder DFM, VB5/VB6, Nuitka, Squirrel.Windows
+//   - reaplus_raw_bytes_inspect: Bounded file-offset hex+ASCII dump, window entropy & wildcard byte search
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { dumpInfo, findRustMem } from "../memory/RustMemory.js";
 import { peBaslikOku } from "../winpe/PeReader.js";
 
 export const WINDOWS_NATIVE_NEXT_TOOLS = [
-  "rea_minidump_inspect",
-  "rea_packer_identify",
-  "rea_legacy_native_inspect",
-  "rea_raw_bytes_inspect",
+  "reaplus_minidump_inspect",
+  "reaplus_packer_identify",
+  "reaplus_legacy_native_inspect",
+  "reaplus_raw_bytes_inspect",
 ] as const;
 
 const MAX_READ_BYTES = 32 * 1024 * 1024;
@@ -61,7 +61,7 @@ function shannon(buf: Buffer): number {
 }
 
 // ---------------------------------------------------------------------------
-// 1. rea_minidump_inspect: Windows Minidump (.dmp MDMP) offline inspector
+// 1. reaplus_minidump_inspect: Windows Minidump (.dmp MDMP) offline inspector
 // ---------------------------------------------------------------------------
 
 const MDMP_STREAM_NAMES: Record<number, string> = {
@@ -110,7 +110,7 @@ function readMinidumpString(buf: Buffer, rva: number): string {
   return buf.subarray(rva + 4, rva + 4 + byteLen).toString("utf16le").replace(/\0+$/, "");
 }
 
-export function rea_minidump_inspect(yol: string, moduleLimit = 64) {
+export function reaplus_minidump_inspect(yol: string, moduleLimit = 64) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -210,7 +210,7 @@ export function rea_minidump_inspect(yol: string, moduleLimit = 64) {
 
   return {
     ok: true as const,
-    tool: "rea_minidump_inspect" as const,
+    tool: "reaplus_minidump_inspect" as const,
     summary: `MDMP streams=${streams.length} modules=${modules.length} threads=${threadCount}${exception ? ` exception=${String(exception.code_name)}` : ""}`,
     details: {
       version,
@@ -233,8 +233,8 @@ export function rea_minidump_inspect(yol: string, moduleLimit = 64) {
  * its whole-file view of modules, threads and regions is added as `details.rust`
  * (or `details.rust_error`). Without the binary the result is unchanged.
  */
-export async function rea_minidump_inspect_native(yol: string, moduleLimit = 64) {
-  const sonuc = rea_minidump_inspect(yol, moduleLimit);
+export async function reaplus_minidump_inspect_native(yol: string, moduleLimit = 64) {
+  const sonuc = reaplus_minidump_inspect(yol, moduleLimit);
   if (!sonuc.ok || !findRustMem()) return sonuc;
   const rust = await dumpInfo({ path: yol });
   if (!rust.ok) return { ...sonuc, details: { ...sonuc.details, rust_error: { code: rust.code, reason: rust.reason } } };
@@ -255,7 +255,7 @@ export async function rea_minidump_inspect_native(yol: string, moduleLimit = 64)
 }
 
 // ---------------------------------------------------------------------------
-// 2. rea_packer_identify: 20+ PE/ELF static packers, protectors & installers
+// 2. reaplus_packer_identify: 20+ PE/ELF static packers, protectors & installers
 // ---------------------------------------------------------------------------
 
 interface PackerHit {
@@ -266,7 +266,7 @@ interface PackerHit {
   suggested_action: string;
 }
 
-export function rea_packer_identify(yol: string) {
+export function reaplus_packer_identify(yol: string) {
   const oku = okuSinirli(yol, 24 * 1024 * 1024);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -308,7 +308,7 @@ export function rea_packer_identify(yol: string) {
 
   // Packers & Protectors
   if (hasSec(/^UPX[0-2!]$/i) || txt.includes("UPX!")) {
-    add("UPX", "packer", "high", ["UPX section/marker"], "Run rea_upx_unpack on a copy");
+    add("UPX", "packer", "high", ["UPX section/marker"], "Run reaplus_upx_unpack on a copy");
   }
   if (hasSec(/^\.vmp[0-9]?$/i) || txt.includes("VMProtect")) {
     add("VMProtect", "protector", "high", ["VMProtect section/signature"], "Inspect virtualization stubs; consider dynamic OEP dump in VM");
@@ -320,10 +320,10 @@ export function rea_packer_identify(yol: string) {
     add("ASPack", "packer", "high", ["ASPack section"], "Dump at OEP after POPAD/tail jump");
   }
   if (hasSec(/^\.MPRESS[12]$/i)) {
-    add("MPRESS", "packer", "high", [".MPRESS section"], "Run rea_unpack_hunt / OEP dump");
+    add("MPRESS", "packer", "high", [".MPRESS section"], "Run reaplus_unpack_hunt / OEP dump");
   }
   if (hasSec(/^PEC2/i) || txt.includes("PECompact")) {
-    add("PECompact", "packer", "high", ["PEC2/PECompact marker"], "Run rea_unpack_hunt / OEP dump");
+    add("PECompact", "packer", "high", ["PEC2/PECompact marker"], "Run reaplus_unpack_hunt / OEP dump");
   }
   if (hasSec(/^\.enigma[12]?$/i) || txt.includes("Enigma Protector")) {
     add("Enigma Protector", "protector", "high", [".enigma section/marker"], "Dynamic VM dump with anti-debug bypass");
@@ -332,7 +332,7 @@ export function rea_packer_identify(yol: string) {
     add("Classic Packer (Petite/MEW/FSG)", "packer", "high", ["known packer section name"], "Static stub trace or OEP dump");
   }
   if (txt.includes("ConfuserEx") || txt.includes("Confuser.Core")) {
-    add("ConfuserEx (.NET)", "protector", "high", ["ConfuserEx attribute/marker"], "Inspect with rea_dotnet_metadata / de4dot");
+    add("ConfuserEx (.NET)", "protector", "high", ["ConfuserEx attribute/marker"], "Inspect with reaplus_dotnet_metadata / de4dot");
   }
   if (txt.includes(".NET Reactor") || txt.includes("Eziriz")) {
     add(".NET Reactor", "protector", "high", ["Eziriz/.NET Reactor marker"], "Inspect CLR metadata + dynamic assembly dump");
@@ -348,19 +348,19 @@ export function rea_packer_identify(yol: string) {
     add("Inno Setup", "installer", "high", ["Inno Setup signature"], "Unpack with innoextract before static analysis");
   }
   if (buf.includes(Buffer.from([0x4d, 0x45, 0x49, 0x0c, 0x0b, 0x0a, 0x0b, 0x0e]))) {
-    add("PyInstaller", "bundler", "high", ["MEI CArchive cookie"], "Run rea_wheel_inspect for PyInstaller TOC");
+    add("PyInstaller", "bundler", "high", ["MEI CArchive cookie"], "Run reaplus_wheel_inspect for PyInstaller TOC");
   }
   if (txt.includes("NUITKA_ONEFILE_PARENT") || txt.includes("__nuitka_version__") || txt.includes("nuitka_onefile")) {
-    add("Nuitka", "bundler", "high", ["Nuitka onefile/runtime marker"], "Run rea_legacy_native_inspect");
+    add("Nuitka", "bundler", "high", ["Nuitka onefile/runtime marker"], "Run reaplus_legacy_native_inspect");
   }
   if (txt.includes("AU3!EA06") || txt.includes("AU3!EA05") || txt.includes(">AUTOIT SCRIPT<")) {
-    add("AutoIt Compiled", "bundler", "high", ["AU3!EA05/EA06 marker"], "Run rea_legacy_native_inspect");
+    add("AutoIt Compiled", "bundler", "high", ["AU3!EA05/EA06 marker"], "Run reaplus_legacy_native_inspect");
   }
   if (txt.includes(">AUTOHOTKEY SCRIPT<") || txt.includes(">AHK WITH ICON<")) {
-    add("AutoHotkey Compiled", "bundler", "high", ["AHK script resource marker"], "Run rea_legacy_native_inspect");
+    add("AutoHotkey Compiled", "bundler", "high", ["AHK script resource marker"], "Run reaplus_legacy_native_inspect");
   }
   if (txt.includes("Squirrel.Windows") || (txt.includes("Update.exe") && txt.includes("RELEASES"))) {
-    add("Squirrel.Windows", "installer", "medium", ["Squirrel/RELEASES markers"], "Run rea_legacy_native_inspect");
+    add("Squirrel.Windows", "installer", "medium", ["Squirrel/RELEASES markers"], "Run reaplus_legacy_native_inspect");
   }
 
   const overallEntropy = shannon(buf);
@@ -368,7 +368,7 @@ export function rea_packer_identify(yol: string) {
 
   return {
     ok: true as const,
-    tool: "rea_packer_identify" as const,
+    tool: "reaplus_packer_identify" as const,
     summary: hits.length > 0
       ? `detected=${hits.map((h) => h.name).join(",")} entropy=${overallEntropy}`
       : `no known signature (entropy=${overallEntropy}, likely_packed=${packedLikely})`,
@@ -387,7 +387,7 @@ export function rea_packer_identify(yol: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. rea_legacy_native_inspect: AutoIt/AHK, Delphi DFM, VB5/VB6, Nuitka, Squirrel
+// 3. reaplus_legacy_native_inspect: AutoIt/AHK, Delphi DFM, VB5/VB6, Nuitka, Squirrel
 // ---------------------------------------------------------------------------
 
 // Amiga Hunk executable (0x000003F3) parser & code-hunk extractor (#14932)
@@ -500,7 +500,7 @@ export function parseAmigaHunk(buf: Buffer): Record<string, unknown> | null {
   };
 }
 
-export function rea_legacy_native_inspect(yol: string) {
+export function reaplus_legacy_native_inspect(yol: string) {
   const oku = okuSinirli(yol, 24 * 1024 * 1024);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -611,7 +611,7 @@ export function rea_legacy_native_inspect(yol: string) {
 
   return {
     ok: true as const,
-    tool: "rea_legacy_native_inspect" as const,
+    tool: "reaplus_legacy_native_inspect" as const,
     summary: `families=${families.join(",")}`,
     details: {
       families,
@@ -623,7 +623,7 @@ export function rea_legacy_native_inspect(yol: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. rea_raw_bytes_inspect: Bounded offset hex+ASCII dump & wildcard byte search
+// 4. reaplus_raw_bytes_inspect: Bounded offset hex+ASCII dump & wildcard byte search
 // ---------------------------------------------------------------------------
 
 export interface RawBytesOpts {
@@ -634,7 +634,7 @@ export interface RawBytesOpts {
   max_matches?: number;
 }
 
-export function rea_raw_bytes_inspect(yol: string, opts: RawBytesOpts = {}) {
+export function reaplus_raw_bytes_inspect(yol: string, opts: RawBytesOpts = {}) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -689,7 +689,7 @@ export function rea_raw_bytes_inspect(yol: string, opts: RawBytesOpts = {}) {
 
   return {
     ok: true as const,
-    tool: "rea_raw_bytes_inspect" as const,
+    tool: "reaplus_raw_bytes_inspect" as const,
     summary: `offset=0x${offset.toString(16)} read=${slice.length}B entropy=${shannon(slice)}${opts.hex_pattern || opts.ascii_pattern ? ` matches=${matches.length}` : ""}`,
     details: {
       offset,

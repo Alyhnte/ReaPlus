@@ -25,18 +25,18 @@ export interface ReaToolMetadata {
 // sonuclarini dogrulamaz. Sekiller ilgili handler govdelerindeki donuslerle
 // birebirdir; girdi yankisi ya da degisken alanlarda cekirdek alanlar sabitlenir,
 // sahte kesinlik (orn. her zaman dolu sandigimiz opsiyonel alan) yapilmaz.
-// String/dizi donen araca (rea_best_motor, rea_fallback) nesne semasi verilmez.
-// Hic ok:true uretmeyen kapi araci (rea_process_compare) basari sekli
-// olmadigi icin sema almaz. rea_pwn_elf_layout ELF okudugu icin sema alir.
+// String/dizi donen araca (reaplus_best_motor, reaplus_fallback) nesne semasi verilmez.
+// Hic ok:true uretmeyen kapi araci (reaplus_process_compare) basari sekli
+// olmadigi icin sema almaz. reaplus_pwn_elf_layout ELF okudugu icin sema alir.
 const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // Dalga 1 (pilot)
-  rea_evm_selector: z.object({
+  reaplus_evm_selector: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ sig: z.string(), selector: z.string() }),
   }),
-  rea_wasm_exports: z.object({
+  reaplus_wasm_exports: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -46,7 +46,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       kaydedilen: z.boolean().optional(),
     }),
   }),
-  rea_evm_disasm: z.object({
+  reaplus_evm_disasm: z.object({
     ok: z.literal(true),
     arac: z.string(),
     ozet: z.string(),
@@ -63,7 +63,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncatedOps: z.number(),
     }),
   }),
-  rea_coverage: z.object({
+  reaplus_coverage: z.object({
     ok: z.literal(true),
     arac: z.string(),
     oran: z.number(),
@@ -73,17 +73,17 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // sniffBytes'in ok alani yoktur; tip/motor her kosulda dolu iki dizgidir;
   // makine; >=20 baytlik ELF'te taninan e_machine veya PE'de ARMNT/ARM64 COFF
   // machine icin dolar (opsiyonel; diger turlerde alan hic eklenmez).
-  rea_sniff: z.object({ tip: z.string(), motor: z.string(), makine: z.string().optional() }),
+  reaplus_sniff: z.object({ tip: z.string(), motor: z.string(), makine: z.string().optional() }),
   // alternatif yalniz bazi araclarda doludur; bosken JSON'da alan hic yoktur.
-  rea_missing_reason: z.object({
+  reaplus_missing_reason: z.object({
     eksik: z.string(),
     kur: z.string(),
     neden: z.string(),
     alternatif: z.string().optional(),
   }),
   // Kayit katmani suggestConfig ciktisini {snippet} olarak sarar.
-  rea_config_suggest: z.object({ snippet: z.string() }),
-  rea_readiness: z.object({
+  reaplus_config_suggest: z.object({ snippet: z.string() }),
+  reaplus_readiness: z.object({
     ok: z.literal(true),
     arac: z.string(),
     skor: z.number(),
@@ -91,7 +91,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     eksik: z.array(z.string()),
   }),
   // Dalga 2: wasm/evm/dos/go/aot saf parser ve metin taramalari
-  rea_wasm_sections: z.object({
+  reaplus_wasm_sections: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -105,7 +105,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       bilinmeyenBolumler: z.array(z.number()),
     }),
   }),
-  rea_wasm_imports: z.object({
+  reaplus_wasm_imports: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -116,7 +116,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       bilinmeyenBolumler: z.array(z.number()),
     }),
   }),
-  rea_evm_stats: z.object({
+  reaplus_evm_stats: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -128,7 +128,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncatedOps: z.number(),
     }),
   }),
-  rea_evm_selectors: z.object({
+  reaplus_evm_selectors: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -137,25 +137,25 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncatedOps: z.number(), not: z.string().optional(),
     }),
   }),
-  rea_dos_mz: z.object({
+  reaplus_dos_mz: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ eLfanew: z.number() }),
   }),
-  rea_dos_int21: z.object({
+  reaplus_dos_int21: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ hits: z.number() }),
   }),
-  rea_mips_funcs: z.object({
+  reaplus_mips_funcs: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ jal: z.number() }),
   }),
-  rea_dos_psp: z.object({
+  reaplus_dos_psp: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -170,19 +170,19 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     }),
   }),
   // go directive satiri yoksa ver alani JSON'da dusurulur.
-  rea_go_module: z.object({
+  reaplus_go_module: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ mod: z.string(), ver: z.string().optional() }),
   }),
-  rea_go_version: z.object({
+  reaplus_go_version: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ version: z.string() }),
   }),
-  rea_pwn_gadgets: z.object({
+  reaplus_pwn_gadgets: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -193,7 +193,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   // ELF başlık + program başlığı. machine yalnız tanınan e_machine'de vardır.
   // nx GNU_STACK yoksa null; relro DYNAMIC okunamazsa unknown.
-  rea_pwn_elf_layout: z.object({
+  reaplus_pwn_elf_layout: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -214,7 +214,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_session_snapshot: z.object({
+  reaplus_session_snapshot: z.object({
     ok: z.literal(true),
     arac: z.string(),
     session_id: z.string(),
@@ -228,7 +228,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.boolean(), gap: z.boolean(),
     }),
   }),
-  rea_app_graph: z.object({
+  reaplus_app_graph: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -243,27 +243,27 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       top_hubs: z.array(z.object({ id: z.string(), degree: z.number() })),
     }),
   }),
-  rea_obligation_summary: z.object({
+  reaplus_obligation_summary: z.object({
     total: z.number(),
     durumlar: z.record(z.string(), z.number()),
     coverage_percent: z.number(),
     acik_bulgular: z.array(z.string()),
     kapatildi: z.boolean(),
   }),
-  rea_ghidra_apply_signature: z.object({
+  reaplus_ghidra_apply_signature: z.object({
     ok: z.literal(true),
     arac: z.string(),
     hedef: z.string(),
     addr: z.string(),
     sonuc: z.record(z.string(), z.unknown()),
   }),
-  rea_ghidra_define_type: z.object({
+  reaplus_ghidra_define_type: z.object({
     ok: z.literal(true),
     arac: z.string(),
     hedef: z.string(),
     sonuc: z.record(z.string(), z.unknown()),
   }),
-  rea_ghidra_batch_decompile: z.object({
+  reaplus_ghidra_batch_decompile: z.object({
     ok: z.literal(true),
     arac: z.string(),
     hedef: z.string(),
@@ -271,7 +271,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       addr: z.string(), ok: z.boolean(), kod: z.string().optional(), hata: z.string().optional(),
     })),
   }),
-  rea_release_exposure: z.object({
+  reaplus_release_exposure: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -290,7 +290,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_analysis_settings: z.object({
+  reaplus_analysis_settings: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -306,7 +306,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       errors: z.array(z.object({ section: z.string(), error: z.string() })),
     }),
   }),
-  rea_analysis_settings_validate: z.object({
+  reaplus_analysis_settings_validate: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -315,7 +315,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       results: z.array(z.object({ key: z.string(), valid: z.boolean(), error: z.string().nullable() })),
     }),
   }),
-  rea_guided_workflows: z.object({
+  reaplus_guided_workflows: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -330,7 +330,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_kuna_selection: z.object({
+  reaplus_kuna_selection: z.object({
     ok: z.literal(true),
     arac: z.string(),
     kurulu: z.boolean(),
@@ -341,7 +341,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     fallback_engine: z.string().nullable(),
     neden: z.string(),
   }),
-  rea_kuna_caps: z.object({
+  reaplus_kuna_caps: z.object({
     ok: z.literal(true),
     arac: z.string(),
     kurulu: z.boolean(),
@@ -349,7 +349,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     surum: z.string().nullable(),
     neden: z.string(),
   }),
-  rea_ida_hexrays_caps: z.object({
+  reaplus_ida_hexrays_caps: z.object({
     ok: z.literal(true),
     arac: z.string(),
     kurulu: z.boolean(),
@@ -357,7 +357,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     protocol: z.literal("hexrays"),
     neden: z.string(),
   }),
-  rea_pe_overlay: z.object({
+  reaplus_pe_overlay: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -373,7 +373,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_macho_function_starts: z.object({
+  reaplus_macho_function_starts: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -383,13 +383,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.boolean(),
     }),
   }),
-  rea_aot_objc: z.object({
+  reaplus_aot_objc: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ sample: z.array(z.string()) }),
   }),
-  rea_aot_swift: z.object({
+  reaplus_aot_swift: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -397,7 +397,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   // Dalga 2: javascript/diff/recon/crash saf metin isleyiciler
   // WP-27-B: sourcemap artik details tasir (indexli bolum yollari + mappingsDurum).
-  rea_js_sourcemap: z.object({
+  reaplus_js_sourcemap: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -423,8 +423,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       not: z.string().optional(),
     }),
   }),
-  rea_js_bundle: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string() }),
-  rea_diff_match: z.object({
+  reaplus_js_bundle: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string() }),
+  reaplus_diff_match: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -432,37 +432,37 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       matched: z.array(z.object({ from: z.string(), to: z.string(), score: z.number() })),
     }),
   }),
-  rea_diff_summary: z.object({
+  reaplus_diff_summary: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ added: z.number(), removed: z.number() }),
   }),
-  rea_recon_funcs: z.object({
+  reaplus_recon_funcs: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ subs: z.array(z.string()), fns: z.array(z.string()) }),
   }),
-  rea_recon_harness: z.object({
+  reaplus_recon_harness: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ caseId: z.string(), harness: z.string() }),
   }),
-  rea_recon_tag: z.object({
+  reaplus_recon_tag: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ caseId: z.string(), note: z.string() }),
   }),
-  rea_crash_timeline: z.object({
+  reaplus_crash_timeline: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ lines: z.array(z.string()) }),
   }),
-  rea_crash_hint: z.object({
+  reaplus_crash_hint: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -471,7 +471,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // Dalga 2: behavior/managed/typedef saf JSON isleyiciler
   // sirali, girdideki olay nesnelerinin kendisidir: cekirdek alanlar sabit,
   // cagiranin ek alanlari looseObject ile serbest birakilir.
-  rea_behavior_timeline: z.object({
+  reaplus_behavior_timeline: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -489,7 +489,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       son: z.string(),
     }),
   }),
-  rea_dosya_izi: z.object({
+  reaplus_dosya_izi: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -498,13 +498,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       okunanDosyalar: z.array(z.string()),
     }),
   }),
-  rea_registry_izi: z.object({
+  reaplus_registry_izi: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ yazilanAnahtarlar: z.array(z.string()) }),
   }),
-  rea_managed_compare: z.object({
+  reaplus_managed_compare: z.object({
     ok: z.literal(true),
     arac: z.string(),
     ozet: z.string(),
@@ -514,13 +514,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       imzaDegisen: z.array(z.object({ ad: z.string(), imza: z.string() })),
     }),
   }),
-  rea_managed_verify: z.object({
+  reaplus_managed_verify: z.object({
     ok: z.literal(true),
     arac: z.string(),
     ozet: z.string(),
     detay: z.object({ eksik: z.array(z.string()), fazla: z.array(z.string()) }),
   }),
-  rea_typedef_oner: z.object({
+  reaplus_typedef_oner: z.object({
     ok: z.literal(true),
     arac: z.string(),
     sayi: z.number(),
@@ -534,7 +534,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ),
   }),
   // Kayitli crash notu metin parse'i (hedef calistirilmaz; sema sekli sabittir).
-  rea_crash_kayit_parse: z.object({
+  reaplus_crash_kayit_parse: z.object({
     ok: z.literal(true),
     arac: z.string(),
     sinyal: z.string(),
@@ -544,7 +544,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ),
     registerlar: z.array(z.string()),
   }),
-  rea_crash_ozet: z.object({
+  reaplus_crash_ozet: z.object({
     ok: z.literal(true),
     arac: z.string(),
     sinyal: z.string(),
@@ -553,14 +553,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     registerSayisi: z.number(),
   }),
   // Dalga 3: surec-ici saf hesap/donusumler (dosya/alt surec yok)
-  rea_crash_append: z.object({
+  reaplus_crash_append: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ count: z.number() }),
   }),
   // Alt sonuclarin kendi ok'leri degiskendir; cekirdek yalniz ok bayragidir.
-  rea_mips_psp_profile: z.object({
+  reaplus_mips_psp_profile: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -571,13 +571,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       elf: z.object({ machine: z.number(), entry: z.number(), flags: z.number(), endian: z.string() }).optional(),
     }),
   }),
-  rea_aot_detect: z.object({
+  reaplus_aot_detect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ hit: z.array(z.string()) }),
   }),
-  rea_aot_profile: z.object({
+  reaplus_aot_profile: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -589,19 +589,19 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       clr: z.object({ major: z.number(), minor: z.number(), flags: z.number(), entryPoint: z.number() }).optional(),
     }),
   }),
-  rea_firmware_handoff: z.object({
+  reaplus_firmware_handoff: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     handoff: z.string(),
   }),
   // Basari yalniz Linux'ta; handoff basari seklinde yoktur.
-  rea_firmware_caps: z.object({
+  reaplus_firmware_caps: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
   }),
-  rea_process_caps: z.object({
+  reaplus_process_caps: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -615,15 +615,15 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     }),
   }),
   // items/retained cagiran girdisinin yansisidir: eleman sekli sabitlenmez.
-  rea_evidence_bundle: z.object({
+  reaplus_evidence_bundle: z.object({
     digest: z.string(),
     tools_sha256: z.string(),
     items: z.array(z.unknown()),
     retained: z.array(z.unknown()),
   }),
-  rea_evidence_verify: z.object({ ok: z.literal(true) }),
+  reaplus_evidence_verify: z.object({ ok: z.literal(true) }),
   // Kurulumda tum halkalar "acik" ve bos kod/test ile dogar, defter aciktir.
-  rea_obligation_ledger: z.object({
+  reaplus_obligation_ledger: z.object({
     ledger_id: z.string(),
     tools_sha256: z.string(),
     evidence_digest: z.string(),
@@ -639,16 +639,16 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   // Gelen defter spread ile tasinir: kok ve halka elemanlari serbest, yalniz
   // links dizisinin varligi (advance/close'un isledigi alan) sabittir.
-  rea_obligation_advance: z.looseObject({ links: z.array(z.unknown()) }),
-  rea_obligation_verify: z.object({
+  reaplus_obligation_advance: z.looseObject({ links: z.array(z.unknown()) }),
+  reaplus_obligation_verify: z.object({
     ok: z.literal(true),
     eksik: z.array(z.string()),
   }),
-  rea_obligation_close: z.looseObject({
+  reaplus_obligation_close: z.looseObject({
     links: z.array(z.unknown()),
     kapatıldı: z.literal(true),
   }),
-  rea_managed_import: z.object({
+  reaplus_managed_import: z.object({
     ok: z.literal(true),
     arac: z.string(),
     ozet: z.string(),
@@ -657,7 +657,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       esleme: z.array(z.object({ bulgu: z.string(), uye: z.string() })),
     }),
   }),
-  rea_fs_diff: z.object({
+  reaplus_fs_diff: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -668,7 +668,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     }),
   }),
   // cizelge, timeline'in sirali olaylaridir (behavior_timeline ile ayni desen).
-  rea_behavior_full: z.object({
+  reaplus_behavior_full: z.object({
     ok: z.literal(true),
     tool: z.string(),
     cizelge: z.array(
@@ -683,19 +683,19 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   // Dalga 3: salt dosya/dizin okuyan saf kopruler (alt surec yok; jadx uclusu
   // decompile ciktisini tarar, jadx kosmaz)
-  rea_jadx_methods: z.object({
+  reaplus_jadx_methods: z.object({
     ok: z.literal(true),
     arac: z.string(),
     methodlar: z.array(z.object({ sinif: z.string(), method: z.string() })),
   }),
-  rea_jadx_xrefs: z.object({
+  reaplus_jadx_xrefs: z.object({
     ok: z.literal(true),
     arac: z.string(),
     kayitlar: z.array(
       z.object({ dosya: z.string(), satir: z.number(), metin: z.string() }),
     ),
   }),
-  rea_jadx_class_view: z.object({
+  reaplus_jadx_class_view: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -711,7 +711,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       methods_page: z.record(z.string(), z.unknown()),
     }),
   }),
-  rea_jadx_method_view: z.object({
+  reaplus_jadx_method_view: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -729,7 +729,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       page: z.record(z.string(), z.unknown()),
     }),
   }),
-  rea_android_jni: z.object({
+  reaplus_android_jni: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -744,7 +744,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.object({ natives: z.boolean(), exports: z.boolean(), libraries: z.boolean(), unknown: z.boolean() }),
     }),
   }),
-  rea_apktool_resources: z.object({
+  reaplus_apktool_resources: z.object({
     ok: z.literal(true),
     arac: z.string(),
     tool: z.string(),
@@ -757,14 +757,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.object({ locales: z.boolean() }),
     }),
   }),
-  rea_jadx_read: z.object({
+  reaplus_jadx_read: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
     toplam_satir: z.number(),
     satirlar: z.array(z.string()),
   }),
-  rea_flutter_aot_header: z.object({
+  reaplus_flutter_aot_header: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -774,7 +774,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       unknown_fields: z.array(z.string()),
     }),
   }),
-  rea_jeb_units: z.object({
+  reaplus_jeb_units: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -788,7 +788,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_flutter_scan: z.object({
+  reaplus_flutter_scan: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -797,13 +797,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     buildId: z.string().nullable(),
     motor: z.string().nullable(),
   }),
-  rea_flutter_payload: z.object({
+  reaplus_flutter_payload: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     izler: z.array(z.string()),
   }),
-  rea_flutter_snapshot: z.object({
+  reaplus_flutter_snapshot: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -820,13 +820,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_flutter_blutter: z.object({
+  reaplus_flutter_blutter: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     izler: z.array(z.string()),
   }),
-  rea_macho_info: z.object({
+  reaplus_macho_info: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -847,7 +847,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       otool: z.unknown().optional(),
     }),
   }),
-  rea_macho_loads: z.object({
+  reaplus_macho_loads: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -861,13 +861,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       sinirli: z.boolean(),
     }),
   }),
-  rea_macho_otool: z.object({
+  reaplus_macho_otool: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ cikti: z.string(), satir: z.number() }),
   }),
-  rea_macho_objc: z.object({
+  reaplus_macho_objc: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -887,13 +887,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       not: z.string(),
     }),
   }),
-  rea_macho_classdump: z.object({
+  reaplus_macho_classdump: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ cikti: z.string(), satir: z.number() }),
   }),
-  rea_il2cpp_methods: z.object({
+  reaplus_il2cpp_methods: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -904,7 +904,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     sinirli: z.boolean(),
     not: z.string(),
   }),
-  rea_go_buildinfo: z.object({
+  reaplus_go_buildinfo: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -919,7 +919,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       not: z.string(),
     }),
   }),
-  rea_il2cpp_metadata: z.object({
+  reaplus_il2cpp_metadata: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -931,7 +931,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ozet: z.string(),
     not: z.string(),
   }),
-  rea_il2cpp_dump: z.object({
+  reaplus_il2cpp_dump: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -940,7 +940,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ozet: z.string(),
     log: z.string(),
   }),
-  rea_go_funclines: z.object({
+  reaplus_go_funclines: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -951,13 +951,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       eslemeNotu: z.string(),
     }),
   }),
-  rea_go_goresym: z.object({
+  reaplus_go_goresym: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ cikti: z.string() }),
   }),
-  rea_bindiff_fonksiyonlar: z.object({
+  reaplus_bindiff_fonksiyonlar: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -967,7 +967,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     sayi: z.number(),
     istatistik: z.object({ okunanBayt: z.number(), azamiBellekBayt: z.number() }),
   }),
-  rea_bindiff_karsilastir: z.object({
+  reaplus_bindiff_karsilastir: z.object({
     ok: z.literal(true),
     arac: z.string(),
     eski: z.string(),
@@ -979,7 +979,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ozet: z.object({ eklenen: z.number(), cikarilan: z.number(), degisen: z.number(), aynen: z.number() }),
     istatistik: z.object({ okunanBayt: z.number(), azamiBellekBayt: z.number() }),
   }),
-  rea_apple_macho: z.object({
+  reaplus_apple_macho: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -991,7 +991,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   // Iki anahtardan biri dolu olabilir; her biri tek basina null olabilir.
   // anahtarTipleri katki alan: degerler ham metin (integer/real kayipsiz), opsiyoneldir.
-  rea_apple_plist: z.object({
+  reaplus_apple_plist: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1003,7 +1003,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
         .optional(),
     }),
   }),
-  rea_apple_bundle: z.object({
+  reaplus_apple_bundle: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1014,14 +1014,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       kok: z.number(),
     }),
   }),
-  rea_hap_liste: z.object({
+  reaplus_hap_liste: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
     dosyalar: z.array(z.string()),
     sayi: z.number(),
   }),
-  rea_hap_manifest: z.object({
+  reaplus_hap_manifest: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1029,7 +1029,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     bundleName: z.string(),
     version: z.string(),
   }),
-  rea_pe_info: z.object({
+  reaplus_pe_info: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1041,7 +1041,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     entry_hex: z.string(),
   }),
   // not yalniz import dizini yokken gelen erken basari seklindedir.
-  rea_pe_imports: z.object({
+  reaplus_pe_imports: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1050,7 +1050,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     sayi: z.number(),
     not: z.string().optional(),
   }),
-  rea_pe_sections: z.object({
+  reaplus_pe_sections: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1059,13 +1059,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       z.object({ ad: z.string(), vsize: z.number(), vaddr: z.number() }),
     ),
   }),
-  rea_dos_com: z.object({
+  reaplus_dos_com: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
     details: z.object({ boyut: z.number(), com: z.literal(true) }),
   }),
-  rea_hopper_tara: z.object({
+  reaplus_hopper_tara: z.object({
     ok: z.literal(true),
     arac: z.string(),
     hedef: z.string(),
@@ -1076,7 +1076,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       z.object({ satir: z.number(), offset: z.number(), metin: z.string() }),
     ),
   }),
-  rea_ida_flirt: z.object({
+  reaplus_ida_flirt: z.object({
     ok: z.literal(true),
     arac: z.string(),
     hedef: z.string(),
@@ -1089,7 +1089,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     idaMevcut: z.boolean(),
     not: z.string(),
   }),
-  rea_fs_snapshot: z.object({
+  reaplus_fs_snapshot: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1101,7 +1101,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       ),
     }),
   }),
-  rea_js_require: z.object({
+  reaplus_js_require: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1120,7 +1120,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       eksik: z.array(z.string()).optional(),
     }),
   }),
-  rea_js_export_shape: z.object({
+  reaplus_js_export_shape: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1131,7 +1131,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       cjsExportlar: z.array(z.string()).optional(),
     }),
   }),
-  rea_investigate: z.object({
+  reaplus_investigate: z.object({
     ok: z.literal(true),
     arac: z.string(),
     tip: z.string(),
@@ -1143,7 +1143,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ),
     intelligence: z.record(z.string(), z.unknown()).optional(),
   }),
-  rea_pdb_yolu: z.object({
+  reaplus_pdb_yolu: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1151,7 +1151,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     guid: z.string(),
     yas: z.number(),
   }),
-  rea_pdb_indir: z.object({
+  reaplus_pdb_indir: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1162,7 +1162,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     url: z.string(),
     cache: z.boolean(),
   }),
-  rea_dwarf_ozet: z.object({
+  reaplus_dwarf_ozet: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1170,7 +1170,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     subprogramSayisi: z.number(),
     fonksiyonAdlari: z.array(z.string()),
   }),
-  rea_scan_repo: z.object({
+  reaplus_scan_repo: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1184,7 +1184,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       ),
     }),
   }),
-  rea_scan_repo_paralel: z.object({
+  reaplus_scan_repo_paralel: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1202,7 +1202,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       ),
     }),
   }),
-  rea_pcap_packets: z.object({
+  reaplus_pcap_packets: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1230,7 +1230,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       signal_coverage: z.object({ supported: z.boolean(), reason: z.string().optional() }),
     }),
   }),
-  rea_pcap_oku: z.object({
+  reaplus_pcap_oku: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1242,7 +1242,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       tshark: z.boolean(),
     }),
   }),
-  rea_android_dinamik_recete: z.object({
+  reaplus_android_dinamik_recete: z.object({
     ok: z.literal(true),
     arac: z.string(),
     recete: z.object({
@@ -1252,14 +1252,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       adimlar: z.array(z.unknown()),
     }),
   }),
-  rea_android_recete_dogrula: z.object({
+  reaplus_android_recete_dogrula: z.object({
     ok: z.literal(true),
     arac: z.string(),
     adim_sayisi: z.number(),
   }),
   // Dalga 3: alt surec yoklayan ama basari sekli sabit kopruler (annotations'ta
   // openWorld; sema canli cagrida degil yalniz handler govdesinden dogrulandi)
-  rea_dotnet_metadata: z.object({
+  reaplus_dotnet_metadata: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1267,7 +1267,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     okuyucu: z.string().nullable(),
     not: z.string(),
   }),
-  rea_browser_har_import: z.object({
+  reaplus_browser_har_import: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1291,7 +1291,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_browser_targets: z.object({
+  reaplus_browser_targets: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1302,7 +1302,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.boolean(),
     }),
   }),
-  rea_browser_compare: z.object({
+  reaplus_browser_compare: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1319,72 +1319,72 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // handler govdelerindeki ok:true donuslerinden turetilir; kapida donen
   // ok:false sonuclari SDK tarafindan semayla dogrulanmaz. Degisken icerikli
   // listelerde cekirdek alanlar sabitlenir, icerik z.unknown() kalir.
-  rea_ghidra_analyze: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), log: z.string() }),
-  rea_ghidra_funcs: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), fonksiyonlar: z.array(z.unknown()) }),
-  rea_ghidra_decompile: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), kod: z.string() }),
-  rea_ghidra_xrefs: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), xrefs: z.array(z.unknown()) }),
-  rea_ghidra_strings: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), strings: z.array(z.unknown()) }),
-  rea_ghidra_disasm: z.object({
+  reaplus_ghidra_analyze: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), log: z.string() }),
+  reaplus_ghidra_funcs: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), fonksiyonlar: z.array(z.unknown()) }),
+  reaplus_ghidra_decompile: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), kod: z.string() }),
+  reaplus_ghidra_xrefs: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), xrefs: z.array(z.unknown()) }),
+  reaplus_ghidra_strings: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), strings: z.array(z.unknown()) }),
+  reaplus_ghidra_disasm: z.object({
     ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), sayi: z.number(),
     talimatlar: z.array(z.object({ addr: z.string(), mnemonic: z.string(), bytes: z.string(), length: z.number(), text: z.string() })),
     kod: z.string(),
   }),
-  rea_ghidra_vt: z.object({
+  reaplus_ghidra_vt: z.object({
     ok: z.literal(true), arac: z.string(), eski: z.string(), yeni: z.string(),
     eklenen: z.array(z.object({ name: z.string(), entry: z.string(), size: z.number() })),
     silinen: z.array(z.object({ name: z.string(), entry: z.string(), size: z.number() })),
     degisen: z.array(z.object({ name: z.string(), eskiEntry: z.string(), yeniEntry: z.string(), eskiBoyut: z.number(), yeniBoyut: z.number() })),
     ozet: z.object({ eklenen: z.number(), silinen: z.number(), degisen: z.number() }),
   }),
-  rea_ghidra_trace: z.object({
+  reaplus_ghidra_trace: z.object({
     ok: z.literal(true), arac: z.string(), hedef: z.string(),
     sonuc: z.object({ trace: z.string(), bolge: z.string(), yazilan: z.number(), adresSayisi: z.number(), dogrulama: z.record(z.string(), z.boolean()), tamam: z.boolean() }),
   }),
-  rea_cutter_funcs: z.object({
+  reaplus_cutter_funcs: z.object({
     ok: z.literal(true), arac: z.string(), hedef: z.string(),
     fonksiyonlar: z.array(z.object({ ad: z.string().optional(), offset: z.number().optional(), boyut: z.number().optional() })),
   }),
-  rea_cutter_disasm: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), ops: z.array(z.unknown()) }),
-  rea_cutter_xrefs: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), xrefs: z.array(z.unknown()) }),
-  rea_cutter_strings: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), strings: z.array(z.unknown()) }),
-  rea_cutter_decompile: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), kaynak: z.enum(["pdc", "pdf"]), kod: z.string(), not: z.string().optional() }),
-  rea_cutter_caps: z.object({ ok: z.literal(true), arac: z.string(), surum: z.string(), pdc: z.boolean() }),
-  rea_apktool_decode: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), ciktiDir: z.string() }),
+  reaplus_cutter_disasm: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), ops: z.array(z.unknown()) }),
+  reaplus_cutter_xrefs: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), xrefs: z.array(z.unknown()) }),
+  reaplus_cutter_strings: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), strings: z.array(z.unknown()) }),
+  reaplus_cutter_decompile: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), kaynak: z.enum(["pdc", "pdf"]), kod: z.string(), not: z.string().optional() }),
+  reaplus_cutter_caps: z.object({ ok: z.literal(true), arac: z.string(), surum: z.string(), pdc: z.boolean() }),
+  reaplus_apktool_decode: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), ciktiDir: z.string() }),
   // surumGozlem additive ve opsiyoneldir: metinsel gözlem (kanıt değil);
   // satır parse edilemezse alan hiç üretilmez, eski şekil aynen geçerli kalır.
-  rea_apktool_info: z.object({
+  reaplus_apktool_info: z.object({
     ok: z.literal(true), arac: z.string(), surum: z.string(),
     surumGozlem: z.object({ ham: z.string(), sayisal: z.string().optional() }).optional(),
   }),
-  rea_apktool_build: z.object({ ok: z.literal(true), arac: z.string(), proje: z.string(), ciktiApk: z.string() }),
-  rea_apktool_framework: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string() }),
-  rea_apktool_caps: z.object({
+  reaplus_apktool_build: z.object({ ok: z.literal(true), arac: z.string(), proje: z.string(), ciktiApk: z.string() }),
+  reaplus_apktool_framework: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string() }),
+  reaplus_apktool_caps: z.object({
     ok: z.literal(true), arac: z.string(), apktool: z.string(), aapt2: z.string().nullable(), aapt2Tamam: z.boolean(),
     surumGozlem: z.object({ ham: z.string(), sayisal: z.string().optional() }).optional(),
   }),
-  rea_adb_devices: z.object({ ok: z.literal(true), arac: z.string(), cihazlar: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number(), cihazTurleri: z.record(z.string(), z.string()).optional() }),
-  rea_adb_packages: z.object({ ok: z.literal(true), arac: z.string(), paketler: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number(), scope: z.enum(["all", "third-party", "system"]) }),
-  rea_adb_install: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), sonuc: z.string() }),
-  rea_adb_logcat: z.object({ ok: z.literal(true), arac: z.string(), satirlar: z.array(z.string()), toplam_satir: z.number(), offset: z.number() }),
-  rea_adb_ls: z.object({ ok: z.literal(true), arac: z.string(), yol: z.string(), girdiler: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number() }),
-  rea_adb_screencap: z.object({ ok: z.literal(true), arac: z.string(), yol: z.string(), bayt: z.number() }),
-  rea_upx_info: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), sikisik: z.boolean(), cikti: z.string().optional(), not: z.string().optional() }),
-  rea_upx_unpack: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), cikti: z.string(), log: z.string() }),
-  rea_ilspy_decompile: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), ciktiDir: z.string(), cs_sayisi: z.number(), not: z.string() }),
-  rea_jadx_manifest: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), paket: z.string(), izinler: z.array(z.string()), aktiviteler: z.array(z.string()), hatali_sinif: z.number().optional() }),
-  rea_jadx_classes: z.object({ ok: z.literal(true), arac: z.string(), toplam_sinif: z.number(), siniflar: z.array(z.string()), hatali_sinif: z.number().optional() }),
-  rea_jadx_decompile: z.object({ ok: z.literal(true), arac: z.string(), sinif: z.string(), ciktiDir: z.string(), dosya: z.string(), bayt: z.number(), hatali_sinif: z.number().optional() }),
-  rea_jadx_full: z.object({ ok: z.literal(true), arac: z.string(), ciktiDir: z.string(), java_dosya_sayisi: z.number(), hatali_sinif: z.number().optional() }),
-  rea_dotnet_cil: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), filtre: z.string().nullable(), assembly: z.string(), method_sayisi: z.number(), methods: z.array(z.string()), not: z.string() }),
-  rea_r2_callgraph: z.object({
+  reaplus_adb_devices: z.object({ ok: z.literal(true), arac: z.string(), cihazlar: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number(), cihazTurleri: z.record(z.string(), z.string()).optional() }),
+  reaplus_adb_packages: z.object({ ok: z.literal(true), arac: z.string(), paketler: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number(), scope: z.enum(["all", "third-party", "system"]) }),
+  reaplus_adb_install: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), sonuc: z.string() }),
+  reaplus_adb_logcat: z.object({ ok: z.literal(true), arac: z.string(), satirlar: z.array(z.string()), toplam_satir: z.number(), offset: z.number() }),
+  reaplus_adb_ls: z.object({ ok: z.literal(true), arac: z.string(), yol: z.string(), girdiler: z.array(z.string()), toplam: z.number(), limit: z.number(), offset: z.number() }),
+  reaplus_adb_screencap: z.object({ ok: z.literal(true), arac: z.string(), yol: z.string(), bayt: z.number() }),
+  reaplus_upx_info: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), sikisik: z.boolean(), cikti: z.string().optional(), not: z.string().optional() }),
+  reaplus_upx_unpack: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), cikti: z.string(), log: z.string() }),
+  reaplus_ilspy_decompile: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), ciktiDir: z.string(), cs_sayisi: z.number(), not: z.string() }),
+  reaplus_jadx_manifest: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), paket: z.string(), izinler: z.array(z.string()), aktiviteler: z.array(z.string()), hatali_sinif: z.number().optional() }),
+  reaplus_jadx_classes: z.object({ ok: z.literal(true), arac: z.string(), toplam_sinif: z.number(), siniflar: z.array(z.string()), hatali_sinif: z.number().optional() }),
+  reaplus_jadx_decompile: z.object({ ok: z.literal(true), arac: z.string(), sinif: z.string(), ciktiDir: z.string(), dosya: z.string(), bayt: z.number(), hatali_sinif: z.number().optional() }),
+  reaplus_jadx_full: z.object({ ok: z.literal(true), arac: z.string(), ciktiDir: z.string(), java_dosya_sayisi: z.number(), hatali_sinif: z.number().optional() }),
+  reaplus_dotnet_cil: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), filtre: z.string().nullable(), assembly: z.string(), method_sayisi: z.number(), methods: z.array(z.string()), not: z.string() }),
+  reaplus_r2_callgraph: z.object({
     ok: z.literal(true), arac: z.string(), hedef: z.string(),
     fonksiyonlar: z.array(z.object({ ad: z.string(), addr: z.number().optional(), cagrilar: z.array(z.string()) })),
   }),
-  rea_r2_esil: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), adim: z.number(), regs: z.record(z.string(), z.number()) }),
-  rea_r2_debug: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), bpAddr: z.string(), cikti: z.string(), not: z.string() }),
-  rea_wasm_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.object({ bin: z.string(), text: z.string() }) }),
-  rea_wasm_validate: z.object({ ok: z.literal(true), arac: z.string(), ozet: z.string(), detay: z.object({ dosya: z.string(), gecerli: z.literal(true) }) }),
-  rea_process_run: z.object({
+  reaplus_r2_esil: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), adim: z.number(), regs: z.record(z.string(), z.number()) }),
+  reaplus_r2_debug: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), bpAddr: z.string(), cikti: z.string(), not: z.string() }),
+  reaplus_wasm_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.object({ bin: z.string(), text: z.string() }) }),
+  reaplus_wasm_validate: z.object({ ok: z.literal(true), arac: z.string(), ozet: z.string(), detay: z.object({ dosya: z.string(), gecerli: z.literal(true) }) }),
+  reaplus_process_run: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     "kayıt": z.object({ komut: z.string(), args: z.array(z.string()), kanal: z.enum(["pty", "pipe"]), "süre_ms": z.number(), "çıkış_kodu": z.number().nullable(), stdout_sha256_kısa: z.string() }),
   }),
@@ -1397,94 +1397,94 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // (best_motor, fallback) sema almaz.
   // Browser koprusu (BrowserBridge.ts): details her basarida ayni anahtarlari
   // tasir; shot yalniz cikti yolu verildiyse dolar (diger halde null).
-  rea_browser_caps: z.object({
+  reaplus_browser_caps: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     details: z.object({ cdp: z.boolean(), playwright: z.string().nullable() }),
   }),
-  rea_browser_nav: z.object({
+  reaplus_browser_nav: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     details: z.object({ title: z.string(), url: z.string(), shot: z.string().nullable(), icerik: z.string() }),
   }),
-  rea_browser_click: z.object({
+  reaplus_browser_click: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     details: z.object({ title: z.string(), url: z.string(), selector: z.string(), shot: z.string().nullable(), icerik: z.string() }),
   }),
-  rea_browser_shot: z.object({
+  reaplus_browser_shot: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     details: z.object({ file: z.string(), url: z.string(), title: z.string() }),
   }),
-  rea_browser_scenario: z.object({
+  reaplus_browser_scenario: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     details: z.object({ file: z.string(), dir: z.string() }),
   }),
   // Browser derinligi (BrowserDepth.ts): depo betigi her zaman nesne doner,
   // konsol iletileri tip+metin ciftleridir.
-  rea_storage_dump: z.object({
+  reaplus_storage_dump: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     details: z.object({ cookies: z.array(z.unknown()), localStorage: z.record(z.string(), z.string().nullable()) }),
   }),
-  rea_console_yakala: z.object({
+  reaplus_console_yakala: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     details: z.object({ mesajlar: z.array(z.object({ tip: z.string(), metin: z.string() })), sure_ms: z.number() }),
   }),
   // Firmware cikarma (FirmwareBridge.ts): basarida tool alani secilen
-  // araca gore degisir (rea_firmware_binwalk/unblob), handoff tasimaz.
-  rea_firmware_extract: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string() }),
+  // araca gore degisir (reaplus_firmware_binwalk/unblob), handoff tasimaz.
+  reaplus_firmware_extract: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string() }),
   // Frida araclari (FridaPlus.ts, ApiTracer.ts): arac/pid her basarida dolu,
   // durum dizgileri handler'da sabittir. step'in adres/sonraki/vurdu alanlari
   // ajan cevabina gore dusurulebilir (JSON'da alan hic yoktur).
-  rea_frida_pause: z.object({ ok: z.literal(true), arac: z.string(), pid: z.number(), durum: z.literal("duraklatildi") }),
-  rea_frida_resume: z.object({ ok: z.literal(true), arac: z.string(), pid: z.number(), durum: z.literal("sürdürüldü") }),
-  rea_frida_step: z.object({
+  reaplus_frida_pause: z.object({ ok: z.literal(true), arac: z.string(), pid: z.number(), durum: z.literal("duraklatildi") }),
+  reaplus_frida_resume: z.object({ ok: z.literal(true), arac: z.string(), pid: z.number(), durum: z.literal("sürdürüldü") }),
+  reaplus_frida_step: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     adres: z.string().optional(), sonraki: z.string().optional(), vurdu: z.boolean().optional(),
   }),
-  rea_frida_cond: z.object({
+  reaplus_frida_cond: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     adres: z.string(), tuttu: z.boolean(), hitSayisi: z.number(),
   }),
-  rea_frida_stalker: z.object({
+  reaplus_frida_stalker: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     cagrilar: z.array(z.string()), sayi: z.number(),
   }),
-  rea_frida_api: z.object({
+  reaplus_frida_api: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     cagrilar: z.array(z.object({ api: z.string(), tid: z.number(), args: z.array(z.string()), retval: z.string() })),
     sayi: z.number(),
   }),
   // Hopper istek dosyasi (HopperProvider.ts): kayit tek dalda uretilir,
   // adresler kayit katmaninda her zaman bos dizidir (handler varsayilani).
-  rea_hopper_istek: z.object({
+  reaplus_hopper_istek: z.object({
     ok: z.literal(true), arac: z.string(), hedef: z.string(),
     adresler: z.array(z.string()), istekDosyasi: z.string(), hopper: z.string(),
   }),
   // IDA batch (IdaProvider.ts): basarida idb dosyasi gercekten uretilmistir.
-  rea_ida_idb: z.object({
+  reaplus_ida_idb: z.object({
     ok: z.literal(true), arac: z.string(), hedef: z.string(), idb: z.string(), idat: z.string(),
   }),
   // JEB sorgusu (JebProvider.ts): basarida HTTP durum + govde (16k kirpik) doner.
-  rea_jeb_sorgu: z.object({
+  reaplus_jeb_sorgu: z.object({
     ok: z.literal(true), arac: z.string(), url: z.string(), yontem: z.string(), durum: z.number(), govde: z.string(),
   }),
   // Ag yakalama (NetCapture.ts): basarida HAR dosyasi gercekten yazilmistir.
-  rea_net_capture: z.object({
+  reaplus_net_capture: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),
     "kayıt": z.object({ url: z.string(), har: z.string(), bayt: z.number() }),
   }),
   // Unpack yonlendirme (Unpack.ts): ust zarfta ok alani yoktur; yontem dort
   // literaldan biridir, sonucun cekirdegi yalniz ok bayragidir (upx basarisi
   // dahil tum dallar ok tasir).
-  rea_unpack_try: z.object({
+  reaplus_unpack_try: z.object({
     yontem: z.enum(["upx", "ilspy", "dump-hunt", "none"]),
     sonuc: z.looseObject({ ok: z.boolean() }),
   }),
   // Unpack avi (UnpackHunt.ts): karar uc literaldan biri, adimlar sirali
   // recetedir (sira/eylem/tool/neden her adimda dolu).
-  rea_unpack_hunt: z.object({
+  reaplus_unpack_hunt: z.object({
     ok: z.literal(true), arac: z.string(), karar: z.enum(["upx", "dotnet", "dump"]),
     adimlar: z.array(z.object({ sira: z.number(), eylem: z.string(), tool: z.string(), neden: z.string() })),
   }),
-  rea_electron_ipc: z.object({
+  reaplus_electron_ipc: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1496,7 +1496,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.boolean(),
     }),
   }),
-  rea_js_runtime_observe: z.object({
+  reaplus_js_runtime_observe: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1515,7 +1515,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_js_source_bundle: z.object({
+  reaplus_js_source_bundle: z.object({
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
@@ -1528,7 +1528,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.object({ added: z.boolean(), removed: z.boolean(), shared: z.boolean() }),
     }),
   }),
-  rea_electron_fuses: z.object({
+  reaplus_electron_fuses: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1543,14 +1543,14 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     eksikFuseler: z.array(z.string()).optional(),
     not: z.string().optional(),
   }),
-  rea_electron_window: z.object({
+  reaplus_electron_window: z.object({
     ok: z.literal(true),
     arac: z.string(),
     bilinen: z.array(z.string()),
     bilinmeyen: z.array(z.string()),
     calisiyor: z.literal(false),
   }),
-  rea_apk_splits: z.object({
+  reaplus_apk_splits: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dizin: z.string(),
@@ -1563,7 +1563,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       girisSayisi: z.number(),
     })),
   }),
-  rea_adb_pull: z.object({
+  reaplus_adb_pull: z.object({
     ok: z.literal(true),
     arac: z.string(),
     uzak: z.string(),
@@ -1571,7 +1571,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     bayt: z.number(),
     cikis: z.literal(0),
   }),
-  rea_sqlite_snapshot: z.object({
+  reaplus_sqlite_snapshot: z.object({
     ok: z.literal(true),
     arac: z.string(),
     dosya: z.string(),
@@ -1579,36 +1579,36 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     tablolar: z.array(z.string()),
     details: z.record(z.string(), z.unknown()).optional(),
   }),
-  rea_sqlite_query: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_binary_hardening: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_byte_entropy: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_file_strings: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_toolchain_identify: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_pe_deep: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_elf_deep: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_apk_signature: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_model_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_wheel_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_evtx_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_yara_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_minidump_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_packer_identify: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_legacy_native_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_raw_bytes_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_android_axml_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_android_forensics_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_evidence_markdown: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_firmware_fs_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_firmware_mmio_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_web3_deep_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_game_archive_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_pro_bridges_caps: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_autopilot: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_route_intent: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_expert_gate: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_expert_run: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_artifact_query: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_deb_inspect: z.object({
+  reaplus_sqlite_query: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_binary_hardening: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_byte_entropy: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_file_strings: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_toolchain_identify: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_pe_deep: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_elf_deep: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_apk_signature: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_model_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_wheel_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_evtx_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_yara_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_minidump_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_packer_identify: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_legacy_native_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_raw_bytes_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_android_axml_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_android_forensics_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_evidence_markdown: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_firmware_fs_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_firmware_mmio_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_web3_deep_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_game_archive_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_pro_bridges_caps: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_autopilot: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_route_intent: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_expert_gate: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_expert_run: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_artifact_query: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_deb_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1624,7 +1624,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       note: z.string().nullable(),
     }),
   }),
-  rea_rom_inspect: z.object({
+  reaplus_rom_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1637,7 +1637,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       maker_code: z.string().optional(), software_version: z.number().optional(),
     }),
   }),
-  rea_auditlog_inspect: z.object({
+  reaplus_auditlog_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1649,7 +1649,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       coverage: z.literal("auditd-text"),
     }),
   }),
-  rea_devicetree_inspect: z.object({
+  reaplus_devicetree_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1660,7 +1660,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       truncated: z.boolean(),
     }),
   }),
-  rea_fwimage_inspect: z.object({
+  reaplus_fwimage_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1677,7 +1677,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       magic_hex: z.string().optional(),
     }),
   }),
-  rea_gpu_header_inspect: z.object({
+  reaplus_gpu_header_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1687,7 +1687,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       version: z.number().nullable(), declared_length: z.number().nullable(), header_size: z.number().nullable(),
     }),
   }),
-  rea_beam_inspect: z.object({
+  reaplus_beam_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1699,7 +1699,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       local_functions: z.array(z.object({ name: z.string(), arity: z.number(), label: z.number() })).optional(),
     }),
   }),
-  rea_pyc_inspect: z.object({
+  reaplus_pyc_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1708,7 +1708,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       timestamp: z.number().nullable(), hash_hex: z.string().nullable(), version_hint: z.string().nullable(),
     }),
   }),
-  rea_v8cache_inspect: z.object({
+  reaplus_v8cache_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1716,7 +1716,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       size: z.number(), magic_hex: z.string(), recognized: z.literal(false), coverage: z.literal("unknown"),
     }),
   }),
-  rea_uefi_inspect: z.object({
+  reaplus_uefi_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1729,7 +1729,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       })),
     }),
   }),
-  rea_uefi_extract: z.object({
+  reaplus_uefi_extract: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1741,7 +1741,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       }),
     }),
   }),
-  rea_uefi_nvram_inspect: z.object({
+  reaplus_uefi_nvram_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1757,7 +1757,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       unknown_records: z.number(),
     }),
   }),
-  rea_vsix_inspect: z.object({
+  reaplus_vsix_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1772,7 +1772,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       native_members: z.array(z.string()),
     }),
   }),
-  rea_oci_inspect: z.object({
+  reaplus_oci_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1783,7 +1783,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       })),
     }),
   }),
-  rea_pkg_inspect: z.object({
+  reaplus_pkg_inspect: z.object({
     ok: z.literal(true),
     tool: z.string(),
     dosya: z.string(),
@@ -1803,7 +1803,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     }),
   }),
   // Dalga 19: surec-ici REAVM / REAFZ / REALDB / REATD. Basarisiz okuma bu sekli uretmez.
-  rea_angr_explore: z.object({
+  reaplus_angr_explore: z.object({
     ok: z.literal(true),
     arac: z.string(),
     paths: z.number(),
@@ -1814,7 +1814,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     stashes: z.record(z.string(), z.number()).optional(),
     found_stdin: z.string().optional(),
   }),
-  rea_afl_fuzz: z.object({
+  reaplus_afl_fuzz: z.object({
     ok: z.literal(true),
     arac: z.string(),
     execs_done: z.number(),
@@ -1823,7 +1823,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     hangs: z.number().optional(),
     paths_found: z.number().optional(),
   }),
-  rea_lldb_script: z.object({
+  reaplus_lldb_script: z.object({
     ok: z.literal(true),
     arac: z.string(),
     stop_reason: z.string().optional(),
@@ -1831,7 +1831,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     engine: z.string().optional(),
     output: z.string().optional(),
   }),
-  rea_ttd_info: z.object({
+  reaplus_ttd_info: z.object({
     ok: z.literal(true),
     arac: z.string(),
     module_count: z.number(),
@@ -1839,33 +1839,33 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     engine: z.string().optional(),
   }),
   // RE Workbench (v0.23.0 — 11 tools)
-  rea_crypto_constants: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_anti_analysis_scan: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_string_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_protobuf_wire_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_project_cache: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_kb_annotate: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_kb_export: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_dotnet_cil_inspect: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_js_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_android_jni_map: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_pcap_streams_ja3: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_crypto_constants: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_anti_analysis_scan: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_string_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_protobuf_wire_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_project_cache: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_kb_annotate: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_kb_export: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_dotnet_cil_inspect: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_js_deobfuscate: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_android_jni_map: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_pcap_streams_ja3: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   // Rust memory engine (reaplus-mem). looseObject: spillover and compact mode add keys.
-  rea_mem_regions: z.looseObject({
+  reaplus_mem_regions: z.looseObject({
     ok: z.literal(true),
     regions: z.array(z.object({ base: z.string(), size: z.number(), protect: z.string(), type: z.string(), guard: z.boolean().optional() })),
     truncated: z.boolean(),
   }),
-  rea_mem_modules: z.looseObject({
+  reaplus_mem_modules: z.looseObject({
     ok: z.literal(true),
     modules: z.array(z.object({ name: z.string(), base: z.string(), size: z.number(), path: z.string() })),
     truncated: z.boolean(),
   }),
-  rea_mem_read: z.looseObject({ ok: z.literal(true), address: z.string(), hex: z.string().optional(), strings: z.array(z.looseObject({ address: z.string(), encoding: z.string(), text: z.string() })).optional(), length: z.number() }),
-  rea_mem_scan: z.looseObject({
+  reaplus_mem_read: z.looseObject({ ok: z.literal(true), address: z.string(), hex: z.string().optional(), strings: z.array(z.looseObject({ address: z.string(), encoding: z.string(), text: z.string() })).optional(), length: z.number() }),
+  reaplus_mem_scan: z.looseObject({
     ok: z.literal(true), matches: z.array(z.string()), truncated: z.boolean(), scanned_bytes: z.number(), skipped_bytes: z.number(),
   }),
-  rea_mem_pointers: z.looseObject({
+  reaplus_mem_pointers: z.looseObject({
     ok: z.literal(true),
     chains: z.array(z.object({
       base: z.object({ module: z.string(), offset: z.number() }).nullable(),
@@ -1874,8 +1874,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     })),
     truncated: z.boolean(),
   }),
-  rea_mem_write: z.looseObject({ ok: z.literal(true), address: z.string(), old: z.string(), new: z.string() }),
-  rea_mem_dump_info: z.looseObject({
+  reaplus_mem_write: z.looseObject({ ok: z.literal(true), address: z.string(), old: z.string(), new: z.string() }),
+  reaplus_mem_dump_info: z.looseObject({
     ok: z.literal(true),
     modules: z.array(z.object({ name: z.string(), base: z.string(), size: z.number() })),
     threads: z.number(),
@@ -1883,13 +1883,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     bytes: z.number(),
     arch: z.string(),
   }),
-  rea_mem_dump_scan: z.looseObject({ ok: z.literal(true), matches: z.array(z.string()), truncated: z.boolean() }),
+  reaplus_mem_dump_scan: z.looseObject({ ok: z.literal(true), matches: z.array(z.string()), truncated: z.boolean() }),
   // Apex RE Engine (v0.25.0 — 5 tools)
-  rea_capability_matrix: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_patch_diff: z.object({ ok: z.literal(true), tool: z.string(), old_path: z.string(), new_path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_api_hash_emu: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_hook_yara_synth: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
-  rea_protocol_infer: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_capability_matrix: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_patch_diff: z.object({ ok: z.literal(true), tool: z.string(), old_path: z.string(), new_path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_api_hash_emu: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_hook_yara_synth: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_protocol_infer: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   // WP-29-D: hot-cold katalog profilinde kaydolur; katalog taramasi disinda
   // dunyaya cikmaz, arac calistirma yetkisi vermez.
   discover_tools: z.object({
@@ -1922,80 +1922,80 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
 // sabittir, tahmin degildir.
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   // WP-29-D: salt katalog okuması
-  "rea_browser_compare",
-  "rea_session_snapshot",
-  "rea_analysis_settings",
-  "rea_analysis_settings_validate",
-  "rea_guided_workflows",
-  "rea_route_intent",
-  "rea_expert_gate",
-  "rea_pcap_packets",
-  "rea_electron_ipc",
-  "rea_js_runtime_observe",
-  "rea_js_source_bundle",
+  "reaplus_browser_compare",
+  "reaplus_session_snapshot",
+  "reaplus_analysis_settings",
+  "reaplus_analysis_settings_validate",
+  "reaplus_guided_workflows",
+  "reaplus_route_intent",
+  "reaplus_expert_gate",
+  "reaplus_pcap_packets",
+  "reaplus_electron_ipc",
+  "reaplus_js_runtime_observe",
+  "reaplus_js_source_bundle",
   "discover_tools",
   // Dalga 1
-  "rea_evm_selector",
-  "rea_wasm_exports",
-  "rea_evm_disasm",
-  "rea_coverage",
-  "rea_sniff",
-  "rea_best_motor",
-  "rea_fallback",
-  "rea_missing_reason",
-  "rea_config_suggest",
-  "rea_readiness",
+  "reaplus_evm_selector",
+  "reaplus_wasm_exports",
+  "reaplus_evm_disasm",
+  "reaplus_coverage",
+  "reaplus_sniff",
+  "reaplus_best_motor",
+  "reaplus_fallback",
+  "reaplus_missing_reason",
+  "reaplus_config_suggest",
+  "reaplus_readiness",
   // Dalga 2: b64/metin/JSON girdili saf parser ve hesaplar
-  "rea_wasm_sections",
-  "rea_wasm_imports",
-  "rea_evm_stats",
-  "rea_evm_selectors",
-  "rea_dos_mz",
-  "rea_dos_int21",
-  "rea_mips_funcs",
-  "rea_dos_psp",
-  "rea_go_module",
-  "rea_go_version",
-  "rea_pwn_gadgets",
-  "rea_aot_objc",
-  "rea_aot_swift",
-  "rea_js_sourcemap",
-  "rea_js_bundle",
-  "rea_diff_match",
-  "rea_diff_summary",
-  "rea_recon_funcs",
-  "rea_recon_harness",
-  "rea_recon_tag",
-  "rea_crash_timeline",
-  "rea_crash_hint",
-  "rea_behavior_timeline",
-  "rea_dosya_izi",
-  "rea_registry_izi",
-  "rea_managed_compare",
-  "rea_managed_verify",
-  "rea_typedef_oner",
-  "rea_electron_window",
+  "reaplus_wasm_sections",
+  "reaplus_wasm_imports",
+  "reaplus_evm_stats",
+  "reaplus_evm_selectors",
+  "reaplus_dos_mz",
+  "reaplus_dos_int21",
+  "reaplus_mips_funcs",
+  "reaplus_dos_psp",
+  "reaplus_go_module",
+  "reaplus_go_version",
+  "reaplus_pwn_gadgets",
+  "reaplus_aot_objc",
+  "reaplus_aot_swift",
+  "reaplus_js_sourcemap",
+  "reaplus_js_bundle",
+  "reaplus_diff_match",
+  "reaplus_diff_summary",
+  "reaplus_recon_funcs",
+  "reaplus_recon_harness",
+  "reaplus_recon_tag",
+  "reaplus_crash_timeline",
+  "reaplus_crash_hint",
+  "reaplus_behavior_timeline",
+  "reaplus_dosya_izi",
+  "reaplus_registry_izi",
+  "reaplus_managed_compare",
+  "reaplus_managed_verify",
+  "reaplus_typedef_oner",
+  "reaplus_electron_window",
   // Dalga 3: b64/metin/JSON girdili saf hesap ve deger donusumleri (kalici
   // durum yazmaz; obligation advance/close gelen defterin yeni halini doner)
-  "rea_crash_append",
-  "rea_mips_psp_profile",
-  "rea_aot_detect",
-  "rea_aot_profile",
-  "rea_firmware_handoff", // yolu okumaz, yalniz devir notu uretir
-  "rea_firmware_caps", // yalniz platform kontrolu
-  "rea_process_caps", // surec kosmaz, sabit yetenek kaydi doner
-  "rea_evidence_bundle",
-  "rea_evidence_verify",
-  "rea_evidence_markdown",
-  "rea_obligation_advance",
-  "rea_obligation_verify",
-  "rea_obligation_close",
-  "rea_managed_import", // path argumani JSON metnidir, dosya okunmaz
-  "rea_fs_diff", // iki snapshot JSON'unu karsilastirir, fs'e cikmaz
-  "rea_behavior_full",
+  "reaplus_crash_append",
+  "reaplus_mips_psp_profile",
+  "reaplus_aot_detect",
+  "reaplus_aot_profile",
+  "reaplus_firmware_handoff", // yolu okumaz, yalniz devir notu uretir
+  "reaplus_firmware_caps", // yalniz platform kontrolu
+  "reaplus_process_caps", // surec kosmaz, sabit yetenek kaydi doner
+  "reaplus_evidence_bundle",
+  "reaplus_evidence_verify",
+  "reaplus_evidence_markdown",
+  "reaplus_obligation_advance",
+  "reaplus_obligation_verify",
+  "reaplus_obligation_close",
+  "reaplus_managed_import", // path argumani JSON metnidir, dosya okunmaz
+  "reaplus_fs_diff", // iki snapshot JSON'unu karsilastirir, fs'e cikmaz
+  "reaplus_behavior_full",
   // process_compare girdiyi yok sayar; dosya acmaz. ok:true uretmedigi icin
   // outputSchema almaz. pwn_elf_layout artik dosya okur (FILE_READ_ONLY).
-  "rea_process_compare",
+  "reaplus_process_compare",
 ]);
 
 // Salt dosya/dizin okuyan kume (dalga 3): handler yalniz readFile/readdir/
@@ -2003,172 +2003,172 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 // READ_ONLY_ANNOTATIONS ile aynidir ama kume ayri tutulur: denetimde "dosya
 // yolundan okur" bilgisi kaybolmasin ve bu araclar httpPolicy allowlist'ine
 // (ayri, acik liste) kendiliginden girmesin diye. Istisna notlari:
-// - rea_jadx_*: jadx kosmaz, onceki decompile ciktisini tarar.
-// - rea_hopper_tara / rea_ida_flirt: saglayici ikilisini yoklamaz, salt tarama.
-// - rea_crash_kayit_parse/ozet: girdi tek satirlik mevcut yolsa dosyayi acar,
+// - reaplus_jadx_*: jadx kosmaz, onceki decompile ciktisini tarar.
+// - reaplus_hopper_tara / reaplus_ida_flirt: saglayici ikilisini yoklamaz, salt tarama.
+// - reaplus_crash_kayit_parse/ozet: girdi tek satirlik mevcut yolsa dosyayi acar,
 //   degilse ham metin parse eder; iki dal da salt okumadir.
-// - rea_scan_repo: surec-ici mtime onbellegi yazar (dis etki degil, memo).
-// - rea_investigate: hedefin ilk 4096 baytini okuyup plan uretir.
+// - reaplus_scan_repo: surec-ici mtime onbellegi yazar (dis etki degil, memo).
+// - reaplus_investigate: hedefin ilk 4096 baytini okuyup plan uretir.
 const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
-  "rea_jadx_methods",
-  "rea_jadx_xrefs",
-  "rea_jadx_read",
-  "rea_jadx_class_view",
-  "rea_jadx_method_view",
-  "rea_android_jni",
-  "rea_apktool_resources",
-  "rea_flutter_scan",
-  "rea_flutter_aot_header",
-  "rea_jeb_units",
-  "rea_flutter_payload",
-  "rea_flutter_snapshot",
-  "rea_flutter_blutter",
-  "rea_apple_macho",
-  "rea_apple_plist",
-  "rea_apple_bundle",
-  "rea_macho_info",
-  "rea_macho_loads",
-  "rea_macho_otool",
-  "rea_macho_objc",
-  "rea_macho_classdump",
-  "rea_il2cpp_metadata",
-  "rea_il2cpp_dump",
-  "rea_il2cpp_methods",
-  "rea_go_funclines",
-  "rea_go_goresym",
-  "rea_go_buildinfo",
-  "rea_pwn_elf_layout",
-  "rea_bindiff_fonksiyonlar",
-  "rea_bindiff_karsilastir",
-  "rea_hap_liste",
-  "rea_hap_manifest",
-  "rea_pe_info",
-  "rea_pe_imports",
-  "rea_pe_sections",
-  "rea_pe_overlay",
-  "rea_macho_function_starts",
-  "rea_dos_com",
-  "rea_hopper_tara",
-  "rea_ida_flirt",
-  "rea_crash_kayit_parse",
-  "rea_crash_ozet",
-  "rea_fs_snapshot",
-  "rea_js_require",
-  "rea_js_export_shape",
-  "rea_investigate",
-  "rea_pdb_yolu",
-  "rea_dwarf_ozet",
-  "rea_scan_repo",
-  "rea_scan_repo_paralel",
-  "rea_pcap_oku",
-  "rea_android_dinamik_recete",
-  "rea_android_recete_dogrula",
-  "rea_electron_fuses",
-  "rea_apk_splits",
-  "rea_sqlite_snapshot",
-  "rea_sqlite_query",
-  "rea_binary_hardening",
-  "rea_byte_entropy",
-  "rea_file_strings",
-  "rea_toolchain_identify",
-  "rea_pe_deep",
-  "rea_elf_deep",
-  "rea_apk_signature",
-  "rea_model_inspect",
-  "rea_wheel_inspect",
-  "rea_evtx_inspect",
-  "rea_yara_scan",
-  "rea_deb_inspect",
-  "rea_pkg_inspect",
-  "rea_uefi_inspect",
-  "rea_vsix_inspect",
-  "rea_oci_inspect",
-  "rea_uefi_nvram_inspect",
-  "rea_gpu_header_inspect",
-  "rea_beam_inspect",
-  "rea_pyc_inspect",
-  "rea_v8cache_inspect",
-  "rea_ghidra_batch_decompile",
-  "rea_kuna_caps",
-  "rea_release_exposure",
-  "rea_kuna_selection",
-  "rea_ida_hexrays_caps",
-  "rea_app_graph",
-  "rea_obligation_summary",
-  "rea_rom_inspect",
-  "rea_auditlog_inspect",
-  "rea_devicetree_inspect",
-  "rea_fwimage_inspect",
+  "reaplus_jadx_methods",
+  "reaplus_jadx_xrefs",
+  "reaplus_jadx_read",
+  "reaplus_jadx_class_view",
+  "reaplus_jadx_method_view",
+  "reaplus_android_jni",
+  "reaplus_apktool_resources",
+  "reaplus_flutter_scan",
+  "reaplus_flutter_aot_header",
+  "reaplus_jeb_units",
+  "reaplus_flutter_payload",
+  "reaplus_flutter_snapshot",
+  "reaplus_flutter_blutter",
+  "reaplus_apple_macho",
+  "reaplus_apple_plist",
+  "reaplus_apple_bundle",
+  "reaplus_macho_info",
+  "reaplus_macho_loads",
+  "reaplus_macho_otool",
+  "reaplus_macho_objc",
+  "reaplus_macho_classdump",
+  "reaplus_il2cpp_metadata",
+  "reaplus_il2cpp_dump",
+  "reaplus_il2cpp_methods",
+  "reaplus_go_funclines",
+  "reaplus_go_goresym",
+  "reaplus_go_buildinfo",
+  "reaplus_pwn_elf_layout",
+  "reaplus_bindiff_fonksiyonlar",
+  "reaplus_bindiff_karsilastir",
+  "reaplus_hap_liste",
+  "reaplus_hap_manifest",
+  "reaplus_pe_info",
+  "reaplus_pe_imports",
+  "reaplus_pe_sections",
+  "reaplus_pe_overlay",
+  "reaplus_macho_function_starts",
+  "reaplus_dos_com",
+  "reaplus_hopper_tara",
+  "reaplus_ida_flirt",
+  "reaplus_crash_kayit_parse",
+  "reaplus_crash_ozet",
+  "reaplus_fs_snapshot",
+  "reaplus_js_require",
+  "reaplus_js_export_shape",
+  "reaplus_investigate",
+  "reaplus_pdb_yolu",
+  "reaplus_dwarf_ozet",
+  "reaplus_scan_repo",
+  "reaplus_scan_repo_paralel",
+  "reaplus_pcap_oku",
+  "reaplus_android_dinamik_recete",
+  "reaplus_android_recete_dogrula",
+  "reaplus_electron_fuses",
+  "reaplus_apk_splits",
+  "reaplus_sqlite_snapshot",
+  "reaplus_sqlite_query",
+  "reaplus_binary_hardening",
+  "reaplus_byte_entropy",
+  "reaplus_file_strings",
+  "reaplus_toolchain_identify",
+  "reaplus_pe_deep",
+  "reaplus_elf_deep",
+  "reaplus_apk_signature",
+  "reaplus_model_inspect",
+  "reaplus_wheel_inspect",
+  "reaplus_evtx_inspect",
+  "reaplus_yara_scan",
+  "reaplus_deb_inspect",
+  "reaplus_pkg_inspect",
+  "reaplus_uefi_inspect",
+  "reaplus_vsix_inspect",
+  "reaplus_oci_inspect",
+  "reaplus_uefi_nvram_inspect",
+  "reaplus_gpu_header_inspect",
+  "reaplus_beam_inspect",
+  "reaplus_pyc_inspect",
+  "reaplus_v8cache_inspect",
+  "reaplus_ghidra_batch_decompile",
+  "reaplus_kuna_caps",
+  "reaplus_release_exposure",
+  "reaplus_kuna_selection",
+  "reaplus_ida_hexrays_caps",
+  "reaplus_app_graph",
+  "reaplus_obligation_summary",
+  "reaplus_rom_inspect",
+  "reaplus_auditlog_inspect",
+  "reaplus_devicetree_inspect",
+  "reaplus_fwimage_inspect",
   // REAVM / REAFZ / REALDB / REATD dosyasini okur, yazmaz, alt surec acmaz.
-  "rea_minidump_inspect",
-  "rea_packer_identify",
-  "rea_legacy_native_inspect",
-  "rea_raw_bytes_inspect",
-  "rea_android_axml_inspect",
-  "rea_android_forensics_inspect",
-  "rea_firmware_fs_inspect",
-  "rea_firmware_mmio_scan",
-  "rea_web3_deep_inspect",
-  "rea_game_archive_inspect",
-  "rea_autopilot",
-  "rea_artifact_query",
-  "rea_crypto_constants",
-  "rea_anti_analysis_scan",
-  "rea_string_deobfuscate",
-  "rea_protobuf_wire_decode",
-  "rea_kb_export",
-  "rea_dotnet_cil_inspect",
-  "rea_js_deobfuscate",
-  "rea_android_jni_map",
-  "rea_pcap_streams_ja3",
-  "rea_capability_matrix",
-  "rea_patch_diff",
-  "rea_api_hash_emu",
-  "rea_hook_yara_synth",
-  "rea_protocol_infer",
-  "rea_mem_dump_info",
-  "rea_mem_dump_scan",
+  "reaplus_minidump_inspect",
+  "reaplus_packer_identify",
+  "reaplus_legacy_native_inspect",
+  "reaplus_raw_bytes_inspect",
+  "reaplus_android_axml_inspect",
+  "reaplus_android_forensics_inspect",
+  "reaplus_firmware_fs_inspect",
+  "reaplus_firmware_mmio_scan",
+  "reaplus_web3_deep_inspect",
+  "reaplus_game_archive_inspect",
+  "reaplus_autopilot",
+  "reaplus_artifact_query",
+  "reaplus_crypto_constants",
+  "reaplus_anti_analysis_scan",
+  "reaplus_string_deobfuscate",
+  "reaplus_protobuf_wire_decode",
+  "reaplus_kb_export",
+  "reaplus_dotnet_cil_inspect",
+  "reaplus_js_deobfuscate",
+  "reaplus_android_jni_map",
+  "reaplus_pcap_streams_ja3",
+  "reaplus_capability_matrix",
+  "reaplus_patch_diff",
+  "reaplus_api_hash_emu",
+  "reaplus_hook_yara_synth",
+  "reaplus_protocol_infer",
+  "reaplus_mem_dump_info",
+  "reaplus_mem_dump_scan",
 ]);
 
 // Yikici kume (salt-okunur degil): dosya/cikti yazan, cihaza kuran ya da hedef
 // sureci degistiren araclar. Her biri handler govdesindeki acik yazma/
 // kurulum/suspend/bp cagrisiyla dogrulanmistir; supheli araclar kumeye alinmaz.
 const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
-  "rea_afl_fuzz",
-  "rea_lldb_script",
-  "rea_expert_run",
-  "rea_jadx_decompile",
-  "rea_jadx_full",
-  "rea_apktool_decode",
-  "rea_apktool_build",
-  "rea_apktool_framework",
-  "rea_adb_install",
-  "rea_adb_screencap",
-  "rea_adb_pull",
-  "rea_upx_unpack",
-  "rea_ilspy_decompile",
-  "rea_unpack_try", // upx sikisiksa <yol>.unpacked yazar
-  "rea_browser_shot",
-  "rea_browser_scenario",
-  "rea_firmware_extract",
-  "rea_uefi_extract",
-  "rea_ghidra_analyze",
-  "rea_ghidra_trace",
-  "rea_ghidra_apply_signature",
-  "rea_ghidra_define_type",
-  "rea_ida_idb",
-  "rea_hopper_istek", // istek dosyasini writeFileSync ile yazar
-  "rea_frida_pause",
-  "rea_frida_resume",
-  "rea_frida_step",
-  "rea_frida_cond",
-  "rea_process_run", // verilen komutu gercekten calistirir
-  "rea_r2_debug", // hedefi r2 -d ile calistirir
-  "rea_net_capture",
-  "rea_pdb_indir", // önbelleğe PDB yazar
-  "rea_project_cache", // önbellek temizleyebilir
-  "rea_kb_annotate", // KB dosyasına yazar
-  "rea_mem_write", // canli surec bellegine yazar
+  "reaplus_afl_fuzz",
+  "reaplus_lldb_script",
+  "reaplus_expert_run",
+  "reaplus_jadx_decompile",
+  "reaplus_jadx_full",
+  "reaplus_apktool_decode",
+  "reaplus_apktool_build",
+  "reaplus_apktool_framework",
+  "reaplus_adb_install",
+  "reaplus_adb_screencap",
+  "reaplus_adb_pull",
+  "reaplus_upx_unpack",
+  "reaplus_ilspy_decompile",
+  "reaplus_unpack_try", // upx sikisiksa <yol>.unpacked yazar
+  "reaplus_browser_shot",
+  "reaplus_browser_scenario",
+  "reaplus_firmware_extract",
+  "reaplus_uefi_extract",
+  "reaplus_ghidra_analyze",
+  "reaplus_ghidra_trace",
+  "reaplus_ghidra_apply_signature",
+  "reaplus_ghidra_define_type",
+  "reaplus_ida_idb",
+  "reaplus_hopper_istek", // istek dosyasini writeFileSync ile yazar
+  "reaplus_frida_pause",
+  "reaplus_frida_resume",
+  "reaplus_frida_step",
+  "reaplus_frida_cond",
+  "reaplus_process_run", // verilen komutu gercekten calistirir
+  "reaplus_r2_debug", // hedefi r2 -d ile calistirir
+  "reaplus_net_capture",
+  "reaplus_pdb_indir", // önbelleğe PDB yazar
+  "reaplus_project_cache", // önbellek temizleyebilir
+  "reaplus_kb_annotate", // KB dosyasına yazar
+  "reaplus_mem_write", // canli surec bellegine yazar
 ]);
 
 // Dis dunya kume (salt-okunur degil): ag/browser/cihaz/hedef surec ile
@@ -2179,96 +2179,96 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
 // browser_har_import: npx playwright --version kapisi) buradadir. Kapida
 // kalan sablonlar (process_compare, pwn_elf_layout) hicbir kumede degil.
 const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
-  "rea_angr_explore",
-  "rea_afl_fuzz",
-  "rea_lldb_script",
-  "rea_ttd_info",
+  "reaplus_angr_explore",
+  "reaplus_afl_fuzz",
+  "reaplus_lldb_script",
+  "reaplus_ttd_info",
   // Ag + browser + uzak MCP ucu
-  "rea_browser_nav",
-  "rea_browser_targets",
-  "rea_browser_click",
-  "rea_browser_shot",
-  "rea_browser_scenario",
-  "rea_browser_caps",
-  "rea_storage_dump",
-  "rea_console_yakala",
-  "rea_net_capture",
-  "rea_jeb_sorgu",
+  "reaplus_browser_nav",
+  "reaplus_browser_targets",
+  "reaplus_browser_click",
+  "reaplus_browser_shot",
+  "reaplus_browser_scenario",
+  "reaplus_browser_caps",
+  "reaplus_storage_dump",
+  "reaplus_console_yakala",
+  "reaplus_net_capture",
+  "reaplus_jeb_sorgu",
   // Cihaz (adb)
-  "rea_adb_devices",
-  "rea_adb_packages",
-  "rea_adb_install",
-  "rea_adb_logcat",
-  "rea_adb_ls",
-  "rea_adb_screencap",
-  "rea_adb_pull",
+  "reaplus_adb_devices",
+  "reaplus_adb_packages",
+  "reaplus_adb_install",
+  "reaplus_adb_logcat",
+  "reaplus_adb_ls",
+  "reaplus_adb_screencap",
+  "reaplus_adb_pull",
   // Hedef surec (frida) + serbest komut
-  "rea_frida_pause",
-  "rea_frida_resume",
-  "rea_frida_step",
-  "rea_frida_cond",
-  "rea_frida_stalker",
-  "rea_frida_api",
-  "rea_process_run",
+  "reaplus_frida_pause",
+  "reaplus_frida_resume",
+  "reaplus_frida_step",
+  "reaplus_frida_cond",
+  "reaplus_frida_stalker",
+  "reaplus_frida_api",
+  "reaplus_process_run",
   // Harici arac calistiran kopruler
-  "rea_ghidra_analyze",
-  "rea_ghidra_funcs",
-  "rea_ghidra_decompile",
-  "rea_ghidra_xrefs",
-  "rea_ghidra_strings",
-  "rea_ghidra_disasm",
-  "rea_ghidra_vt",
-  "rea_ghidra_trace",
-  "rea_ghidra_apply_signature",
-  "rea_ghidra_define_type",
-  "rea_cutter_funcs",
-  "rea_cutter_disasm",
-  "rea_cutter_xrefs",
-  "rea_cutter_strings",
-  "rea_cutter_decompile",
-  "rea_cutter_caps",
-  "rea_jadx_manifest",
-  "rea_jadx_classes",
-  "rea_jadx_decompile",
-  "rea_jadx_full",
-  "rea_apktool_decode",
-  "rea_apktool_info",
-  "rea_apktool_build",
-  "rea_apktool_framework",
-  "rea_apktool_caps",
-  "rea_dotnet_cil",
-  "rea_r2_callgraph",
-  "rea_r2_esil",
-  "rea_r2_debug",
-  "rea_upx_info",
-  "rea_upx_unpack",
-  "rea_ilspy_decompile",
-  "rea_unpack_try",
-  "rea_unpack_hunt",
-  "rea_wasm_decode",
-  "rea_wasm_validate",
-  "rea_firmware_extract",
-  "rea_uefi_extract",
-  "rea_ida_idb",
+  "reaplus_ghidra_analyze",
+  "reaplus_ghidra_funcs",
+  "reaplus_ghidra_decompile",
+  "reaplus_ghidra_xrefs",
+  "reaplus_ghidra_strings",
+  "reaplus_ghidra_disasm",
+  "reaplus_ghidra_vt",
+  "reaplus_ghidra_trace",
+  "reaplus_ghidra_apply_signature",
+  "reaplus_ghidra_define_type",
+  "reaplus_cutter_funcs",
+  "reaplus_cutter_disasm",
+  "reaplus_cutter_xrefs",
+  "reaplus_cutter_strings",
+  "reaplus_cutter_decompile",
+  "reaplus_cutter_caps",
+  "reaplus_jadx_manifest",
+  "reaplus_jadx_classes",
+  "reaplus_jadx_decompile",
+  "reaplus_jadx_full",
+  "reaplus_apktool_decode",
+  "reaplus_apktool_info",
+  "reaplus_apktool_build",
+  "reaplus_apktool_framework",
+  "reaplus_apktool_caps",
+  "reaplus_dotnet_cil",
+  "reaplus_r2_callgraph",
+  "reaplus_r2_esil",
+  "reaplus_r2_debug",
+  "reaplus_upx_info",
+  "reaplus_upx_unpack",
+  "reaplus_ilspy_decompile",
+  "reaplus_unpack_try",
+  "reaplus_unpack_hunt",
+  "reaplus_wasm_decode",
+  "reaplus_wasm_validate",
+  "reaplus_firmware_extract",
+  "reaplus_uefi_extract",
+  "reaplus_ida_idb",
   // Dalga 3: alt surec yetenek yoklamasi yapan okuyucular
-  "rea_dotnet_metadata",
-  "rea_browser_har_import",
+  "reaplus_dotnet_metadata",
+  "reaplus_browser_har_import",
   // PDB indirici: ağa çıkar (sembol sunucusu)
-  "rea_pdb_indir",
+  "reaplus_pdb_indir",
   // Dalga G: alt surec calistiran kopruler (otool/Il2CppDumper/GoReSym/blutter)
-  "rea_macho_otool",
-  "rea_il2cpp_dump",
-  "rea_go_goresym",
-  "rea_flutter_blutter",
-  "rea_pro_bridges_caps",
-  "rea_expert_run",
+  "reaplus_macho_otool",
+  "reaplus_il2cpp_dump",
+  "reaplus_go_goresym",
+  "reaplus_flutter_blutter",
+  "reaplus_pro_bridges_caps",
+  "reaplus_expert_run",
   // Canli surec bellegi (reaplus-mem)
-  "rea_mem_regions",
-  "rea_mem_modules",
-  "rea_mem_read",
-  "rea_mem_scan",
-  "rea_mem_pointers",
-  "rea_mem_write",
+  "reaplus_mem_regions",
+  "reaplus_mem_modules",
+  "reaplus_mem_read",
+  "reaplus_mem_scan",
+  "reaplus_mem_pointers",
+  "reaplus_mem_write",
 ]);
 
 const READ_ONLY_ANNOTATIONS: ToolAnnotations = {
@@ -2278,7 +2278,7 @@ const READ_ONLY_ANNOTATIONS: ToolAnnotations = {
   openWorldHint: false,
 };
 
-// rea_obligation_ledger saftir ama varsayilan ledger_id Date.now()'dan
+// reaplus_obligation_ledger saftir ama varsayilan ledger_id Date.now()'dan
 // turetildigi icin ayni girdi tekrarli cagrida yeni kimlik uretir.
 const OBLIGATION_LEDGER_ANNOTATIONS: ToolAnnotations = {
   readOnlyHint: true,
@@ -2292,7 +2292,7 @@ const OBLIGATION_LEDGER_ANNOTATIONS: ToolAnnotations = {
 // alanlari bilerek bos birakilir: yanlis guvence vermek yokluktan kotudur.
 function annotationsFor(ad: string): ToolAnnotations | undefined {
   if (READ_ONLY_TOOLS.has(ad) || FILE_READ_ONLY_TOOLS.has(ad)) return READ_ONLY_ANNOTATIONS;
-  if (ad === "rea_obligation_ledger") return OBLIGATION_LEDGER_ANNOTATIONS;
+  if (ad === "reaplus_obligation_ledger") return OBLIGATION_LEDGER_ANNOTATIONS;
   const destructive = DESTRUCTIVE_TOOLS.has(ad);
   const openWorld = OPEN_WORLD_TOOLS.has(ad);
   if (!destructive && !openWorld) return undefined;

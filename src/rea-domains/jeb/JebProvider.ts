@@ -5,8 +5,8 @@ import { request as httpIstek } from "node:http";
 import { request as httpsIstek } from "node:https";
 import type { Capabilities } from "../../conduit-core/engines/types.js";
 
-// Facade prefix kuralı: rea_ öneki zorunlu.
-export const JEB_TOOLS = ["rea_jeb_ac", "rea_jeb_siniflar", "rea_jeb_sorgu", "rea_jeb_units"] as const;
+// Facade prefix kuralı: reaplus_ öneki zorunlu.
+export const JEB_TOOLS = ["reaplus_jeb_ac", "reaplus_jeb_siniflar", "reaplus_jeb_sorgu", "reaplus_jeb_units"] as const;
 
 export interface StatikSaglayici {
   readonly id: string;
@@ -89,8 +89,8 @@ export class JebProvider implements StatikSaglayici {
 // Çağıranın MCP ucuna GERÇEK HTTP POST (fetch yok, node:http/https).
 // hazirUrl: çağıranın verdiği tam uç adresi; yontem: MCP yöntem adı;
 // govdeJson: gönderilecek JSON gövde (string). URL yoksa unsupported.
-export function rea_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""): Promise<
-  | { ok: true; arac: "rea_jeb_sorgu"; url: string; yontem: string; durum: number; govde: string }
+export function reaplus_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""): Promise<
+  | { ok: true; arac: "reaplus_jeb_sorgu"; url: string; yontem: string; durum: number; govde: string }
   | { ok: false; code: "capability_unsupported"; neden: string }
 > {
   return new Promise((coz) => {
@@ -121,7 +121,7 @@ export function rea_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""):
     const gonder = u.protocol === "https:" ? httpsIstek : httpIstek;
     const varsayilanPort = u.protocol === "https:" ? 443 : 80;
     let bitti = false;
-    const bitir = (sonuc: { ok: true; arac: "rea_jeb_sorgu"; url: string; yontem: string; durum: number; govde: string } | { ok: false; code: "capability_unsupported"; neden: string }) => {
+    const bitir = (sonuc: { ok: true; arac: "reaplus_jeb_sorgu"; url: string; yontem: string; durum: number; govde: string } | { ok: false; code: "capability_unsupported"; neden: string }) => {
       if (bitti) return;
       bitti = true;
       coz(sonuc);
@@ -140,10 +140,10 @@ export function rea_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = ""):
           }
           if (toplam >= MAKS_YANIT_BAYT) {
             yanit.destroy();
-            bitir({ ok: true as const, arac: "rea_jeb_sorgu" as const, url: hazirUrl, yontem, durum: yanit.statusCode ?? 0, govde: Buffer.concat(parcalar).toString("utf8").slice(0, 16_000) });
+            bitir({ ok: true as const, arac: "reaplus_jeb_sorgu" as const, url: hazirUrl, yontem, durum: yanit.statusCode ?? 0, govde: Buffer.concat(parcalar).toString("utf8").slice(0, 16_000) });
           }
         });
-        yanit.on("end", () => bitir({ ok: true as const, arac: "rea_jeb_sorgu" as const, url: hazirUrl, yontem, durum: yanit.statusCode ?? 0, govde: Buffer.concat(parcalar).toString("utf8").slice(0, 16_000) }));
+        yanit.on("end", () => bitir({ ok: true as const, arac: "reaplus_jeb_sorgu" as const, url: hazirUrl, yontem, durum: yanit.statusCode ?? 0, govde: Buffer.concat(parcalar).toString("utf8").slice(0, 16_000) }));
       },
     );
     istek.on("timeout", () => istek.destroy(new Error("zaman aşımı")));
@@ -192,7 +192,7 @@ export function parseJebUnits(metin: string, sec: { offset?: number; limit?: num
   };
 }
 
-export function rea_jeb_units(ciktiYolu: string, sec: { offset?: number; limit?: number } = {}) {
+export function reaplus_jeb_units(ciktiYolu: string, sec: { offset?: number; limit?: number } = {}) {
   const neden = (n: string) => ({ ok: false as const, code: "capability_unsupported" as const, neden: n });
   if (!ciktiYolu || !existsSync(ciktiYolu)) return neden(`çıktı dosyası yok: ${ciktiYolu}`);
   let metin = "";
@@ -205,7 +205,7 @@ export function rea_jeb_units(ciktiYolu: string, sec: { offset?: number; limit?:
     return neden(e instanceof Error ? e.message : String(e));
   }
   return {
-    ok: true as const, tool: "rea_jeb_units" as const,
+    ok: true as const, tool: "reaplus_jeb_units" as const,
     summary: `${parsed.page.total} birim`,
     details: parsed,
   };

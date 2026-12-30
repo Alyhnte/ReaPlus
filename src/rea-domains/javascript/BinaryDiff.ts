@@ -28,7 +28,7 @@ function jaccard(x: string, y: string): number {
 }
 
 // Eşleme: ad+imza tam eşleşme, yoksa gövde benzerliği eşiği.
-export function rea_diff_match(a: FnRecord[], b: FnRecord[], threshold = 0.6): ReaDiffResult {
+export function reaplus_diff_match(a: FnRecord[], b: FnRecord[], threshold = 0.6): ReaDiffResult {
   const gate = needLists(a, b);
   if (gate) return gate;
   // Eşik 0..1 dışında ise sonuçlar güvenilmez olur.
@@ -44,11 +44,11 @@ export function rea_diff_match(a: FnRecord[], b: FnRecord[], threshold = 0.6): R
     if (best && bestS >= threshold) matched.push({ from: fa.name, to: best.name, score: bestS });
   }
   if (!matched.length) return { ok: false, code: "capability_unsupported", reason: "eşleşme yok" };
-  return { ok: true, tool: "rea_diff_match", summary: `${matched.length} eşleşme`, details: { matched } };
+  return { ok: true, tool: "reaplus_diff_match", summary: `${matched.length} eşleşme`, details: { matched } };
 }
 
 // Özet: eklenen/silinen/değişen sayımı (ad bazında küme farkı).
-export function rea_diff_summary(a: FnRecord[], b: FnRecord[]): ReaDiffResult {
+export function reaplus_diff_summary(a: FnRecord[], b: FnRecord[]): ReaDiffResult {
   const gate = needLists(a, b);
   if (gate) return gate;
   // Ad kümeleri üzerinden eklenen/silinen hesaplanır.
@@ -56,5 +56,5 @@ export function rea_diff_summary(a: FnRecord[], b: FnRecord[]): ReaDiffResult {
   const sb = new Set(b.map((f) => f.name));
   const added = [...sb].filter((n) => !sa.has(n)).length;
   const removed = [...sa].filter((n) => !sb.has(n)).length;
-  return { ok: true, tool: "rea_diff_summary", summary: `+${added} -${removed}`, details: { added, removed } };
+  return { ok: true, tool: "reaplus_diff_summary", summary: `+${added} -${removed}`, details: { added, removed } };
 }

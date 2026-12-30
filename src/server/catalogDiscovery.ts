@@ -18,14 +18,14 @@ const DESCRIPTION_LEAD_BYTES = 160;
 // kalan araçlar discover_tools ile ihtiyaç anında yüklenir.
 export const HOT_TOOL_NAMES: ReadonlySet<string> = new Set([
   "health",
-  "rea_autopilot",
-  "rea_route_intent",
-  "rea_sniff",
-  "rea_investigate",
+  "reaplus_autopilot",
+  "reaplus_route_intent",
+  "reaplus_sniff",
+  "reaplus_investigate",
   "session_open",
   "session_close",
-  "rea_evidence_bundle",
-  "rea_evidence_verify",
+  "reaplus_evidence_bundle",
+  "reaplus_evidence_verify",
 ]);
 
 export const DISCOVERY_NEXT_STEP =

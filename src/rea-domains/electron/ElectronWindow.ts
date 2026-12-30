@@ -1,7 +1,7 @@
 // BrowserWindow kurucu secenekleri: Electron acik dokumanindaki anahtar tablosu.
 // https://www.electronjs.org/docs/latest/api/browser-window
 // Anahtar siniflandirilir; pencere acilmaz.
-export const ELECTRON_WINDOW_TOOLS = ["rea_electron_window"] as const;
+export const ELECTRON_WINDOW_TOOLS = ["reaplus_electron_window"] as const;
 
 export const BROWSER_WINDOW_OPTIONS: readonly string[] = [
   "width",
@@ -70,7 +70,7 @@ function duzNesne(v: unknown): v is Record<string, unknown> {
   return p === Object.prototype || p === null;
 }
 
-export function rea_electron_window(text: string) {
+export function reaplus_electron_window(text: string) {
   if (!text || !text.trim()) return engel("BrowserWindow JSON yok");
   let v: unknown;
   try { v = JSON.parse(text); } catch { return engel("BrowserWindow JSON değil"); }
@@ -85,7 +85,7 @@ export function rea_electron_window(text: string) {
   bilinmeyen.sort();
   return {
     ok: true as const,
-    arac: "rea_electron_window" as const,
+    arac: "reaplus_electron_window" as const,
     bilinen,
     bilinmeyen,
     calisiyor: false as const,

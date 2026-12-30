@@ -8,8 +8,8 @@ import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveWorkspaceOutputPath, WorkspaceRootError } from "../../server/workspaceRoot.js";
-// Katalog/facade ile uyumlu araç adı (rea_ prefix zorunlu).
-export const NET_TOOLS = ["rea_net_capture"] as const;
+// Katalog/facade ile uyumlu araç adı (reaplus_ prefix zorunlu).
+export const NET_TOOLS = ["reaplus_net_capture"] as const;
 // Sonuç: ok ise HAR kanıtı, değilse capability_unsupported kapısı.
 export type ReaNetSonuç =
   | { ok: true; tool: string; summary: string; kayıt: { url: string; har: string; bayt: number } }
@@ -40,7 +40,7 @@ function proxyGet(pport: number, hedef: string, ms: number): Promise<number> {
 const EKLENTİ = `import os\nfrom mitmproxy.addons.savehar import SaveHar\n_k=SaveHar()\n_a=[]\ndef response(flow):\n    y=os.environ.get("REA_HAR_YOL","")\n    if not y or getattr(flow,"websocket",None) is not None:\n        return\n    _a.append(flow)\n    _k.export_har(_a,y)\n`;
 // Yakalama: verilen localhost URL mitmdump üstünden gerçekten çağrılır;
 // yem sunucu yalnız data: girdisinde (çağrılabilir URL yokken) kurulur ve özette belirtilir.
-export async function rea_net_capture(url: string, sure_sn = 15, ciktiHar = "net.har"): Promise<ReaNetSonuç> {
+export async function reaplus_net_capture(url: string, sure_sn = 15, ciktiHar = "net.har"): Promise<ReaNetSonuç> {
   if (!url || typeof url !== "string" || !yerelMi(url)) return { ok: false, code: "capability_unsupported", reason: `desteklenmeyen hedef (yalnız data:/localhost): ${url}` };
   // HAR ciktisi: REA_WORKSPACE_ROOT tanimliysa kok icinde uretilir/dondurulur; tanimsizsa
   // eski davranis (cwd'ye goreli "net.har") aynen korunur. Gecici eklenti dosyasi tmp'de kalir.
@@ -69,6 +69,6 @@ export async function rea_net_capture(url: string, sure_sn = 15, ciktiHar = "net
     const ham = readFileSync(harYol, "utf8"); // HAR üretildi mi?
     const bayt = statSync(harYol).size;
     if (bayt === 0 || !ham.includes("\"log\"")) return { ok: false, code: "capability_unsupported", reason: "HAR üretilemedi (eklenti yazmadı)" };
-    return { ok: true, tool: "rea_net_capture", summary: `${hedef} -> ${harYol} (${bayt} bayt, HTTP ${kod})${yemGerek ? " [data: girdisi; trafik yerel yeme]" : ""}`, kayıt: { url: hedef, har: harYol, bayt } };
+    return { ok: true, tool: "reaplus_net_capture", summary: `${hedef} -> ${harYol} (${bayt} bayt, HTTP ${kod})${yemGerek ? " [data: girdisi; trafik yerel yeme]" : ""}`, kayıt: { url: hedef, har: harYol, bayt } };
   } catch { return { ok: false, code: "capability_unsupported", reason: "HAR dosyası okunamadı" }; }
 }

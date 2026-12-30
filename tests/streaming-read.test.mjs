@@ -10,9 +10,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PencereAkis, STREAMING_PENCERE, baslikOku, sniffFile } from "../dist/facade/sniff.js";
-import { rea_investigate } from "../dist/facade/investigate.js";
-import { rea_dotnet_metadata, rea_il2cpp_metadata } from "../dist/rea-domains/dotnet/ManagedInspector.js";
-import { rea_unpack_try } from "../dist/rea-domains/unpack/Unpack.js";
+import { reaplus_investigate } from "../dist/facade/investigate.js";
+import { reaplus_dotnet_metadata, reaplus_il2cpp_metadata } from "../dist/rea-domains/dotnet/ManagedInspector.js";
+import { reaplus_unpack_try } from "../dist/rea-domains/unpack/Unpack.js";
 
 const W = 64 * 1024;
 const BUYUK_BOY = 56 * 1024 * 1024; // 56MB seyrek dosya
@@ -108,18 +108,18 @@ describe("(a) büyük dosyada başlık doğru okunur", () => {
   });
   it("40MB managed PE'de CLR başlığı doğrulanır", () => {
     assert.equal(statSync(BUYUK_PE).size, 40 * 1024 * 1024);
-    const r = rea_dotnet_metadata(BUYUK_PE);
+    const r = reaplus_dotnet_metadata(BUYUK_PE);
     assert.equal(r.ok, true);
   });
   it("32MB metadata'da sınıf/metod sayımı başlıktan çıkar", () => {
     assert.equal(statSync(BUYUK_META).size, 32 * 1024 * 1024);
-    const r = rea_il2cpp_metadata(BUYUK_META);
+    const r = reaplus_il2cpp_metadata(BUYUK_META);
     assert.equal(r.ok, true);
     assert.equal(r.sinifSayisi, 3);
     assert.equal(r.metodSayisi, 7);
   });
   it("56MB dosyada investigate elf planı kurar", () => {
-    const r = rea_investigate(BUYUK_ELF, "ne yapıyor?");
+    const r = reaplus_investigate(BUYUK_ELF, "ne yapıyor?");
     assert.equal(r.ok, true);
     if (!r.ok) return;
     assert.equal(r.tip, "elf");
@@ -192,7 +192,7 @@ describe("(e) küçük dosya davranışı değişmez", () => {
     assert.deepEqual(sniffFile(KUCUK_PE), { tip: "pe", motor: "x64dbg" });
   });
   it("corpus ELF aynı investigate planını kurar", () => {
-    const r = rea_investigate(KUCUK_ELF, "ne yapıyor?");
+    const r = reaplus_investigate(KUCUK_ELF, "ne yapıyor?");
     assert.equal(r.ok, true);
     if (!r.ok) return;
     assert.equal(r.tip, "elf");
@@ -201,26 +201,26 @@ describe("(e) küçük dosya davranışı değişmez", () => {
   it("küçük native PE .NET sayılmaz", () => {
     const yol = join(DIR, "native.exe");
     writeFileSync(yol, sahtePE(0));
-    const r = rea_dotnet_metadata(yol);
+    const r = reaplus_dotnet_metadata(yol);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   it("küçük managed PE .NET sayılır", () => {
     const yol = join(DIR, "managed.dll");
     writeFileSync(yol, sahtePE(0x2000));
-    const r = rea_dotnet_metadata(yol);
+    const r = reaplus_dotnet_metadata(yol);
     assert.equal(r.ok, true);
   });
   it("2 baytlık .dll COM değil kuralı korunur (uzunluk kapısı)", () => {
     const yol = join(DIR, "iki.dll");
     writeFileSync(yol, Buffer.from([0x4d, 0x5a]));
-    const r = rea_unpack_try(yol);
+    const r = reaplus_unpack_try(yol);
     assert.equal(r.yontem, "dump-hunt");
   });
   it("küçük MZ .dll ilspy önerisine gider", () => {
     const yol = join(DIR, "kucuk.dll");
     writeFileSync(yol, sahtePE(0x2000));
-    const r = rea_unpack_try(yol);
+    const r = reaplus_unpack_try(yol);
     assert.equal(r.yontem, "ilspy");
   });
 });

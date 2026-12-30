@@ -2,13 +2,13 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 
-// Facade prefix kuralı: rea_ öneki zorunlu.
+// Facade prefix kuralı: reaplus_ öneki zorunlu.
 export const ADB_TOOLS = [
-  "rea_adb_devices",
-  "rea_adb_packages",
-  "rea_adb_install",
-  "rea_adb_logcat",
-  "rea_adb_screencap",
+  "reaplus_adb_devices",
+  "reaplus_adb_packages",
+  "reaplus_adb_install",
+  "reaplus_adb_logcat",
+  "reaplus_adb_screencap",
 ] as const;
 
 // adb komutu: varsayılan PATH'teki "adb"; REA_ADB_BIN ile test/operatör
@@ -100,7 +100,7 @@ function sayfala<T>(liste: T[], limit: number | undefined, offset: number | unde
   return { dilim: liste.slice(off, off + lim), limit: lim, offset: off };
 }
 
-export function rea_adb_devices(limit?: number, offset?: number) {
+export function reaplus_adb_devices(limit?: number, offset?: number) {
   const bozuk = sayfalamaDogruMu(limit, offset, 500);
   if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
   if (!adbTamam()) return { ok: false as const, code: "capability_unsupported", neden: "adb PATH'te yok (platform-tools kurulu değil)" };
@@ -114,14 +114,14 @@ export function rea_adb_devices(limit?: number, offset?: number) {
   const detay = parseAdbDevicesDetailed(out).filter((c) => c.durum === "device");
   const s = sayfala(cihazlar, limit, offset, 500);
   return {
-    ok: true as const, arac: "rea_adb_devices", cihazlar: s.dilim,
+    ok: true as const, arac: "reaplus_adb_devices", cihazlar: s.dilim,
     toplam: cihazlar.length, limit: s.limit, offset: s.offset,
     cihazTurleri: Object.fromEntries(detay.map((c) => [c.seri, c.tur])),
   };
 }
 
 // Yüklü paketleri listele (çalıştırmadan, sadece pm list).
-export function rea_adb_packages(seri?: string, filtre?: string, opts?: { scope?: AdbKapsam | string; limit?: number; offset?: number }) {
+export function reaplus_adb_packages(seri?: string, filtre?: string, opts?: { scope?: AdbKapsam | string; limit?: number; offset?: number }) {
   const seriHata = seriDogrula(seri);
   if (seriHata) return { ok: false as const, code: "capability_unsupported", neden: seriHata };
   if (filtre !== undefined && filtre !== "" && !ADB_FILTRE_GUVENLI.test(filtre)) {
@@ -142,7 +142,7 @@ export function rea_adb_packages(seri?: string, filtre?: string, opts?: { scope?
     const out = adb(args, { stdio: ["ignore", "pipe", "ignore"] }).toString();
     const tumu = out.split("\n").map((s) => s.replace("package:", "").trim()).filter(Boolean);
     const s = sayfala(tumu, opts?.limit, opts?.offset, 500);
-    return { ok: true as const, arac: "rea_adb_packages", paketler: s.dilim, toplam: tumu.length, limit: s.limit, offset: s.offset, scope };
+    return { ok: true as const, arac: "reaplus_adb_packages", paketler: s.dilim, toplam: tumu.length, limit: s.limit, offset: s.offset, scope };
   } catch {
     // Cihaz yetkisiz/offline ise çalıştırma, hata dön.
     return { ok: false as const, code: "capability_unsupported", neden: "Cihaz erişilemez (yetkisiz/offline olabilir)" };
@@ -173,7 +173,7 @@ function cihazKapi(seri?: string) {
 }
 
 // APK kur: `adb install -r` (cihaz şart, cihaz yoksa unsupported).
-export function rea_adb_install(apkYolu: string, seri?: string) {
+export function reaplus_adb_install(apkYolu: string, seri?: string) {
   if (!apkYolu) return { ok: false as const, code: "capability_unsupported", neden: "APK yolu boş" };
   const engel = cihazKapi(seri);
   if (engel) return engel;
@@ -191,11 +191,11 @@ export function rea_adb_install(apkYolu: string, seri?: string) {
       neden: `adb install başarısız: ${hata.message}${ayrinti ? ` — ${ayrinti.trim().slice(-300)}` : ""}`,
     };
   }
-  return { ok: true as const, arac: "rea_adb_install", apk: apkYolu, sonuc: out.toString().trim().slice(-500) };
+  return { ok: true as const, arac: "reaplus_adb_install", apk: apkYolu, sonuc: out.toString().trim().slice(-500) };
 }
 
 // Logcat dökümü: `adb logcat -d -v brief` (baştan `satir` satır, head).
-export function rea_adb_logcat(seri?: string, satir = 200, offset = 0) {
+export function reaplus_adb_logcat(seri?: string, satir = 200, offset = 0) {
   const bozuk = sayfalamaDogruMu(satir, offset, 200);
   if (bozuk) return { ok: false as const, code: "capability_unsupported", neden: bozuk };
   const engel = cihazKapi(seri);
@@ -210,11 +210,11 @@ export function rea_adb_logcat(seri?: string, satir = 200, offset = 0) {
   const tum = out.split("\n");
   const off = Math.max(0, Math.trunc(offset) || 0);
   const satirlar = tum.slice(off, off + Math.max(1, satir));
-  return { ok: true as const, arac: "rea_adb_logcat", satirlar, toplam_satir: tum.length, offset: off };
+  return { ok: true as const, arac: "reaplus_adb_logcat", satirlar, toplam_satir: tum.length, offset: off };
 }
 
 // Ekran görüntüsü: `adb exec-out screencap -p` çıktısı PNG olarak dosyaya yazılır.
-export function rea_adb_screencap(seri?: string, cikti = "") {
+export function reaplus_adb_screencap(seri?: string, cikti = "") {
   if (!cikti) return { ok: false as const, code: "capability_unsupported", neden: "Çıktı yolu boş" };
   const engel = cihazKapi(seri);
   if (engel) return engel;
@@ -226,11 +226,11 @@ export function rea_adb_screencap(seri?: string, cikti = "") {
   } catch (e) {
     return { ok: false as const, code: "capability_unsupported", neden: `adb screencap başarısız: ${e instanceof Error ? e.message : String(e)}` };
   }
-  return { ok: true as const, arac: "rea_adb_screencap", yol: cikti, bayt: buf.length };
+  return { ok: true as const, arac: "reaplus_adb_screencap", yol: cikti, bayt: buf.length };
 }
 
 // Dizin listeleme: `adb shell ls -1 <yol>` satirlari (adlar); metakarakter reddedilir.
-export function rea_adb_ls(uzakYol: string, opts?: { seri?: string; limit?: number; offset?: number }) {
+export function reaplus_adb_ls(uzakYol: string, opts?: { seri?: string; limit?: number; offset?: number }) {
   if (!uzakYol || !uzakYol.startsWith("/") || /[\s;|&$`"'\\]/.test(uzakYol) || uzakYol.split("/").includes("..")) {
     return { ok: false as const, code: "capability_unsupported", neden: "geçersiz uzak yol (mutlak yol, metakarakter yok)" };
   }
@@ -245,7 +245,7 @@ export function rea_adb_ls(uzakYol: string, opts?: { seri?: string; limit?: numb
     const out = adb(args, { stdio: ["ignore", "pipe", "ignore"] }).toString();
     const tumu = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     const s = sayfala(tumu, opts?.limit, opts?.offset, 500);
-    return { ok: true as const, arac: "rea_adb_ls", yol: uzakYol, girdiler: s.dilim, toplam: tumu.length, limit: s.limit, offset: s.offset };
+    return { ok: true as const, arac: "reaplus_adb_ls", yol: uzakYol, girdiler: s.dilim, toplam: tumu.length, limit: s.limit, offset: s.offset };
   } catch {
     return { ok: false as const, code: "capability_unsupported", neden: "adb ls başarısız (yol yok ya da cihaz erişilemez)" };
   }

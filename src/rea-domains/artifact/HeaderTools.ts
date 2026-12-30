@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 
 export const HEADER_TOOLS = [
-  "rea_gpu_header_inspect", "rea_beam_inspect", "rea_pyc_inspect", "rea_v8cache_inspect",
+  "reaplus_gpu_header_inspect", "reaplus_beam_inspect", "reaplus_pyc_inspect", "reaplus_v8cache_inspect",
 ] as const;
 
 type Engel = { ok: false; code: "capability_unsupported"; reason: string };
@@ -67,11 +67,11 @@ function gpuCoz(b: Buffer): GpuDetails {
   throw new Error("tanınan GPU başlığı yok (DDS/KTX2/GLB sihri eşleşmedi)");
 }
 
-export function rea_gpu_header_inspect(yol: string): Sonuc<GpuDetails> {
+export function reaplus_gpu_header_inspect(yol: string): Sonuc<GpuDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_gpu_header_inspect", dosya: yol, details: gpuCoz(b) };
+    return { ok: true, tool: "reaplus_gpu_header_inspect", dosya: yol, details: gpuCoz(b) };
   } catch (e) {
     return engel(`gpu başlığı çözülemedi: ${(e as Error).message}`);
   }
@@ -145,11 +145,11 @@ function beamCoz(b: Buffer): BeamDetails {
   };
 }
 
-export function rea_beam_inspect(yol: string): Sonuc<BeamDetails> {
+export function reaplus_beam_inspect(yol: string): Sonuc<BeamDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_beam_inspect", dosya: yol, details: beamCoz(b) };
+    return { ok: true, tool: "reaplus_beam_inspect", dosya: yol, details: beamCoz(b) };
   } catch (e) {
     return engel(`beam çözülemedi: ${(e as Error).message}`);
   }
@@ -179,11 +179,11 @@ function pycCoz(b: Buffer): PycDetails {
   };
 }
 
-export function rea_pyc_inspect(yol: string): Sonuc<PycDetails> {
+export function reaplus_pyc_inspect(yol: string): Sonuc<PycDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_pyc_inspect", dosya: yol, details: pycCoz(b) };
+    return { ok: true, tool: "reaplus_pyc_inspect", dosya: yol, details: pycCoz(b) };
   } catch (e) {
     return engel(`pyc çözülemedi: ${(e as Error).message}`);
   }
@@ -203,11 +203,11 @@ function v8Coz(b: Buffer): V8Details {
   };
 }
 
-export function rea_v8cache_inspect(yol: string): Sonuc<V8Details> {
+export function reaplus_v8cache_inspect(yol: string): Sonuc<V8Details> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "rea_v8cache_inspect", dosya: yol, details: v8Coz(b) };
+    return { ok: true, tool: "reaplus_v8cache_inspect", dosya: yol, details: v8Coz(b) };
   } catch (e) {
     return engel(`v8cache çözülemedi: ${(e as Error).message}`);
   }

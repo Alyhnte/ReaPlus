@@ -1,9 +1,9 @@
 // DeepDomainUpgrades.ts — Pillar 4: Elevating the 4 shallowest RE domains into pure-TS deep engines.
 // Tools:
-//   1. rea_dotnet_cil_inspect — Pure-TS ECMA-335 CLI metadata + CIL opcode disassembler + obfuscator/IL2CPP
-//   2. rea_js_deobfuscate     — Pure-TS JS deobfuscator, VLQ SourceMap decoder, Electron ASAR & IPC grapher
-//   3. rea_android_jni_map    — Zero-Java APK/DEX ACC_NATIVE <-> embedded .so ELF JNI bridge mapper
-//   4. rea_pcap_streams_ja3   — Pure-TS PCAP/PCAPNG TCP stream reassembly + TLS ClientHello SNI/ALPN/JA3 + DNS DGA
+//   1. reaplus_dotnet_cil_inspect — Pure-TS ECMA-335 CLI metadata + CIL opcode disassembler + obfuscator/IL2CPP
+//   2. reaplus_js_deobfuscate     — Pure-TS JS deobfuscator, VLQ SourceMap decoder, Electron ASAR & IPC grapher
+//   3. reaplus_android_jni_map    — Zero-Java APK/DEX ACC_NATIVE <-> embedded .so ELF JNI bridge mapper
+//   4. reaplus_pcap_streams_ja3   — Pure-TS PCAP/PCAPNG TCP stream reassembly + TLS ClientHello SNI/ALPN/JA3 + DNS DGA
 import { basOku } from "../basOku.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -12,14 +12,14 @@ import zlib from "node:zlib";
 import { decodeProtobufBuffer } from "./CoreReIntel.js";
 
 export const DEEP_DOMAIN_TOOLS = [
-  "rea_dotnet_cil_inspect",
-  "rea_js_deobfuscate",
-  "rea_android_jni_map",
-  "rea_pcap_streams_ja3",
+  "reaplus_dotnet_cil_inspect",
+  "reaplus_js_deobfuscate",
+  "reaplus_android_jni_map",
+  "reaplus_pcap_streams_ja3",
 ] as const;
 
 // ===========================================================================
-// 1. rea_dotnet_cil_inspect (ECMA-335 Metadata + CIL Disassembler + IL2CPP)
+// 1. reaplus_dotnet_cil_inspect (ECMA-335 Metadata + CIL Disassembler + IL2CPP)
 // ===========================================================================
 
 interface PeSec { va: number; vSize: number; rawPtr: number; rawSize: number; }
@@ -177,7 +177,7 @@ const DOTNET_OBFUSCATORS: Array<[string, string]> = [
   ["Obfuscar", "Obfuscar"],
 ];
 
-export function rea_dotnet_cil_inspect(
+export function reaplus_dotnet_cil_inspect(
   inputPath: string,
   opts: { method_filter?: string; max_methods?: number; max_us_strings?: number } = {},
 ) {
@@ -208,7 +208,7 @@ export function rea_dotnet_cil_inspect(
     }
     return {
       ok: true as const,
-      tool: "rea_dotnet_cil_inspect",
+      tool: "reaplus_dotnet_cil_inspect",
       path: path.resolve(inputPath),
       summary: `Unity IL2CPP global-metadata.dat v${version}: extracted ${literals.length} string literal(s).`,
       details: { kind: "unity_il2cpp_metadata", il2cpp_version: version, string_literal_table_bytes: litSize, sample_literals: literals },
@@ -379,7 +379,7 @@ export function rea_dotnet_cil_inspect(
 
   return {
     ok: true as const,
-    tool: "rea_dotnet_cil_inspect",
+    tool: "reaplus_dotnet_cil_inspect",
     path: path.resolve(inputPath),
     summary: `.NET ${runtimeVersion} (${majorRuntime}.${minorRuntime}): ${tableRows.MethodDef ?? 0} MethodDef(s), ${methods.length} disassembled, ${userStrings.length} #US string(s)${obfuscators.length ? `, obfuscator=${obfuscators.join(",")}` : ""}.`,
     details: {
@@ -398,7 +398,7 @@ export function rea_dotnet_cil_inspect(
 }
 
 // ===========================================================================
-// 2. rea_js_deobfuscate (JS Deobfuscator + VLQ SourceMap + Electron ASAR/IPC)
+// 2. reaplus_js_deobfuscate (JS Deobfuscator + VLQ SourceMap + Electron ASAR/IPC)
 // ===========================================================================
 
 const VLQ_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -661,7 +661,7 @@ export function parseHermesBytecode(buf: Buffer, maxStrings = 300, maxFuncs = 15
   };
 }
 
-export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number; sourcemap_path?: string } = {}) {
+export function reaplus_js_deobfuscate(inputPath: string, opts: { max_bytes?: number; sourcemap_path?: string } = {}) {
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
   const cap = Math.min(opts.max_bytes ?? 4 * 1024 * 1024, 16 * 1024 * 1024);
   const rawBuf = basOku(inputPath, cap);
@@ -672,7 +672,7 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
     if (!asar) return { ok: false as const, code: "parse_error", reason: "Invalid Electron ASAR Pickle header" };
     return {
       ok: true as const,
-      tool: "rea_js_deobfuscate",
+      tool: "reaplus_js_deobfuscate",
       path: path.resolve(inputPath),
       summary: `Electron ASAR archive parsed: ${asar.total_entries} file entries (${asar.header_bytes} B header).`,
       details: { kind: "electron_asar", ...asar },
@@ -685,7 +685,7 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
     if (hbc) {
       return {
         ok: true as const,
-        tool: "rea_js_deobfuscate",
+        tool: "reaplus_js_deobfuscate",
         path: path.resolve(inputPath),
         summary: `Hermes HBC v${hbc.version}: ${hbc.function_count} funcs, ${hbc.string_count} strings (${hbc.extracted_strings.length} extracted), ${hbc.recovered_urls.length} URL(s).`,
         details: { kind: "hermes_bytecode", ...hbc },
@@ -702,7 +702,7 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
       const decoded = decodeVlqMappings(sm.mappings ?? "", sm.sources ?? [], sm.names ?? [], 100);
       return {
         ok: true as const,
-        tool: "rea_js_deobfuscate",
+        tool: "reaplus_js_deobfuscate",
         path: path.resolve(inputPath),
         summary: `Decoded VLQ SourceMap v${sm.version ?? "?"}: ${(sm.sources ?? []).length} source(s), ${decoded.length} sample mapping(s).`,
         details: { kind: "sourcemap_vlq", version: sm.version, sources: (sm.sources ?? []).slice(0, 60), names_count: (sm.names ?? []).length, decoded_mappings: decoded },
@@ -825,7 +825,7 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
 
   return {
     ok: true as const,
-    tool: "rea_js_deobfuscate",
+    tool: "reaplus_js_deobfuscate",
     path: path.resolve(inputPath),
     summary: `Deobfuscated JS (${hexEscapesDecoded + unicodeEscapesDecoded} escapes, ${concatFolded} concats, ${propsNormalized} props): ${obfuscationSignals.length} obfuscation signal(s), ${urls.length} URL(s), ${ipcHandlers.length + ipcInvokers.length} Electron IPC channel(s)${isReactNativeBundle ? `, RN bundle (${metroModules.length} Metro modules)` : ""}${webpackStartupEntries.length ? `, ${webpackStartupEntries.length} Webpack startup entry` : ""}.`,
     details: {
@@ -845,7 +845,7 @@ export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number
 }
 
 // ===========================================================================
-// 3. rea_android_jni_map (Zero-Java DEX ACC_NATIVE <-> .so ELF JNI Mapper)
+// 3. reaplus_android_jni_map (Zero-Java DEX ACC_NATIVE <-> .so ELF JNI Mapper)
 // ===========================================================================
 
 function readUleb128(buf: Buffer, pos: number): { val: number; next: number } {
@@ -1036,7 +1036,7 @@ function extractZipEntries(zipBuf: Buffer, filter: (name: string) => boolean, ma
   return out;
 }
 
-export function rea_android_jni_map(inputPath: string, opts: { max_dex_classes?: number } = {}) {
+export function reaplus_android_jni_map(inputPath: string, opts: { max_dex_classes?: number } = {}) {
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
   const buf = fs.readFileSync(inputPath);
   const allNative: Array<{ dex: string; class_name: string; method_name: string; expected_jni: string }> = [];
@@ -1103,7 +1103,7 @@ export function rea_android_jni_map(inputPath: string, opts: { max_dex_classes?:
 
   return {
     ok: true as const,
-    tool: "rea_android_jni_map",
+    tool: "reaplus_android_jni_map",
     path: path.resolve(inputPath),
     summary: `JNI map: ${allNative.length} DEX native method(s), ${libs.length} .so lib(s), ${matched.length} matched static bridge(s), ${dynamicRegisterLibs.length} JNI_OnLoad dynamic lib(s), ${orphanExports.length} orphan export(s).`,
     details: {
@@ -1120,7 +1120,7 @@ export function rea_android_jni_map(inputPath: string, opts: { max_dex_classes?:
 }
 
 // ===========================================================================
-// 4. rea_pcap_streams_ja3 (PCAP/PCAPNG + TCP Reassembly + TLS JA3 + DNS DGA)
+// 4. reaplus_pcap_streams_ja3 (PCAP/PCAPNG + TCP Reassembly + TLS JA3 + DNS DGA)
 // ===========================================================================
 
 const GREASE_VALUES = new Set([
@@ -1280,7 +1280,7 @@ function extractPacketsFromPcapOrPcapng(buf: Buffer, maxPackets: number): { form
   return null;
 }
 
-export function rea_pcap_streams_ja3(inputPath: string, opts: { max_packets?: number; max_streams?: number } = {}) {
+export function reaplus_pcap_streams_ja3(inputPath: string, opts: { max_packets?: number; max_streams?: number } = {}) {
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
   const buf = basOku(inputPath, 32 * 1024 * 1024);
   const parsed = extractPacketsFromPcapOrPcapng(buf, Math.min(opts.max_packets ?? 5000, 20000));
@@ -1420,7 +1420,7 @@ export function rea_pcap_streams_ja3(inputPath: string, opts: { max_packets?: nu
 
   return {
     ok: true as const,
-    tool: "rea_pcap_streams_ja3",
+    tool: "reaplus_pcap_streams_ja3",
     path: path.resolve(inputPath),
     summary: `Parsed ${parsed.format.toUpperCase()} (${parsed.packets.length} packets): ${reassembled.length} TCP stream(s), ${tlsFingerprints.length} TLS JA3 fingerprint(s), ${dnsList.length} DNS query(s) (${suspiciousDns.length} DGA/tunnel suspect).`,
     details: {

@@ -2,8 +2,8 @@
 // conduit-core DONUK: burası rea-domains katmanı, çekirdeğe dokunmaz.
 import frida from "frida";
 import { execFileSync } from "node:child_process";
-// Katalog uyumu: rea_ önekli 5 araç.
-export const FRIDAPLUS_TOOLS = ["rea_frida_step", "rea_frida_pause", "rea_frida_resume", "rea_frida_cond", "rea_frida_stalker"] as const;
+// Katalog uyumu: reaplus_ önekli 5 araç.
+export const FRIDAPLUS_TOOLS = ["reaplus_frida_step", "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_cond", "reaplus_frida_stalker"] as const;
 // Makul üst sınırlar: ajan RPC 10sn, python askı 8sn.
 const AJAN_SURE = 10_000;
 const PYTHON_SURE = 8_000;
@@ -109,19 +109,19 @@ function sonuçla(sonuç: FridaPlusSonuç | null, cleanup_error: string | undefi
   return sonuç;
 }
 // Süreci duraklat (Windows NtSuspendProcess, gerçek).
-export async function rea_frida_pause(pid: number) {
+export async function reaplus_frida_pause(pid: number) {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
-  try { ntIslem(pid, "NtSuspendProcess"); return { ok: true as const, arac: "rea_frida_pause", pid, durum: "duraklatildi" }; }
+  try { ntIslem(pid, "NtSuspendProcess"); return { ok: true as const, arac: "reaplus_frida_pause", pid, durum: "duraklatildi" }; }
   catch (e) { return destekYok(`pause başarısız: ${hataMetni(e)}`); }
 }
 // Ayrı resume (NtResumeProcess, gerçek).
-export async function rea_frida_resume(pid: number) {
+export async function reaplus_frida_resume(pid: number) {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
-  try { ntIslem(pid, "NtResumeProcess"); return { ok: true as const, arac: "rea_frida_resume", pid, durum: "sürdürüldü" }; }
+  try { ntIslem(pid, "NtResumeProcess"); return { ok: true as const, arac: "reaplus_frida_resume", pid, durum: "sürdürüldü" }; }
   catch (e) { return destekYok(`resume başarısız: ${hataMetni(e)}`); }
 }
 // Tek-adım emülasyonu: Instruction.parse ile next PC + geçici bp + continue + hitte disarm.
-export async function rea_frida_step(pid: number, adres?: string | number): Promise<FridaPlusSonuç> {
+export async function reaplus_frida_step(pid: number, adres?: string | number): Promise<FridaPlusSonuç> {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
   let oturum: FridaSession | null = null;
   let betik: FridaScript | null = null;
@@ -144,10 +144,10 @@ export async function rea_frida_step(pid: number, adres?: string | number): Prom
     if (!r.slot) {
       sonuç = { ok: false, code: "no_breakpoint_slot", neden: `geçici bp kurulamadı: ${r.adim ?? ""}` };
     } else {
-      sonuç = { ok: true, arac: "rea_frida_step", pid, adres: r.adres, sonraki: r.sonraki, vurdu: r.vurdu };
+      sonuç = { ok: true, arac: "reaplus_frida_step", pid, adres: r.adres, sonraki: r.sonraki, vurdu: r.vurdu };
     }
   } catch (e) {
-    sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("rea_frida_step") : destekYok(`step başarısız: ${hataMetni(e)}`);
+    sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("reaplus_frida_step") : destekYok(`step başarısız: ${hataMetni(e)}`);
   } finally {
     cleanup_error = await temizle(betik, oturum);
   }
@@ -156,7 +156,7 @@ export async function rea_frida_step(pid: number, adres?: string | number): Prom
 // Koşullu bp: hw bp yerine Interceptor + hitte regs oku + agentta koşul + tutmazsa continue.
 // Hedef fonksiyon çağrılmaz; yalnız hedefin kendi çağrıları 5 sn izlenir.
 // DİKKAT: kosulJs hedef süreçte JavaScript olarak çalıştırılır (tam Frida yetkisi).
-export async function rea_frida_cond(pid: number, adres: string | number, kosulJs: string, maxHit = 50): Promise<FridaPlusSonuç> {
+export async function reaplus_frida_cond(pid: number, adres: string | number, kosulJs: string, maxHit = 50): Promise<FridaPlusSonuç> {
   if (pidKotu(pid) || adres === undefined || adres === "") return destekYok("geçersiz pid/adres");
   let oturum: FridaSession | null = null;
   let betik: FridaScript | null = null;
@@ -175,16 +175,16 @@ export async function rea_frida_cond(pid: number, adres: string | number, kosulJ
     betik = await oturum.createScript(kay);
     await betik.load();
     const r = await yarista(betik.exports.kosul(String(adres), kosulJs, maxHit) as Promise<{ tuttu: boolean; hitSayisi: number }>, ekSüre(AJAN_SURE));
-    sonuç = { ok: true, arac: "rea_frida_cond", pid, adres: String(adres), tuttu: r.tuttu, hitSayisi: r.hitSayisi };
+    sonuç = { ok: true, arac: "reaplus_frida_cond", pid, adres: String(adres), tuttu: r.tuttu, hitSayisi: r.hitSayisi };
   } catch (e) {
-    sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("rea_frida_cond") : destekYok(`cond başarısız: ${hataMetni(e)}`);
+    sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("reaplus_frida_cond") : destekYok(`cond başarısız: ${hataMetni(e)}`);
   } finally {
     cleanup_error = await temizle(betik, oturum);
   }
   return sonuçla(sonuç, cleanup_error, "cond sonuç üretilemedi");
 }
 // Stalker: call olaylarını izle, recv ile fonksiyon çağrı listesi topla.
-export async function rea_frida_stalker(pid: number, tid?: number, sure_ms = 2000): Promise<FridaPlusSonuç> {
+export async function reaplus_frida_stalker(pid: number, tid?: number, sure_ms = 2000): Promise<FridaPlusSonuç> {
   if (pidKotu(pid)) return destekYok("geçersiz pid");
   let oturum: FridaSession | null = null;
   let betik: FridaScript | null = null;
@@ -205,9 +205,9 @@ export async function rea_frida_stalker(pid: number, tid?: number, sure_ms = 200
       betik.exports.izle(tid ?? 0, Math.min(Math.max(sure_ms, 300), 8000)) as Promise<{ cagrilar: string[]; sayi: number }>,
       __fridaPlusTestHooks.rpcTimeoutMs ?? AJAN_SURE + 4000,
     );
-    sonuç = { ok: true, arac: "rea_frida_stalker", pid, cagrilar: r.cagrilar, sayi: r.sayi };
+    sonuç = { ok: true, arac: "reaplus_frida_stalker", pid, cagrilar: r.cagrilar, sayi: r.sayi };
   } catch (e) {
-    sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("rea_frida_stalker") : destekYok(`stalker başarısız: ${hataMetni(e)}`);
+    sonuç = e instanceof FridaZamanAsimi ? zamanAsimi("reaplus_frida_stalker") : destekYok(`stalker başarısız: ${hataMetni(e)}`);
   } finally {
     cleanup_error = await temizle(betik, oturum);
   }

@@ -1,15 +1,15 @@
 // binary-diff.test.mjs: iki binary sürümü arası fonksiyon seviyesi fark (Dalga G/3).
 // Koş: node tests/binary-diff.test.mjs
 // Sözleşme: ../dist/rea-domains/diff/BinaryDiff.js ->
-//   rea_bindiff_fonksiyonlar(yol) -> { ok, fonksiyonlar:[{kimlik, ad, adres, offset, boyut, hash, imza}] }
-//   rea_bindiff_karsilastir(eski, yeni) -> { ok, eklenen, cikarilan, degisen, aynen, ozet, istatistik }
+//   reaplus_bindiff_fonksiyonlar(yol) -> { ok, fonksiyonlar:[{kimlik, ad, adres, offset, boyut, hash, imza}] }
+//   reaplus_bindiff_karsilastir(eski, yeni) -> { ok, eklenen, cikarilan, degisen, aynen, ozet, istatistik }
 // Fixture'lar geçici dizinde üretilir (tests/corpus'a dosya eklenmez): varyantlı minimal PE/ELF.
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_bindiff_fonksiyonlar, rea_bindiff_karsilastir } from "../dist/rea-domains/diff/BinaryDiff.js";
+import { reaplus_bindiff_fonksiyonlar, reaplus_bindiff_karsilastir } from "../dist/rea-domains/diff/BinaryDiff.js";
 
 let DIZIN = "";
 
@@ -166,14 +166,14 @@ before(() => {
 
 describe("(a) aynı dosya -> fark yok", () => {
   it("PE kendine karşı temizdir", () => {
-    const r = rea_bindiff_karsilastir(PE_A, PE_A);
+    const r = reaplus_bindiff_karsilastir(PE_A, PE_A);
     assert.equal(r.ok, true);
     assert.deepEqual([r.eklenen.length, r.cikarilan.length, r.degisen.length], [0, 0, 0]);
     assert.equal(r.aynen.length, 4);
     assert.deepEqual([r.ozet.eklenen, r.ozet.cikarilan, r.ozet.degisen, r.ozet.aynen], [0, 0, 0, 4]);
   });
   it("sembollü ELF kendine karşı temizdir, kimlik adladır", () => {
-    const r = rea_bindiff_karsilastir(ELF_A, ELF_A);
+    const r = reaplus_bindiff_karsilastir(ELF_A, ELF_A);
     assert.equal(r.ok, true);
     assert.deepEqual([r.eklenen.length, r.cikarilan.length, r.degisen.length], [0, 0, 0]);
     assert.deepEqual([...r.aynen].sort(), [...ADLAR].sort());
@@ -182,7 +182,7 @@ describe("(a) aynı dosya -> fark yok", () => {
 
 describe("(b) 1 fonksiyon değişik -> değişen listelenir", () => {
   it("PE'de değişen tek fonksiyondur, hash farklı boy aynı", () => {
-    const r = rea_bindiff_karsilastir(PE_A, PE_B_DEGISIK);
+    const r = reaplus_bindiff_karsilastir(PE_A, PE_B_DEGISIK);
     assert.equal(r.ok, true);
     assert.equal(r.degisen.length, 1);
     assert.deepEqual([r.eklenen.length, r.cikarilan.length], [0, 0]);
@@ -193,7 +193,7 @@ describe("(b) 1 fonksiyon değişik -> değişen listelenir", () => {
     assert.equal(d.eskiHash.length, 64);
   });
   it("sembollü ELF'te değişen adla bildirilir (func_b)", () => {
-    const r = rea_bindiff_karsilastir(ELF_A, ELF_B_DEGISIK);
+    const r = reaplus_bindiff_karsilastir(ELF_A, ELF_B_DEGISIK);
     assert.equal(r.ok, true);
     assert.equal(r.degisen.length, 1);
     assert.equal(r.degisen[0].kimlik, "func_b");
@@ -202,7 +202,7 @@ describe("(b) 1 fonksiyon değişik -> değişen listelenir", () => {
 
 describe("(c) yeni fonksiyon -> eklenen", () => {
   it("ELF'te func_e eklenen listesindedir", () => {
-    const r = rea_bindiff_karsilastir(ELF_A, ELF_C_YENI);
+    const r = reaplus_bindiff_karsilastir(ELF_A, ELF_C_YENI);
     assert.equal(r.ok, true);
     assert.equal(r.eklenen.length, 1);
     assert.equal(r.eklenen[0].kimlik, "func_e");
@@ -210,7 +210,7 @@ describe("(c) yeni fonksiyon -> eklenen", () => {
     assert.equal(r.aynen.length, 4);
   });
   it("PE'de eklenen adres kimliğiyle listelenir", () => {
-    const r = rea_bindiff_karsilastir(PE_A, PE_C_YENI);
+    const r = reaplus_bindiff_karsilastir(PE_A, PE_C_YENI);
     assert.equal(r.ok, true);
     assert.equal(r.eklenen.length, 1);
     assert.match(r.eklenen[0].kimlik, /^sub_0x[0-9a-f]+$/);
@@ -219,14 +219,14 @@ describe("(c) yeni fonksiyon -> eklenen", () => {
 
 describe("(d) silinen fonksiyon -> çıkarılan", () => {
   it("ELF'te func_d çıkarılan listesindedir", () => {
-    const r = rea_bindiff_karsilastir(ELF_A, ELF_D_EKSIK);
+    const r = reaplus_bindiff_karsilastir(ELF_A, ELF_D_EKSIK);
     assert.equal(r.ok, true);
     assert.equal(r.cikarilan.length, 1);
     assert.equal(r.cikarilan[0].kimlik, "func_d");
     assert.equal(r.aynen.length, 3);
   });
   it("PE'de çıkarılan adres kimliğiyle listelenir", () => {
-    const r = rea_bindiff_karsilastir(PE_A, PE_D_EKSIK);
+    const r = reaplus_bindiff_karsilastir(PE_A, PE_D_EKSIK);
     assert.equal(r.ok, true);
     assert.equal(r.cikarilan.length, 1);
     assert.equal(r.degisen.length, 0);
@@ -235,21 +235,21 @@ describe("(d) silinen fonksiyon -> çıkarılan", () => {
 
 describe("(e) sembolsüzde adresle eşleşme", () => {
   it("symtab'sız ELF'te kimlik sub_0x.. formatındadır", () => {
-    const f = rea_bindiff_fonksiyonlar(ELFSIZ_A);
+    const f = reaplus_bindiff_fonksiyonlar(ELFSIZ_A);
     assert.equal(f.ok, true);
     assert.equal(f.sembollu, false);
     assert.equal(f.sayi, 4);
     for (const g of f.fonksiyonlar) assert.match(g.kimlik, /^sub_0x[0-9a-f]+$/);
   });
   it("symtab'sız ELF'te tek bayt değişimi adres kimliğiyle bulunur", () => {
-    const r = rea_bindiff_karsilastir(ELFSIZ_A, ELFSIZ_B);
+    const r = reaplus_bindiff_karsilastir(ELFSIZ_A, ELFSIZ_B);
     assert.equal(r.ok, true);
     assert.equal(r.degisen.length, 1);
     assert.match(r.degisen[0].kimlik, /^sub_0x[0-9a-f]+$/);
     assert.equal(r.aynen.length, 3);
   });
   it("PE fonksiyon listesi 4 adres kimliği verir", () => {
-    const f = rea_bindiff_fonksiyonlar(PE_A);
+    const f = reaplus_bindiff_fonksiyonlar(PE_A);
     assert.equal(f.ok, true);
     assert.equal(f.bicim, "pe");
     assert.equal(f.sayi, 4);
@@ -259,15 +259,15 @@ describe("(e) sembolsüzde adresle eşleşme", () => {
 
 describe("sahte diff yok: geçersiz girdi kapısı", () => {
   it("düz metin capability_unsupported verir, liste uydurmaz", () => {
-    const f = rea_bindiff_fonksiyonlar(DUZ);
+    const f = reaplus_bindiff_fonksiyonlar(DUZ);
     assert.equal(f.ok, false);
     assert.equal(f.code, "capability_unsupported");
-    const r = rea_bindiff_karsilastir(DUZ, PE_A);
+    const r = reaplus_bindiff_karsilastir(DUZ, PE_A);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
   it("olmayan dosya capability_unsupported verir", () => {
-    const r = rea_bindiff_karsilastir(join(DIZIN, "yok.exe"), PE_A);
+    const r = reaplus_bindiff_karsilastir(join(DIZIN, "yok.exe"), PE_A);
     assert.equal(r.ok, false);
     assert.equal(r.code, "capability_unsupported");
   });
@@ -277,7 +277,7 @@ describe("(f) büyük dosyada streaming", () => {
   it("8MB .text: tek değişen bulunur, bellek tavanı sabittir", () => {
     const heapOnce = process.memoryUsage().heapUsed;
     const t0 = Date.now();
-    const r = rea_bindiff_karsilastir(BUYUK_A, BUYUK_B);
+    const r = reaplus_bindiff_karsilastir(BUYUK_A, BUYUK_B);
     const sureMs = Date.now() - t0;
     const heapSonra = process.memoryUsage().heapUsed;
     assert.equal(r.ok, true);

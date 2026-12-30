@@ -6,7 +6,7 @@
 > ELF e_machine + Hexagon, typbewusste verlustfreie plist-Werte, JS-CJS/require-
 > Auflösung + Cross-Bundle-Beziehungen, apktool-Versionsbeobachtung (advisory),
 > ein rohes m68k-Ghidra-Profil und die Versions-Träger-Synchronisierung (9 Prüfungen).
-> Die Oberfläche von v0.17.0 umfasst 200 Werkzeuge, 197 outputSchema, 200 Annotations, 2 Ressourcen und 7 Prompts. Die neuen Sonden sind `rea_angr_explore`, `rea_afl_fuzz`, `rea_lldb_script`, `rea_ttd_info`. Zahlen stammen von der echten Oberfläche des kompilierten Servers
+> Die Oberfläche von v0.17.0 umfasst 200 Werkzeuge, 197 outputSchema, 200 Annotations, 2 Ressourcen und 7 Prompts. Die neuen Sonden sind `reaplus_angr_explore`, `reaplus_afl_fuzz`, `reaplus_lldb_script`, `reaplus_ttd_info`. Zahlen stammen von der echten Oberfläche des kompilierten Servers
 > ([`TOOLS.md`](TOOLS.md)-Erzeugungsausgabe).
 >
 > **Maßstäbe:** Wirkung = Beitrag zum Nutzer-/Agentenwert · Aufwand = S (Tage) / M (1–2 Wochen) / L (Monat+)
@@ -16,7 +16,7 @@
 
 - MCP-Oberfläche: 191 Werkzeuge + 2 Ressourcen + 7 Prompts; erzeugte Vollreferenz [`TOOLS.md`](TOOLS.md).
 - `REA_TOOLSETS`-Profile: `all` 191 (Standard), `minimal` 8, `static` 98, `android` 27, `dotnet` 20, `web` 26, `debug` 50; Komma-Vereinigung, unbekanntes Profil = Startfehler. Neues Werkzeug nur in `all` (fail-closed).
-- `REA_WORKSPACE_ROOT`: `rea_*` + Conduit-Pfade + nutzersichtbare abgeleitete Schreibvorgänge innerhalb der Wurzel; Operator-Temp-/Cache-Oberflächen bewusste Ausnahme. Roots (legacy + modern MRTR) engen nur ein.
+- `REA_WORKSPACE_ROOT`: `reaplus_*` + Conduit-Pfade + nutzersichtbare abgeleitete Schreibvorgänge innerhalb der Wurzel; Operator-Temp-/Cache-Oberflächen bewusste Ausnahme. Roots (legacy + modern MRTR) engen nur ein.
 - Tokenloses HTTP: Allowlist mit 44 schreibgeschützten Werkzeugen (Schnittmenge mit Toolset) + `REA_AUDIT_LOG` (argumentloses JSONL) + Ratenlimit (120/Min) + Nebenläufigkeitsdeckel (16) + Sitzungs-TTL (30 Min).
 - Typbasis: 187 `outputSchema`, 191 Annotations (null unbezeichnet; 4 Werkzeuge dauerhaft schemalos).
 - Async-Job (5 Werkzeuge, Oberfläche 177→192) + Sitzungs-FIFO-Queue + volle Serialisierung + Worker-Cache + Progress-Generalisierung.
@@ -64,7 +64,7 @@
 
 | Vorschlag | Stand heute / Lücke | Wirkung | Aufwand | Priorität |
 |---|---|---|---|---|
-| ✅ Arbeitswurzel-Schranke (`REA_WORKSPACE_ROOT`) | ABGESCHLOSSEN: `rea_*` + Conduit-Pfade + abgeleitete Schreibvorgänge per Realpath innerhalb der Wurzel; Operator-Temp-/Cache-Ausnahme | Prompt-Injection-Oberfläche schließt sich | M | — |
+| ✅ Arbeitswurzel-Schranke (`REA_WORKSPACE_ROOT`) | ABGESCHLOSSEN: `reaplus_*` + Conduit-Pfade + abgeleitete Schreibvorgänge per Realpath innerhalb der Wurzel; Operator-Temp-/Cache-Ausnahme | Prompt-Injection-Oberfläche schließt sich | M | — |
 | ✅ Schreibgeschützter Modus bei tokenlosem HTTP | ABGESCHLOSSEN: ohne Token Allowlist mit 44 Werkzeugen; Schnittmenge mit Toolset | Offener Port wird harmlos | S | — |
 | ✅ Audit-Log (JSONL) | ABGESCHLOSSEN: pro Zeile `ts`/`transport`/`tool`/`durationMs`/`isError`; Geheimnisse werden nicht geschrieben | Vorfalluntersuchung | S | — |
 | ✅ Ratenlimit + Nebenläufigkeit + Sitzungs-TTL | ABGESCHLOSSEN: 120/Min + 16 gleichzeitig + 30 Min TTL; ungültiger Wert = Startfehler | Widerstandsfähigkeit + Hygiene | S | — |

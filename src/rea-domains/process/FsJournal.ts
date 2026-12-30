@@ -32,14 +32,14 @@ function yürü(kök: string, cur: string, out: Record<string, FsDosya>): void {
 }
 
 // Snapshot: dizindeki tüm dosyaların boyut+mtime sözlüğü (gerçek fs).
-export function rea_fs_snapshot(dizin: string): ReaFsSonuç {
+export function reaplus_fs_snapshot(dizin: string): ReaFsSonuç {
   if (!dizin) return { ok: false, code: "capability_unsupported", reason: "boş dizin" };
   if (!existsSync(dizin)) return { ok: false, code: "capability_unsupported", reason: `dizin yok: ${dizin}` };
   try {
     const dosyalar: Record<string, FsDosya> = {};
     yürü(dizin, dizin, dosyalar);
     const n = Object.keys(dosyalar).length;
-    return { ok: true, tool: "rea_fs_snapshot", summary: `${n} dosya <- ${dizin}`, kayıt: { dizin, dosyalar } };
+    return { ok: true, tool: "reaplus_fs_snapshot", summary: `${n} dosya <- ${dizin}`, kayıt: { dizin, dosyalar } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `tarama başarısız: ${(e as Error).message}` }; }
 }
 
@@ -54,12 +54,12 @@ function çöz(girdi: string): Record<string, FsDosya> | null {
 }
 
 // Diff: önce->sonra karşılaştırılır; değişen = boyut ya da mtime farklı olan.
-export function rea_fs_diff(onceJson: string, sonraJson: string): ReaFsSonuç {
+export function reaplus_fs_diff(onceJson: string, sonraJson: string): ReaFsSonuç {
   const once = çöz(onceJson ?? "");
   const sonra = çöz(sonraJson ?? "");
   if (!once || !sonra) return { ok: false, code: "capability_unsupported", reason: "snapshot JSON çözülemedi" };
   const eklenen = Object.keys(sonra).filter((k) => !(k in once));
   const silinen = Object.keys(once).filter((k) => !(k in sonra));
   const değişen = Object.keys(sonra).filter((k) => k in once && (sonra[k].boyut !== once[k].boyut || sonra[k].mtime !== once[k].mtime));
-  return { ok: true, tool: "rea_fs_diff", summary: `+${eklenen.length} -${silinen.length} ~${değişen.length}`, kayıt: { eklenen, silinen, değişen } };
+  return { ok: true, tool: "reaplus_fs_diff", summary: `+${eklenen.length} -${silinen.length} ~${değişen.length}`, kayıt: { eklenen, silinen, değişen } };
 }

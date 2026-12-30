@@ -28,7 +28,7 @@ function uyeCoz(v: unknown): ManagedUye | null {
   return { ad, imza: typeof imza === "string" ? imza : "" };
 }
 // İki üye listesi diff'i: eklenen/silinen/imza-değişen (ad anahtarlı).
-export function rea_managed_compare(uyelerAJson: string, uyelerBJson: string): ManagedSonuc {
+export function reaplus_managed_compare(uyelerAJson: string, uyelerBJson: string): ManagedSonuc {
   const hamA = diziCoz(uyelerAJson);
   const hamB = diziCoz(uyelerBJson);
   if (!hamA || !hamB) return kapi("geçersiz üye JSON (dizi gerekli)");
@@ -40,7 +40,7 @@ export function rea_managed_compare(uyelerAJson: string, uyelerBJson: string): M
   const eklenen = b.filter((u) => !haritaA.has(u.ad));
   const silinen = a.filter((u) => !haritaB.has(u.ad));
   const imzaDegisen = b.filter((u) => haritaA.has(u.ad) && haritaA.get(u.ad) !== u.imza);
-  return { ok: true, arac: "rea_managed_compare", ozet: `+${eklenen.length} -${silinen.length} ~${imzaDegisen.length}`, detay: { eklenen, silinen, imzaDegisen } };
+  return { ok: true, arac: "reaplus_managed_compare", ozet: `+${eklenen.length} -${silinen.length} ~${imzaDegisen.length}`, detay: { eklenen, silinen, imzaDegisen } };
 }
 // Metadata çıktısından mevcut ad listesi çıkarır (methods/uyeler/members/adlar ya da dizi).
 function mevcutCoz(metaJson: string): string[] | null {
@@ -56,11 +56,11 @@ function mevcutCoz(metaJson: string): string[] | null {
   } catch { return null; }
 }
 // Beklenen adlara karşı eksik/fazla raporu (yalnızca JSON karşılaştırma).
-export function rea_managed_verify(dllYolu: string, beklenenAdlarJson: string): ManagedSonuc {
-  // dllYolu: rea_dotnet_metadata JSON çıktısı (dosya yolu okunmaz, yürütme yok).
+export function reaplus_managed_verify(dllYolu: string, beklenenAdlarJson: string): ManagedSonuc {
+  // dllYolu: reaplus_dotnet_metadata JSON çıktısı (dosya yolu okunmaz, yürütme yok).
   const mevcut = mevcutCoz(dllYolu);
   const hamBeklenen = diziCoz(beklenenAdlarJson);
-  if (!mevcut) return kapi("metadata JSON gerekli (rea_dotnet_metadata çıktısı)");
+  if (!mevcut) return kapi("metadata JSON gerekli (reaplus_dotnet_metadata çıktısı)");
   if (!hamBeklenen) return kapi("geçersiz beklenen JSON (dizi gerekli)");
   const beklenen = hamBeklenen.map(adCoz).filter((x): x is string => x !== null);
   if (!mevcut.length || !beklenen.length) return kapi("üye listesi yok");
@@ -68,10 +68,10 @@ export function rea_managed_verify(dllYolu: string, beklenenAdlarJson: string): 
   const kumeB = new Set(beklenen);
   const eksik = beklenen.filter((n) => !kumeM.has(n));
   const fazla = mevcut.filter((n) => !kumeB.has(n));
-  return { ok: true, arac: "rea_managed_verify", ozet: `eksik:${eksik.length} fazla:${fazla.length}`, detay: { eksik, fazla } };
+  return { ok: true, arac: "reaplus_managed_verify", ozet: `eksik:${eksik.length} fazla:${fazla.length}`, detay: { eksik, fazla } };
 }
 // Bulgu dizisini reconstruction kaydına çevirir (bulgu->üye eşleme listesi).
-export function rea_managed_import(jsonDosya: string): ManagedSonuc {
+export function reaplus_managed_import(jsonDosya: string): ManagedSonuc {
   // jsonDosya: bulgu JSON metni ([{bulgu, uye/aday/ad}] ya da [{bulgu}]), dosya okunmaz.
   const ham = diziCoz(jsonDosya);
   if (!ham) return kapi("geçersiz bulgu JSON (dizi gerekli)");
@@ -83,5 +83,5 @@ export function rea_managed_import(jsonDosya: string): ManagedSonuc {
     return { bulgu, uye };
   }).filter((e) => e.bulgu && e.uye);
   if (!esleme.length) return kapi("eşleme yok");
-  return { ok: true, arac: "rea_managed_import", ozet: `${esleme.length} eşleme`, detay: { kayit: "reconstruction", esleme } };
+  return { ok: true, arac: "reaplus_managed_import", ozet: `${esleme.length} eşleme`, detay: { kayit: "reconstruction", esleme } };
 }

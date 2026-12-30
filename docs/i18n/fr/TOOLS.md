@@ -290,7 +290,7 @@ Vérifie les programmes qu'utilise Conduit (radare2, x64dbg, cdb, Python, Frida,
 - outputSchema : présent (champs : araclar, ozet)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=true, readOnlyHint=true)
 
-### `rea_adb_devices`
+### `reaplus_adb_devices`
 
 Liste des appareils connectés.
 
@@ -298,7 +298,7 @@ Liste des appareils connectés.
 - outputSchema : présent (champs : arac, cihazlar, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_install`
+### `reaplus_adb_install`
 
 Installation d'un APK sur l'appareil.
 
@@ -308,7 +308,7 @@ Installation d'un APK sur l'appareil.
 - outputSchema : présent (champs : apk, arac, ok, sonuc)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_logcat`
+### `reaplus_adb_logcat`
 
 Dump logcat de l'appareil.
 
@@ -317,7 +317,7 @@ Dump logcat de l'appareil.
 - outputSchema : présent (champs : arac, ok, satirlar, toplam_satir)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_ls`
+### `reaplus_adb_ls`
 
 List a remote directory via adb shell ls (bounded paging).
 
@@ -330,7 +330,7 @@ List a remote directory via adb shell ls (bounded paging).
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_adb_packages`
+### `reaplus_adb_packages`
 
 Liste des paquets installés.
 
@@ -340,7 +340,7 @@ Liste des paquets installés.
 - outputSchema : présent (champs : arac, ok, paketler)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_pull`
+### `reaplus_adb_pull`
 
 Exécuter adb pull vers un fichier local (REA_ADB_BIN ou adb sur le PATH).
 
@@ -351,7 +351,7 @@ Exécuter adb pull vers un fichier local (REA_ADB_BIN ou adb sur le PATH).
 - outputSchema : présent (champs : `arac`, `bayt`, `cikis`, `ok`, `uzak`, `yerel`)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_adb_screencap`
+### `reaplus_adb_screencap`
 
 Capture d'écran de l'appareil.
 
@@ -361,7 +361,7 @@ Capture d'écran de l'appareil.
 - outputSchema : présent (champs : arac, bayt, ok, yol)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_afl_fuzz`
+### `reaplus_afl_fuzz`
 
 Exécuter REA_AFL_BIN --version et analyser la version afl-fuzz++ ainsi que execs_done. Ne démarre pas de campagne de fuzz et ne passe pas de cible. Binaire absent ou ligne execs_done absente : capability_unsupported.
 
@@ -369,7 +369,7 @@ Exécuter REA_AFL_BIN --version et analyser la version afl-fuzz++ ainsi que exec
 - outputSchema : présent (champs : `arac`, `execs_done`, `ok`, `version`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_analysis_settings`
+### `reaplus_analysis_settings`
 
 Effective analysis settings from the real env parsers (per-section errors, no silent defaults).
 
@@ -378,7 +378,7 @@ Effective analysis settings from the real env parsers (per-section errors, no si
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_analysis_settings_validate`
+### `reaplus_analysis_settings_validate`
 
 Validate proposed setting changes with the real parsers (never mutates process.env).
 
@@ -388,7 +388,7 @@ Validate proposed setting changes with the real parsers (never mutates process.e
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_android_dinamik_recete`
+### `reaplus_android_dinamik_recete`
 
 Production d'une recette d'analyse dynamique Android.
 
@@ -397,7 +397,7 @@ Production d'une recette d'analyse dynamique Android.
 - outputSchema : présent (champs : arac, ok, recete)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_android_jni`
+### `reaplus_android_jni`
 
 Extract static JNI bindings from native source text (offline).
 
@@ -410,7 +410,7 @@ Extract static JNI bindings from native source text (offline).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_android_recete_dogrula`
+### `reaplus_android_recete_dogrula`
 
 Validation à sec d'une recette.
 
@@ -419,7 +419,7 @@ Validation à sec d'une recette.
 - outputSchema : présent (champs : adim_sayisi, arac, ok)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_angr_explore`
+### `reaplus_angr_explore`
 
 Exécuter REA_ANGR_BIN (ou python sur le PATH) comme `<bin> --explore <path>` et analyser une ligne JSON {ok,paths,constraints}. Binaire absent, stdout non JSON ou sortie non nulle : capability_unsupported. N'invente pas un nombre de chemins.
 
@@ -428,7 +428,7 @@ Exécuter REA_ANGR_BIN (ou python sur le PATH) comme `<bin> --explore <path>` et
 - outputSchema : présent (champs : `arac`, `constraints`, `ok`, `paths`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_detect`
+### `reaplus_aot_detect`
 
 Signal NativeAOT.
 
@@ -438,7 +438,7 @@ Signal NativeAOT.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_objc`
+### `reaplus_aot_objc`
 
 Traces de dispatch ObjC.
 
@@ -447,7 +447,7 @@ Traces de dispatch ObjC.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_profile`
+### `reaplus_aot_profile`
 
 Profil AOT.
 
@@ -457,7 +457,7 @@ Profil AOT.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_aot_swift`
+### `reaplus_aot_swift`
 
 Traces de dispatch Swift.
 
@@ -466,7 +466,7 @@ Traces de dispatch Swift.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apk_splits`
+### `reaplus_apk_splits`
 
 Lire les rôles des split APK et le nombre d'entrées zip d'un répertoire. N'exécute pas apktool.
 
@@ -475,7 +475,7 @@ Lire les rôles des split APK et le nombre d'entrées zip d'un répertoire. N'ex
 - outputSchema : présent (champs : `apkler`, `arac`, `dizin`, `ok`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apktool_build`
+### `reaplus_apktool_build`
 
 Reconstruction d'un APK depuis un répertoire décodé.
 
@@ -485,7 +485,7 @@ Reconstruction d'un APK depuis un répertoire décodé.
 - outputSchema : présent (champs : arac, ciktiApk, ok, proje)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_caps`
+### `reaplus_apktool_caps`
 
 Sondage des capacités apktool.
 
@@ -493,7 +493,7 @@ Sondage des capacités apktool.
 - outputSchema : présent (champs : aapt2, aapt2Tamam, apktool, arac, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_decode`
+### `reaplus_apktool_decode`
 
 Décodage d'APK (resources).
 
@@ -503,7 +503,7 @@ Décodage d'APK (resources).
 - outputSchema : présent (champs : apk, arac, ciktiDir, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_framework`
+### `reaplus_apktool_framework`
 
 Installation d'un APK framework.
 
@@ -512,7 +512,7 @@ Installation d'un APK framework.
 - outputSchema : présent (champs : apk, arac, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_info`
+### `reaplus_apktool_info`
 
 Versions apktool+aapt2.
 
@@ -520,7 +520,7 @@ Versions apktool+aapt2.
 - outputSchema : présent (champs : arac, ok, surum)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_apktool_resources`
+### `reaplus_apktool_resources`
 
 List apktool res/values locale tables with bounded paging.
 
@@ -533,7 +533,7 @@ List apktool res/values locale tables with bounded paging.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_app_graph`
+### `reaplus_app_graph`
 
 Project an application graph from supplied nodes/edges JSON (bounded).
 
@@ -543,7 +543,7 @@ Project an application graph from supplied nodes/edges JSON (bounded).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_apple_bundle`
+### `reaplus_apple_bundle`
 
 Anatomie d'un bundle.
 
@@ -552,7 +552,7 @@ Anatomie d'un bundle.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apple_macho`
+### `reaplus_apple_macho`
 
 Magie Mach-O + liste dyld.
 
@@ -561,7 +561,7 @@ Magie Mach-O + liste dyld.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_apple_plist`
+### `reaplus_apple_plist`
 
 Lecture de clés Info.plist.
 
@@ -570,7 +570,7 @@ Lecture de clés Info.plist.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_auditlog_inspect`
+### `reaplus_auditlog_inspect`
 
 Inspect an auditd text log offline: record count, types and timestamps.
 
@@ -580,7 +580,7 @@ Inspect an auditd text log offline: record count, types and timestamps.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_beam_inspect`
+### `reaplus_beam_inspect`
 
 Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
 
@@ -590,7 +590,7 @@ Inspect an Erlang BEAM file offline: FOR1/BEAM chunk table with truncation flag.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_behavior_full`
+### `reaplus_behavior_full`
 
 Rapport comportemental en un seul appel.
 
@@ -600,7 +600,7 @@ Rapport comportemental en un seul appel.
 - outputSchema : présent (champs : bulgular, cizelge, ok, ozet, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_behavior_timeline`
+### `reaplus_behavior_timeline`
 
 Chronologie d'événements + résumé.
 
@@ -609,7 +609,7 @@ Chronologie d'événements + résumé.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_best_motor`
+### `reaplus_best_motor`
 
 Meilleur moteur (score) pour un type de cible.
 
@@ -619,7 +619,7 @@ Meilleur moteur (score) pour un type de cible.
 - outputSchema : absent
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_bindiff_fonksiyonlar`
+### `reaplus_bindiff_fonksiyonlar`
 
 Liste de fonctions d'un binaire (nom/adresse + hash).
 
@@ -628,7 +628,7 @@ Liste de fonctions d'un binaire (nom/adresse + hash).
 - outputSchema : présent (champs : arac, bicim, dosya, fonksiyonlar, istatistik, ok, sayi, sembollu)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_bindiff_karsilastir`
+### `reaplus_bindiff_karsilastir`
 
 Diff de fonctions entre deux versions.
 
@@ -637,7 +637,7 @@ Diff de fonctions entre deux versions.
 - outputSchema : présent (champs : arac, aynen, cikarilan, degisen, eklenen, eski, istatistik, ok, ozet, yeni)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_browser_caps`
+### `reaplus_browser_caps`
 
 Sondage des capacités navigateur.
 
@@ -645,7 +645,7 @@ Sondage des capacités navigateur.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_click`
+### `reaplus_browser_click`
 
 Clic + état après clic.
 
@@ -655,7 +655,7 @@ Clic + état après clic.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_compare`
+### `reaplus_browser_compare`
 
 Compare two offline HAR captures by method+URL.
 
@@ -668,7 +668,7 @@ Compare two offline HAR captures by method+URL.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_browser_har_import`
+### `reaplus_browser_har_import`
 
 Import HAR.
 
@@ -677,7 +677,7 @@ Import HAR.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_nav`
+### `reaplus_browser_nav`
 
 Ouverture de page + titre.
 
@@ -686,7 +686,7 @@ Ouverture de page + titre.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_scenario`
+### `reaplus_browser_scenario`
 
 Enregistrement de scénario.
 
@@ -695,7 +695,7 @@ Enregistrement de scénario.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_shot`
+### `reaplus_browser_shot`
 
 Capture d'écran pleine page.
 
@@ -705,7 +705,7 @@ Capture d'écran pleine page.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_browser_targets`
+### `reaplus_browser_targets`
 
 List CDP targets from the configured endpoint (no browser launch).
 
@@ -714,7 +714,7 @@ List CDP targets from the configured endpoint (no browser launch).
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_config_suggest`
+### `reaplus_config_suggest`
 
 Snippet de config MCP pour les outils trouvés.
 
@@ -723,7 +723,7 @@ Snippet de config MCP pour les outils trouvés.
 - outputSchema : présent (champs : snippet)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_console_yakala`
+### `reaplus_console_yakala`
 
 Messages de console.
 
@@ -732,7 +732,7 @@ Messages de console.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_coverage`
+### `reaplus_coverage`
 
 Taux de couverture.
 
@@ -742,7 +742,7 @@ Taux de couverture.
 - outputSchema : présent (champs : arac, kalan, ok, oran)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_append`
+### `reaplus_crash_append`
 
 Ajout d'un événement de plantage.
 
@@ -752,7 +752,7 @@ Ajout d'un événement de plantage.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_hint`
+### `reaplus_crash_hint`
 
 Indice de plantage.
 
@@ -761,7 +761,7 @@ Indice de plantage.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_kayit_parse`
+### `reaplus_crash_kayit_parse`
 
 Analyse d'une note de plantage.
 
@@ -770,7 +770,7 @@ Analyse d'une note de plantage.
 - outputSchema : présent (champs : arac, ok, registerlar, sinyal, threadSayisi, threadler)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_ozet`
+### `reaplus_crash_ozet`
 
 Résumé de plantage.
 
@@ -779,7 +779,7 @@ Résumé de plantage.
 - outputSchema : présent (champs : arac, ilkFrame, ok, registerSayisi, sinyal, threadSayisi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_crash_timeline`
+### `reaplus_crash_timeline`
 
 Chronologie de plantage.
 
@@ -788,7 +788,7 @@ Chronologie de plantage.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_cutter_caps`
+### `reaplus_cutter_caps`
 
 Sondage des capacités Cutter/rizin.
 
@@ -796,7 +796,7 @@ Sondage des capacités Cutter/rizin.
 - outputSchema : présent (champs : arac, ok, pdc, surum)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_decompile`
+### `reaplus_cutter_decompile`
 
 Pseudo-décompilation Cutter.
 
@@ -806,7 +806,7 @@ Pseudo-décompilation Cutter.
 - outputSchema : présent (champs : addr, arac, hedef, kaynak, kod, not, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_disasm`
+### `reaplus_cutter_disasm`
 
 Désassemblage Cutter/rizin.
 
@@ -816,7 +816,7 @@ Désassemblage Cutter/rizin.
 - outputSchema : présent (champs : addr, arac, hedef, ok, ops)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_funcs`
+### `reaplus_cutter_funcs`
 
 Liste de fonctions Cutter/rizin.
 
@@ -825,7 +825,7 @@ Liste de fonctions Cutter/rizin.
 - outputSchema : présent (champs : arac, fonksiyonlar, hedef, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_strings`
+### `reaplus_cutter_strings`
 
 Liste de chaînes Cutter/rizin.
 
@@ -834,7 +834,7 @@ Liste de chaînes Cutter/rizin.
 - outputSchema : présent (champs : arac, hedef, ok, strings)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_cutter_xrefs`
+### `reaplus_cutter_xrefs`
 
 Liste de xrefs Cutter/rizin.
 
@@ -844,7 +844,7 @@ Liste de xrefs Cutter/rizin.
 - outputSchema : présent (champs : addr, arac, hedef, ok, xrefs)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_deb_inspect`
+### `reaplus_deb_inspect`
 
 Inspect a Debian .deb package offline: ar members and control.tar file list. Does not extract or install.
 
@@ -854,7 +854,7 @@ Inspect a Debian .deb package offline: ar members and control.tar file list. Doe
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_devicetree_inspect`
+### `reaplus_devicetree_inspect`
 
 Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.
 
@@ -864,7 +864,7 @@ Inspect a devicetree blob (DTB) offline: node names and properties with bounds c
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_diff_match`
+### `reaplus_diff_match`
 
 Mise en correspondance de fonctions (tableaux JSON).
 
@@ -874,7 +874,7 @@ Mise en correspondance de fonctions (tableaux JSON).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_diff_summary`
+### `reaplus_diff_summary`
 
 Résumé ajoutés/supprimés.
 
@@ -884,7 +884,7 @@ Résumé ajoutés/supprimés.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_com`
+### `reaplus_dos_com`
 
 Détection COM.
 
@@ -893,7 +893,7 @@ Détection COM.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_int21`
+### `reaplus_dos_int21`
 
 Balayage d'appels INT21.
 
@@ -902,7 +902,7 @@ Balayage d'appels INT21.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_mz`
+### `reaplus_dos_mz`
 
 Vérification d'en-tête MZ.
 
@@ -911,7 +911,7 @@ Vérification d'en-tête MZ.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dos_psp`
+### `reaplus_dos_psp`
 
 Analyse de struct PSP.
 
@@ -920,7 +920,7 @@ Analyse de struct PSP.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dosya_izi`
+### `reaplus_dosya_izi`
 
 Écritures/lectures de fichiers depuis des événements API.
 
@@ -929,7 +929,7 @@ Analyse de struct PSP.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_dotnet_cil`
+### `reaplus_dotnet_cil`
 
 Dump de méthodes CIL (dnfile).
 
@@ -939,7 +939,7 @@ Dump de méthodes CIL (dnfile).
 - outputSchema : présent (champs : arac, assembly, dosya, filtre, method_sayisi, methods, not, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_dotnet_metadata`
+### `reaplus_dotnet_metadata`
 
 Lecture de métadonnées d'assembly.
 
@@ -948,7 +948,7 @@ Lecture de métadonnées d'assembly.
 - outputSchema : présent (champs : arac, clr, dosya, not, ok, okuyucu)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_dwarf_ozet`
+### `reaplus_dwarf_ozet`
 
 Résumé DWARF d'ELF.
 
@@ -957,7 +957,7 @@ Résumé DWARF d'ELF.
 - outputSchema : présent (champs : arac, dosya, fonksiyonAdlari, ok, subprogramSayisi, unitSayisi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_electron_fuses`
+### `reaplus_electron_fuses`
 
 Lire les octets du wire de fuse Electron après le sentinel de fuse. Ne lance pas Electron.
 
@@ -966,7 +966,7 @@ Lire les octets du wire de fuse Electron après le sentinel de fuse. Ne lance pa
 - outputSchema : présent (champs : `arac`, `dosya`, `fuses`, `ok`, `surum`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_electron_ipc`
+### `reaplus_electron_ipc`
 
 Extract static IPC channels from Electron source text (offline, no execution).
 
@@ -977,7 +977,7 @@ Extract static IPC channels from Electron source text (offline, no execution).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_electron_window`
+### `reaplus_electron_window`
 
 Classer les clés d'options du constructeur BrowserWindow. N'ouvre pas de fenêtre.
 
@@ -986,7 +986,7 @@ Classer les clés d'options du constructeur BrowserWindow. N'ouvre pas de fenêt
 - outputSchema : présent (champs : `arac`, `bilinen`, `bilinmeyen`, `calisiyor`, `ok`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evidence_bundle`
+### `reaplus_evidence_bundle`
 
 Assemblage d'un paquet de preuves.
 
@@ -996,7 +996,7 @@ Assemblage d'un paquet de preuves.
 - outputSchema : présent (champs : digest, items, retained, tools_sha256)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evidence_verify`
+### `reaplus_evidence_verify`
 
 Vérification d'un paquet de preuves.
 
@@ -1005,7 +1005,7 @@ Vérification d'un paquet de preuves.
 - outputSchema : présent (champs : ok)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_disasm`
+### `reaplus_evm_disasm`
 
 Désassemblage de bytecode EVM (hors ligne).
 
@@ -1014,7 +1014,7 @@ Désassemblage de bytecode EVM (hors ligne).
 - outputSchema : présent (champs : arac, detay, ok, ozet)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_selector`
+### `reaplus_evm_selector`
 
 Sélecteur EVM 4 octets (keccak, hors ligne).
 
@@ -1023,7 +1023,7 @@ Sélecteur EVM 4 octets (keccak, hors ligne).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_selectors`
+### `reaplus_evm_selectors`
 
 Candidats sélecteurs EVM.
 
@@ -1032,7 +1032,7 @@ Candidats sélecteurs EVM.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_evm_stats`
+### `reaplus_evm_stats`
 
 Statistique d'opcodes EVM.
 
@@ -1041,7 +1041,7 @@ Statistique d'opcodes EVM.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_fallback`
+### `reaplus_fallback`
 
 Chaîne de repli quand le primaire manque.
 
@@ -1051,7 +1051,7 @@ Chaîne de repli quand le primaire manque.
 - outputSchema : absent
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_firmware_caps`
+### `reaplus_firmware_caps`
 
 Sondage des capacités firmware.
 
@@ -1059,7 +1059,7 @@ Sondage des capacités firmware.
 - outputSchema : présent (champs : ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_firmware_extract`
+### `reaplus_firmware_extract`
 
 Extraction de firmware.
 
@@ -1068,7 +1068,7 @@ Extraction de firmware.
 - outputSchema : présent (champs : ok, summary, tool)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_firmware_handoff`
+### `reaplus_firmware_handoff`
 
 Note de handoff firmware.
 
@@ -1078,7 +1078,7 @@ Note de handoff firmware.
 - outputSchema : présent (champs : handoff, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_aot_header`
+### `reaplus_flutter_aot_header`
 
 Dart AOT f5 snapshot header (magic/version/simulator, bounded).
 
@@ -1088,7 +1088,7 @@ Dart AOT f5 snapshot header (magic/version/simulator, bounded).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_flutter_blutter`
+### `reaplus_flutter_blutter`
 
 Analyse Dart avec Blutter (erreur honnête si absent).
 
@@ -1097,7 +1097,7 @@ Analyse Dart avec Blutter (erreur honnête si absent).
 - outputSchema : présent (champs : izler, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_payload`
+### `reaplus_flutter_payload`
 
 Traces de payload Flutter.
 
@@ -1106,7 +1106,7 @@ Traces de payload Flutter.
 - outputSchema : présent (champs : izler, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_scan`
+### `reaplus_flutter_scan`
 
 Balayage de traces Flutter/Dart.
 
@@ -1115,7 +1115,7 @@ Balayage de traces Flutter/Dart.
 - outputSchema : présent (champs : buildId, dartMi, motor, ok, summary, tool, tur)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_flutter_snapshot`
+### `reaplus_flutter_snapshot`
 
 Infos de snapshot AOT Flutter (magie Dart + version).
 
@@ -1124,7 +1124,7 @@ Infos de snapshot AOT Flutter (magie Dart + version).
 - outputSchema : présent (champs : dartMi, dartSurumu, izolasyon, magic, ok, summary, tool, tur)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_frida_api`
+### `reaplus_frida_api`
 
 Traceur d'API (nom+args+retval).
 
@@ -1134,7 +1134,7 @@ Traceur d'API (nom+args+retval).
 - outputSchema : présent (champs : arac, cagrilar, ok, pid, sayi)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_cond`
+### `reaplus_frida_cond`
 
 Breakpoint conditionnel.
 
@@ -1145,7 +1145,7 @@ Breakpoint conditionnel.
 - outputSchema : présent (champs : adres, arac, hitSayisi, ok, pid, tuttu)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_pause`
+### `reaplus_frida_pause`
 
 Mise en pause du processus cible (NtSuspend).
 
@@ -1154,7 +1154,7 @@ Mise en pause du processus cible (NtSuspend).
 - outputSchema : présent (champs : arac, durum, ok, pid)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_resume`
+### `reaplus_frida_resume`
 
 Reprise d'un processus en pause.
 
@@ -1163,7 +1163,7 @@ Reprise d'un processus en pause.
 - outputSchema : présent (champs : arac, durum, ok, pid)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_stalker`
+### `reaplus_frida_stalker`
 
 Suivi d'appels Stalker.
 
@@ -1173,7 +1173,7 @@ Suivi d'appels Stalker.
 - outputSchema : présent (champs : arac, cagrilar, ok, pid, sayi)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_frida_step`
+### `reaplus_frida_step`
 
 Émulation de l'instruction suivante.
 
@@ -1183,7 +1183,7 @@ Suivi d'appels Stalker.
 - outputSchema : présent (champs : adres, arac, ok, pid, sonraki, vurdu)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_fs_diff`
+### `reaplus_fs_diff`
 
 Diff d'instantanés.
 
@@ -1193,7 +1193,7 @@ Diff d'instantanés.
 - outputSchema : présent (champs : kayıt, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_fs_snapshot`
+### `reaplus_fs_snapshot`
 
 Instantané de répertoire.
 
@@ -1202,7 +1202,7 @@ Instantané de répertoire.
 - outputSchema : présent (champs : kayıt, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_fwimage_inspect`
+### `reaplus_fwimage_inspect`
 
 Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).
 
@@ -1212,7 +1212,7 @@ Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_ghidra_analyze`
+### `reaplus_ghidra_analyze`
 
 Import+analyse Ghidra headless.
 
@@ -1221,7 +1221,7 @@ Import+analyse Ghidra headless.
 - outputSchema : présent (champs : arac, hedef, log, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_apply_signature`
+### `reaplus_ghidra_apply_signature`
 
 Apply a function prototype/name in the ephemeral Ghidra project (headless only).
 
@@ -1233,7 +1233,7 @@ Apply a function prototype/name in the ephemeral Ghidra project (headless only).
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_ghidra_batch_decompile`
+### `reaplus_ghidra_batch_decompile`
 
 Batch-decompile up to 50 addresses in one call (bounded headless runs).
 
@@ -1244,7 +1244,7 @@ Batch-decompile up to 50 addresses in one call (bounded headless runs).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_ghidra_decompile`
+### `reaplus_ghidra_decompile`
 
 Pseudo-code Ghidra.
 
@@ -1254,7 +1254,7 @@ Pseudo-code Ghidra.
 - outputSchema : présent (champs : addr, arac, hedef, kod, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_define_type`
+### `reaplus_ghidra_define_type`
 
 Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.
 
@@ -1265,7 +1265,7 @@ Define a struct/typedef/function type in the ephemeral Ghidra project from JSON 
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_ghidra_disasm`
+### `reaplus_ghidra_disasm`
 
 Désassemblage Ghidra.
 
@@ -1275,7 +1275,7 @@ Désassemblage Ghidra.
 - outputSchema : présent (champs : addr, arac, hedef, kod, ok, sayi, talimatlar)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_funcs`
+### `reaplus_ghidra_funcs`
 
 Liste de fonctions Ghidra.
 
@@ -1284,7 +1284,7 @@ Liste de fonctions Ghidra.
 - outputSchema : présent (champs : arac, fonksiyonlar, hedef, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_strings`
+### `reaplus_ghidra_strings`
 
 Liste de chaînes Ghidra.
 
@@ -1293,7 +1293,7 @@ Liste de chaînes Ghidra.
 - outputSchema : présent (champs : arac, hedef, ok, strings)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_trace`
+### `reaplus_ghidra_trace`
 
 Import d'instantané vers Ghidra Trace.
 
@@ -1303,7 +1303,7 @@ Import d'instantané vers Ghidra Trace.
 - outputSchema : présent (champs : arac, hedef, ok, sonuc)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_vt`
+### `reaplus_ghidra_vt`
 
 Diff de fonctions entre deux binaires (version tracking).
 
@@ -1313,7 +1313,7 @@ Diff de fonctions entre deux binaires (version tracking).
 - outputSchema : présent (champs : arac, degisen, eklenen, eski, ok, ozet, silinen, yeni)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ghidra_xrefs`
+### `reaplus_ghidra_xrefs`
 
 Liste de xrefs Ghidra.
 
@@ -1323,7 +1323,7 @@ Liste de xrefs Ghidra.
 - outputSchema : présent (champs : addr, arac, hedef, ok, xrefs)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_go_buildinfo`
+### `reaplus_go_buildinfo`
 
 Build-id Go + dépendances de modules.
 
@@ -1332,7 +1332,7 @@ Build-id Go + dépendances de modules.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_funclines`
+### `reaplus_go_funclines`
 
 Fonctions Go + mise en correspondance fichier:ligne.
 
@@ -1341,7 +1341,7 @@ Fonctions Go + mise en correspondance fichier:ligne.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_goresym`
+### `reaplus_go_goresym`
 
 Analyse GoReSym (erreur honnête si absent).
 
@@ -1350,7 +1350,7 @@ Analyse GoReSym (erreur honnête si absent).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_module`
+### `reaplus_go_module`
 
 Infos de module Go.
 
@@ -1359,7 +1359,7 @@ Infos de module Go.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_go_version`
+### `reaplus_go_version`
 
 Trace de version Go.
 
@@ -1368,7 +1368,7 @@ Trace de version Go.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_gpu_header_inspect`
+### `reaplus_gpu_header_inspect`
 
 Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
 
@@ -1378,7 +1378,7 @@ Inspect GPU asset headers offline (DDS/KTX2/GLB declared fields only).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_guided_workflows`
+### `reaplus_guided_workflows`
 
 List guided workflow descriptors over registered rea tools (no execution).
 
@@ -1390,7 +1390,7 @@ List guided workflow descriptors over registered rea tools (no execution).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_hap_liste`
+### `reaplus_hap_liste`
 
 Liste de fichiers HAP.
 
@@ -1399,7 +1399,7 @@ Liste de fichiers HAP.
 - outputSchema : présent (champs : arac, dosya, dosyalar, ok, sayi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_hap_manifest`
+### `reaplus_hap_manifest`
 
 Manifeste HAP (bundle/version).
 
@@ -1408,7 +1408,7 @@ Manifeste HAP (bundle/version).
 - outputSchema : présent (champs : arac, bundleName, dosya, kaynak, ok, version)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_hopper_istek`
+### `reaplus_hopper_istek`
 
 Production d'un fichier de requête Hopper.
 
@@ -1417,7 +1417,7 @@ Production d'un fichier de requête Hopper.
 - outputSchema : présent (champs : adresler, arac, hedef, hopper, istekDosyasi, ok)
 - annotations : présentes (destructiveHint=true, readOnlyHint=false)
 
-### `rea_hopper_tara`
+### `reaplus_hopper_tara`
 
 Balayage string/regex dans un fichier.
 
@@ -1427,16 +1427,16 @@ Balayage string/regex dans un fichier.
 - outputSchema : présent (champs : arac, desen, eslesmeler, hedef, ok, regex, sayi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_ida_flirt`
+### `reaplus_ida_flirt`
 
-Estimation compilateur/bibliothèque basée sur les chaînes (pas une vraie signature FLIRT ; si IDA est installé, utilisez la sortie rea_ida_idb en appliquant la signature dans IDA pour vérifier).
+Estimation compilateur/bibliothèque basée sur les chaînes (pas une vraie signature FLIRT ; si IDA est installé, utilisez la sortie reaplus_ida_idb en appliquant la signature dans IDA pour vérifier).
 
 - Champs d'entrée :
   - `path` (string, requis)
 - outputSchema : présent (champs : arac, eslesmeler, guven, hedef, idaMevcut, kutuphane, method, not, ok, sayi, surumler)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_ida_hexrays_caps`
+### `reaplus_ida_hexrays_caps`
 
 Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).
 
@@ -1445,7 +1445,7 @@ Probe Hex-Rays IDA headless MCP readiness (protocol: hexrays).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_ida_idb`
+### `reaplus_ida_idb`
 
 Production batch d'IDB (idat).
 
@@ -1455,7 +1455,7 @@ Production batch d'IDB (idat).
 - outputSchema : présent (champs : arac, hedef, idat, idb, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_il2cpp_dump`
+### `reaplus_il2cpp_dump`
 
 Dump avec Il2CppDumper (erreur honnête si absent).
 
@@ -1464,7 +1464,7 @@ Dump avec Il2CppDumper (erreur honnête si absent).
 - outputSchema : présent (champs : arac, cikti, dosya, dosyaSayisi, log, ok, ozet)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_il2cpp_metadata`
+### `reaplus_il2cpp_metadata`
 
 Comptage classes/méthodes des métadonnées globales IL2CPP.
 
@@ -1473,7 +1473,7 @@ Comptage classes/méthodes des métadonnées globales IL2CPP.
 - outputSchema : présent (champs : arac, assemblySayisi, dosya, goruntuSayisi, metodSayisi, not, ok, ozet, sinifSayisi, surum)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_il2cpp_methods`
+### `reaplus_il2cpp_methods`
 
 Signatures de méthodes IL2CPP (marqueur honnête si limité).
 
@@ -1482,7 +1482,7 @@ Signatures de méthodes IL2CPP (marqueur honnête si limité).
 - outputSchema : présent (champs : arac, dosya, imzaSayisi, imzalar, metodSayisi, not, ok, sinirli, surum)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_ilspy_decompile`
+### `reaplus_ilspy_decompile`
 
 Décompilation .NET C#.
 
@@ -1492,7 +1492,7 @@ Décompilation .NET C#.
 - outputSchema : présent (champs : arac, ciktiDir, cs_sayisi, dosya, not, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_investigate`
+### `reaplus_investigate`
 
 Plan d'investigation automatique (reniflage+score+repli).
 
@@ -1502,7 +1502,7 @@ Plan d'investigation automatique (reniflage+score+repli).
 - outputSchema : présent (champs : arac, motor, ok, plan, skor, tip, yedekler)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jadx_class_view`
+### `reaplus_jadx_class_view`
 
 Bounded class view over existing jadx output (fields/methods pages).
 
@@ -1515,7 +1515,7 @@ Bounded class view over existing jadx output (fields/methods pages).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_jadx_classes`
+### `reaplus_jadx_classes`
 
 Liste de classes d'APK.
 
@@ -1524,7 +1524,7 @@ Liste de classes d'APK.
 - outputSchema : présent (champs : arac, ok, siniflar, toplam_sinif)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_decompile`
+### `reaplus_jadx_decompile`
 
 Décompilation d'une seule classe d'APK.
 
@@ -1535,7 +1535,7 @@ Décompilation d'une seule classe d'APK.
 - outputSchema : présent (champs : arac, bayt, ciktiDir, dosya, ok, sinif)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_full`
+### `reaplus_jadx_full`
 
 Décompilation complète d'APK.
 
@@ -1545,7 +1545,7 @@ Décompilation complète d'APK.
 - outputSchema : présent (champs : arac, ciktiDir, java_dosya_sayisi, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_manifest`
+### `reaplus_jadx_manifest`
 
 Résumé de manifeste APK.
 
@@ -1554,7 +1554,7 @@ Résumé de manifeste APK.
 - outputSchema : présent (champs : aktiviteler, apk, arac, izinler, ok, paket)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_jadx_method_view`
+### `reaplus_jadx_method_view`
 
 Bounded method body view over existing jadx output.
 
@@ -1568,7 +1568,7 @@ Bounded method body view over existing jadx output.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_jadx_methods`
+### `reaplus_jadx_methods`
 
 Liste de méthodes dans une sortie décompilée.
 
@@ -1577,7 +1577,7 @@ Liste de méthodes dans une sortie décompilée.
 - outputSchema : présent (champs : arac, methodlar, ok)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jadx_read`
+### `reaplus_jadx_read`
 
 Lecture de classe décompilée (400 lignes).
 
@@ -1587,7 +1587,7 @@ Lecture de classe décompilée (400 lignes).
 - outputSchema : présent (champs : arac, dosya, ok, satirlar, toplam_satir)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jadx_xrefs`
+### `reaplus_jadx_xrefs`
 
 Recherche de terme dans une sortie décompilée.
 
@@ -1597,7 +1597,7 @@ Recherche de terme dans une sortie décompilée.
 - outputSchema : présent (champs : arac, kayitlar, ok)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_jeb_sorgu`
+### `reaplus_jeb_sorgu`
 
 Requête MCP JEB.
 
@@ -1608,7 +1608,7 @@ Requête MCP JEB.
 - outputSchema : présent (champs : arac, durum, govde, ok, url, yontem)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_jeb_units`
+### `reaplus_jeb_units`
 
 List JEB units from a bridge script output file (bounded paging).
 
@@ -1620,7 +1620,7 @@ List JEB units from a bridge script output file (bounded paging).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_js_bundle`
+### `reaplus_js_bundle`
 
 Résumé de bundle.
 
@@ -1629,7 +1629,7 @@ Résumé de bundle.
 - outputSchema : présent (champs : ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_js_export_shape`
+### `reaplus_js_export_shape`
 
 Forme des exports.
 
@@ -1638,7 +1638,7 @@ Forme des exports.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_js_require`
+### `reaplus_js_require`
 
 Graphe require/import.
 
@@ -1647,7 +1647,7 @@ Graphe require/import.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_js_runtime_observe`
+### `reaplus_js_runtime_observe`
 
 Statically observe JS tool registrations and fetch/XHR endpoints (no execution).
 
@@ -1660,7 +1660,7 @@ Statically observe JS tool registrations and fetch/XHR endpoints (no execution).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_js_source_bundle`
+### `reaplus_js_source_bundle`
 
 Compare source-map sources with bundle modules (added/removed/shared).
 
@@ -1673,7 +1673,7 @@ Compare source-map sources with bundle modules (added/removed/shared).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_js_sourcemap`
+### `reaplus_js_sourcemap`
 
 Résolution de source-map.
 
@@ -1682,7 +1682,7 @@ Résolution de source-map.
 - outputSchema : présent (champs : ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_kuna_caps`
+### `reaplus_kuna_caps`
 
 Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
 
@@ -1691,7 +1691,7 @@ Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_kuna_selection`
+### `reaplus_kuna_selection`
 
 Kuna engine selection for a target (decision only; no analysis run).
 
@@ -1701,7 +1701,7 @@ Kuna engine selection for a target (decision only; no analysis run).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_lldb_script`
+### `reaplus_lldb_script`
 
 Exécuter REA_LLDB_BIN --version et analyser `stop reason = …`. Ne s'attache pas et n'ouvre pas de session de débogage live. Binaire absent ou stop reason absent : capability_unsupported.
 
@@ -1709,7 +1709,7 @@ Exécuter REA_LLDB_BIN --version et analyser `stop reason = …`. Ne s'attache p
 - outputSchema : présent (champs : `arac`, `ok`, `stop_reason`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_classdump`
+### `reaplus_macho_classdump`
 
 Sortie class-dump (erreur honnête si absent).
 
@@ -1718,7 +1718,7 @@ Sortie class-dump (erreur honnête si absent).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_function_starts`
+### `reaplus_macho_function_starts`
 
 Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
 
@@ -1728,7 +1728,7 @@ Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_macho_info`
+### `reaplus_macho_info`
 
 En-tête Mach-O (architecture + type de fichier).
 
@@ -1737,7 +1737,7 @@ En-tête Mach-O (architecture + type de fichier).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_loads`
+### `reaplus_macho_loads`
 
 Commandes load Mach-O (segment/dylib).
 
@@ -1746,7 +1746,7 @@ Commandes load Mach-O (segment/dylib).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_objc`
+### `reaplus_macho_objc`
 
 Liste classes/catégories ObjC (lecture pure).
 
@@ -1755,7 +1755,7 @@ Liste classes/catégories ObjC (lecture pure).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_macho_otool`
+### `reaplus_macho_otool`
 
 Sortie otool (erreur honnête si absent).
 
@@ -1764,7 +1764,7 @@ Sortie otool (erreur honnête si absent).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_managed_compare`
+### `reaplus_managed_compare`
 
 Diff de membres managed.
 
@@ -1774,7 +1774,7 @@ Diff de membres managed.
 - outputSchema : présent (champs : arac, detay, ok, ozet)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_managed_import`
+### `reaplus_managed_import`
 
 Enregistrement de reconstruction.
 
@@ -1783,7 +1783,7 @@ Enregistrement de reconstruction.
 - outputSchema : présent (champs : arac, detay, ok, ozet)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_managed_verify`
+### `reaplus_managed_verify`
 
 Vérification de dépendances natives.
 
@@ -1793,7 +1793,7 @@ Vérification de dépendances natives.
 - outputSchema : présent (champs : arac, detay, ok, ozet)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_mips_funcs`
+### `reaplus_mips_funcs`
 
 Pré-balayage de fonctions MIPS.
 
@@ -1802,7 +1802,7 @@ Pré-balayage de fonctions MIPS.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_mips_psp_profile`
+### `reaplus_mips_psp_profile`
 
 Profil MIPS/PSP.
 
@@ -1811,7 +1811,7 @@ Profil MIPS/PSP.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_missing_reason`
+### `reaplus_missing_reason`
 
 Outil manquant + commande d'installation.
 
@@ -1821,7 +1821,7 @@ Outil manquant + commande d'installation.
 - outputSchema : présent (champs : alternatif, eksik, kur, neden)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_net_capture`
+### `reaplus_net_capture`
 
 Capture réseau locale (HAR).
 
@@ -1830,7 +1830,7 @@ Capture réseau locale (HAR).
 - outputSchema : présent (champs : kayıt, ok, summary, tool)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_obligation_advance`
+### `reaplus_obligation_advance`
 
 Avancement d'anneau.
 
@@ -1841,7 +1841,7 @@ Avancement d'anneau.
 - outputSchema : présent (champs : links)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_obligation_close`
+### `reaplus_obligation_close`
 
 Scellement du registre.
 
@@ -1850,7 +1850,7 @@ Scellement du registre.
 - outputSchema : présent (champs : kapatıldı, links)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_obligation_ledger`
+### `reaplus_obligation_ledger`
 
 Création du registre.
 
@@ -1861,7 +1861,7 @@ Création du registre.
 - outputSchema : présent (champs : evidence_digest, kapatıldı, ledger_id, links, tools_sha256)
 - annotations : présentes (destructiveHint=false, idempotentHint=false, openWorldHint=false, readOnlyHint=true)
 
-### `rea_obligation_summary`
+### `reaplus_obligation_summary`
 
 Ledger state counts, coverage and open findings.
 
@@ -1871,7 +1871,7 @@ Ledger state counts, coverage and open findings.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_obligation_verify`
+### `reaplus_obligation_verify`
 
 Vérification de chaîne.
 
@@ -1880,7 +1880,7 @@ Vérification de chaîne.
 - outputSchema : présent (champs : eksik, ok)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_oci_inspect`
+### `reaplus_oci_inspect`
 
 Inspect an OCI image layout offline: layout version, index manifests and blob digest verification. Does not pull.
 
@@ -1890,7 +1890,7 @@ Inspect an OCI image layout offline: layout version, index manifests and blob di
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_pcap_oku`
+### `reaplus_pcap_oku`
 
 Fusion de flux PCAP + déchiffrement TLS par keylog.
 
@@ -1900,7 +1900,7 @@ Fusion de flux PCAP + déchiffrement TLS par keylog.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pcap_packets`
+### `reaplus_pcap_packets`
 
 Bounded classic-pcap packet inventory (producer limits explicit).
 
@@ -1915,7 +1915,7 @@ Bounded classic-pcap packet inventory (producer limits explicit).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_pdb_indir`
+### `reaplus_pdb_indir`
 
 Téléchargement de PDB depuis le serveur de symboles Microsoft via le record CodeView RSDS du répertoire de debug PE + intégrité + cache.
 
@@ -1924,7 +1924,7 @@ Téléchargement de PDB depuis le serveur de symboles Microsoft via le record Co
 - outputSchema : présent (champs : arac, cache, dosya, guid, ok, pdb, url, yas, yol)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_pdb_yolu`
+### `reaplus_pdb_yolu`
 
 Chemin PDB depuis le répertoire de debug PE.
 
@@ -1933,7 +1933,7 @@ Chemin PDB depuis le répertoire de debug PE.
 - outputSchema : présent (champs : arac, dosya, guid, ok, pdb, yas)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pe_imports`
+### `reaplus_pe_imports`
 
 Liste d'imports PE.
 
@@ -1942,7 +1942,7 @@ Liste d'imports PE.
 - outputSchema : présent (champs : arac, dlls, dosya, fonksiyonlar, not, ok, sayi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pe_info`
+### `reaplus_pe_info`
 
 Infos d'en-tête PE.
 
@@ -1951,7 +1951,7 @@ Infos d'en-tête PE.
 - outputSchema : présent (champs : arac, bit, dosya, entry, entry_hex, machine, machine_hex, ok, section_sayisi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pe_overlay`
+### `reaplus_pe_overlay`
 
 PE overlay size, certificate table and load-config summary (offline, bounded).
 
@@ -1961,7 +1961,7 @@ PE overlay size, certificate table and load-config summary (offline, bounded).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_pe_sections`
+### `reaplus_pe_sections`
 
 Table de sections PE.
 
@@ -1970,7 +1970,7 @@ Table de sections PE.
 - outputSchema : présent (champs : arac, bolumler, dosya, ok, sayi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pkg_inspect`
+### `reaplus_pkg_inspect`
 
 Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Does not extract or install.
 
@@ -1980,7 +1980,7 @@ Inspect a macOS flat .pkg (xar) offline: header and bounded TOC member list. Doe
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_process_caps`
+### `reaplus_process_caps`
 
 Sondage des capacités de processus.
 
@@ -1988,7 +1988,7 @@ Sondage des capacités de processus.
 - outputSchema : présent (champs : kayıt, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_process_compare`
+### `reaplus_process_compare`
 
 Comparaison pipe/PTY.
 
@@ -1997,7 +1997,7 @@ Comparaison pipe/PTY.
 - outputSchema : absent
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_process_run`
+### `reaplus_process_run`
 
 Enregistrement d'exécution de processus.
 
@@ -2006,7 +2006,7 @@ Enregistrement d'exécution de processus.
 - outputSchema : présent (champs : kayıt, ok, summary, tool)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_pwn_elf_layout`
+### `reaplus_pwn_elf_layout`
 
 Disposition ELF + mitigations.
 
@@ -2015,7 +2015,7 @@ Disposition ELF + mitigations.
 - outputSchema : absent
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pwn_gadgets`
+### `reaplus_pwn_gadgets`
 
 Indice de gadgets.
 
@@ -2024,7 +2024,7 @@ Indice de gadgets.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_pyc_inspect`
+### `reaplus_pyc_inspect`
 
 Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
 
@@ -2034,7 +2034,7 @@ Inspect a CPython .pyc header offline: magic, flags, timestamp or hash fields.
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_r2_callgraph`
+### `reaplus_r2_callgraph`
 
 Graphe d'appels de fonctions r2.
 
@@ -2043,7 +2043,7 @@ Graphe d'appels de fonctions r2.
 - outputSchema : présent (champs : arac, fonksiyonlar, hedef, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_r2_debug`
+### `reaplus_r2_debug`
 
 Debug groupé r2 (bp+regs).
 
@@ -2053,7 +2053,7 @@ Debug groupé r2 (bp+regs).
 - outputSchema : présent (champs : arac, bpAddr, cikti, hedef, not, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_r2_esil`
+### `reaplus_r2_esil`
 
 Regs d'émulation r2 ESIL.
 
@@ -2063,7 +2063,7 @@ Regs d'émulation r2 ESIL.
 - outputSchema : présent (champs : addr, adim, arac, hedef, ok, regs)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_readiness`
+### `reaplus_readiness`
 
 Score de préparation à la reconstruction.
 
@@ -2072,7 +2072,7 @@ Score de préparation à la reconstruction.
 - outputSchema : présent (champs : arac, eksik, ok, seviye, skor)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_recon_funcs`
+### `reaplus_recon_funcs`
 
 Liste de fonctions en pseudo-code.
 
@@ -2081,7 +2081,7 @@ Liste de fonctions en pseudo-code.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_recon_harness`
+### `reaplus_recon_harness`
 
 Squelette de harnais C.
 
@@ -2090,7 +2090,7 @@ Squelette de harnais C.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_recon_tag`
+### `reaplus_recon_tag`
 
 Étiquette d'affaire.
 
@@ -2098,7 +2098,7 @@ Squelette de harnais C.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_registry_izi`
+### `reaplus_registry_izi`
 
 Écritures registre depuis des événements API.
 
@@ -2107,7 +2107,7 @@ Squelette de harnais C.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_release_exposure`
+### `reaplus_release_exposure`
 
 Scan a file/dir inventory for exposure facts (credential names, home paths, signing fields; values never returned).
 
@@ -2122,7 +2122,7 @@ Scan a file/dir inventory for exposure facts (credential names, home paths, sign
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_rom_inspect`
+### `reaplus_rom_inspect`
 
 Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
 
@@ -2132,7 +2132,7 @@ Inspect console ROM headers offline (iNES/Genesis/GBA declared fields only).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_scan_repo`
+### `reaplus_scan_repo`
 
 Analyse de dépôt (type+plan).
 
@@ -2141,7 +2141,7 @@ Analyse de dépôt (type+plan).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_scan_repo_paralel`
+### `reaplus_scan_repo_paralel`
 
 Analyse parallèle de dépôt (pool de 4, annulable).
 
@@ -2151,7 +2151,7 @@ Analyse parallèle de dépôt (pool de 4, annulable).
 - outputSchema : présent (champs : details, iptalEdildi, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_session_snapshot`
+### `reaplus_session_snapshot`
 
 Bounded snapshot of a conduit session event buffer (in-process only).
 
@@ -2164,7 +2164,7 @@ Bounded snapshot of a conduit session event buffer (in-process only).
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_sniff`
+### `reaplus_sniff`
 
 Type de fichier + moteur suggéré (octets magiques).
 
@@ -2173,7 +2173,7 @@ Type de fichier + moteur suggéré (octets magiques).
 - outputSchema : présent (champs : motor, tip)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_sqlite_snapshot`
+### `reaplus_sqlite_snapshot`
 
 Lire l'en-tête SQLite et les noms de tables du schéma dans un fichier de base.
 
@@ -2182,7 +2182,7 @@ Lire l'en-tête SQLite et les noms de tables du schéma dans un fichier de base.
 - outputSchema : présent (champs : `arac`, `dosya`, `ok`, `sayfaBoyutu`, `tablolar`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_storage_dump`
+### `reaplus_storage_dump`
 
 Cookies + localStorage.
 
@@ -2191,7 +2191,7 @@ Cookies + localStorage.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_ttd_info`
+### `reaplus_ttd_info`
 
 Exécuter REA_TTD_BIN --version et analyser ModuleCount. N'ouvre pas de session time-travel. Binaire absent ou ModuleCount absent : capability_unsupported.
 
@@ -2199,7 +2199,7 @@ Exécuter REA_TTD_BIN --version et analyser ModuleCount. N'ouvre pas de session 
 - outputSchema : présent (champs : `arac`, `module_count`, `ok`)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_typedef_oner`
+### `reaplus_typedef_oner`
 
 Suggestion de noms d'arguments + propagation.
 
@@ -2208,7 +2208,7 @@ Suggestion de noms d'arguments + propagation.
 - outputSchema : présent (champs : arac, ok, oneriler, sayi)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_uefi_extract`
+### `reaplus_uefi_extract`
 
 Extract one FFS file payload from a UEFI image to a new output path (never overwrites).
 
@@ -2220,7 +2220,7 @@ Extract one FFS file payload from a UEFI image to a new output path (never overw
 - annotations: present (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
 
-### `rea_uefi_inspect`
+### `reaplus_uefi_inspect`
 
 Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not flash or execute.
 
@@ -2230,7 +2230,7 @@ Inspect a UEFI firmware image offline: FV volumes and FFS file list. Does not fl
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_uefi_nvram_inspect`
+### `reaplus_uefi_nvram_inspect`
 
 Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. Does not write variables.
 
@@ -2240,7 +2240,7 @@ Inspect an EDK2 variable store (VARS) offline: header and variable names/sizes. 
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_unpack_hunt`
+### `reaplus_unpack_hunt`
 
 Flux guidé pour packer inconnu.
 
@@ -2249,7 +2249,7 @@ Flux guidé pour packer inconnu.
 - outputSchema : présent (champs : adimlar, arac, karar, ok)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_unpack_try`
+### `reaplus_unpack_try`
 
 Routage automatique d'unpack.
 
@@ -2258,7 +2258,7 @@ Routage automatique d'unpack.
 - outputSchema : présent (champs : sonuc, yontem)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_upx_info`
+### `reaplus_upx_info`
 
 Info « compressé UPX ou non ».
 
@@ -2267,7 +2267,7 @@ Info « compressé UPX ou non ».
 - outputSchema : présent (champs : arac, cikti, dosya, not, ok, sikisik)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_upx_unpack`
+### `reaplus_upx_unpack`
 
 Décompression UPX.
 
@@ -2277,7 +2277,7 @@ Décompression UPX.
 - outputSchema : présent (champs : arac, cikti, dosya, log, ok)
 - annotations : présentes (destructiveHint=true, openWorldHint=true, readOnlyHint=false)
 
-### `rea_v8cache_inspect`
+### `reaplus_v8cache_inspect`
 
 Report V8 code-cache size and first bytes with explicit unknown coverage. Does not execute cache data.
 
@@ -2287,7 +2287,7 @@ Report V8 code-cache size and first bytes with explicit unknown coverage. Does n
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_vsix_inspect`
+### `reaplus_vsix_inspect`
 
 Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets and native members. Does not install.
 
@@ -2297,7 +2297,7 @@ Inspect a VSIX package offline: extension.vsixmanifest identity, targets, assets
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
 
-### `rea_wasm_decode`
+### `reaplus_wasm_decode`
 
 Décodage WASM/WAT (wabt).
 
@@ -2306,7 +2306,7 @@ Décodage WASM/WAT (wabt).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (openWorldHint=true, readOnlyHint=false)
 
-### `rea_wasm_exports`
+### `reaplus_wasm_exports`
 
 Liste d'exports WAT (hors ligne).
 
@@ -2315,7 +2315,7 @@ Liste d'exports WAT (hors ligne).
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_wasm_imports`
+### `reaplus_wasm_imports`
 
 Liste d'imports WASM.
 
@@ -2324,7 +2324,7 @@ Liste d'imports WASM.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_wasm_sections`
+### `reaplus_wasm_sections`
 
 Table de sections WASM.
 
@@ -2333,7 +2333,7 @@ Table de sections WASM.
 - outputSchema : présent (champs : details, ok, summary, tool)
 - annotations : présentes (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
-### `rea_wasm_validate`
+### `reaplus_wasm_validate`
 
 Validation WASM (wasm-validate).
 

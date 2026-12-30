@@ -17,12 +17,12 @@ const env = { REA_WORKSPACE_ROOT: kok };
 
 describe("yol siniri", () => {
   for (const [arac, anahtar] of [
-    ["rea_yara_scan", "rules"],
-    ["rea_web3_deep_inspect", "input"],
-    ["rea_protobuf_wire_decode", "input"],
-    ["rea_kb_annotate", "target"],
-    ["rea_js_deobfuscate", "sourcemap_path"],
-    ["rea_afl_fuzz", "seeds"],
+    ["reaplus_yara_scan", "rules"],
+    ["reaplus_web3_deep_inspect", "input"],
+    ["reaplus_protobuf_wire_decode", "input"],
+    ["reaplus_kb_annotate", "target"],
+    ["reaplus_js_deobfuscate", "sourcemap_path"],
+    ["reaplus_afl_fuzz", "seeds"],
   ]) {
     it(`${arac}.${anahtar} kok disi dosyayi reddeder`, () => {
       assert.throws(() => applyWorkspaceRoot(arac, { [anahtar]: dis }, env), /workspace_root/);
@@ -30,7 +30,7 @@ describe("yol siniri", () => {
   }
   it("inline metin degismez", () => {
     const girdi = { rules: 'rule a { strings: $a = "x" condition: $a }' };
-    assert.deepEqual(applyWorkspaceRoot("rea_yara_scan", girdi, env), girdi);
+    assert.deepEqual(applyWorkspaceRoot("reaplus_yara_scan", girdi, env), girdi);
   });
 });
 
@@ -55,12 +55,12 @@ describe("sinirli okuma ve alt surec", () => {
     assert.equal(basOku(dis, 100).toString(), "0123456789");
   });
   it("agir arac alt surecte kosar ve ana dongu akar", async () => {
-    assert.ok(agirMi("rea_adb_devices"));
-    assert.ok(!agirMi("rea_yara_scan"));
+    assert.ok(agirMi("reaplus_adb_devices"));
+    assert.ok(!agirMi("reaplus_yara_scan"));
     let vurus = 0;
     const sayac = setInterval(() => vurus++, 10);
     try {
-      const sonuc = await isciIleKos("rea_adb_devices", {});
+      const sonuc = await isciIleKos("reaplus_adb_devices", {});
       assert.equal(typeof sonuc.ok, "boolean");
     } finally {
       clearInterval(sayac);

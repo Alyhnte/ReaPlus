@@ -11,8 +11,8 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } fro
 import { tmpdir } from "node:os";
 import { join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rea_pe_info, rea_pe_imports, rea_pe_sections, peBaslikOku } from "../dist/rea-domains/winpe/PeReader.js";
-import { rea_pdb_yolu, rea_pdb_indir } from "../dist/rea-domains/typedef/PdbReader.js";
+import { reaplus_pe_info, reaplus_pe_imports, reaplus_pe_sections, peBaslikOku } from "../dist/rea-domains/winpe/PeReader.js";
+import { reaplus_pdb_yolu, reaplus_pdb_indir } from "../dist/rea-domains/typedef/PdbReader.js";
 
 const GUID = "ABCDEF01-2345-6789-ABCD-EF0123456789";
 const YAS = 1;
@@ -33,7 +33,7 @@ function guidYaz(dv, off, guid) {
 
 // Geçici dizinde minimal PE32+ üret: tek .text, kernel32.dll!ExitProcess.
 // sizeOpt: gerçek SizeOfOptionalHeader (240 standart, 256 dolgulu varyant).
-// debug: true ise CodeView RSDS kaydı ekler (rea_pdb_yolu çözebilsin).
+// debug: true ise CodeView RSDS kaydı ekler (reaplus_pdb_yolu çözebilsin).
 function minimalPe({ sizeOpt = 240, debug = false } = {}) {
   const HAM_BAS = 0x200, HAM_BOY = 0x600;
   const b = Buffer.alloc(HAM_BAS + HAM_BOY, 0);
@@ -128,20 +128,20 @@ describe("(a) farklı SizeOfOptionalHeader'da doğru import adları", () => {
     dolgulu = peYaz("dolgulu.exe", { sizeOpt: 256 });
   });
   it("standart (240) PE'de kernel32.dll!ExitProcess çözülür", () => {
-    const r = rea_pe_imports(std);
+    const r = reaplus_pe_imports(std);
     assert.equal(r.ok, true);
     assert.ok(r.dlls.includes("kernel32.dll"));
     assert.ok(r.fonksiyonlar.includes("kernel32.dll!ExitProcess"));
   });
   it("dolgulu (256) PE'de AYNI adlar çözülür (sabit offset yok)", () => {
-    const r = rea_pe_imports(dolgulu);
+    const r = reaplus_pe_imports(dolgulu);
     assert.equal(r.ok, true);
     assert.ok(r.dlls.includes("kernel32.dll"), "dolgulu PE'de dll bulunamadı");
     assert.ok(r.fonksiyonlar.includes("kernel32.dll!ExitProcess"), "dolgulu PE'de fonksiyon bulunamadı");
   });
   it("her iki varyantta bölüm tablosu aynıdır", () => {
     for (const yol of [std, dolgulu]) {
-      const r = rea_pe_sections(yol);
+      const r = reaplus_pe_sections(yol);
       assert.equal(r.ok, true);
       assert.equal(r.sayi, 1);
       assert.equal(r.bolumler[0].ad, ".text");
@@ -150,7 +150,7 @@ describe("(a) farklı SizeOfOptionalHeader'da doğru import adları", () => {
   });
   it("her iki varyantta info tutarlıdır", () => {
     for (const yol of [std, dolgulu]) {
-      const r = rea_pe_info(yol);
+      const r = reaplus_pe_info(yol);
       assert.equal(r.ok, true);
       assert.equal(r.machine, 0x8664);
       assert.equal(r.bit, "64");
@@ -172,9 +172,9 @@ describe("(b) kopya kod birleşti", () => {
     assert.ok(!peJs.includes("? 240 : 224"), "PeReader.js'te sabit 240/224 kalmamalı");
     assert.ok(peJs.includes("SizeOfOptionalHeader"), "gerçek başlık boyu okunmalı");
   });
-  it("rea_pdb_yolu debug'lı minimal PE'de guid+yaş çözer", () => {
+  it("reaplus_pdb_yolu debug'lı minimal PE'de guid+yaş çözer", () => {
     const yol = peYaz("pdbli.exe", { debug: true });
-    const r = rea_pdb_yolu(yol);
+    const r = reaplus_pdb_yolu(yol);
     assert.equal(r.ok, true);
     assert.equal(r.pdb, PDB_AD);
     assert.equal(r.guid, GUID);
@@ -187,14 +187,14 @@ describe("(c) sahte HTTP ile PDB indirme + önbellek", () => {
     const pe = peYaz("indir_c.exe", { debug: true });
     const cache = join(KOK, "cache-c");
     const srv = sahteSunucu(sahtePdb());
-    const ilk = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
+    const ilk = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
     assert.equal(ilk.ok, true);
     assert.equal(srv.sayac(), 1);
     assert.match(srv.urlle[0], new RegExp(`${PDB_AD}/${SIG}/${PDB_AD}$`));
     assert.ok(existsSync(ilk.yol), "indirilen dosya yazılmalı");
     assert.equal(basename(ilk.yol), PDB_AD);
     assert.equal(ilk.cache, false);
-    const ikinci = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
+    const ikinci = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
     assert.equal(ikinci.ok, true);
     assert.equal(ikinci.cache, true);
     assert.equal(ikinci.yol, ilk.yol);
@@ -207,7 +207,7 @@ describe("(d) bütünlük tutmazsa açık hata + yeniden indirme", () => {
     const pe = peYaz("indir_d1.exe", { debug: true });
     const cache = join(KOK, "cache-d1");
     const srv = sahteSunucu(sahtePdb(GUID, YAS, { guidVar: false }));
-    const r = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
+    const r = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
     assert.equal(r.ok, false);
     assert.equal(r.code, "butunluk_hatasi");
     assert.ok(r.neden.length > 0);
@@ -218,14 +218,14 @@ describe("(d) bütünlük tutmazsa açık hata + yeniden indirme", () => {
     const cache = join(KOK, "cache-d2");
     const hedef = join(cache, PDB_AD, SIG, PDB_AD);
     const srvBozuk = sahteSunucu(sahtePdb(GUID, YAS, { guidVar: false }));
-    const ilk = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srvBozuk.fn });
+    const ilk = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srvBozuk.fn });
     assert.equal(ilk.ok, false);
     // Bozuk dosyayı elle önbelleğe koy (dış bozulma simülasyonu).
     const { mkdirSync } = await import("node:fs");
     mkdirSync(join(cache, PDB_AD, SIG), { recursive: true });
     writeFileSync(hedef, sahtePdb(GUID, 999, { guidVar: false }));
     const srvIyi = sahteSunucu(sahtePdb());
-    const r = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srvIyi.fn });
+    const r = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srvIyi.fn });
     assert.equal(r.ok, true);
     assert.equal(r.cache, false, "bozuk önbellek yeniden indirilmeli");
     assert.equal(srvIyi.sayac(), 1);
@@ -234,7 +234,7 @@ describe("(d) bütünlük tutmazsa açık hata + yeniden indirme", () => {
     const pe = peYaz("indir_d3.exe", { debug: true });
     const cache = join(KOK, "cache-d3");
     const srv = sahteSunucu((n) => (n === 1 ? sahtePdb(GUID, YAS, { guidVar: false }) : sahtePdb()));
-    const r = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
+    const r = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
     assert.equal(r.ok, true);
     assert.equal(srv.sayac(), 2);
   });
@@ -245,7 +245,7 @@ describe("(e) ağ yoksa dürüst hata", () => {
     const pe = peYaz("indir_e.exe", { debug: true });
     const cache = join(KOK, "cache-e");
     const srv = sahteSunucu(Buffer.alloc(0), { patlat: true });
-    const r = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
+    const r = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
     assert.equal(r.ok, false);
     assert.equal(r.code, "ag_hatasi");
     assert.ok(r.neden.length > 0);
@@ -255,7 +255,7 @@ describe("(e) ağ yoksa dürüst hata", () => {
     const pe = peYaz("indir_e404.exe", { debug: true });
     const cache = join(KOK, "cache-e404");
     const srv = sahteSunucu(Buffer.alloc(0), { durum: 404 });
-    const r = await rea_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
+    const r = await reaplus_pdb_indir(pe, { cacheDir: cache, fetchFn: srv.fn });
     assert.equal(r.ok, false);
     assert.equal(r.code, "ag_hatasi");
   });

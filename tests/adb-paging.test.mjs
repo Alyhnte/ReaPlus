@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rea_adb_packages, rea_adb_devices, rea_adb_logcat, rea_adb_ls } from "../dist/rea-domains/android/AdbBridge.js";
+import { reaplus_adb_packages, reaplus_adb_devices, reaplus_adb_logcat, reaplus_adb_ls } from "../dist/rea-domains/android/AdbBridge.js";
 
 let dir;
 let fake;
@@ -47,9 +47,9 @@ after(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe("rea_adb_packages scope + paging", () => {
+describe("reaplus_adb_packages scope + paging", () => {
   it("scope selects the pm flag and paging slices with totals", () => {
-    const r = rea_adb_packages("emulator-5554", undefined, { scope: "third-party", limit: 2, offset: 1 });
+    const r = reaplus_adb_packages("emulator-5554", undefined, { scope: "third-party", limit: 2, offset: 1 });
     assert.equal(r.ok, true);
     assert.equal(r.toplam, 5);
     assert.equal(r.limit, 2);
@@ -58,20 +58,20 @@ describe("rea_adb_packages scope + paging", () => {
     assert.equal(r.scope, "third-party");
   });
   it("invalid scope is rejected honestly", () => {
-    const r = rea_adb_packages(undefined, undefined, { scope: "galaxy" });
+    const r = reaplus_adb_packages(undefined, undefined, { scope: "galaxy" });
     assert.equal(r.ok, false);
   });
   it("defaults keep the old shape (first 500, offset 0)", () => {
-    const r = rea_adb_packages();
+    const r = reaplus_adb_packages();
     assert.equal(r.ok, true);
     assert.equal(r.offset, 0);
     assert.equal(r.paketler.length, 5);
   });
 });
 
-describe("rea_adb_devices paging", () => {
+describe("reaplus_adb_devices paging", () => {
   it("limit/offset slice the ordered device list", () => {
-    const r = rea_adb_devices(1, 1);
+    const r = reaplus_adb_devices(1, 1);
     assert.equal(r.ok, true);
     assert.equal(r.toplam, 2);
     assert.equal(r.cihazlar.length, 1);
@@ -79,9 +79,9 @@ describe("rea_adb_devices paging", () => {
   });
 });
 
-describe("rea_adb_logcat offset", () => {
+describe("reaplus_adb_logcat offset", () => {
   it("offset shifts the returned window", () => {
-    const r = rea_adb_logcat("emulator-5554", 2, 3);
+    const r = reaplus_adb_logcat("emulator-5554", 2, 3);
     assert.equal(r.ok, true);
     assert.deepEqual(r.satirlar, ["line-3", "line-4"]);
     assert.equal(r.offset, 3);
@@ -89,15 +89,15 @@ describe("rea_adb_logcat offset", () => {
   });
 });
 
-describe("rea_adb_ls directory listing", () => {
+describe("reaplus_adb_ls directory listing", () => {
   it("lists names with paging", () => {
-    const r = rea_adb_ls("/sdcard/Download", { seri: "emulator-5554", limit: 2, offset: 1 });
+    const r = reaplus_adb_ls("/sdcard/Download", { seri: "emulator-5554", limit: 2, offset: 1 });
     assert.equal(r.ok, true);
     assert.deepEqual(r.girdiler, ["file-b.txt", "dir-c"]);
     assert.equal(r.toplam, 3);
   });
   it("rejects shell metacharacters in the remote path", () => {
-    const r = rea_adb_ls("/sdcard; rm -rf /");
+    const r = reaplus_adb_ls("/sdcard; rm -rf /");
     assert.equal(r.ok, false);
   });
 });

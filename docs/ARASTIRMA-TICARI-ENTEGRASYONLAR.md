@@ -22,7 +22,7 @@
 ## 3. Interface required (proposal, no code)
 
 - Keep the current gate-only pattern: status / path / MCP-URL gates under `src/rea-domains/{hopper,ida,jeb}/`, and `capability_unsupported` when the tool is missing **[in-repo]** (current files plus `docs/MCP-CONTRACTS.md`).
-- New work is only worth considering for an IDA batch-script pipeline (produce an idb, read the dump, behind `rea_` tools). No new interface for Hopper (no analysis gate). No server-side call for JEB (caller-owned). All of that is a proposal.
+- New work is only worth considering for an IDA batch-script pipeline (produce an idb, read the dump, behind `reaplus_` tools). No new interface for Hopper (no analysis gate). No server-side call for JEB (caller-owned). All of that is a proposal.
 - A fallback chain (`ghidra`, then `hopper`, then `ida`) is already in the improvement notes **[in-repo]** (`docs/IMPROVEMENTS-DETAILED.md` section 3). Until a commercial gate actually analyzes, that leg of the chain runs as a closed branch.
 
 ## 4. Effort

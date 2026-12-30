@@ -7,15 +7,15 @@ import zlib from "node:zlib";
 import crypto from "node:crypto";
 
 import {
-  rea_minidump_inspect,
-  rea_packer_identify,
-  rea_legacy_native_inspect,
-  rea_raw_bytes_inspect,
+  reaplus_minidump_inspect,
+  reaplus_packer_identify,
+  reaplus_legacy_native_inspect,
+  reaplus_raw_bytes_inspect,
 } from "../dist/rea-domains/nextgen/WindowsNativeNext.js";
 import {
-  rea_android_axml_inspect,
-  rea_android_forensics_inspect,
-  rea_evidence_markdown,
+  reaplus_android_axml_inspect,
+  reaplus_android_forensics_inspect,
+  reaplus_evidence_markdown,
 } from "../dist/rea-domains/nextgen/AndroidMobileNext.js";
 import {
   reaFirmwareFsInspect,
@@ -26,13 +26,13 @@ import {
   reaGameArchiveInspect,
   reaProBridgesCaps,
 } from "../dist/rea-domains/nextgen/Web3GameProvidersNext.js";
-import { rea_pe_deep } from "../dist/rea-domains/binary-intel/BinaryIntel.js";
-import { rea_model_inspect, rea_wheel_inspect, rea_apk_signature } from "../dist/rea-domains/forensics/ForensicsIntel.js";
-import { rea_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
-import { rea_beam_inspect } from "../dist/rea-domains/artifact/HeaderTools.js";
-import { rea_ghidra_analyze } from "../dist/rea-domains/ghidra/GhidraBridge.js";
+import { reaplus_pe_deep } from "../dist/rea-domains/binary-intel/BinaryIntel.js";
+import { reaplus_model_inspect, reaplus_wheel_inspect, reaplus_apk_signature } from "../dist/rea-domains/forensics/ForensicsIntel.js";
+import { reaplus_release_exposure } from "../dist/rea-domains/application/ReleaseExposure.js";
+import { reaplus_beam_inspect } from "../dist/rea-domains/artifact/HeaderTools.js";
+import { reaplus_ghidra_analyze } from "../dist/rea-domains/ghidra/GhidraBridge.js";
 import { buildEvidenceBundle } from "../dist/facade/evidenceBundle.js";
-import { rea_investigate } from "../dist/facade/investigate.js";
+import { reaplus_investigate } from "../dist/facade/investigate.js";
 import { hasMalformedPercentEncoding } from "../dist/server.js";
 
 // Minimal stored-ZIP builder helper for synthetic APK/wheel fixtures
@@ -152,7 +152,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
   // TIER 1 & 2 — MODULE 1: WindowsNativeNext
   // =========================================================================
 
-  it("rea_minidump_inspect parses MDMP streams, SystemInfo, Modules & resolves crash faulting module+RVA", () => {
+  it("reaplus_minidump_inspect parses MDMP streams, SystemInfo, Modules & resolves crash faulting module+RVA", () => {
     const p = path.join(tmpDir, "crash.dmp");
     const buf = Buffer.alloc(1024, 0);
     buf.write("MDMP", 0, "ascii");
@@ -198,7 +198,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     buf.writeBigUInt64LE(0x00007ff600001234n, 344); // ExceptionAddress inside target.exe
 
     fs.writeFileSync(p, buf);
-    const res = rea_minidump_inspect(p);
+    const res = reaplus_minidump_inspect(p);
     assert.equal(res.ok, true);
     assert.equal(res.details.system_info.architecture, "x64");
     assert.equal(res.details.system_info.os_version, "10.0.22631");
@@ -208,7 +208,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.equal(res.details.exception.faulting_module.rva, "0x1234");
   });
 
-  it("rea_packer_identify detects UPX/Themida/VMProtect markers and high-entropy sections", () => {
+  it("reaplus_packer_identify detects UPX/Themida/VMProtect markers and high-entropy sections", () => {
     const p = path.join(tmpDir, "packed.exe");
     const highEnt = crypto.randomBytes(2048);
     Buffer.from("UPX!").copy(highEnt, 0);
@@ -220,7 +220,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
       ],
     });
     fs.writeFileSync(p, pe);
-    const res = rea_packer_identify(p);
+    const res = reaplus_packer_identify(p);
     assert.equal(res.ok, true);
     assert.equal(res.details.likely_packed, true);
     const names = res.details.detections.map((d) => d.name);
@@ -228,7 +228,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.ok(names.includes("VMProtect"), `expected VMProtect in ${names}`);
   });
 
-  it("rea_legacy_native_inspect identifies AutoIt, Delphi TPF0 DFM, Classic VB6, Nuitka, and Squirrel RELEASES", () => {
+  it("reaplus_legacy_native_inspect identifies AutoIt, Delphi TPF0 DFM, Classic VB6, Nuitka, and Squirrel RELEASES", () => {
     const autoitPath = path.join(tmpDir, "autoit.bin");
     const vbHdr = Buffer.alloc(112, 0);
     vbHdr.write("VB5!", 0, "ascii");
@@ -239,7 +239,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
       Buffer.from("AU3!EA06__AutoItScript__TPF0\x08MainForm__nuitka_version__MSVBVM60.DLL"),
       vbHdr,
     ]));
-    const res = rea_legacy_native_inspect(autoitPath);
+    const res = reaplus_legacy_native_inspect(autoitPath);
     assert.equal(res.ok, true);
     const fams = res.details.families;
     assert.ok(fams.includes("autoit"), `expected autoit in ${fams}`);
@@ -251,15 +251,15 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
 
     const sqPath = path.join(tmpDir, "RELEASES");
     fs.writeFileSync(sqPath, "A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2 App-1.2.3-full.nupkg 1048576\n");
-    const sqRes = rea_legacy_native_inspect(sqPath);
+    const sqRes = reaplus_legacy_native_inspect(sqPath);
     assert.equal(sqRes.ok, true);
     assert.ok(sqRes.details.families.includes("squirrel-windows"));
   });
 
-  it("rea_raw_bytes_inspect performs offset hex+ASCII dump and hex wildcard search", () => {
+  it("reaplus_raw_bytes_inspect performs offset hex+ASCII dump and hex wildcard search", () => {
     const p = path.join(tmpDir, "raw.bin");
     fs.writeFileSync(p, Buffer.from([0x00, 0x01, 0x4d, 0x5a, 0x90, 0x00, 0x41, 0x42, 0x43, 0x44]));
-    const res = rea_raw_bytes_inspect(p, { offset: 2, length: 8, hex_pattern: "4D 5A ?? 00" });
+    const res = reaplus_raw_bytes_inspect(p, { offset: 2, length: 8, hex_pattern: "4D 5A ?? 00" });
     assert.equal(res.ok, true);
     assert.ok(res.details.hexdump.includes("4d 5a 90 00") && res.details.hexdump.includes("ABCD"));
     assert.deepEqual(res.details.matches_hex, ["0x2"]);
@@ -269,7 +269,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
   // TIER 1 & 2 — MODULE 2: AndroidMobileNext
   // =========================================================================
 
-  it("rea_android_axml_inspect decodes zero-Java AXML manifest and resources.arsc inside an APK", () => {
+  it("reaplus_android_axml_inspect decodes zero-Java AXML manifest and resources.arsc inside an APK", () => {
     // Build minimal AXML with UTF-8 string pool + START_ELEMENT(manifest, application, uses-permission)
     const strings = ["manifest", "package", "com.example.demo", "application", "debuggable", "allowBackup", "uses-permission", "name", "android.permission.INTERNET"];
     const encodedStrs = [];
@@ -354,7 +354,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
       { name: "resources.arsc", data: arsc },
     ]));
 
-    const res = rea_android_axml_inspect(apkPath);
+    const res = reaplus_android_axml_inspect(apkPath);
     assert.equal(res.ok, true);
     assert.equal(res.details.manifest.package, "com.example.demo");
     assert.equal(res.details.manifest.security_flags.debuggable, true);
@@ -363,7 +363,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.equal(res.details.resources.packages[0].name, "com.example.demo");
   });
 
-  it("rea_android_forensics_inspect inspects Android .ab backup and offline bugreport", () => {
+  it("reaplus_android_forensics_inspect inspects Android .ab backup and offline bugreport", () => {
     // 1) Synthetic Android .ab backup (unencrypted, zlib-compressed TAR)
     const tarHeader = Buffer.alloc(512, 0);
     tarHeader.write("apps/com.example.demo/db/main.db", 0, "utf8");
@@ -377,7 +377,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     const abPath = path.join(tmpDir, "device.ab");
     fs.writeFileSync(abPath, Buffer.concat([abHeader, zlib.deflateSync(tarBuf)]));
 
-    const abRes = rea_android_forensics_inspect(abPath);
+    const abRes = reaplus_android_forensics_inspect(abPath);
     assert.equal(abRes.ok, true);
     assert.equal(abRes.details.format, "android-backup");
     assert.equal(abRes.details.encryption, "none");
@@ -396,19 +396,19 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
       "DUMP OF SERVICE activity:",
       "DUMP OF SERVICE package:",
     ].join("\n"));
-    const brRes = rea_android_forensics_inspect(brPath);
+    const brRes = reaplus_android_forensics_inspect(brPath);
     assert.equal(brRes.ok, true);
     assert.equal(brRes.details.format, "android-bugreport");
     assert.ok(brRes.details.sections.some((s) => s.kind === "service" && s.name === "activity"));
     assert.ok(brRes.details.crash_highlights.length >= 1);
   });
 
-  it("rea_evidence_markdown verifies a rea_evidence_bundle and generates redacted Markdown report", () => {
+  it("reaplus_evidence_markdown verifies a reaplus_evidence_bundle and generates redacted Markdown report", () => {
     const bundle = buildEvidenceBundle(
-      [{ ad: "rea_pe_deep", ozet: "Rich header decoded at C:\\Users\\alice\\sample.exe" }],
+      [{ ad: "reaplus_pe_deep", ozet: "Rich header decoded at C:\\Users\\alice\\sample.exe" }],
       [],
     );
-    const mdRes = rea_evidence_markdown(JSON.stringify(bundle), "Sample Triage");
+    const mdRes = reaplus_evidence_markdown(JSON.stringify(bundle), "Sample Triage");
     assert.equal(mdRes.ok, true);
     assert.equal(mdRes.details.verified, true);
     assert.match(mdRes.details.markdown, /# Sample Triage/);
@@ -420,7 +420,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
   // TIER 1 & 2 — MODULE 3: FirmwareHardwareNext
   // =========================================================================
 
-  it("rea_firmware_fs_inspect parses SquashFS 4.0, cpio/initramfs, Intel IFD, Coreboot, TRX, OTA, FPGA, Chromium .pak", () => {
+  it("reaplus_firmware_fs_inspect parses SquashFS 4.0, cpio/initramfs, Intel IFD, Coreboot, TRX, OTA, FPGA, Chromium .pak", () => {
     // 1) SquashFS 4.0 LE (zstd)
     const sqPath = path.join(tmpDir, "root.sqsh");
     const sq = Buffer.alloc(128, 0);
@@ -554,7 +554,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.equal(pakRes.details.parsers[0].resources[0].size, 10);
   });
 
-  it("rea_firmware_mmio_scan detects ARM64 MOVZ/MOVK & literal MMIO addresses and maps CMSIS-SVD registers", () => {
+  it("reaplus_firmware_mmio_scan detects ARM64 MOVZ/MOVK & literal MMIO addresses and maps CMSIS-SVD registers", () => {
     const fwPath = path.join(tmpDir, "mcu.bin");
     const fw = Buffer.alloc(64, 0);
     // ARM64: MOVZ W0, #0x1004  (0x52800000 | (0x1004 << 5) | 0)
@@ -593,7 +593,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
   // TIER 1 & 2 — MODULE 4: Web3GameProvidersNext
   // =========================================================================
 
-  it("rea_web3_deep_inspect analyzes Solana sBPF ELF and EVM EIP-1167/ERC-1967/CBOR bytecode", () => {
+  it("reaplus_web3_deep_inspect analyzes Solana sBPF ELF and EVM EIP-1167/ERC-1967/CBOR bytecode", () => {
     // 1) Solana sBPF ELF
     const solPath = path.join(tmpDir, "program.so");
     const elf = Buffer.alloc(256, 0);
@@ -628,7 +628,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.ok(evmRes.details.push4_selectors.includes("0xa9059cbb"));
   });
 
-  it("rea_game_archive_inspect parses Unreal .pak, UnityFS/Addressables, and Sony PSP PBP/PARAM.SFO", () => {
+  it("reaplus_game_archive_inspect parses Unreal .pak, UnityFS/Addressables, and Sony PSP PBP/PARAM.SFO", () => {
     // 1) Unreal Engine .pak v11
     const pakPath = path.join(tmpDir, "game.pak");
     const upak = Buffer.alloc(128, 0);
@@ -683,7 +683,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.equal(pbpRes.details.param_sfo.TITLE, "ReaPlusPSP");
   });
 
-  it("rea_pro_bridges_caps probes bridges cleanly and reports FindTypeRefs.py availability", () => {
+  it("reaplus_pro_bridges_caps probes bridges cleanly and reports FindTypeRefs.py availability", () => {
     const res = reaProBridgesCaps(undefined, "probe");
     assert.equal(res.ok, true);
     assert.equal(res.details.ghidra_advanced.find_type_refs_script, true);
@@ -695,7 +695,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
   // TIER 3 UPGRADES
   // =========================================================================
 
-  it("Tier 3: rea_pe_deep decodes PE Rich Header XOR entries and computes MD5/SHA-256 Rich Hash", () => {
+  it("Tier 3: reaplus_pe_deep decodes PE Rich Header XOR entries and computes MD5/SHA-256 Rich Hash", () => {
     const p = path.join(tmpDir, "rich.exe");
     const pe = buildSyntheticPe({
       richEntries: [
@@ -704,7 +704,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
       ],
     });
     fs.writeFileSync(p, pe);
-    const res = rea_pe_deep(p);
+    const res = reaplus_pe_deep(p);
     assert.equal(res.ok, true);
     assert.ok(res.details.rich_header, "rich_header should be decoded");
     assert.equal(res.details.rich_header.entry_count, 2);
@@ -714,7 +714,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.equal(res.details.rich_header.rich_hash_sha256.length, 64);
   });
 
-  it("Tier 3: rea_model_inspect parses ONNX (.onnx) protobuf ModelProto and ORT (.ort ORTM)", () => {
+  it("Tier 3: reaplus_model_inspect parses ONNX (.onnx) protobuf ModelProto and ORT (.ort ORTM)", () => {
     // ONNX ModelProto: field 1 varint ir_version=9, field 2 string "pytorch", field 7 GraphProto (field 1 node, field 2 name "main", field 5 init)
     const onnxGraph = Buffer.concat([
       Buffer.from([0x0a, 0x02, 0x08, 0x01]), // node #1
@@ -728,7 +728,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     ]);
     const onnxPath = path.join(tmpDir, "net.onnx");
     fs.writeFileSync(onnxPath, onnx);
-    const oRes = rea_model_inspect(onnxPath);
+    const oRes = reaplus_model_inspect(onnxPath);
     assert.equal(oRes.ok, true);
     assert.equal(oRes.details.format, "onnx");
     assert.equal(oRes.details.ir_version, 9);
@@ -740,12 +740,12 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     const ort = Buffer.alloc(32, 0);
     ort.write("ORTM", 4, "ascii");
     fs.writeFileSync(ortPath, ort);
-    const ortRes = rea_model_inspect(ortPath);
+    const ortRes = reaplus_model_inspect(ortPath);
     assert.equal(ortRes.ok, true);
     assert.equal(ortRes.details.format, "onnx-runtime-ort");
   });
 
-  it("Tier 3: rea_wheel_inspect catches RECORD declared size mismatches & ZIP trailing bytes; rea_apk_signature flags trailing ZIP bytes", () => {
+  it("Tier 3: reaplus_wheel_inspect catches RECORD declared size mismatches & ZIP trailing bytes; reaplus_apk_signature flags trailing ZIP bytes", () => {
     const modData = Buffer.from("print('hi')\n");
     const sha = crypto.createHash("sha256").update(modData).digest("base64url");
     // Declared size 999 != actual 12
@@ -759,26 +759,26 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     const whlPath = path.join(tmpDir, "pkg-1.0-py3-none-any.whl");
     fs.writeFileSync(whlPath, whlBuf);
 
-    const wRes = rea_wheel_inspect(whlPath);
+    const wRes = reaplus_wheel_inspect(whlPath);
     assert.equal(wRes.ok, true);
     assert.equal(wRes.details.unaccounted_zip_bytes, 20);
     assert.equal(wRes.details.record_verification.size_mismatches.length, 1);
     assert.equal(wRes.details.record_verification.size_mismatches[0].declared_size, 999);
 
-    const apkRes = rea_apk_signature(whlPath);
+    const apkRes = reaplus_apk_signature(whlPath);
     assert.equal(apkRes.ok, true);
     assert.equal(apkRes.details.unaccounted_zip_bytes, 20);
     assert.ok(apkRes.details.anomalies.some((a) => /trailing/i.test(a)));
   });
 
-  it("Tier 3: rea_release_exposure detects DSA, encrypted PKCS#8, OpenSSH, and PGP private key headers", () => {
+  it("Tier 3: reaplus_release_exposure detects DSA, encrypted PKCS#8, OpenSSH, and PGP private key headers", () => {
     const sample = [
       "-----BEGIN DSA PRIVATE KEY-----",
       "-----BEGIN ENCRYPTED PRIVATE KEY-----",
       "-----BEGIN OPENSSH PRIVATE KEY-----",
       "-----BEGIN PGP PRIVATE KEY BLOCK-----",
     ].join("\n");
-    const res = rea_release_exposure({ text: sample });
+    const res = reaplus_release_exposure({ text: sample });
     assert.equal(res.ok, true);
     const names = res.details.findings.map((f) => f.name);
     assert.ok(names.includes("DSA PRIVATE KEY"));
@@ -787,7 +787,7 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.ok(names.includes("PGP PRIVATE KEY BLOCK"));
   });
 
-  it("Tier 3: rea_beam_inspect decodes AtU8 atom table and LocT local functions", () => {
+  it("Tier 3: reaplus_beam_inspect decodes AtU8 atom table and LocT local functions", () => {
     const p = path.join(tmpDir, "demo.beam");
     // AtU8 chunk: count=2, "demo" (len 4), "hello" (len 5)
     const atu8Body = Buffer.concat([Buffer.from([0, 0, 0, 2, 4]), Buffer.from("demo"), Buffer.from([5]), Buffer.from("hello")]);
@@ -812,15 +812,15 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     formHdr.writeUInt32BE(payload.length, 4);
     fs.writeFileSync(p, Buffer.concat([formHdr, payload]));
 
-    const res = rea_beam_inspect(p);
+    const res = reaplus_beam_inspect(p);
     assert.equal(res.ok, true);
     assert.equal(res.details.atom_count, 2);
     assert.deepEqual(res.details.local_functions, [{ name: "hello", arity: 1, label: 42 }]);
   });
 
-  it("Tier 3: Ghidra processor validation, malformed percent-encoding guard, and rea_investigate packer enrichment", () => {
+  it("Tier 3: Ghidra processor validation, malformed percent-encoding guard, and reaplus_investigate packer enrichment", () => {
     // 1) Invalid Ghidra -processor rejected cleanly
-    const gBad = rea_ghidra_analyze(path.join(tmpDir, "raw.bin"), "x86;whoami");
+    const gBad = reaplus_ghidra_analyze(path.join(tmpDir, "raw.bin"), "x86;whoami");
     assert.equal(gBad.ok, false);
     assert.match(gBad.neden, /processor/i);
 
@@ -831,11 +831,11 @@ describe("NextGen Tier 1 + Tier 2 + Tier 3 comprehensive suite", () => {
     assert.equal(hasMalformedPercentEncoding("/mcp"), false);
     assert.equal(hasMalformedPercentEncoding("/mcp?a=%20&b=%2F"), false);
 
-    // 3) rea_investigate enriches packed PE with packers[] & rea_packer_identify recommendation
+    // 3) reaplus_investigate enriches packed PE with packers[] & reaplus_packer_identify recommendation
     const p = path.join(tmpDir, "packed.exe");
-    const inv = rea_investigate(p);
+    const inv = reaplus_investigate(p);
     assert.equal(inv.ok, true);
     assert.ok(inv.intelligence?.packers?.includes("UPX"));
-    assert.ok(inv.intelligence?.recommended_tools?.includes("rea_packer_identify"));
+    assert.ok(inv.intelligence?.recommended_tools?.includes("reaplus_packer_identify"));
   });
 });

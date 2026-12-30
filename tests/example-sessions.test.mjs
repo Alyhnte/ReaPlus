@@ -16,9 +16,9 @@ const README = join(kok, "README.md");
 
 // Session files + the real tool name required in each (no fabricated tools).
 const OTURUMLAR = [
-  { ad: "ghidra-analysis.md", zorunlu: ["analyzeHeadless", "rea_ghidra_", "REA_GHIDRA_DIR"] },
-  { ad: "ida-comparison.md", zorunlu: ["idat", "rea_ida_", "REA_IDA_PATH"] },
-  { ad: "r2-triage.md", zorunlu: ["r2 -A", "rea_r2_", "radare2"] },
+  { ad: "ghidra-analysis.md", zorunlu: ["analyzeHeadless", "reaplus_ghidra_", "REA_GHIDRA_DIR"] },
+  { ad: "ida-comparison.md", zorunlu: ["idat", "reaplus_ida_", "REA_IDA_PATH"] },
+  { ad: "r2-triage.md", zorunlu: ["r2 -A", "reaplus_r2_", "radare2"] },
 ];
 const ASGARI_KARAKTER = 500;
 

@@ -6,7 +6,7 @@ export type DosComSonuc =
 // COM üst sınırı: 64K - PSP(256) = 65280 bayt.
 const COM_AZAMI = 65280;
 // COM tespiti: MZ yok + boyut sınır içinde.
-export function rea_dos_com(yol: string): DosComSonuc {
+export function reaplus_dos_com(yol: string): DosComSonuc {
   // Yoksa erken kapı.
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", reason: "dosya yok" };
   const buf = readFileSync(yol);
@@ -14,10 +14,10 @@ export function rea_dos_com(yol: string): DosComSonuc {
   if (buf.length >= 2 && buf[0] === 0x4d && buf[1] === 0x5a) return { ok: false, code: "capability_unsupported", reason: "MZ var (COM değil)" };
   // COM 64K-PSP sınırını aşamaz; boş da olamaz.
   if (!buf.length || buf.length > COM_AZAMI) return { ok: false, code: "capability_unsupported", reason: "COM boyutu dışında" };
-  return { ok: true, tool: "rea_dos_com", summary: `COM adayı ${buf.length} bayt`, details: { boyut: buf.length, com: true } };
+  return { ok: true, tool: "reaplus_dos_com", summary: `COM adayı ${buf.length} bayt`, details: { boyut: buf.length, com: true } };
 }
 // PSP parse: ilk baytlardan INT20/memTop/dispatcher/FCB/cmdline.
-export function rea_dos_psp(b64: string): DosComSonuc {
+export function reaplus_dos_psp(b64: string): DosComSonuc {
   // Boş girdi erken elenir.
   if (!b64) return { ok: false, code: "capability_unsupported", reason: "boş girdi" };
   let buf: Buffer;
@@ -33,5 +33,5 @@ export function rea_dos_psp(b64: string): DosComSonuc {
   // Komut satırı: 0x80 uzunluk + 0x81Ascii gövde (tampon sınırında kırpılır).
   const cmdLen = Math.min(buf[0x80] as number, 127, Math.max(0, buf.length - 0x81));
   const cmdline = buf.subarray(0x81, 0x81 + cmdLen).toString("latin1");
-  return { ok: true, tool: "rea_dos_psp", summary: `PSP cmdline="${cmdline}"`, details: { int20, memTop, dagitici, fcb1, fcb2, cmdLen, cmdline } };
+  return { ok: true, tool: "reaplus_dos_psp", summary: `PSP cmdline="${cmdline}"`, details: { int20, memTop, dagitici, fcb1, fcb2, cmdLen, cmdline } };
 }

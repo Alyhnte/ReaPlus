@@ -3,7 +3,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import frida from "frida";
-import { FRIDAPLUS_TOOLS, rea_frida_step, rea_frida_pause, rea_frida_resume, rea_frida_cond, rea_frida_stalker } from "../dist/rea-domains/frida-plus/FridaPlus.js";
+import { FRIDAPLUS_TOOLS, reaplus_frida_step, reaplus_frida_pause, reaplus_frida_resume, reaplus_frida_cond, reaplus_frida_stalker } from "../dist/rea-domains/frida-plus/FridaPlus.js";
 // Hedef: etkileşimsiz GUI, spawn sonrası canlı kalır.
 const NOTEPAD = "C:\\Windows\\System32\\notepad.exe";
 // Kısa bekleme (askı sonrası canlılık penceresi).
@@ -40,21 +40,21 @@ async function etkinlikBaslat(pid) {
   return async () => { await sc.unload().catch(() => {}); await s.detach().catch(() => {}); };
 }
 describe("frida-plus katalog", () => {
-  // 5 araç, rea_ önekli (facade uyumu).
-  it("5 rea_ aracı listeler", () => {
+  // 5 araç, reaplus_ önekli (facade uyumu).
+  it("5 reaplus_ aracı listeler", () => {
     assert.equal(FRIDAPLUS_TOOLS.length, 5);
-    for (const a of ["rea_frida_step", "rea_frida_pause", "rea_frida_resume", "rea_frida_cond", "rea_frida_stalker"]) assert.ok(FRIDAPLUS_TOOLS.includes(a));
+    for (const a of ["reaplus_frida_step", "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_cond", "reaplus_frida_stalker"]) assert.ok(FRIDAPLUS_TOOLS.includes(a));
   });
   // Boş pid: pause/resume kapıdan döner.
   it("boş pid pause/resume unsupported", async () => {
-    assert.equal((await rea_frida_pause(0)).code, "capability_unsupported");
-    assert.equal((await rea_frida_resume(-1)).code, "capability_unsupported");
+    assert.equal((await reaplus_frida_pause(0)).code, "capability_unsupported");
+    assert.equal((await reaplus_frida_resume(-1)).code, "capability_unsupported");
   });
   // Boş pid: step/cond/stalker kapıdan döner.
   it("boş pid step/cond/stalker unsupported", async () => {
-    assert.equal((await rea_frida_step(0)).code, "capability_unsupported");
-    assert.equal((await rea_frida_cond(0, "0x0", "true")).code, "capability_unsupported");
-    assert.equal((await rea_frida_stalker(0)).code, "capability_unsupported");
+    assert.equal((await reaplus_frida_step(0)).code, "capability_unsupported");
+    assert.equal((await reaplus_frida_cond(0, "0x0", "true")).code, "capability_unsupported");
+    assert.equal((await reaplus_frida_stalker(0)).code, "capability_unsupported");
   });
 });
 describe("frida-plus canlı hedef (notepad)", () => {
@@ -63,12 +63,12 @@ describe("frida-plus canlı hedef (notepad)", () => {
     const { dev, pid } = await hedefAc();
     try {
       assert.equal(await canliMi(dev, pid), true);
-      const p = await rea_frida_pause(pid);
+      const p = await reaplus_frida_pause(pid);
       assert.equal(p.ok, true);
       await bekle(300);
       const sayacAskida = (await dev.enumerateProcesses()).filter((x) => x.pid === pid).length;
       assert.equal(sayacAskida, 1);
-      const r = await rea_frida_resume(pid);
+      const r = await reaplus_frida_resume(pid);
       assert.equal(r.ok, true);
       assert.equal(await canliMi(dev, pid), true);
     } finally { await hedefOldur(dev, pid); }
@@ -78,7 +78,7 @@ describe("frida-plus canlı hedef (notepad)", () => {
     const { dev, pid } = await hedefAc();
     try {
       const a = await tickAdresi(pid);
-      const s = await rea_frida_step(pid, a);
+      const s = await reaplus_frida_step(pid, a);
       assert.equal(s.ok, true);
       assert.match(s.sonraki, /^0x[0-9a-f]+$/i);
     } finally { await hedefOldur(dev, pid); }
@@ -89,7 +89,7 @@ describe("frida-plus canlı hedef (notepad)", () => {
     try {
       const a = await tickAdresi(pid);
       const durdur = await etkinlikBaslat(pid);
-      const c = await rea_frida_cond(pid, a, "true", 10);
+      const c = await reaplus_frida_cond(pid, a, "true", 10);
       await durdur();
       assert.equal(c.ok, true);
       assert.equal(c.tuttu, true);
@@ -102,7 +102,7 @@ describe("frida-plus canlı hedef (notepad)", () => {
     try {
       const a = await tickAdresi(pid);
       const durdur = await etkinlikBaslat(pid);
-      const c = await rea_frida_cond(pid, a, "false", 10);
+      const c = await reaplus_frida_cond(pid, a, "false", 10);
       await durdur();
       assert.equal(c.ok, true);
       assert.equal(c.tuttu, false);
@@ -113,7 +113,7 @@ describe("frida-plus canlı hedef (notepad)", () => {
   it("stalker çağrı yakalar", async () => {
     const { dev, pid } = await hedefAc();
     try {
-      const s = await rea_frida_stalker(pid, undefined, 800);
+      const s = await reaplus_frida_stalker(pid, undefined, 800);
       assert.equal(s.ok, true);
       assert.ok(Number.isInteger(s.sayi));
       assert.ok(Array.isArray(s.cagrilar));
