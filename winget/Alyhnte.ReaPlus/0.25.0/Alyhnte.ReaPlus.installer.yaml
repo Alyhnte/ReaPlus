@@ -9,8 +9,8 @@ InstallModes:
   - silent
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Alyhnte/ReaPlus/archive/refs/tags/v0.25.0.tar.gz
-    InstallerSha256: bilinmiyor
+    InstallerUrl: https://github.com/Alyhnte/ReaPlus/archive/refs/tags/v0.25.0.zip
+    InstallerSha256: 03ce84919c161577d5b02c719d60406ccab2e5791a2e1e0e2f0d92746d24ebd2
     Scope: user
 ManifestType: installer
 ManifestVersion: 1.6.0

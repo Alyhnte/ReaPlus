@@ -60,7 +60,7 @@ Add this to your MCP client config (e.g. `mcp_config.json`, `claude_desktop_conf
 Or run the interactive configurator (supports 16 AI clients + optional notify-only update check):
 
 ```bash
-npx -y rea-plus rea-plus-cli setup
+npx -y -p rea-plus rea-plus-cli setup
 ```
 
 Ready-to-drop Antigravity config & skill: [`configs/antigravity/`](configs/antigravity/mcp_config.json).
@@ -83,8 +83,8 @@ curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 
 # Standalone CLI triage
-npx -y rea-plus-cli analyze-pe sample.exe --json
-npx -y rea-plus-cli analyze-evm "transfer(address,uint256)"
+npx -y -p rea-plus rea-plus-cli analyze-pe sample.exe --json
+npx -y -p rea-plus rea-plus-cli analyze-evm "transfer(address,uint256)"
 ```
 
 </details>

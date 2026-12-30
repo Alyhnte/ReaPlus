@@ -66,7 +66,7 @@ node setup.mjs --yes         # write MCP config (asks unless --yes)
 .\setup.ps1 --yes
 ```
 
-O dentro del paquete: `npx -y rea-plus rea-plus-cli setup` (el mismo asistente).
+O dentro del paquete: `npx -y -p rea-plus rea-plus-cli setup` (el mismo asistente).
 
 ### npx (sin clonar)
 

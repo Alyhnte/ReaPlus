@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // rea-plus çalışır MCP sunucusu: conduit 30 + 141 rea tool = 171 (stdio/HTTP).
 import { createHash, timingSafeEqual } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
 import { localhostHostValidation, localhostOriginValidation, toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
@@ -355,6 +357,12 @@ function main(): void {
 }
 
 const _argv1 = process.argv[1]?.replace(/\\/g, "/") ?? "";
-const invokedDirectly = (_argv1.endsWith("/src/server.ts") || _argv1.endsWith("/dist/server.js"))
-  && !_argv1.includes("conduit-core");
+// npm's bin entries are symlinks on Linux/macOS, so compare real paths too.
+function isThisModule(entry: string | undefined): boolean {
+  if (!entry) return false;
+  try { return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url)); }
+  catch { return false; }
+}
+const invokedDirectly = isThisModule(process.argv[1])
+  || ((_argv1.endsWith("/src/server.ts") || _argv1.endsWith("/dist/server.js")) && !_argv1.includes("conduit-core"));
 if (invokedDirectly) main();

@@ -86,8 +86,11 @@ jobs:
       - name: Portable bundle uret (--zip)
         run: node scripts/portable-paketle.mjs --zip
 
+      - name: Setup asset'lerini uret (setup.mjs + setup.ps1)
+        run: node scripts/setup-paketle.mjs
+
       - name: GitHub Release olustur (SBOM ekli)
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes sbom.cdx.json portable/*.zip
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes sbom.cdx.json portable/*.zip dist-release/setup.mjs dist-release/setup.ps1
         env:
           GH_TOKEN: ${{ github.token }}
 

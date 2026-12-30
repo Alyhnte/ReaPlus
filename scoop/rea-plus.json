@@ -4,8 +4,8 @@
   "homepage": "https://github.com/Alyhnte/ReaPlus",
   "license": "MIT",
   "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-0.25.0.tgz",
-  "hash": "dd4e704fac3bde53f26edf21cdd7c5eab5c53b315823852a56f8e1b6981ec38c",
-  "_hashNotu": "sha256 d21e1c6a28f64da608f15dcb98fbf80fb59f56eb2384ee932e62ce8b6fc5023e measured from the local npm pack of this tree (rea-plus-0.22.0.tgz, pre-publish); RE-VERIFY against the registry tarball after npm publish - the registry tarball is authoritative.",
+  "hash": "fda95c42a63f4662b081bf5fd16e8262a6b5c1ea716e598c4598204ae31ac2b7",
+  "_hashNotu": "sha256 of the published registry tarball rea-plus-0.25.0.tgz.",
   "bin": [
     "dist/cli/index.js"
   ],
@@ -18,6 +18,6 @@
   },
   "notes": [
     "Node.js >=20 gerektirir.",
-    "Kurulum dosyasi hazirlik asamasindadir; hash yayin oncesi dogrulanmalidir."
+    "Kurulum dosyasi hazirlik asamasindadir; hash her surumde yayinlanan tarball'dan guncellenmelidir."
   ]
 }

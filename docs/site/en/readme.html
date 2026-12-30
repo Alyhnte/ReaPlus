@@ -59,7 +59,7 @@
   }
 }</code></pre>
 <p>Or run the interactive configurator (supports 16 AI clients + optional notify-only update check):</p>
-<pre><code class="language-bash">npx -y rea-plus rea-plus-cli setup</code></pre>
+<pre><code class="language-bash">npx -y -p rea-plus rea-plus-cli setup</code></pre>
 <p>Ready-to-drop Antigravity config &amp; skill: <a href="https://github.com/Alyhnte/ReaPlus/blob/main/configs/antigravity/mcp_config.json"><code>configs/antigravity/</code></a>.</p>
 <p>&lt;/details&gt;</p>
 <p>&lt;details&gt;
@@ -73,8 +73,8 @@ curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 
 # Standalone CLI triage
-npx -y rea-plus-cli analyze-pe sample.exe --json
-npx -y rea-plus-cli analyze-evm &quot;transfer(address,uint256)&quot;</code></pre>
+npx -y -p rea-plus rea-plus-cli analyze-pe sample.exe --json
+npx -y -p rea-plus rea-plus-cli analyze-evm &quot;transfer(address,uint256)&quot;</code></pre>
 <p>&lt;/details&gt;</p>
 <hr>
 <h2 id="-one-command-setup">🎬 One-Command Setup</h2>

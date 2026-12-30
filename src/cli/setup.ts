@@ -226,7 +226,7 @@ export const ISTEMCILER: IstemciTanim[] = [
 
 // Properly quoted manual setup command when no interactive terminal is available (#19579)
 export function quotedManualSetupCommand(clientId?: string): string {
-  const base = process.platform === "win32" ? "npx -y rea-plus-cli setup --yes" : "npx -y rea-plus-cli setup --yes";
+  const base = process.platform === "win32" ? "npx -y -p rea-plus rea-plus-cli setup --yes" : "npx -y -p rea-plus rea-plus-cli setup --yes";
   if (!clientId) return base;
   const safe = /^[A-Za-z0-9._-]+$/.test(clientId) ? clientId : `"${clientId.replace(/"/g, '\\"')}"`;
   return `${base} --client ${safe}`;
