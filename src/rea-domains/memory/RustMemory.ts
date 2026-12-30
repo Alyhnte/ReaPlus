@@ -238,5 +238,7 @@ export function write(
   if (isOwnProcess(args.pid)) {
     return Promise.resolve(fail("access_denied", "refusing to write into the MCP server process or its parent"));
   }
+  // Denetim izi: baytlar degil yalniz hedef, adres ve uzunluk; stdout MCP kanali oldugu icin stderr.
+  process.stderr.write(`[rea-plus] memory write requested: pid=${args.pid} address=${args.address} length=${args.hex.replace(/\s/g, "").length / 2}\n`);
   return call("write", { pid: args.pid, address: args.address, hex: args.hex, onay: true }, options);
 }

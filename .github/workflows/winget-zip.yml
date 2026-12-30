@@ -49,6 +49,12 @@ jobs:
           Copy-Item $exe bundle/rea-plus.exe
           Copy-Item $exe bundle/rea-plus-cli.exe
           Remove-Item bundle/rea-plus.cmd, bundle/rea-plus-cli.cmd
+          if (Test-Path app/rust/rea-mem/Cargo.toml) {
+            cargo build --release --manifest-path app/rust/rea-mem/Cargo.toml
+            if ($LASTEXITCODE) { exit 1 }
+            New-Item -ItemType Directory -Force bundle/bin | Out-Null
+            Copy-Item app/rust/rea-mem/target/release/rea-mem.exe bundle/bin/
+          }
           $zip = "rea-plus-$($env:TAG.TrimStart('v'))-win-x64.zip"
           7z a -tzip $zip ./bundle/*
           "ZIP=$zip" >> $env:GITHUB_ENV
