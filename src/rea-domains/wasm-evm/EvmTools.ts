@@ -14,17 +14,20 @@ export function reaplus_wasm_validate(yol: string): EvmSonuc {
   if (!yol || !existsSync(yol)) return { ok: false, code: "capability_unsupported", neden: `Dosya yok: ${yol}` };
   for (const bin of adaylar()) {
     try {
-      execFileSync(bin, [yol], { stdio: "ignore", timeout: 15000 });
+      execFileSync(bin, [yol], { stdio: ["ignore", "ignore", "pipe"], timeout: 15000 });
       return { ok: true, arac: "reaplus_wasm_validate", ozet: "geçerli", detay: { dosya: yol, gecerli: true } };
     } catch (e: unknown) {
       const kod = (e as { status?: number })?.status;
-      if (typeof kod === "number" && kod !== 0) return { ok: false, code: "invalid_wasm", neden: `kal: ${yol}` };
+      if (typeof kod === "number" && kod !== 0) {
+        const hata = String((e as { stderr?: unknown }).stderr ?? "").trim().slice(0, 1500);
+        return { ok: false, code: "invalid_wasm", neden: `kal: ${yol}${hata ? `\n${hata}` : ""}` };
+      }
     }
   }
   return { ok: false, code: "capability_unsupported", neden: "wasm-validate yok" };
 }
 // Tekil opcode adları: arith/logic/jump/sys tam tablosu.
-const AD: Record<number, string> = { 0: "STOP", 1: "ADD", 2: "MUL", 3: "SUB", 4: "DIV", 5: "SDIV", 6: "MOD", 7: "SMOD", 8: "ADDMOD", 9: "MULMOD", 10: "EXP", 11: "SIGNEXTEND", 16: "LT", 17: "GT", 18: "SLT", 19: "SGT", 20: "EQ", 21: "ISZERO", 22: "AND", 23: "OR", 24: "XOR", 25: "NOT", 26: "BYTE", 27: "SHL", 28: "SHR", 29: "SAR", 32: "SHA3", 48: "ADDRESS", 49: "BALANCE", 50: "ORIGIN", 51: "CALLER", 52: "CALLVALUE", 53: "CALLDATALOAD", 54: "CALLDATASIZE", 55: "CALLDATACOPY", 56: "CODESIZE", 57: "CODECOPY", 58: "GASPRICE", 59: "EXTCODESIZE", 60: "EXTCODECOPY", 61: "RETURNDATASIZE", 62: "RETURNDATACOPY", 63: "EXTCODEHASH", 64: "BLOCKHASH", 65: "COINBASE", 66: "TIMESTAMP", 67: "NUMBER", 68: "DIFFICULTY", 69: "GASLIMIT", 70: "CHAINID", 71: "SELFBALANCE", 72: "BASEFEE", 80: "POP", 81: "MLOAD", 82: "MSTORE", 83: "MSTORE8", 84: "SLOAD", 85: "SSTORE", 86: "JUMP", 87: "JUMPI", 88: "PC", 89: "MSIZE", 90: "GAS", 91: "JUMPDEST", 240: "CREATE", 241: "CALL", 242: "CALLCODE", 243: "RETURN", 244: "DELEGATECALL", 245: "CREATE2", 250: "STATICCALL", 253: "REVERT", 254: "INVALID", 255: "SELFDESTRUCT" };
+const AD: Record<number, string> = { 0: "STOP", 1: "ADD", 2: "MUL", 3: "SUB", 4: "DIV", 5: "SDIV", 6: "MOD", 7: "SMOD", 8: "ADDMOD", 9: "MULMOD", 10: "EXP", 11: "SIGNEXTEND", 16: "LT", 17: "GT", 18: "SLT", 19: "SGT", 20: "EQ", 21: "ISZERO", 22: "AND", 23: "OR", 24: "XOR", 25: "NOT", 26: "BYTE", 27: "SHL", 28: "SHR", 29: "SAR", 32: "SHA3", 48: "ADDRESS", 49: "BALANCE", 50: "ORIGIN", 51: "CALLER", 52: "CALLVALUE", 53: "CALLDATALOAD", 54: "CALLDATASIZE", 55: "CALLDATACOPY", 56: "CODESIZE", 57: "CODECOPY", 58: "GASPRICE", 59: "EXTCODESIZE", 60: "EXTCODECOPY", 61: "RETURNDATASIZE", 62: "RETURNDATACOPY", 63: "EXTCODEHASH", 64: "BLOCKHASH", 65: "COINBASE", 66: "TIMESTAMP", 67: "NUMBER", 68: "DIFFICULTY", 69: "GASLIMIT", 70: "CHAINID", 71: "SELFBALANCE", 72: "BASEFEE", 73: "BLOBHASH", 74: "BLOBBASEFEE", 92: "TLOAD", 93: "TSTORE", 94: "MCOPY", 95: "PUSH0", 80: "POP", 81: "MLOAD", 82: "MSTORE", 83: "MSTORE8", 84: "SLOAD", 85: "SSTORE", 86: "JUMP", 87: "JUMPI", 88: "PC", 89: "MSIZE", 90: "GAS", 91: "JUMPDEST", 240: "CREATE", 241: "CALL", 242: "CALLCODE", 243: "RETURN", 244: "DELEGATECALL", 245: "CREATE2", 250: "STATICCALL", 253: "REVERT", 254: "INVALID", 255: "SELFDESTRUCT" };
 // Aralık opcode adları: PUSH1-32, DUP1-16, SWAP1-16, LOG0-4.
 function aralikAd(b: number): string | null {
   if (b >= 96 && b <= 127) return `PUSH${b - 95}`;

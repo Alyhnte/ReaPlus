@@ -32,22 +32,8 @@ export interface ReaToolMetadata {
 const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   ...Object.fromEntries(STATIC_PLUS.map((t) => [t.ad, t.cikti as unknown as StandardSchemaWithJSON])),
   // Dalga 1 (pilot)
-  reaplus_evm_selector: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ sig: z.string(), selector: z.string() }),
-  }),
-  reaplus_wasm_exports: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      names: z.array(z.string()),
-      modulVar: z.boolean().optional(),
-      kaydedilen: z.boolean().optional(),
-    }),
-  }),
+  reaplus_evm_selector: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ sig: z.string(), kanonik: z.string(), selector: z.string() }) }),
+  reaplus_wasm_exports: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ names: z.array(z.string()), modulVar: z.boolean().optional(), kaydedilen: z.boolean().optional() }) }),
   reaplus_evm_disasm: z.object({
     ok: z.literal(true),
     arac: z.string(),
@@ -118,45 +104,11 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       bilinmeyenBolumler: z.array(z.number()),
     }),
   }),
-  reaplus_evm_stats: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      opSayisi: z.number(),
-      pushSayisi: z.number(),
-      jumpSayisi: z.number(),
-      tahminiFonksiyon: z.number(),
-      truncatedOps: z.number(),
-    }),
-  }),
-  reaplus_evm_selectors: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({
-      adaylar: z.array(z.string()), blokSayisi: z.number(),
-      truncatedOps: z.number(), not: z.string().optional(),
-    }),
-  }),
-  reaplus_dos_mz: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ eLfanew: z.number() }),
-  }),
-  reaplus_dos_int21: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ hits: z.number() }),
-  }),
-  reaplus_mips_funcs: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ jal: z.number() }),
-  }),
+  reaplus_evm_stats: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ opSayisi: z.number(), pushSayisi: z.number(), jumpSayisi: z.number(), tahminiFonksiyon: z.number(), truncatedOps: z.number() }) }),
+  reaplus_evm_selectors: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ adaylar: z.array(z.string()), blokSayisi: z.number(), truncatedOps: z.number(), yontem: z.string() }) }),
+  reaplus_dos_mz: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ eLfanew: z.number().nullable(), cs_ip: z.string(), ss_sp: z.string(), reloc_sayisi: z.number(), relocations: z.array(z.string()) }) }),
+  reaplus_dos_int21: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ hits: z.number(), cagrilar: z.array(z.object({ offset: z.number(), ah: z.string().nullable() })), truncated: z.boolean() }) }),
+  reaplus_mips_funcs: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ jal: z.number(), endian: z.enum(["be", "le"]), fonksiyonlar: z.array(z.string()) }) }),
   reaplus_dos_psp: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -364,18 +316,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     }),
   }),
   reaplus_macho_function_starts: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ count: z.number(), addresses: z.array(z.number()), truncated: z.boolean(), base: z.number() }) }),
-  reaplus_aot_objc: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ sample: z.array(z.string()) }),
-  }),
-  reaplus_aot_swift: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ mangled: z.number() }),
-  }),
+  reaplus_aot_objc: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ sample: z.array(z.string()) }) }),
+  reaplus_aot_swift: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ mangled: z.number(), sample: z.array(z.string()) }) }),
   // Dalga 2: javascript/diff/recon/crash saf metin isleyiciler
   // WP-27-B: sourcemap artik details tasir (indexli bolum yollari + mappingsDurum).
   reaplus_js_sourcemap: z.object({
@@ -547,12 +489,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       elf: z.object({ machine: z.number(), entry: z.number(), flags: z.number(), endian: z.string() }).optional(),
     }),
   }),
-  reaplus_aot_detect: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ hit: z.array(z.string()) }),
-  }),
+  reaplus_aot_detect: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ hit: z.array(z.string()) }) }),
   reaplus_aot_profile: z.object({
     ok: z.literal(true),
     tool: z.string(),
@@ -920,12 +857,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   // not yalniz import dizini yokken gelen erken basari seklindedir.
   reaplus_pe_imports: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), dlls: z.array(z.string()), gecikmeli_dlls: z.array(z.string()), fonksiyonlar: z.array(z.string()), sayi: z.number(), toplam: z.number(), offset: z.number(), truncated: z.boolean(), not: z.string().optional() }),
   reaplus_pe_sections: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), sayi: z.number(), bolumler: z.array(z.looseObject({ ad: z.string(), vsize: z.number(), vaddr: z.number(), raw_ofset: z.number(), raw_boyut: z.number(), entropi: z.number() })) }),
-  reaplus_dos_com: z.object({
-    ok: z.literal(true),
-    tool: z.string(),
-    summary: z.string(),
-    details: z.object({ boyut: z.number(), com: z.literal(true) }),
-  }),
+  reaplus_dos_com: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ boyut: z.number(), com: z.literal(true) }) }),
   reaplus_hopper_tara: z.object({
     ok: z.literal(true),
     arac: z.string(),
@@ -1234,7 +1166,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_r2_callgraph: z.looseObject({ ok: z.literal(true), arac: z.string(), hedef: z.string(), fonksiyonlar: z.array(z.object({ ad: z.string(), addr: z.number().optional(), cagrilar: z.array(z.string()) })), kenar_sayisi: z.number() }),
   reaplus_r2_esil: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), adim: z.number(), regs: z.record(z.string(), z.number()) }),
   reaplus_r2_debug: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), bpAddr: z.string(), cikti: z.string(), not: z.string() }),
-  reaplus_wasm_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.object({ bin: z.string(), text: z.string() }) }),
+  reaplus_wasm_decode: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ bin: z.string(), text: z.string(), toplam_satir: z.number(), truncated: z.boolean() }) }),
   reaplus_wasm_validate: z.object({ ok: z.literal(true), arac: z.string(), ozet: z.string(), detay: z.object({ dosya: z.string(), gecerli: z.literal(true) }) }),
   reaplus_process_run: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),

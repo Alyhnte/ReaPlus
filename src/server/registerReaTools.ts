@@ -69,6 +69,7 @@ import { reaplus_pe_info, reaplus_pe_imports, reaplus_pe_sections, reaplus_pe_ov
 import { reaplus_wasm_sections, reaplus_wasm_imports } from "../rea-domains/wasm-evm/WasmInfo.js";
 import { reaplus_evm_stats, reaplus_evm_selectors } from "../rea-domains/wasm-evm/EvmInfo.js";
 import { reaplus_dos_com, reaplus_dos_psp } from "../rea-domains/dos/DosCom.js";
+import { b64Girdi, bayt, hexGirdi, metinGirdi } from "../rea-domains/static-plus/Girdi.js";
 import { reaplus_managed_compare, reaplus_managed_verify, reaplus_managed_import } from "../rea-domains/dotnet/ManagedWorkflow.js";
 import { reaplus_readiness, reaplus_coverage } from "../facade/readiness.js";
 import { reaplus_hopper_istek, reaplus_hopper_tara } from "../rea-domains/hopper/HopperProvider.js";
@@ -123,6 +124,12 @@ const P = z.object({ path: z.string().min(1) });
 const J = z.object({ text: z.string().min(1) });
 const O = z.object({});
 const B64 = z.object({ b64: z.string().min(1) });
+// b64/metin ya da dosya yolu (büyük girdiler için).
+const Y = z.string().min(1).optional();
+const BP = z.object({ b64: Y, path: Y });
+const HP = z.object({ hex: Y, path: Y });
+const TP = z.object({ text: Y, path: Y });
+const AOT = z.object({ b64dosya: Y, path: Y, metin: z.string().optional() });
 // Adres: köprü komut dizilerine (r2/rizin) gömülür; ayırıcı/boşluk içeren girdi enjeksiyondur.
 const ADRES = z.string().regex(/^(0x[0-9a-fA-F]+|[0-9]+|[A-Za-z_][A-Za-z0-9_.:]*)$/, "adres hex (0x..), sayı veya sembol adı olmalı");
 const ADDR = z.object({ path: z.string().min(1), addr: ADRES });
@@ -427,11 +434,11 @@ const TUR = z.enum(["i32", "u32", "i64", "u64", "f32", "f64", "utf8", "utf16"]).
 // Tarama komutlari buyuk hedefte 30 sn varsayilanini asabilir.
 const taramaSecenegi = (ctx?: ServerContext) => ({ timeoutMs: 120_000, ...(ctx?.mcpReq?.signal ? { signal: ctx.mcpReq.signal } : {}) });
 const R: Array<[string, string, any, H]> = [
-  ["reaplus_evm_selector", "EVM 4-byte selector (keccak, offline).", z.object({ sig: z.string().min(1) }), (a) => reaplus_evm_selector(a.sig)],
-  ["reaplus_wasm_exports", "WAT export listesi (offline).", z.object({ wat: z.string().min(1) }), (a) => reaplus_wasm_exports(a.wat)],
-  ["reaplus_wasm_decode", "WASM/WAT decode (wabt).", P, (a) => reaplus_wasm_decode(a.path)],
+  ["reaplus_evm_selector", "EVM 4-byte selector (keccak, offline); parameter names are stripped and uint/int canonicalized.", z.object({ sig: z.string().min(1) }), (a) => reaplus_evm_selector(a.sig)],
+  ["reaplus_wasm_exports", "Export list from WAT text or a .wat/.wasm file (offline).", z.object({ wat: z.string().min(1).optional(), path: z.string().min(1).optional() }), (a) => reaplus_wasm_exports(a.wat ?? "", a.path)],
+  ["reaplus_wasm_decode", "WASM (wabt wasm2wat) or WAT text, paged by lines; writes nothing.", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() }), (a) => reaplus_wasm_decode(a.path, a.offset, a.limit)],
   ["reaplus_wasm_validate", "WASM validation (wasm-validate).", P, (a) => reaplus_wasm_validate(a.path)],
-  ["reaplus_evm_disasm", "EVM bytecode disassembly (offline).", z.object({ hex: z.string().min(1) }), (a) => reaplus_evm_disasm(a.hex)],
+  ["reaplus_evm_disasm", "EVM bytecode disassembly (hex, or path to hex/raw bytecode).", HP, (a) => reaplus_evm_disasm(hexGirdi(a.hex, a.path))],
   ["reaplus_sniff", "File type + engine suggestion (magic-byte).", z.object({ b64dosya: z.string().min(1) }), (a) => sniffBytes(b64(a.b64dosya))],
   ["reaplus_best_motor", "Best engine for a target type (scored).", z.object({ tip: z.string().min(1), adaylar: z.array(z.string()).min(1) }), (a) => bestMotor(a.tip, a.adaylar)],
   ["reaplus_fallback", "Birincil yoksa yedek zincir.", z.object({ birincil: z.string().min(1), mevcut: z.array(z.string()) }), (a) => resolveChain(a.birincil, new Set(a.mevcut))],
@@ -549,14 +556,14 @@ const R: Array<[string, string, any, H]> = [
     const p = jsonParse<any[]>("reaplus_crash_hint", a.olaylar); if ("err" in p) return p.err;
     return reaplus_crash_hint(p.v);
   }],
-  ["reaplus_dos_mz", "MZ header check.", B64, (a) => reaplus_dos_mz(b64(a.b64))],
-  ["reaplus_dos_int21", "INT21 call scan.", B64, (a) => reaplus_dos_int21(b64(a.b64))],
-  ["reaplus_mips_funcs", "MIPS function pre-scan.", B64, (a) => reaplus_mips_funcs(b64(a.b64))],
-  ["reaplus_mips_psp_profile", "DOS INT 21h and MIPS JAL scan. An ELF32 MIPS header adds machine, entry, and flags read from the file. iskelet stays true because the JAL scan is not a function list.", B64, (a) => reaplus_mips_psp_profile(b64(a.b64))],
-  ["reaplus_aot_detect", "NativeAOT sinyali.", z.object({ b64dosya: z.string().min(1), metin: z.string().optional() }), (a) => reaplus_aot_detect(b64(a.b64dosya), a.metin ?? "")],
-  ["reaplus_aot_objc", "ObjC dispatch izleri.", J, (a) => reaplus_aot_objc(a.text)],
-  ["reaplus_aot_swift", "Swift dispatch izleri.", J, (a) => reaplus_aot_swift(a.text)],
-  ["reaplus_aot_profile", "AOT string scan plus a CLR runtime header when the PE COM directory points at a COR20 header. major, minor, flags, and entryPoint come from that header. iskelet stays true because ObjC and Swift remain string scans.", z.object({ b64dosya: z.string().min(1), metin: z.string().optional() }), (a) => reaplus_aot_profile(b64(a.b64dosya), a.metin ?? "")],
+  ["reaplus_dos_mz", "MZ header: CS:IP, SS:SP, relocations, e_lfanew (b64 or path).", BP, (a) => reaplus_dos_mz(a.b64 || a.path ? b64(b64Girdi(a.b64, a.path)) : new Uint8Array())],
+  ["reaplus_dos_int21", "INT 21h call offsets and AH values (b64 or path).", BP, (a) => reaplus_dos_int21(a.b64 || a.path ? b64(b64Girdi(a.b64, a.path)) : new Uint8Array())],
+  ["reaplus_mips_funcs", "MIPS JAL target pre-scan, endianness from ELF (b64 or path).", BP, (a) => reaplus_mips_funcs(a.b64 || a.path ? b64(b64Girdi(a.b64, a.path)) : new Uint8Array())],
+  ["reaplus_mips_psp_profile", "DOS INT 21h and MIPS JAL scan (b64 or path). An ELF32 MIPS header adds machine, entry, and flags read from the file. iskelet stays true because the JAL scan is not a function list.", BP, (a) => reaplus_mips_psp_profile(a.b64 || a.path ? b64(b64Girdi(a.b64, a.path)) : new Uint8Array())],
+  ["reaplus_aot_detect", "NativeAOT signals scanned in the PE (b64dosya or path).", AOT, (a) => reaplus_aot_detect(bayt(a.b64dosya, a.path), a.metin ?? "")],
+  ["reaplus_aot_objc", "ObjC message syntax in text or a binary (path).", TP, (a) => reaplus_aot_objc(metinGirdi(a.text, a.path))],
+  ["reaplus_aot_swift", "Swift mangled symbols in text or a binary (path).", TP, (a) => reaplus_aot_swift(metinGirdi(a.text, a.path))],
+  ["reaplus_aot_profile", "AOT/ObjC/Swift string scan of the binary plus the CLR runtime header when the PE COM directory points at a COR20 header. major, minor, flags, and entryPoint come from that header. iskelet stays true because ObjC and Swift remain string scans.", AOT, (a) => reaplus_aot_profile(bayt(a.b64dosya, a.path), a.metin ?? "")],
   ["reaplus_go_module", "go.mod summary: module, go version, require (indirect flag) and replace lists.", J, (a) => reaplus_go_module(a.text)],
   ["reaplus_go_version", "Go version from a binary (path) or from text.", z.object({ text: z.string().optional(), path: z.string().min(1).optional() }), (a) => reaplus_go_version(a.text ?? "", a.path)],
   ["reaplus_go_funclines", "Go function, address and file:line map parsed from pclntab (filter, paging).", z.object({ path: z.string().min(1), filtre: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(2000).optional() }), (a) => reaplus_go_funclines(a.path, a)],
@@ -638,12 +645,12 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_pe_imports", "PE imports incl. delay-load; all DLL names, functions paged (default 200).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(50000).optional() }), (a) => reaplus_pe_imports(a.path, { offset: a.offset, limit: a.limit })],
   ["reaplus_pe_sections", "PE section table: virtual/raw layout, flags, entropy.", P, (a) => reaplus_pe_sections(a.path)],
   ["reaplus_pe_overlay", "PE overlay size, certificate table and load-config summary (offline, bounded).", P, (a) => reaplus_pe_overlay(a.path)],
-  ["reaplus_wasm_sections", "WASM section tablosu.", B64, (a) => reaplus_wasm_sections(a.b64)],
-  ["reaplus_wasm_imports", "WASM import listesi.", B64, (a) => reaplus_wasm_imports(a.b64)],
-  ["reaplus_evm_stats", "EVM opcode statistics.", z.object({ hex: z.string().min(1) }), (a) => reaplus_evm_stats(a.hex)],
-  ["reaplus_evm_selectors", "EVM selector candidates.", z.object({ hex: z.string().min(1) }), (a) => reaplus_evm_selectors(a.hex)],
+  ["reaplus_wasm_sections", "WASM section table (b64 or path).", BP, (a) => reaplus_wasm_sections(b64Girdi(a.b64, a.path))],
+  ["reaplus_wasm_imports", "WASM import list (b64 or path).", BP, (a) => reaplus_wasm_imports(b64Girdi(a.b64, a.path))],
+  ["reaplus_evm_stats", "EVM opcode statistics (hex or path).", HP, (a) => reaplus_evm_stats(hexGirdi(a.hex, a.path))],
+  ["reaplus_evm_selectors", "EVM selectors from the dispatcher pattern (hex or path).", HP, (a) => reaplus_evm_selectors(hexGirdi(a.hex, a.path))],
   ["reaplus_dos_com", "COM tespiti.", P, (a) => reaplus_dos_com(a.path)],
-  ["reaplus_dos_psp", "PSP struct parse.", B64, (a) => reaplus_dos_psp(a.b64)],
+  ["reaplus_dos_psp", "PSP struct parse (b64 or path).", BP, (a) => reaplus_dos_psp(b64Girdi(a.b64, a.path))],
   ["reaplus_managed_compare", "Managed member diff.", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => reaplus_managed_compare(a.a, a.b)],
   ["reaplus_managed_verify", "Check expected names (dependencies, types, methods) against a .NET assembly path or metadata JSON; beklenen is a JSON array.", z.object({ path: z.string().min(1), beklenen: z.string().min(1) }), (a) => reaplus_managed_verify(a.path, a.beklenen)],
   ["reaplus_managed_import", "Normalize findings JSON ([{bulgu, uye}]) into a reconstruction record; pass json (text). Nothing is written.", z.object({ json: z.string().min(1).optional(), path: z.string().min(1).optional() }), (a) => reaplus_managed_import(a.json ?? a.path ?? "")],
