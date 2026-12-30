@@ -916,8 +916,9 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     skor: z.number(),
     yedekler: z.array(z.string()),
     plan: z.array(
-      z.object({ adim: z.number(), tool: z.string(), neden: z.string() }),
+      z.object({ adim: z.number(), tool: z.string(), neden: z.string(), args: z.record(z.string(), z.unknown()).optional() }),
     ),
+    motor_kurulu: z.boolean(),
     intelligence: z.record(z.string(), z.unknown()).optional(),
   }),
   reaplus_pdb_yolu: z.object({
@@ -957,7 +958,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       ),
       tipler: z.record(z.string(), z.number()),
       planlar: z.array(
-        z.object({ dosya: z.string(), motor: z.string(), neden: z.string() }),
+        z.object({ dosya: z.string(), motor: z.string(), neden: z.string(), arac: z.string() }),
       ),
     }),
   }),
@@ -972,7 +973,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       ),
       tipler: z.record(z.string(), z.number()),
       planlar: z.array(
-        z.object({ dosya: z.string(), motor: z.string(), neden: z.string() }),
+        z.object({ dosya: z.string(), motor: z.string(), neden: z.string(), arac: z.string() }),
       ),
       hatalar: z.array(
         z.object({ yol: z.string(), hata: z.string() }),

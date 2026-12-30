@@ -2,7 +2,7 @@
 // Uzantı ipucu + sihirli bayt birleşir; 4'lü worker havuzuyla işlenir.
 import { basOku } from "../basOku.js";
 import { existsSync, readdirSync, statSync, readFileSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
 import { ResultCache, WorkerPool } from "../../facade/workerCache.js";
 import { sniffBytes } from "../../facade/sniff.js";
 import { bestMotor } from "../../facade/confidence.js";
@@ -12,13 +12,23 @@ export const PARALEL_TAVAN = 4;
 
 // Başarı: dosyalar+tip sayımı+motor planı; hata: desteklenmeyen kapısı.
 export type ReaRepoScanSonuc =
-  | { ok: true; tool: string; summary: string; details: { dosyalar: Array<{ yol: string; tip: string; motor: string }>; tipler: Record<string, number>; planlar: Array<{ dosya: string; motor: string; neden: string }> } }
+  | { ok: true; tool: string; summary: string; details: { dosyalar: Array<{ yol: string; tip: string; motor: string }>; tipler: Record<string, number>; planlar: Array<{ dosya: string; motor: string; neden: string; arac: string }> } }
   | { ok: false; code: "capability_unsupported"; reason: string };
 
 // Uzantı ipucu: yalnız bu uzantılar taranır.
-const UZANTI_TIP: Record<string, string> = { ".exe": "pe", ".dll": "pe", ".elf": "elf", ".so": "elf", ".apk": "apk", ".dex": "dex", ".js": "js", ".mjs": "js", ".cjs": "js", ".wasm": "wasm" };
+const UZANTI_TIP: Record<string, string> = {
+  ".exe": "pe", ".dll": "pe", ".sys": "pe", ".elf": "elf", ".so": "elf", ".dylib": "macho", ".apk": "apk", ".dex": "dex",
+  ".js": "js", ".mjs": "js", ".cjs": "js", ".ts": "ts", ".wasm": "wasm", ".pyc": "pyc", ".py": "python", ".ps1": "powershell",
+  ".java": "java", ".kt": "kotlin", ".c": "c", ".h": "c", ".cpp": "cpp", ".cs": "csharp", ".go": "go", ".rs": "rust",
+};
 // Tip aday motorları (confidence skor tablosuyla uyumlu).
-const ADAYLAR: Record<string, string[]> = { pe: ["cutter", "ghidra", "x64dbg"], elf: ["radare2", "ghidra", "cutter"], apk: ["jadx", "apktool"], dex: ["jadx"], js: ["js"], wasm: ["wabt"] };
+const ADAYLAR: Record<string, string[]> = { pe: ["cutter", "ghidra", "x64dbg"], elf: ["radare2", "ghidra", "cutter"], macho: ["hopper", "ghidra", "cutter"], apk: ["jadx", "apktool"], dex: ["jadx"], js: ["js"], wasm: ["wabt"] };
+// Planın çağıracağı gerçek araç; listede olmayan tipler metin olarak okunur.
+const TIP_ARACI: Record<string, string> = {
+  pe: "reaplus_pe_deep", elf: "reaplus_elf_deep", macho: "reaplus_macho_info", apk: "reaplus_android_manifest_audit",
+  dex: "reaplus_jadx_classes", js: "reaplus_js_deobfuscate", wasm: "reaplus_wasm_sections", pyc: "reaplus_pyc_inspect",
+};
+const tipAraci = (tip: string): string => TIP_ARACI[tip] ?? "reaplus_file_strings";
 // Gezmede girilmeyen dizin adları.
 const ATLANAN = new Set([".git", "node_modules", "dist"]);
 // Paylaşılan canlı worker-cache bağı (Dalga I/2): dosya çözümü içerik-adresli
@@ -54,7 +64,7 @@ async function dosyayıİşle(tam: string, kok: string): Promise<{ yol: string; 
       const s = sniffBytes(basOku(tam, 4096));
       if (s.tip !== "bilinmiyor") tip = s.tip;
     } catch { /* okunamazsa ipucu kalır */ }
-    const motor = bestMotor(tip, ADAYLAR[tip] ?? ["radare2"]) || "radare2";
+    const motor = ADAYLAR[tip] ? bestMotor(tip, ADAYLAR[tip]!) || "radare2" : "text";
     return { yol, tip, motor };
   };
   return reposcanSonucCache.calistir({ dosya: tam, arac: "reaplus_scan_repo", argumanlar: { yol } }, uret, reposcanIsciHavuzu);
@@ -123,7 +133,7 @@ export interface ParalelTaramaSecenek extends HavuzSecenek {
 }
 // Paralel tarama sonucu: sıralı dosyalar + tip sayımı + plan + hata listesi + iptal bayrağı.
 export type ReaRepoParalelSonuc =
-  | { ok: true; tool: string; summary: string; iptalEdildi: boolean; details: { dosyalar: Array<{ yol: string; tip: string; motor: string }>; tipler: Record<string, number>; planlar: Array<{ dosya: string; motor: string; neden: string }>; hatalar: Array<{ yol: string; hata: string }> } }
+  | { ok: true; tool: string; summary: string; iptalEdildi: boolean; details: { dosyalar: Array<{ yol: string; tip: string; motor: string }>; tipler: Record<string, number>; planlar: Array<{ dosya: string; motor: string; neden: string; arac: string }>; hatalar: Array<{ yol: string; hata: string }> } }
   | { ok: false; code: "capability_unsupported"; reason: string };
 // Paralel repo tarama: yürür, 4'lü (tavanlı) havuzla işler, sıralı
 // birleştirir; iptalde yapılanı korur, patlayanı listeler, sürer.
@@ -132,20 +142,23 @@ export async function reaplus_scan_repo_paralel(kokDizin: string, secenek?: Para
   if (!existsSync(kokDizin)) return { ok: false, code: "capability_unsupported", reason: `dizin yok: ${kokDizin}` };
   try {
     const adaylar: string[] = [];
-    yürü(kokDizin, adaylar);
+    const tekDosya = statSync(kokDizin).isFile();
+    if (tekDosya) adaylar.push(kokDizin);
+    else yürü(kokDizin, adaylar);
+    const kok = tekDosya ? dirname(kokDizin) : kokDizin;
     const tara = secenek?.dosyaTara ?? ((tam: string, kok: string) => dosyayıİşle(tam, kok));
-    const havuz = await havuzlaTara(adaylar, (tam) => tara(tam, kokDizin), secenek);
+    const havuz = await havuzlaTara(adaylar, (tam) => tara(tam, kok), secenek);
     const dosyalar = [...havuz.sonuclar];
     dosyalar.sort((a, b) => (a.yol < b.yol ? -1 : a.yol > b.yol ? 1 : 0));
     const hatalar = havuz.hatalar.map((h) => ({
-      yol: relative(kokDizin, adaylar[h.sira] as string).replace(/\\/g, "/"),
+      yol: relative(kok, adaylar[h.sira] as string).replace(/\\/g, "/"),
       hata: h.hata,
     }));
     hatalar.sort((a, b) => (a.yol < b.yol ? -1 : a.yol > b.yol ? 1 : 0));
     const tipler: Record<string, number> = {};
     for (const d of dosyalar) tipler[d.tip] = (tipler[d.tip] ?? 0) + 1;
-    const planlar = dosyalar.map((d) => ({ dosya: d.yol, motor: d.motor, neden: `${d.tip} için ${d.motor}` }));
-    return { ok: true, tool: "reaplus_scan_repo", summary: `${dosyalar.length} dosya, ${Object.keys(tipler).length} tip`, iptalEdildi: havuz.iptalEdildi, details: { dosyalar, tipler, planlar, hatalar } };
+    const planlar = dosyalar.map((d) => ({ dosya: d.yol, motor: d.motor, neden: `${d.tip} için ${tipAraci(d.tip)}`, arac: tipAraci(d.tip) }));
+    return { ok: true, tool: "reaplus_scan_repo_paralel", summary: `${dosyalar.length} dosya, ${Object.keys(tipler).length} tip`, iptalEdildi: havuz.iptalEdildi, details: { dosyalar, tipler, planlar, hatalar } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `tarama başarısız: ${(e as Error).message}` }; }
 }
 

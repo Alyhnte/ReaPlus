@@ -55,6 +55,20 @@ describe("audit improvements", () => {
     const diff = await call("reaplus_fs_diff", { once: before, sonra: JSON.stringify(second.data) });
     assert.match(diff.text, /~1/);
   });
+  it("investigate plans real tools and follows the question", async () => {
+    const js = join(dir, "app.js");
+    writeFileSync(js, "var a = 1;");
+    const plan = (await call("reaplus_investigate", { path: js, soru: "find crypto constants" })).data.plan;
+    assert.deepEqual(plan.slice(0, 1).map((s) => s.tool), ["reaplus_js_deobfuscate"]);
+    assert.ok(plan.some((s) => s.tool === "reaplus_crypto_constants"));
+    assert.ok(plan.every((s) => server.tools.some((t) => t.name === s.tool)), JSON.stringify(plan));
+  });
+  it("scan_repo sees sources, takes a single file and names real tools", async () => {
+    const script = join(dir, "tool.py");
+    writeFileSync(script, "print(1)");
+    const r = await call("reaplus_scan_repo", { path: script });
+    assert.equal(r.data.details.planlar[0].arac, "reaplus_file_strings", r.text);
+  });
   it("readiness derives counts from a ledger", async () => {
     const ledger = { links: [{ durum: "testli", test: "t" }, { durum: "açık", test: "" }] };
     const r = await call("reaplus_readiness", { text: JSON.stringify(ledger) });
