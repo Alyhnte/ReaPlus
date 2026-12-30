@@ -30,7 +30,7 @@ function seriDogrula(seri?: string): string | null {
   return null;
 }
 
-function adb(args: string[], secenekler?: Parameters<typeof execFileSync>[2]): Buffer {
+export function adb(args: string[], secenekler?: Parameters<typeof execFileSync>[2]): Buffer {
   const { bin, onEk } = adbKomutu();
   const birlesik = { timeout: ADB_VARSAYILAN_SURE_MS, stdio: ["ignore", "pipe", "pipe"] as ["ignore", "pipe", "pipe"], ...(secenekler ?? {}) };
   return execFileSync(bin, [...onEk, ...args], birlesik) as Buffer;
@@ -162,7 +162,7 @@ function bagliCihazlar(): string[] | null {
 }
 
 // Cihaz kapısı: adb yoksa ya da hedef cihaz bağlı değilse capability_unsupported (çalıştırma yok).
-function cihazKapi(seri?: string) {
+export function cihazKapi(seri?: string) {
   const seriHata = seriDogrula(seri);
   if (seriHata) return { ok: false as const, code: "capability_unsupported", neden: seriHata };
   if (!adbTamam()) return { ok: false as const, code: "capability_unsupported", neden: "adb PATH'te yok (platform-tools kurulu değil)" };

@@ -424,6 +424,8 @@ const DEGER = z.union([z.number(), z.string().min(1).max(256)]).optional();
 const TUR = z.enum(["i32", "u32", "i64", "u64", "f32", "f64", "utf8", "utf16"]).optional();
 // Tarama komutlari buyuk hedefte 30 sn varsayilanini asabilir.
 const taramaSecenegi = (ctx?: ServerContext) => ({ timeoutMs: 120_000, ...(ctx?.mcpReq?.signal ? { signal: ctx.mcpReq.signal } : {}) });
+import { MOBILE_TOOL_ENTRIES } from "./mobileTools.js";
+
 const R: Array<[string, string, any, H]> = [
   ["reaplus_evm_selector", "EVM 4-byte selector (keccak, offline).", z.object({ sig: z.string().min(1) }), (a) => reaplus_evm_selector(a.sig)],
   ["reaplus_wasm_exports", "WAT export listesi (offline).", z.object({ wat: z.string().min(1) }), (a) => reaplus_wasm_exports(a.wat)],
@@ -776,6 +778,7 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_mem_resolve", "Turn a restart-stable reference into an address: address, or module with offset or export name, then each entry of 'offsets' dereferences the pointer and adds it (the chain form reaplus_mem_pointers returns).", z.object({ pid: PID, address: HEX_ADRES.optional(), module: z.string().min(1).max(260).optional(), offset: z.number().int().min(0).max(0xffffffff).optional(), export: z.string().min(1).max(256).optional(), offsets: z.array(z.number().int().min(-0x100000).max(0x100000)).max(16).optional() }), (a) => rustMem.resolve(a)],
   ["reaplus_mem_scan_diff", "Narrow a value hunt. Take values (addresses, or address + length), then pass the returned entries back as 'previous' with mode changed/unchanged/increased/decreased.", z.object({ pid: PID, type: z.enum(["i32", "u32", "i64", "u64", "f32", "f64"]), address: HEX_ADRES.optional(), length: z.number().int().min(4).max(80_000).optional(), addresses: z.array(HEX_ADRES).min(1).max(10_000).optional(), previous: z.array(z.object({ address: HEX_ADRES, value: z.string().min(1).max(64) })).min(1).max(10_000).optional(), mode: z.enum(["changed", "unchanged", "increased", "decreased"]).optional(), tolerance: z.number().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() }), (a) => rustMem.scanDiff(a)],
   ["reaplus_mem_dump_create", "Write a minidump of a live process to 'path' (full memory unless full:false). The file holds everything in the process memory. Needs onay: true (ask the user first). Refuses system processes and this server.", z.object({ pid: PID, path: z.string().min(1), full: z.boolean().optional(), overwrite: z.boolean().optional(), onay: z.literal(true) }), (a) => rustMem.dumpCreate(a, { timeoutMs: 180_000 })],
+  ...MOBILE_TOOL_ENTRIES,
 ];
 
 /** Public rea tool names, descriptions, and expected top-level input keys. */

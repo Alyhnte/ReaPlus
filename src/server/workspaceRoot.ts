@@ -64,7 +64,7 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
       return "read";
     case "a":
     case "b":
-      return tool === "reaplus_browser_compare" ? "read" : null;
+      return tool === "reaplus_browser_compare" || tool === "reaplus_apk_diff" ? "read" : null;
     case "dir":
     case "ciktiDir":
     case "projeDir":

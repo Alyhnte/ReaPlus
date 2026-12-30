@@ -15,6 +15,7 @@
 // o liste ayri ve aciktir (dosya okuyan araclar oraya sizmaz).
 import type { StandardSchemaWithJSON, ToolAnnotations } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
+import { MOBILE_DESTRUCTIVE, MOBILE_OPEN_WORLD, MOBILE_OUTPUT_SCHEMAS, MOBILE_READ_ONLY } from "./mobileTools.js";
 
 export interface ReaToolMetadata {
   outputSchema?: StandardSchemaWithJSON;
@@ -29,6 +30,7 @@ export interface ReaToolMetadata {
 // Hic ok:true uretmeyen kapi araci (reaplus_process_compare) basari sekli
 // olmadigi icin sema almaz. reaplus_pwn_elf_layout ELF okudugu icin sema alir.
 const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
+  ...MOBILE_OUTPUT_SCHEMAS,
   // Dalga 1 (pilot)
   reaplus_evm_selector: z.object({
     ok: z.literal(true),
@@ -1991,6 +1993,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
 // olmadigi icin bu dort arac outputSchema almaz; gerekce handler bazinda
 // sabittir, tahmin degildir.
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  ...MOBILE_READ_ONLY,
   // WP-29-D: salt katalog okuması
   "reaplus_browser_compare",
   "reaplus_session_snapshot",
@@ -2204,6 +2207,7 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 // sureci degistiren araclar. Her biri handler govdesindeki acik yazma/
 // kurulum/suspend/bp cagrisiyla dogrulanmistir; supheli araclar kumeye alinmaz.
 const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
+  ...MOBILE_DESTRUCTIVE,
   "reaplus_afl_fuzz",
   "reaplus_lldb_script",
   "reaplus_expert_run",
@@ -2254,6 +2258,7 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
 // browser_har_import: npx playwright --version kapisi) buradadir. Kapida
 // kalan sablonlar (process_compare, pwn_elf_layout) hicbir kumede degil.
 const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
+  ...MOBILE_OPEN_WORLD,
   "reaplus_angr_explore",
   "reaplus_afl_fuzz",
   "reaplus_lldb_script",
