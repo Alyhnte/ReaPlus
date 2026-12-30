@@ -1,17 +1,20 @@
-// frida-api.test.mjs: gerçek frida ApiTracer + notepad.exe spawn (GUI, canlı kalır).
+// frida-api.test.mjs: gerçek frida ApiTracer + derlenmiş canlı hedef.
 // Koş: tsc sonrası `node --test tests/frida-api.test.mjs` (toplam <120sn).
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import frida from "frida";
+import { compileTarget } from "./helpers/live-target.mjs";
 import { FRIDA_API_TOOLS, reaplus_frida_api } from "../dist/rea-domains/frida-plus/ApiTracer.js";
-// Hedef: etkileşimsiz GUI, spawn sonrası canlı kalır.
-const NOTEPAD = "C:\\Windows\\System32\\notepad.exe";
+// Hedef: kendi derlediğimiz, ana iş parçacığında sürekli GetTickCount + Sleep çağıran program.
+// (Boştaki notepad çağrı üretmiyor, testler rastgele kalıyordu.)
+const built = compileTarget();
+after(() => built?.remove());
 // Kısa bekleme (init otursun, flaky attach önlenir).
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 // Her test kendi hedefini açar, sonunda mutlaka öldürür.
 async function hedefAc() {
   const dev = await frida.getLocalDevice();
-  const pid = await dev.spawn(NOTEPAD);
+  const pid = await dev.spawn(built.exe);
   await dev.resume(pid);
   await bekle(400);
   return { dev, pid };
@@ -31,7 +34,7 @@ describe("frida-api katalog", () => {
     assert.equal((await reaplus_frida_api(-1)).code, "capability_unsupported");
   });
 });
-describe("frida-api canlı hedef (notepad)", () => {
+describe("frida-api canlı hedef", { skip: built ? false : "needs Windows x64 and gcc" }, () => {
   // Ajan CreateFileW tetikler: liste boş dönmez, tetiklenen ad görünür.
   it("default iz boş dönmez (CreateFileW tetiklenir)", async () => {
     const { dev, pid } = await hedefAc();
