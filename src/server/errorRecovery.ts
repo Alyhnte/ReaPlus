@@ -179,6 +179,14 @@ export function buildErrorRecovery(
   }
 
   if (code === "capability_unsupported" || code === "tool_error") {
+    // Autopilot only helps when there is a target file; a bad JSON or text argument needs the input fixed.
+    if (targetPath === "<TARGET_PATH>") {
+      return {
+        root_cause: reason || "Tool rejected its input.",
+        safe_retry: `Correct the arguments of ${toolName} (see its input schema) and call it again.`,
+        stop_condition: "Do not retry the same failing call with identical arguments.",
+      };
+    }
     return {
       root_cause: reason || "Tool reported capability_unsupported or runtime error.",
       try_instead: {

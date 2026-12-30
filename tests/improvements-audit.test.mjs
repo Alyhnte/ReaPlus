@@ -80,3 +80,14 @@ describe("audit improvements", () => {
     assert.equal(r.data.skor, 70, r.text);
   });
 });
+
+describe("audit common issues", () => {
+  it("a bad JSON argument is not answered with autopilot", async () => {
+    const r = await call("reaplus_evidence_verify", { text: "{}" }).catch((e) => ({ text: e.message }));
+    assert.doesNotMatch(r.text, /TARGET_PATH/);
+  });
+  it("tool descriptions are English sentences", () => {
+    const bad = server.tools.filter((t) => t.name.startsWith("reaplus_") && (/[çğışİ]/.test(t.description.replace(/state \S+?\)/g, "")) || t.description.split(/\s+/).length < 3));
+    assert.deepEqual(bad.map((t) => `${t.name}: ${t.description}`), []);
+  });
+});

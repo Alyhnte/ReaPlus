@@ -136,6 +136,8 @@ import { ASYNC_JOB_TOOLS, getSharedAsyncJobManager, asyncJobsEnabled } from "./a
 const P = z.object({ path: z.string().min(1) });
 const J = z.object({ text: z.string().min(1) });
 const O = z.object({});
+// J, with the expected JSON shape spelled out for the caller.
+const jm = (shape: string) => z.object({ text: z.string().min(1).describe(shape) });
 const B64 = z.object({ b64: z.string().min(1) });
 // b64/metin ya da dosya yolu (büyük girdiler için).
 const Y = z.string().min(1).optional();
@@ -466,7 +468,7 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_evm_selector", "EVM 4-byte selector (keccak, offline); parameter names are stripped and uint/int canonicalized.", z.object({ sig: z.string().min(1) }), (a) => reaplus_evm_selector(a.sig)],
   ["reaplus_wasm_exports", "Export list from WAT text or a .wat/.wasm file (offline).", z.object({ wat: z.string().min(1).optional(), path: z.string().min(1).optional() }), (a) => reaplus_wasm_exports(a.wat ?? "", a.path)],
   ["reaplus_wasm_decode", "WASM (wabt wasm2wat) or WAT text, paged by lines; writes nothing.", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() }), (a) => reaplus_wasm_decode(a.path, a.offset, a.limit)],
-  ["reaplus_wasm_validate", "WASM validation (wasm-validate).", P, (a) => reaplus_wasm_validate(a.path)],
+  ["reaplus_wasm_validate", "Validate a .wasm module with wasm-validate (WABT).", P, (a) => reaplus_wasm_validate(a.path)],
   ["reaplus_evm_disasm", "EVM bytecode disassembly (hex, or path to hex/raw bytecode).", HP, (a) => reaplus_evm_disasm(hexGirdi(a.hex, a.path))],
   ["reaplus_sniff", "Identify a file type by magic bytes and suggest an engine. Give path or base64 bytes.", z.object({ path: z.string().min(1).optional(), b64dosya: z.string().min(1).optional().describe("First bytes, base64") }), (a) => {
     if ((a.path === undefined) === (a.b64dosya === undefined)) return { ok: false, code: "invalid_input", reason: "give exactly one of path or b64dosya" };
@@ -481,11 +483,11 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_config_suggest", "MCP client config for this server: absolute server path and the env variables of the given (or detected) engines.", z.object({ bulunan: z.array(z.string()).optional().describe("Engine or env names; omit to probe this machine") }), (a) => ({ snippet: suggestConfig(a.bulunan) })],
   ["reaplus_doctor_probe", "Which analysis engines are installed (env override, PATH, known folders) and how to install the missing ones. Runs nothing unless versions is true.", z.object({ engines: z.array(z.string()).optional().describe("Engine names; omit for all"), versions: z.boolean().optional().describe("Also run each engine's version command") }), (a) => reaplus_doctor_probe(a)],
   ["reaplus_ghidra_analyze", "Ghidra headless import and analysis (with optional -processor language ID).", z.object({ path: z.string().min(1), processor: z.string().min(3).max(64).optional() }), (a) => reaplus_ghidra_analyze(a.path, a.processor)],
-  ["reaplus_ghidra_funcs", "Ghidra fonksiyon listesi.", P, (a) => reaplus_ghidra_funcs(a.path)],
-  ["reaplus_ghidra_decompile", "Ghidra pseudo-code.", ADDR, (a) => reaplus_ghidra_decompile(a.path, a.addr)],
-  ["reaplus_ghidra_xrefs", "Ghidra xref listesi.", ADDR, (a) => reaplus_ghidra_xrefs(a.path, a.addr)],
+  ["reaplus_ghidra_funcs", "List the functions of a binary with headless Ghidra.", P, (a) => reaplus_ghidra_funcs(a.path)],
+  ["reaplus_ghidra_decompile", "Ghidra pseudo-code of the function at addr.", ADDR, (a) => reaplus_ghidra_decompile(a.path, a.addr)],
+  ["reaplus_ghidra_xrefs", "Cross-references to addr, via headless Ghidra.", ADDR, (a) => reaplus_ghidra_xrefs(a.path, a.addr)],
   ["reaplus_ghidra_strings", "[HEAVY/EXTERNAL] Ghidra headless string list (prefer reaplus_file_strings for fast offline strings).", P, (a) => reaplus_ghidra_strings(a.path)],
-  ["reaplus_ghidra_disasm", "Ghidra disassembly.", ADDR, (a) => reaplus_ghidra_disasm(a.path, a.addr)],
+  ["reaplus_ghidra_disasm", "Ghidra disassembly at addr.", ADDR, (a) => reaplus_ghidra_disasm(a.path, a.addr)],
   ["reaplus_ghidra_vt", "Function diff of two binaries: matched by name, then by address-independent body hash (stripped builds).", z.object({ eski: z.string().min(1), yeni: z.string().min(1) }), (a) => reaplus_ghidra_vt(a.eski, a.yeni)],
   ["reaplus_ghidra_trace", "Snapshot -> Ghidra Trace import.", z.object({ path: z.string().min(1), kayit: z.string().min(1) }), (a) => reaplus_ghidra_trace(a.path, a.kayit)],
   ["reaplus_ghidra_apply_signature", "Apply a function prototype/name in the Ghidra project (kept for later calls when the project cache is on).", z.object({ path: z.string().min(1), addr: z.string().min(1), signature: z.string().min(1) }), (a) => reaplus_ghidra_apply_signature(a.path, a.addr, a.signature)],
@@ -494,16 +496,16 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_kuna_caps", "Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).", O, () => reaplus_kuna_caps()],
   ["reaplus_kuna_selection", "Kuna engine selection for a target (decision only; no analysis run).", z.object({ path: z.string().min(1) }), (a) => reaplus_kuna_selection(a.path)],
   ["reaplus_ida_hexrays_caps", "Hex-Rays readiness: whether idat is present; probe=true runs idat on a temporary database and asks the decompiler plugin.", z.object({ probe: z.boolean().optional() }), (a) => reaplus_ida_hexrays_caps(a.probe)],
-  ["reaplus_cutter_funcs", "Cutter/rizin fonksiyon listesi.", P, (a) => reaplus_cutter_funcs(a.path)],
-  ["reaplus_cutter_disasm", "Cutter/rizin disassembly.", ADDR, (a) => reaplus_cutter_disasm(a.path, a.addr)],
-  ["reaplus_cutter_xrefs", "Cutter/rizin xref listesi.", ADDR, (a) => reaplus_cutter_xrefs(a.path, a.addr)],
+  ["reaplus_cutter_funcs", "List the functions of a binary with Rizin/Cutter.", P, (a) => reaplus_cutter_funcs(a.path)],
+  ["reaplus_cutter_disasm", "Rizin/Cutter disassembly at addr.", ADDR, (a) => reaplus_cutter_disasm(a.path, a.addr)],
+  ["reaplus_cutter_xrefs", "Cross-references to addr, via Rizin/Cutter.", ADDR, (a) => reaplus_cutter_xrefs(a.path, a.addr)],
   ["reaplus_cutter_strings", "[EXTERNAL] Cutter/rizin string list, paged (prefer reaplus_file_strings for fast offline strings).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() }), (a) => reaplus_cutter_strings(a.path, a.limit, a.offset)],
   ["reaplus_cutter_decompile", "Pseudo-code via rz-ghidra/pdc/radare2 pdc; falls back to disassembly (see kaynak).", ADDR, (a) => reaplus_cutter_decompile(a.path, a.addr)],
-  ["reaplus_cutter_caps", "Cutter/rizin capability probe.", O, () => reaplus_cutter_caps()],
+  ["reaplus_cutter_caps", "Check whether Rizin/Cutter is available.", O, () => reaplus_cutter_caps()],
   ["reaplus_jadx_manifest", "[NEEDS JAVA/JADX] APK manifest summary (prefer reaplus_android_axml_inspect for instant zero-Java offline decoding).", z.object({ apk_path: z.string().min(1) }), (a) => reaplus_jadx_manifest(a.apk_path)],
   ["reaplus_jadx_classes", "APK class list (paged; optional name filter).", z.object({ apk_path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional(), filtre: z.string().max(200).optional() }), (a) => reaplus_jadx_classes(a.apk_path, a.limit, a.offset, a.filtre)],
   ["reaplus_jadx_decompile", "Decompile a single APK class.", z.object({ apk_path: z.string().min(1), sinif: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_jadx_decompile(a.apk_path, a.sinif, a.out)],
-  ["reaplus_jadx_full", "APK tam decompile.", z.object({ apk_path: z.string().min(1), out: z.string().min(1) }), (a, ctx) => reaJadxFullStaged(a, ctx)],
+  ["reaplus_jadx_full", "Decompile a whole APK with JADX into the out folder.", z.object({ apk_path: z.string().min(1), out: z.string().min(1) }), (a, ctx) => reaJadxFullStaged(a, ctx)],
   ["reaplus_jadx_methods", "Method declarations in decompile output (paged; optional class filter).", z.object({ dir: z.string().min(1), sinif: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() }), (a) => reaplus_jadx_methods(a.dir, a.sinif, a.limit, a.offset)],
   ["reaplus_jadx_xrefs", "Plain text search across decompile output (not a call graph; reaplus_dex_search gives call xrefs).", z.object({ dir: z.string().min(1), terim: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(2000).optional() }), (a) => reaplus_jadx_xrefs(a.dir, a.terim, a.limit, a.offset)],
   ["reaplus_jadx_read", "Read a decompiled class by exact name (400-line pages).", z.object({ dir: z.string().min(1), sinif: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(2000).optional() }), (a) => reaplus_jadx_read(a.dir, a.sinif, a.offset, a.limit)],
@@ -511,44 +513,44 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_jadx_method_view", "Bounded method body view over existing jadx output.", z.object({ ciktiDir: z.string().min(1), sinif: z.string().min(1), yontem: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_jadx_method_view(a.ciktiDir, a.sinif, a.yontem, { offset: a.offset, limit: a.limit })],
   ["reaplus_android_jni", "Extract static JNI bindings from native source text (offline).", z.object({ text: z.string().min(1), dosya: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_android_jni(a.text, { dosya: a.dosya, offset: a.offset, limit: a.limit })],
   ["reaplus_apktool_decode", "APK decode (resources + smali). Overwrites an existing out directory (-f).", z.object({ apk_path: z.string().min(1), out: z.string().min(1), frame_dir: z.string().min(1).optional() }), (a) => reaplus_apktool_decode(a.apk_path, a.out, a.frame_dir)],
-  ["reaplus_apktool_info", "apktool+aapt2 versions.", O, () => reaplus_apktool_info()],
+  ["reaplus_apktool_info", "Versions of the installed apktool and aapt2.", O, () => reaplus_apktool_info()],
   ["reaplus_apktool_build", "Rebuild an APK from a decoded directory. The output is UNSIGNED (sign before installing).", z.object({ dir: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_apktool_build(a.dir, a.out)],
   ["reaplus_apktool_framework", "Install a framework APK (system package id). App APKs are refused unless frame_dir isolates the install.", z.object({ path: z.string().min(1), frame_dir: z.string().min(1).optional() }), (a) => reaplus_apktool_framework(a.path, a.frame_dir)],
-  ["reaplus_apktool_caps", "apktool capability probe.", O, () => reaplus_apktool_caps()],
+  ["reaplus_apktool_caps", "Check whether apktool is available.", O, () => reaplus_apktool_caps()],
   ["reaplus_apktool_resources", "List apktool res/values locale tables with bounded paging.", z.object({ projeDir: z.string().min(1), locale: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_apktool_resources(a.projeDir, { locale: a.locale, offset: a.offset, limit: a.limit })],
   ["reaplus_adb_devices", "List of connected devices (bounded paging).", z.object({ limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => reaplus_adb_devices(a.limit, a.offset)],
   ["reaplus_adb_packages", "List of installed packages (scope + bounded paging).", z.object({ seri: z.string().optional(), filtre: z.string().optional(), scope: z.enum(["all", "third-party", "system"]).optional(), limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => reaplus_adb_packages(a.seri, a.filtre, { scope: a.scope, limit: a.limit, offset: a.offset })],
   ["reaplus_adb_install", "Install an APK on a connected device (adb install -r). Changes the device.", z.object({ apk_path: z.string().min(1), seri: z.string().optional() }), (a) => reaplus_adb_install(a.apk_path, a.seri)],
   ["reaplus_adb_logcat", "Device logcat: newest lines by default (offset reads from the start); filter by package, pid or level.", z.object({ seri: z.string().optional(), satir: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional(), paket: z.string().optional(), pid: z.number().int().positive().optional(), seviye: z.enum(["V", "D", "I", "W", "E", "F"]).optional() }), (a) => reaplus_adb_logcat(a.seri, a.satir ?? 200, a.offset, { paket: a.paket, pid: a.pid, seviye: a.seviye })],
   ["reaplus_adb_ls", "List a remote directory via adb shell ls (bounded paging).", z.object({ path: z.string().min(1), seri: z.string().optional(), limit: z.number().int().positive().optional(), offset: z.number().int().nonnegative().optional() }), (a) => reaplus_adb_ls(a.path, { seri: a.seri, limit: a.limit, offset: a.offset })],
-  ["reaplus_adb_screencap", "Device screenshot.", z.object({ seri: z.string().optional(), out: z.string().min(1) }), (a) => reaplus_adb_screencap(a.seri, a.out)],
+  ["reaplus_adb_screencap", "Save a screenshot of the connected Android device to out.", z.object({ seri: z.string().optional(), out: z.string().min(1) }), (a) => reaplus_adb_screencap(a.seri, a.out)],
   ["reaplus_dotnet_metadata", "Assembly name/version, references, P/Invoke modules, type and method names from the ECMA-335 tables.", P, (a) => reaplus_dotnet_metadata(a.path)],
   ["reaplus_dotnet_cil", "CIL method dump with type names and IL bodies (paged).", z.object({ path: z.string().min(1), filtre: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() }), (a) => reaplus_dotnet_cil(a.path, a.filtre, a.offset, a.limit)],
-  ["reaplus_r2_callgraph", "r2 function call graph.", P, (a) => reaplus_r2_callgraph(a.path)],
-  ["reaplus_r2_esil", "r2 ESIL emulation regs.", ADDR, (a) => reaplus_r2_esil(a.path, a.addr)],
+  ["reaplus_r2_callgraph", "Function call graph of a binary, via radare2.", P, (a) => reaplus_r2_callgraph(a.path)],
+  ["reaplus_r2_esil", "Emulate from addr with radare2 ESIL and return the registers.", ADDR, (a) => reaplus_r2_esil(a.path, a.addr)],
   ["reaplus_r2_debug", "One-shot batch debug: run a Windows PE under cdb, break at addr (static VA, runtime address or module!name), return registers, stack and code. ok:false if the breakpoint is not reached.", z.object({ path: z.string().min(1), addr: z.string().min(1).max(256) }), (a) => reaplus_r2_debug(a.path, a.addr)],
   ["reaplus_frida_pause", "Suspend the target process (NtSuspend).", z.object({ pid: z.number().int().positive() }), (a) => reaplus_frida_pause(a.pid)],
-  ["reaplus_frida_resume", "Resume a suspended process.", z.object({ pid: z.number().int().positive() }), (a) => reaplus_frida_resume(a.pid)],
+  ["reaplus_frida_resume", "Resume a process that was suspended (pid).", z.object({ pid: z.number().int().positive() }), (a) => reaplus_frida_resume(a.pid)],
   ["reaplus_frida_step", "Single-step one instruction: waits until a thread executes adres, returns the address the CPU really went to and registers before/after.", z.object({ pid: z.number().int().positive(), adres: ADRES.optional(), sure_ms: z.number().int().positive().max(60_000).optional() }), (a) => reaplus_frida_step(a.pid, a.adres, a.sure_ms)],
   ["reaplus_frida_cond", "Watch calls reaching adres until the JavaScript condition over regs holds (e.g. parseInt(regs.rcx)===5); returns the registers of that hit. The target is not stopped.", z.object({ pid: z.number().int().positive(), adres: ADRES, kosul: z.string().min(1), sure_ms: z.number().int().positive().max(60_000).optional(), max_hit: z.number().int().positive().max(100_000).optional() }), (a) => reaplus_frida_cond(a.pid, a.adres, a.kosul, a.max_hit, a.sure_ms)],
   ["reaplus_frida_stalker", "Trace the calls of one thread (default: the first) with Stalker; returns raw targets and a per-symbol count.", z.object({ pid: z.number().int().positive(), tid: z.number().int().positive().optional(), sure_ms: z.number().int().positive().optional(), limit: z.number().int().min(1).max(2000).optional() }), (a) => reaplus_frida_stalker(a.pid, a.tid, a.sure_ms, a.limit)],
   ["reaplus_frida_api", "Trace calls (name, 4 raw args, retval) for a while. desen: * (imports of the program), module, function or module!function, with * wildcards.", z.object({ pid: z.number().int().positive(), desen: z.string().optional(), limit: z.number().int().min(1).max(2000).optional(), sure_ms: z.number().int().positive().max(30_000).optional() }), (a) => reaplus_frida_api(a.pid, a.desen, a.limit, a.sure_ms)],
   ["reaplus_frida_hook", "Hook one function (module!export or address) for a while and record calls with typed arguments, return value and caller.", z.object({ pid: z.number().int().positive(), target: z.string().min(1).max(300), args: z.array(z.enum(HOOK_TYPES)).max(8).optional(), ret: z.enum(HOOK_TYPES).optional(), limit: z.number().int().min(1).max(500).optional(), sure_ms: z.number().int().positive().max(60_000).optional(), backtrace: z.boolean().optional() }), (a) => reaplus_frida_hook(a.pid, a.target, { args: a.args, ret: a.ret, limit: a.limit, sure_ms: a.sure_ms, backtrace: a.backtrace })],
   ["reaplus_upx_info", "[EXTERNAL] Check UPX compression via upx CLI (prefer reaplus_packer_identify for 20+ packers offline).", P, (a) => reaplus_upx_info(a.path)],
-  ["reaplus_upx_unpack", "UPX unpack.", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_upx_unpack(a.path, a.out)],
-  ["reaplus_ilspy_decompile", ".NET C# decompile.", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_ilspy_decompile(a.path, a.out)],
-  ["reaplus_unpack_try", "Automatic unpack routing.", P, (a) => reaplus_unpack_try(a.path)],
+  ["reaplus_upx_unpack", "Unpack a UPX-packed file into out.", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_upx_unpack(a.path, a.out)],
+  ["reaplus_ilspy_decompile", "Decompile a .NET assembly to C# with ILSpy into out.", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_ilspy_decompile(a.path, a.out)],
+  ["reaplus_unpack_try", "Detect the packer of a file and try the matching unpacker.", P, (a) => reaplus_unpack_try(a.path)],
   ["reaplus_unpack_hunt", "Guided flow for an unknown packer.", P, (a) => reaplus_unpack_hunt(a.path)],
   ["reaplus_net_capture", "Capture one localhost/data: request through mitmdump into a HAR file (out, default net.har).", z.object({ url: z.string().min(1), out: z.string().min(1).optional(), sure_sn: z.number().int().min(3).max(15).optional() }), (a) => reaplus_net_capture(a.url, a.sure_sn, a.out)],
   ["reaplus_pcap_oku", "pcap/pcapng TCP reassembly per direction (retransmissions dropped, payload as text or hex). TLS is decrypted only with a keylog file and tshark (REA_TSHARK_PATH, PATH or the default Wireshark folder).", z.object({ path: z.string().min(1), keylog: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional(), max_bytes: z.number().int().min(16).max(65_536).optional() }), (a) => pcapAkislar(a.path, { ...(a.keylog ? { keylogYol: a.keylog } : {}), offset: a.offset, limit: a.limit, maxBayt: a.max_bytes })],
   ["reaplus_pcap_packets", "Bounded classic-pcap packet inventory (producer limits explicit).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional(), max_packets: z.number().int().positive().optional(), max_captured_bytes_per_packet: z.number().int().positive().optional(), total_scan_cap: z.number().int().positive().optional() }), (a) => reaplus_pcap_packets(a.path, { offset: a.offset, limit: a.limit, max_packets: a.max_packets, max_captured_bytes_per_packet: a.max_captured_bytes_per_packet, total_scan_cap: a.total_scan_cap })],
-  ["reaplus_behavior_timeline", "Event timeline + summary.", z.object({ olaylar: z.string().min(1) }), (a) => {
+  ["reaplus_behavior_timeline", "Sort behaviour events by time and summarize them per source.", z.object({ olaylar: z.string().min(1).describe('JSON array of {kaynak: "api"|"syscall"|"net"|"dosya"|"process", zaman: number or ISO time, detay: text}') }), (a) => {
     const p = jsonParse<any[]>("reaplus_behavior_timeline", a.olaylar); if ("err" in p) return p.err;
     return reaplus_behavior_timeline(p.v);
   }],
   ["reaplus_browser_nav", "Open a page: title, final URL, capped HTML; optional screenshot (out). Uses REA_CDP_URL when set, else headless Chromium.", z.object({ url: z.string().min(1), out: z.string().min(1).optional(), max_chars: z.number().int().min(0).max(500_000).optional() }), (a) => reaplus_browser_nav(a.url, a.out, a.max_chars)],
   ["reaplus_browser_click", "Open a page, click a selector, return the post-click state; optional screenshot (out).", z.object({ url: z.string().min(1), selector: z.string().min(1), out: z.string().min(1).optional(), max_chars: z.number().int().min(0).max(500_000).optional() }), (a) => reaplus_browser_click(a.url, a.selector, a.out, a.max_chars)],
-  ["reaplus_browser_shot", "Full-page screenshot.", z.object({ url: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_browser_shot(a.url, a.out)],
+  ["reaplus_browser_shot", "Save a full-page screenshot of a URL to out.", z.object({ url: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_browser_shot(a.url, a.out)],
   ["reaplus_browser_har_import", "HAR import (offline summary + retained paging).", z.object({ path: z.string().min(1), detail: z.enum(["summary", "complete"]).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_browser_har_import(a.path, { detail: a.detail, offset: a.offset, limit: a.limit })],
   ["reaplus_browser_targets", "List CDP targets from the configured endpoint (no browser launch).", O, () => reaplus_browser_targets()],
   ["reaplus_browser_compare", "Compare offline HAR captures or PNG screenshots (region diff + optional diff image).", z.object({ a: z.string().min(1), b: z.string().min(1), limit: z.number().int().min(1).max(1000).optional(), offset: z.number().int().min(0).optional(), threshold: z.number().int().min(0).max(255).optional(), diff_image_path: z.string().optional(), regions: z.array(z.object({ x: z.number().int().min(0), y: z.number().int().min(0), width: z.number().int().min(1), height: z.number().int().min(1) })).optional() }), (a) => reaplus_browser_compare(a.a, a.b, { limit: a.limit, offset: a.offset, threshold: a.threshold, diff_image_path: a.diff_image_path, regions: a.regions })],
@@ -556,13 +558,13 @@ const R: Array<[string, string, any, H]> = [
     const p = jsonParse<any>("reaplus_browser_scenario", a.text); if ("err" in p) return p.err;
     return reaplus_browser_scenario(p.v);
   }],
-  ["reaplus_browser_caps", "Browser capability probe.", O, () => reaplus_browser_caps()],
+  ["reaplus_browser_caps", "Check whether a browser is available for the browser tools.", O, () => reaplus_browser_caps()],
   ["reaplus_process_run", "Run one program (no shell) and record exit code, duration, stdout and stderr (32 KiB each). cmd is the program; args its arguments.", z.object({ cmd: z.string().min(1), args: z.array(z.string().max(8192)).max(128).optional(), timeout_ms: z.number().int().min(1).max(600_000).optional() }), (a, ctx) => {
     const pilot = pilotContextFromCtx(ctx);
     return reaplus_process_run_async(a.cmd, { args: a.args, zaman_aşımı_ms: a.timeout_ms, signal: pilot.signal, onProgress: pilot.onProgress });
   }],
   ["reaplus_process_compare", "Run a program twice, with pipes and under a Windows pseudo console (ConPTY), and compare exit code and text.", z.object({ cmd: z.string().min(1), args: z.array(z.string().max(8192)).max(128).optional(), timeout_ms: z.number().int().min(1).max(60_000).optional() }), (a) => reaplus_process_compare(a.cmd, a.args, { zaman_aşımı_ms: a.timeout_ms })],
-  ["reaplus_process_caps", "Process capability probe.", O, () => reaplus_process_caps()],
+  ["reaplus_process_caps", "Check what process observation this host supports.", O, () => reaplus_process_caps()],
   ["reaplus_js_sourcemap", "Source-map summary; with line/column (1-based line, 0-based column) resolves the original position.", z.object({ text: z.string().min(1), line: z.number().int().min(1).optional(), column: z.number().int().min(0).optional() }), (a) => reaplus_js_sourcemap(a.text, { line: a.line, column: a.column })],
   ["reaplus_js_bundle", "Bundle module inventory: format, module ids, imports, exports, source map reference.", J, (a) => reaplus_js_bundle(a.text)],
   ["reaplus_js_runtime_observe", "Statically observe JS tool registrations and fetch/XHR/axios/WebSocket endpoints (no execution).", z.object({ text: z.string().min(1), detail: z.enum(["summary", "complete"]).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_js_runtime_observe(a.text, { detail: a.detail, offset: a.offset, limit: a.limit })],
@@ -616,7 +618,7 @@ const R: Array<[string, string, any, H]> = [
     const p = jsonParse<{ eski: any; yeni: any }>("reaplus_bindiff_karsilastir", a.text); if ("err" in p) return p.err;
     return reaplus_bindiff_karsilastir(applyWorkspaceRoot("reaplus_bindiff_karsilastir", { eski: p.v.eski }).eski, applyWorkspaceRoot("reaplus_bindiff_karsilastir", { yeni: p.v.yeni }).yeni);
   }],
-  ["reaplus_pwn_elf_layout", "ELF layout + mitigation.", P, (a) => reaplus_pwn_elf_layout(a.path)],
+  ["reaplus_pwn_elf_layout", "ELF sections, segments and exploit mitigations.", P, (a) => reaplus_pwn_elf_layout(a.path)],
   ["reaplus_pwn_gadgets", "ret-terminated gadgets from disassembly text, or from an x86/x64 ELF/PE (path).", z.object({ text: z.string().optional(), path: z.string().min(1).optional() }), (a) => reaplus_pwn_gadgets(a.text ?? "", a.path)],
   ["reaplus_firmware_extract", "Extract a firmware image with unblob or binwalk. Linux host only; writes <path>.extracted.", z.object({ path: z.string().min(1), tool: z.enum(["unblob", "binwalk"]).optional(), timeout_s: z.number().int().min(10).max(3600).optional() }), (a) => reaplus_firmware_extract(a.path, a.tool, a.timeout_s)],
   ["reaplus_firmware_handoff", "Verify a firmware image (size, SHA-256, detected formats) and hand it off to a Linux agent.", z.object({ path: z.string().min(1), neden: z.string().min(1) }), (a) => reaplus_firmware_handoff(a.path, a.neden)],
@@ -629,7 +631,7 @@ const R: Array<[string, string, any, H]> = [
     if (bad !== -1) return { ok: false, code: "invalid_input", reason: typeof bad === "string" ? bad : `ogeler[${bad}] needs ad and inline or ref` };
     return buildEvidenceBundle(pa.v, pb.v);
   }],
-  ["reaplus_evidence_verify", "Verify an evidence bundle.", J, (a) => {
+  ["reaplus_evidence_verify", "Check the digests of an evidence bundle.", jm("Bundle JSON as returned by reaplus_evidence_bundle"), (a) => {
     const p = jsonParse<any>("reaplus_evidence_verify", a.text); if ("err" in p) return p.err;
     return verifyEvidenceBundleDetailed(p.v);
   }],
@@ -642,7 +644,7 @@ const R: Array<[string, string, any, H]> = [
     const p = jsonParse<any>("reaplus_obligation_verify", a.text); if ("err" in p) return p.err;
     return verifyObligationChain(p.v);
   }],
-  ["reaplus_app_graph", "Project an application graph from supplied nodes/edges JSON (bounded).", J, (a) => {
+  ["reaplus_app_graph", "Project an application graph from supplied nodes/edges JSON (bounded).", jm("JSON {nodes: [{id, kind?}], edges: [{from, to, kind?}]} or {sources: [name]}"), (a) => {
     const p = jsonParse<any>("reaplus_app_graph", a.text); if ("err" in p) return p.err;
     return projectApplicationGraph(p.v);
   }],
@@ -668,22 +670,22 @@ const R: Array<[string, string, any, H]> = [
     const p = jsonParse<any>("reaplus_obligation_close", a.text); if ("err" in p) return p.err;
     return closeObligationLedger(p.v);
   }],
-  ["reaplus_flutter_scan", "Flutter/Dart izi tarama.", P, (a) => reaplus_flutter_scan(a.path)],
-  ["reaplus_flutter_payload", "Flutter payload izleri.", P, (a) => reaplus_flutter_payload(a.path)],
+  ["reaplus_flutter_scan", "Look for Flutter/Dart traces in an app.", P, (a) => reaplus_flutter_scan(a.path)],
+  ["reaplus_flutter_payload", "Locate the Flutter payload files of an app.", P, (a) => reaplus_flutter_payload(a.path)],
   ["reaplus_flutter_snapshot", "Flutter AOT snapshot info: symbols, snapshot kind, 32-char version hash and features.", P, (a) => reaplus_flutter_snapshot(a.path)],
   ["reaplus_flutter_blutter", "Dart analysis via Blutter (lib/<abi> directory, libapp.so or APK; honest error if missing).", z.object({ path: z.string().min(1), timeout_s: z.number().int().min(30).max(3600).optional() }), (a) => reaplus_flutter_blutter_async(a.path, a.timeout_s)],
   ["reaplus_flutter_aot_header", "Dart snapshot header (f5f5dcdc): kind, version hash, features.", P, (a) => reaplus_flutter_aot_header(a.path)],
   ["reaplus_apple_macho", "Mach-O sihir + dyld listesi.", P, (a) => reaplus_apple_macho(a.path)],
-  ["reaplus_apple_plist", "Info.plist anahtar okuma.", P, (a) => reaplus_apple_plist(a.path)],
-  ["reaplus_apple_bundle", "Bundle anatomisi.", P, (a) => reaplus_apple_bundle(a.path)],
+  ["reaplus_apple_plist", "Read the keys of an Info.plist.", P, (a) => reaplus_apple_plist(a.path)],
+  ["reaplus_apple_bundle", "Layout of an Apple .app bundle.", P, (a) => reaplus_apple_bundle(a.path)],
   ["reaplus_macho_info", "Mach-O header (architecture + file type).", P, (a) => reaplus_macho_info(a.path)],
-  ["reaplus_macho_loads", "Mach-O load commands (segment/dylib).", P, (a) => reaplus_macho_loads(a.path)],
+  ["reaplus_macho_loads", "Mach-O load commands: segments and linked libraries.", P, (a) => reaplus_macho_loads(a.path)],
   ["reaplus_macho_function_starts", "Decode LC_FUNCTION_STARTS ULEB128 addresses (thin or first FAT slice).", P, (a) => reaplus_macho_function_starts(a.path)],  ["reaplus_macho_otool", "otool output (honest error if missing).", P, (a) => reaplus_macho_otool(a.path)],
-  ["reaplus_macho_objc", "ObjC class/category list (read-only).", P, (a) => reaplus_macho_objc(a.path)],
+  ["reaplus_macho_objc", "List Objective-C classes and categories of a Mach-O (read-only).", P, (a) => reaplus_macho_objc(a.path)],
   ["reaplus_macho_classdump", "class-dump output (honest error if missing).", P, (a) => reaplus_macho_classdump(a.path)],
-  ["reaplus_hap_liste", "HAP dosya listesi.", P, (a) => reaplus_hap_liste(a.path)],
-  ["reaplus_hap_manifest", "HAP manifest (bundle/version).", P, (a) => reaplus_hap_manifest(a.path)],
-  ["reaplus_pe_info", "PE header info.", P, (a) => reaplus_pe_info(a.path)],
+  ["reaplus_hap_liste", "List the files inside a HarmonyOS HAP.", P, (a) => reaplus_hap_liste(a.path)],
+  ["reaplus_hap_manifest", "Bundle name and version from a HAP manifest.", P, (a) => reaplus_hap_manifest(a.path)],
+  ["reaplus_pe_info", "PE header information.", P, (a) => reaplus_pe_info(a.path)],
   ["reaplus_pe_imports", "PE imports incl. delay-load; all DLL names, functions paged (default 200).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(50000).optional() }), (a) => reaplus_pe_imports(a.path, { offset: a.offset, limit: a.limit })],
   ["reaplus_pe_sections", "PE section table: virtual/raw layout, flags, entropy.", P, (a) => reaplus_pe_sections(a.path)],
   ["reaplus_pe_overlay", "PE overlay size, certificate table and load-config summary (offline, bounded).", P, (a) => reaplus_pe_overlay(a.path)],
@@ -691,16 +693,16 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_wasm_imports", "WASM import list (b64 or path).", BP, (a) => reaplus_wasm_imports(b64Girdi(a.b64, a.path))],
   ["reaplus_evm_stats", "EVM opcode statistics (hex or path).", HP, (a) => reaplus_evm_stats(hexGirdi(a.hex, a.path))],
   ["reaplus_evm_selectors", "EVM selectors from the dispatcher pattern (hex or path).", HP, (a) => reaplus_evm_selectors(hexGirdi(a.hex, a.path))],
-  ["reaplus_dos_com", "COM tespiti.", P, (a) => reaplus_dos_com(a.path)],
+  ["reaplus_dos_com", "Detect whether a file is a DOS COM program.", P, (a) => reaplus_dos_com(a.path)],
   ["reaplus_dos_psp", "PSP struct parse (b64 or path).", BP, (a) => reaplus_dos_psp(b64Girdi(a.b64, a.path))],
-  ["reaplus_managed_compare", "Managed member diff.", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => reaplus_managed_compare(a.a, a.b)],
+  ["reaplus_managed_compare", "Member differences between two managed (.NET) assemblies.", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => reaplus_managed_compare(a.a, a.b)],
   ["reaplus_managed_verify", "Check expected names (dependencies, types, methods) against a .NET assembly path or metadata JSON; beklenen is a JSON array.", z.object({ path: z.string().min(1), beklenen: z.string().min(1) }), (a) => reaplus_managed_verify(a.path, a.beklenen)],
   ["reaplus_managed_import", "Normalize findings JSON ([{bulgu, uye}]) into a reconstruction record; pass json (text). Nothing is written.", z.object({ json: z.string().min(1).optional(), path: z.string().min(1).optional() }), (a) => reaplus_managed_import(a.json ?? a.path ?? "")],
   ["reaplus_readiness", "Reconstruction readiness score from counts, an evidence bundle or an obligation ledger.", z.object({ text: z.string().min(1).describe("JSON: {fonksiyonlar, problemler, bilinmeyenler} counts, or a reaplus_evidence_bundle / reaplus_obligation_ledger result") }), (a) => reaplus_readiness(a.text)],
-  ["reaplus_coverage", "Coverage ratio.", z.object({ incelenen: z.number().int().min(0), toplam: z.number().int().min(0) }), (a) => reaplus_coverage(a.incelenen, a.toplam)],
+  ["reaplus_coverage", "Coverage ratio: examined items out of total.", z.object({ incelenen: z.number().int().min(0), toplam: z.number().int().min(0) }), (a) => reaplus_coverage(a.incelenen, a.toplam)],
   ["reaplus_hopper_istek", "Write a Hopper request file (target plus addresses); Hopper itself is not run.", z.object({ path: z.string().min(1), adresler: z.array(z.string()).max(1000).optional(), out: z.string().min(1).optional() }), (a) => reaplus_hopper_istek(a.path, a.adresler, a.out)],
   ["reaplus_hopper_tara", "Offline string/regex scan; returns match offsets with surrounding text.", z.object({ path: z.string().min(1), desen: z.string().min(1), regex: z.boolean().optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_hopper_tara(a.path, a.desen, a.regex, a.limit)],
-  ["reaplus_ida_idb", "IDB batch generation (idat).", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_ida_idb(a.path, a.out)],
+  ["reaplus_ida_idb", "Create an IDA database for a binary in batch mode (needs idat).", z.object({ path: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_ida_idb(a.path, a.out)],
   ["reaplus_ida_flirt", "String-heuristic compiler/library guess; not a real FLIRT signature (apply signatures to the reaplus_ida_idb output in IDA for that).", P, (a) => reaplus_ida_flirt(a.path)],
   ["reaplus_jeb_sorgu", "Call a JEB MCP endpoint (initialize handshake, then method with JSON params); plain HTTP POST if the endpoint does not speak MCP.", z.object({ url: z.string().min(1), yontem: z.string().min(1), govde: z.string().optional() }), (a) => reaplus_jeb_sorgu(a.url, a.yontem, a.govde ?? "")],
   ["reaplus_jeb_units", "List JEB units from a bridge script output file (bounded paging).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_jeb_units(a.path, { offset: a.offset, limit: a.limit })],
@@ -713,37 +715,37 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_js_require", "Require/import graph (#imports/exports wildcards + imported_node_id filter).", z.object({ path: z.string().min(1), imported_node_id: z.string().optional() }), (a) => reaplus_js_require(a.path, a.imported_node_id)],
   ["reaplus_js_export_shape", "Functions, classes, ESM and CommonJS exports of a JS file.", P, (a) => reaplus_js_export_shape(a.path)],
   ["reaplus_investigate", "Automatic investigation plan (sniff + score + fallbacks).", z.object({ path: z.string().min(1), soru: z.string().optional() }), (a) => reaplus_investigate(a.path, a.soru ?? "")],
-  ["reaplus_dosya_izi", "File write/read from API events.", J, (a) => {
+  ["reaplus_dosya_izi", "Files written and read, extracted from recorded API events.", jm("JSON array of {api, args?, path?, key?}"), (a) => {
     const p = jsonParse<any[]>("reaplus_dosya_izi", a.text); if ("err" in p) return p.err;
     return reaplus_dosya_izi(p.v);
   }],
-  ["reaplus_registry_izi", "Registry writes from API events.", J, (a) => {
+  ["reaplus_registry_izi", "Registry writes and deletions, extracted from recorded API events.", jm("JSON array of {api, args?, path?, key?}"), (a) => {
     const p = jsonParse<any[]>("reaplus_registry_izi", a.text); if ("err" in p) return p.err;
     return reaplus_registry_izi(p.v);
   }],
-  ["reaplus_behavior_full", "Behavior report in a single call.", z.object({ api: z.string().min(1), net: z.string().optional() }), (a) => {
+  ["reaplus_behavior_full", "One behaviour report from API events (and optional network events).", z.object({ api: z.string().min(1).describe('JSON array of {api, args?, zaman?} or {no: syscall number, zaman?}'), net: z.string().optional().describe('JSON array of {kaynak, zaman, detay}') }), (a) => {
     const pa = jsonParse<any[]>("reaplus_behavior_full", a.api); if ("err" in pa) return pa.err;
     const pn = a.net ? jsonParse<any[]>("reaplus_behavior_full", a.net) : null;
     if (pn && "err" in pn) return pn.err;
     return reaplus_behavior_full(pa.v, pn ? pn.v : undefined);
   }],
-  ["reaplus_pdb_yolu", "PE debug dizininden PDB yolu.", P, (a) => reaplus_pdb_yolu(a.path)],
+  ["reaplus_pdb_yolu", "PDB path and GUID from the PE debug directory.", P, (a) => reaplus_pdb_yolu(a.path)],
   ["reaplus_pdb_indir", REA_PDB_INDIR_ACIKLAMA, P, (a) => reaPdbIndirKayitHandler(a)],
-  ["reaplus_dwarf_ozet", "ELF DWARF summary.", P, (a) => reaplus_dwarf_ozet(a.path)],
-  ["reaplus_typedef_oner", "Argument-name suggestion + spread.", J, (a) => reaplus_typedef_oner(a.text)],
-  ["reaplus_scan_repo", "Repo scan (type + plan).", P, (a, ctx) => reaScanRepoStaged(a, ctx)],
-  ["reaplus_scan_repo_paralel", "Parallel repo scan (pool of 4, cancellable).", z.object({ path: z.string().min(1), eszamanlilik: z.number().int().min(1).max(4).optional() }), (a, ctx) => {
+  ["reaplus_dwarf_ozet", "Summary of the DWARF debug information of an ELF.", P, (a) => reaplus_dwarf_ozet(a.path)],
+  ["reaplus_typedef_oner", "Suggest argument names for recorded API calls and propagate them across registers.", jm("JSON {cagrilar: [{api, args: [{reg}]}]}"), (a) => reaplus_typedef_oner(a.text)],
+  ["reaplus_scan_repo", "Scan a folder or file: type of each file and the tool to open it with.", P, (a, ctx) => reaScanRepoStaged(a, ctx)],
+  ["reaplus_scan_repo_paralel", "Same scan as reaplus_scan_repo with adjustable parallelism and an error list.", z.object({ path: z.string().min(1), eszamanlilik: z.number().int().min(1).max(4).optional() }), (a, ctx) => {
     const pilot = pilotContextFromCtx(ctx);
     return reaplus_scan_repo_paralel(a.path, { ...(a.eszamanlilik ? { eszamanlilik: a.eszamanlilik } : {}), sinyal: pilot.signal });
   }],
   ["reaplus_android_dinamik_recete", "Android dynamic-analysis recipe for an APK: real package name, host tool/AVD/device probe. Nothing is run on the device.", z.object({ path: z.string().min(1) }), (a) => reaplus_android_dinamik_recete_yoklamali(a.path)],
-  ["reaplus_android_recete_dogrula", "Dry-run validation of a recipe.", J, (a) => {
+  ["reaplus_android_recete_dogrula", "Dry-run validation of an Android dynamic-analysis recipe.", jm("Recipe JSON from reaplus_android_dinamik_recete"), (a) => {
     const p = jsonParse<any>("reaplus_android_recete_dogrula", a.text); if ("err" in p) return p.err;
     return reaplus_android_recete_dogrula(p.v);
   }],
   ["reaplus_electron_fuses", "Read Electron fuse wire bytes after the fuse sentinel. Does not launch Electron.", P, (a) => reaplus_electron_fuses(a.path)],
   ["reaplus_electron_ipc", "Extract static IPC channels from Electron source text (offline, no execution).", z.object({ text: z.string().min(1), dosya: z.string().optional() }), (a) => reaplus_electron_ipc(a.text, a.dosya)],
-  ["reaplus_electron_window", "Classify BrowserWindow option keys and flag unsafe webPreferences. Does not open a window.", J, (a) => reaplus_electron_window(a.text)],
+  ["reaplus_electron_window", "Classify BrowserWindow option keys and flag unsafe webPreferences. Does not open a window.", jm("BrowserWindow options as a JSON object"), (a) => reaplus_electron_window(a.text)],
   ["reaplus_apk_splits", "Read split APK roles and zip entry counts from a directory. Does not run apktool.", P, (a) => reaplus_apk_splits(a.path)],
   ["reaplus_adb_pull", "Run adb pull into a local file (REA_ADB_BIN or adb on PATH).", z.object({ remote: z.string().min(1), out: z.string().min(1), seri: z.string().min(1).optional() }), (a) => reaplus_adb_pull(a.remote, a.out, a.seri)],
   ["reaplus_sqlite_snapshot", "Read the SQLite header, tables, full schema (columns/indexes/views/triggers via node:sqlite), and row counts read-only.", P, (a) => reaplus_sqlite_snapshot(a.path)],
