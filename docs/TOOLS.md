@@ -6,7 +6,7 @@
 
 ## Summary
 
-- Server: `rea-plus` 0.25.1
+- Server: `rea-plus` 0.26.0
 - Total tools: 296
 - Total resources: 2
 - Total prompts: 7
@@ -2106,12 +2106,14 @@ Summarize a Windows minidump of any size via reaplus-mem: modules, thread and re
 
 ### `reaplus_mem_dump_scan`
 
-Search the memory saved in a Windows minidump for a byte pattern with ?? wildcards.
+Search the memory saved in a Windows minidump for a byte pattern with ?? wildcards, or a typed value (value + type).
 
 - Input fields:
   - `limit` (integer, optional)
   - `path` (string, required)
-  - `pattern` (string, required)
+  - `pattern` (string, optional)
+  - `type` (enum, optional)
+  - `value` (number | string, optional)
 - outputSchema: present (fields: `matches`, `ok`, `truncated`)
 - annotations: present (destructiveHint=false, idempotentHint=true, openWorldHint=false, readOnlyHint=true)
 
@@ -2139,13 +2141,15 @@ Find pointer chains leading to an address in a live process.
 
 ### `reaplus_mem_read`
 
-Read up to 64 KiB of a live process as hex via reaplus-mem.
+Read up to 64 KiB of a live process via reaplus-mem, as hex or (as: strings) as its ASCII/UTF-16 strings.
 
 - Input fields:
   - `address` (string, required)
+  - `as` (enum, optional)
   - `length` (integer, required)
+  - `min_len` (integer, optional)
   - `pid` (integer, required)
-- outputSchema: present (fields: `address`, `hex`, `length`, `ok`)
+- outputSchema: present (fields: `address`, `hex`, `length`, `ok`, `strings`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 
 ### `reaplus_mem_regions`
@@ -2159,13 +2163,17 @@ List the committed memory regions of a live process (base, size, protection, typ
 
 ### `reaplus_mem_scan`
 
-Search a live process for a byte pattern with ?? wildcards; 'protect' keeps regions having those r/w/x rights.
+Search a live process for a byte pattern with ?? wildcards, or a typed value (value + type). 'protect' keeps regions with those r/w/x rights, 'module' searches one module, 'addresses' re-checks earlier hits.
 
 - Input fields:
+  - `addresses` (string[], optional)
   - `limit` (integer, optional)
-  - `pattern` (string, required)
+  - `module` (string, optional)
+  - `pattern` (string, optional)
   - `pid` (integer, required)
   - `protect` (string, optional)
+  - `type` (enum, optional)
+  - `value` (number | string, optional)
 - outputSchema: present (fields: `matches`, `ok`, `scanned_bytes`, `skipped_bytes`, `truncated`)
 - annotations: present (openWorldHint=true, readOnlyHint=false)
 

@@ -8,7 +8,7 @@
 
 ## Özet
 
-- Sunucu: `rea-plus` 0.25.1
+- Sunucu: `rea-plus` 0.26.0
 - Toplam araç: 296
 - Toplam resource: 2
 - Toplam prompt: 7

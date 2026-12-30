@@ -6,7 +6,7 @@
 
 ## Summary
 
-- Server: `rea-plus` 0.25.1
+- Server: `rea-plus` 0.26.0
 - Total tools: 296
 - Total resources: 2
 - Total prompts: 7

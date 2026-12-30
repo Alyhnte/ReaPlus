@@ -26,6 +26,7 @@
 <h1 id="changelog--rea-plus">Changelog — rea-plus</h1>
 <p>All notable changes are kept in this file. Format: Keep a Changelog + SemVer.</p>
 <h2 id="unreleased">[Unreleased]</h2>
+<h2 id="0260---2026-12-30">[0.26.0] - 2026-12-30</h2>
 <ul><li><strong>Breaking:</strong> every tool previously named <code>rea_*</code> is now <code>reaplus_*</code> (update client allow-lists and saved prompts).</li><li>The memory program is now <code>reaplus-mem</code>; it gained typed value search, a module filter, re-checking of earlier hits and string extraction.</li></ul>
 <h3 id="added">Added</h3>
 <ul><li>Eight memory tools backed by the <code>reaplus-mem</code> Rust program (Windows), <code>288 → 296</code>: <code>reaplus_mem_regions</code>, <code>reaplus_mem_modules</code>, <code>reaplus_mem_read</code>, <code>reaplus_mem_scan</code>, <code>reaplus_mem_pointers</code>, <code>reaplus_mem_write</code>, <code>reaplus_mem_dump_info</code>, <code>reaplus_mem_dump_scan</code>.</li><li><code>reaplus_mem_write</code> is destructive, needs <code>onay: true</code> and refuses system processes and the server itself; no memory tool is offered over HTTP without a token.</li><li><code>reaplus_minidump_inspect</code> adds the whole-file modules, threads and regions as <code>details.rust</code> when the binary is present.</li><li>The binary is not packaged yet: build it with <code>cargo build --release</code> in <code>rust/reaplus-mem</code>, or set <code>REA_MEM_PATH</code>.</li></ul>

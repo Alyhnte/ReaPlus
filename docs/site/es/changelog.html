@@ -27,6 +27,7 @@
 <p>Todos los cambios notables se guardan en este archivo. Formato: Keep a Changelog + SemVer.
 All notable changes are documented here (resumen en español + English detail).</p>
 <h2 id="unreleased">[Unreleased]</h2>
+<h2 id="0260---2026-12-30">[0.26.0] - 2026-12-30</h2>
 <ul><li><strong>Breaking:</strong> every tool previously named <code>rea_*</code> is now <code>reaplus_*</code> (update client allow-lists and saved prompts).</li><li>The memory program is now <code>reaplus-mem</code>; it gained typed value search, a module filter, re-checking of earlier hits and string extraction.</li></ul>
 <h3 id="añadido">Añadido</h3>
 <ul><li>Ocho herramientas de memoria basadas en el programa Rust <code>reaplus-mem</code> (Windows), <code>288 → 296</code>: <code>reaplus_mem_regions</code>, <code>reaplus_mem_modules</code>, <code>reaplus_mem_read</code>, <code>reaplus_mem_scan</code>, <code>reaplus_mem_pointers</code>, <code>reaplus_mem_write</code>, <code>reaplus_mem_dump_info</code>, <code>reaplus_mem_dump_scan</code>.</li><li><code>reaplus_mem_write</code> es destructiva, exige <code>onay: true</code> y rechaza los procesos del sistema y el propio servidor; sin token, HTTP no ofrece ninguna herramienta de memoria.</li><li>Si el binario está presente, <code>reaplus_minidump_inspect</code> añade módulos, hilos y regiones del archivo completo en <code>details.rust</code>.</li><li>El binario aún no va en el paquete: compílelo con <code>cargo build --release</code> en <code>rust/reaplus-mem</code> o defina <code>REA_MEM_PATH</code>.</li></ul>
