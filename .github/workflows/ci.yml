@@ -40,3 +40,22 @@ jobs:
 
       - name: Şema bütçesi (schema-budget, deterministik; 200KB liste / 110KB şema / 600B ort)
         run: node --test tests/schema-budget.test.mjs
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: cargo test
+        run: for c in rust/*/; do cargo test --manifest-path "$c/Cargo.toml" || exit 1; done
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

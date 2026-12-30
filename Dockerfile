@@ -1,6 +1,6 @@
 # rea-plus MCP sunucusu: varsayilan stdio, HTTP icin argumanla acilir.
 #   stdio : docker run -i --rm ghcr.io/alyhnte/reaplus
-#   http  : docker run -p 3848:3848 ghcr.io/alyhnte/reaplus --transport http --port 3848 --host 0.0.0.0
+#   http  : docker run -p 3848:3848 -e MCP_ALLOWED_HOSTS=localhost,127.0.0.1 -e DBG_BRIDGE_TOKEN=... ghcr.io/alyhnte/reaplus --transport http --port 3848 --host 0.0.0.0
 # Not: x64dbg/cdb gibi Windows debugger motorlari container'da capability_unsupported doner;
 # statik analiz + CLI + HTTP yuzeyi calisir. Token icin: -e DBG_BRIDGE_TOKEN=...
 

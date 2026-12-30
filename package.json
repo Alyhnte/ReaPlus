@@ -21,7 +21,6 @@
     "prepublishOnly": "npm run build",
     "test": "node scripts/run-tests.mjs",
     "test:live": "node scripts/run-tests.mjs --live",
-    "test:golden": "node ../conduit/tests/run_golden.mjs",
     "test:e2e": "node tests/e2e.http.mjs",
     "typecheck": "tsc --noEmit"
   },

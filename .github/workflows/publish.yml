@@ -119,7 +119,9 @@ jobs:
 
       - name: mcp-publisher kur
         run: |
-          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          curl -fsSL -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.60/mcp-publisher_linux_amd64.tar.gz"
+          echo "57abee449b92317ba0905b66983af95df35770207fb7a3c2446586f7845ecf52  mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf mcp-publisher.tar.gz mcp-publisher
 
       - name: server.json dogrula
         run: ./mcp-publisher validate

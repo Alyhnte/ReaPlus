@@ -135,8 +135,8 @@ export async function rea_frida_step(pid: number, adres?: string | number): Prom
       `rpc.exports={async adim(h){`, `const m=Process.findModuleByName("kernel32.dll");`,
       `const taban=h?ptr(h):m.getExportByName("GetTickCount");`, `let ins; try{ins=Instruction.parse(taban);}catch(e){return{slot:false,adim:String(e)};}`,
       `const ileri=String(ins.next); let vurdu=false;`, `let d=null; try{d=Interceptor.attach(ins.next,{onEnter(){vurdu=true; try{d.detach();}catch(e){}}});}catch(e){return{slot:false,adim:String(e)};}`,
-      `try{const f=new NativeFunction(m.getExportByName("GetTickCount"),"uint32",[]); f();}catch(e){}`,
-      `await new Promise(r=>setTimeout(r,600)); try{d.detach();}catch(e){}`, `return{slot:true,adres:String(taban),sonraki:ileri,vurdu};}};`,
+      `const t0=Date.now(); while(Date.now()-t0<5000&&!vurdu){await new Promise(r=>setTimeout(r,100));}`,
+      `try{d.detach();}catch(e){}`, `return{slot:true,adres:String(taban),sonraki:ileri,vurdu};}};`,
     ].join("\n");
     betik = await oturum.createScript(kay);
     await betik.load();
@@ -154,6 +154,8 @@ export async function rea_frida_step(pid: number, adres?: string | number): Prom
   return sonuçla(sonuç, cleanup_error, "step sonuç üretilemedi");
 }
 // Koşullu bp: hw bp yerine Interceptor + hitte regs oku + agentta koşul + tutmazsa continue.
+// Hedef fonksiyon çağrılmaz; yalnız hedefin kendi çağrıları 5 sn izlenir.
+// DİKKAT: kosulJs hedef süreçte JavaScript olarak çalıştırılır (tam Frida yetkisi).
 export async function rea_frida_cond(pid: number, adres: string | number, kosulJs: string, maxHit = 50): Promise<FridaPlusSonuç> {
   if (pidKotu(pid) || adres === undefined || adres === "") return destekYok("geçersiz pid/adres");
   let oturum: FridaSession | null = null;
@@ -167,7 +169,6 @@ export async function rea_frida_cond(pid: number, adres: string | number, kosulJ
       `rpc.exports={async kosul(aStr,kosul,sinir){`, `const a=ptr(aStr); let hit=0, tuttu=false;`,
       `const d=Interceptor.attach(a,{onEnter:function(){hit++; try{const r={}; const c=this.context; for(const k in c){try{r[k]=String(c[k]);}catch(e){}}`,
       `let v=false; try{v=!!new Function("regs","return ("+kosul+");")(r);}catch(e){v=false;} if(v){tuttu=true;}}catch(e){}}});`,
-      `try{const f=new NativeFunction(a,"uint32",[]); for(let i=0;i<3&&!tuttu;i++){try{f();}catch(e){}}}catch(e){}`,
       `const t0=Date.now(); while(Date.now()-t0<5000&&hit<sinir&&!tuttu){await new Promise(r=>setTimeout(r,100));}`,
       `try{d.detach();}catch(e){} return{tuttu,hitSayisi:hit};}};`,
     ].join("\n");
@@ -193,10 +194,8 @@ export async function rea_frida_stalker(pid: number, tid?: number, sure_ms = 200
     const dev = await yarista(aygıtAl(), __fridaPlusTestHooks.attachTimeoutMs ?? AJAN_SURE);
     oturum = await baglan(dev, pid);
     const kay = [
-      `rpc.exports={async izle(tidMs,sure){`, `const cagrilar=[]; const hedefTid=tidMs?Number(tidMs):Process.getCurrentThreadId();`,
+      `rpc.exports={async izle(tidMs,sure){`, `const cagrilar=[]; const hedefTid=tidMs?Number(tidMs):Process.enumerateThreads()[0].id;`,
       `Stalker.follow(hedefTid,{events:{call:true},onReceive(ev){try{const ps=Stalker.parse(ev); for(const p of ps){if(p[0]==="call")cagrilar.push(String(p[2]));}}catch(e){}}});`,
-      `try{const m=Process.findModuleByName("kernel32.dll"); const f=new NativeFunction(m.getExportByName("GetTickCount"),"uint32",[]);`,
-      `for(let i=0;i<40;i++){try{f();}catch(e){}}}catch(e){}`,
       `await new Promise(r=>setTimeout(r,Number(sure))); Stalker.unfollow(hedefTid); Stalker.flush();`,
       `await new Promise(r=>setTimeout(r,200)); return{cagrilar:cagrilar.slice(0,200),sayi:cagrilar.length};}};`,
     ].join("\n");

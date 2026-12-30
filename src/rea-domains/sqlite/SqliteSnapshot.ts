@@ -332,18 +332,23 @@ export function rea_sqlite_query(yol: string, sql: string, limit = 100) {
   let db: InstanceType<NodeSqliteModule["DatabaseSync"]> | null = null;
   try {
     db = new sqlite.DatabaseSync(yol, { readOnly: true });
-    const rawRows = db.prepare(cleaned).all();
+    const stmt = db.prepare(cleaned);
+    // iterate() yoksa (eski Node 22) all() ile aynı davranış.
+    const rawRows: Iterable<object> = "iterate" in stmt ? (stmt as unknown as { iterate(): Iterable<object> }).iterate() : (stmt as unknown as { all(): object[] }).all();
     const rows: Array<Record<string, unknown>> = [];
     let bytes = 2;
     let truncated = false;
+    let total = 0;
     for (const r of rawRows) {
-      if (rows.length >= maxRows) { truncated = true; break; }
+      total++;
+      if (truncated) continue;
+      if (rows.length >= maxRows) { truncated = true; continue; }
       const safeRow: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(r)) {
         safeRow[k] = v instanceof Uint8Array ? Buffer.from(v).toString("hex") : typeof v === "bigint" ? v.toString() : v;
       }
       const rowBytes = Buffer.byteLength(JSON.stringify(safeRow), "utf8") + 1;
-      if (bytes + rowBytes > MAX_BYTES && rows.length > 0) { truncated = true; break; }
+      if (bytes + rowBytes > MAX_BYTES && rows.length > 0) { truncated = true; continue; }
       bytes += rowBytes;
       rows.push(safeRow);
     }
@@ -353,7 +358,7 @@ export function rea_sqlite_query(yol: string, sql: string, limit = 100) {
       summary: `${rows.length} satır${truncated ? " (kesik)" : ""}`,
       details: {
         row_count: rows.length,
-        total_returned: rawRows.length,
+        total_returned: total,
         truncated,
         rows,
       },

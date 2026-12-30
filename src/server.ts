@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// rea-plus çalışır MCP sunucusu: conduit 30 + 141 rea tool = 171 (stdio/HTTP).
+// rea-plus çalışır MCP sunucusu: conduit araçları + rea_* araçları (stdio/HTTP).
 import { createHash, timingSafeEqual } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
@@ -202,7 +202,7 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
   // Process-wide session TTL: stateless HTTP creates a fresh server per request,
   // so the registry must be configured at this boundary, not inside a tool.
   registry.configureTtl(parseSessionTtlConfig(process.env).ttlMs);
-  // REA_TOOLSETS: tanimsiz/bos/all = 171 aracin tamami; bilinmeyen profil burada acik hata verir.
+  // REA_TOOLSETS: tanimsiz/bos/all = tum araclar; bilinmeyen profil burada acik hata verir.
   const toolsets = parseToolsets(process.env.REA_TOOLSETS);
   // Tokensiz HTTP: toolset kumesi allowlist ile kesisir; aksi halde toolset sonucu aynendir.
   const allowedTools = httpReadOnlyAllowed(toolsets.allowedTools, options.readOnlyOnly === true);
@@ -215,7 +215,7 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
   // Filtre + audit + conduit metadata yalniz bilesim kokundedir: conduit/rea kayit dosyalarina dokunulmaz, SDK this baglami korunur.
   // Oturum kuyrugu en distadir: etkinse (REA_SESSION_QUEUE=1) session_id'li
   // araclari FIFO'ya alir ve status aracini filtrenin disinda her zaman gorunur
-  // kilar; devre disiyken kayit ve davranis birebir korunur (171 arac).
+  // kilar; devre disiyken kayit ve davranis birebir korunur (tum araclar).
   registerWithSessionQueue(server, () => {
   registerWithToolsetFilter(server, allowedTools, () => {
     registerWithAudit(server, auditLogger, transport, () => {
@@ -225,7 +225,7 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
       registerWithConduitSurface(server, () => registerTools(server)); // conduit 30 araç (isimler dondurulmuş)
       registerReaTools(server);
     });
-  }); // 141 rea aracı (merkezi gerçek kayıt)
+  }); // rea_* araçları (merkezi gerçek kayıt)
   });
   const updateChecker = createUpdateChecker(REA_PLUS_VERSION, { env: process.env });
   registerResourcesPrompts(server, { name: REA_PLUS_NAME, version: REA_PLUS_VERSION, getUpdateStatus: () => updateChecker.getStatus() }); // 2 resource + 7 prompt
