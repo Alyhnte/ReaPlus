@@ -6,7 +6,7 @@
 
 ## Resumen
 
-- Servidor: `rea-plus` 0.25.0
+- Servidor: `rea-plus` 0.25.1
 - Herramientas totales: 288
 - Recursos totales: 2
 - Prompts totales: 7

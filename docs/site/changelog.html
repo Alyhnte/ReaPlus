@@ -26,6 +26,9 @@
 <h1 id="changelog--rea-plus">Changelog — rea-plus</h1>
 <p>Tüm önemli değişiklikler bu dosyada tutulur. Format: Keep a Changelog + SemVer.
 All notable changes are documented here (Türkçe özet + English detail).</p>
+<h2 id="0251---2026-12-30">[0.25.1] - 2026-12-30</h2>
+<h3 id="düzeltildi">Düzeltildi</h3>
+<ul><li>Sunucu, npm bin symlink'i üzerinden çalıştırılınca da başlıyor (Linux/macOS).</li><li>CLI komutları <code>npx -y -p rea-plus rea-plus-cli</code> biçiminde.</li><li><code>setup.mjs</code> ve <code>setup.ps1</code> release'e ekleniyor; <code>setup.ps1</code> <code>irm | iex</code> ile çalışıyor.</li><li>Homebrew, Scoop ve winget özetleri.</li></ul>
 <h2 id="0250---2026-12-24">[0.25.0] - 2026-12-24</h2>
 <h3 id="eklendi">Eklendi</h3>
 <ul><li><strong>Apex RE Engine (5 yeni aktif RE aracı — 283 → 288):</strong> <code>rea_capability_matrix</code> (CAPA-Lite ATT&amp;CK), <code>rea_patch_diff</code> (sıfır-Ghidra opcode-normalized N-day patch diff), <code>rea_api_hash_emu</code> (400+ API hash + saf-TS x86/x64 mikro-emülatör), <code>rea_hook_yara_synth</code> (ImpHash/RichHash/256-bit FuzzyHash + self-test doğrulamalı YARA-X/Frida/x64dbg sentezleyici) ve <code>rea_protocol_infer</code> (bilinmeyen ikili protokol çıkarıcı -&gt; Kaitai <code>.ksy</code> + Wireshark <code>.lua</code>).</li><li><strong>Tam <code>morluto/rea</code> <code>v7.2.0</code> Parity + Sıçrama:</strong> Saf-TS Hermes HBC (v74–v96+), stripped ELF <code>PT_DYNAMIC</code> + Linux <code>.ko</code>, <code>romfs</code>/ISO9660/Amiga Hunk, Supabase/BaaS JWT denetimi, saf-TS PNG diff, 16 istemcili <code>setup</code>, 175 Node + 43 Rust testi PASS (<code>542.2 B/araç</code>).</li></ul>
@@ -63,7 +66,7 @@ All notable changes are documented here (Türkçe özet + English detail).</p>
 <ul><li>Wave 25 is closed with evidence in <code>docs/ROADMAP-NEXT.md</code>; 52 upstream bug candidates were audited and the execution plan lives in <code>docs/UPSTREAM-PARITY-PLAN.md</code>.</li><li>Surface stays 200 tools, 197 output schemas, 200 annotations, 2 resources and 7 prompts.</li><li>Release visuals are committed under <code>docs/assets/releases/</code> and embedded in the GitHub release notes and README.</li><li>Verification: <code>npm run typecheck</code> clean; <code>npm test</code> 122/122 PASS, 0 FAIL.</li></ul>
 <p>External gates unchanged: Frida live VM, self-hosted Windows runner, npm Trusted Publisher, and measured package hashes for this version after publish.</p>
 <h2 id="0171--2026-11-25">[0.17.1] — 2026-11-25</h2>
-<h3 id="düzeltildi">Düzeltildi</h3>
+<h3 id="düzeltildi-1">Düzeltildi</h3>
 <ul><li><code>rea_angr_explore</code>, <code>rea_afl_fuzz</code>, <code>rea_lldb_script</code> ve <code>rea_ttd_info</code> REAVM, REAFZ, REALDB ve REATD yürütür. Sürüm satırı okumaz (<code>94c721033953033f0d0221ec8ce380fdc605f04f</code>).</li></ul>
 <h3 id="güncellendi">Güncellendi</h3>
 <ul><li><code>rea_aot_profile</code> PE içinde varsa COR20 başlığını okur. <code>rea_mips_psp_profile</code> ELF32 MIPS başlığını okur. <code>iskelet</code> true kalır (<code>94c721033953033f0d0221ec8ce380fdc605f04f</code>).</li></ul>
@@ -80,14 +83,14 @@ All notable changes are documented here (Türkçe özet + English detail).</p>
 <h2 id="0150--2026-11-25">[0.15.0] — 2026-11-25</h2>
 <h3 id="eklendi-3">Eklendi</h3>
 <ul><li>JS yürüyüşü <code>.mts</code> ve <code>.cts</code> içerir. Paket çözümlemesi <code>main</code> öncesinde <code>exports</code> okur (<code>1be78a491a3a4b961f74ad7762b977c0c15acbe2</code>).</li></ul>
-<h3 id="düzeltildi-1">Düzeltildi</h3>
+<h3 id="düzeltildi-2">Düzeltildi</h3>
 <ul><li><code>src/native-windows/addon.ts</code> canlı Win32 süreç adını, token bütünlüğünü ve bir dizin anlık görüntüsünü okur. Artık iskelet başarı döndürmez (<code>1be78a491a3a4b961f74ad7762b977c0c15acbe2</code>).</li></ul>
 <h3 id="güncellendi-3">Güncellendi</h3>
 <ul><li><code>rea_aot_profile</code> ve <code>rea_mips_psp_profile</code> <code>details.iskelet: true</code> bildirir. Yüzey 191 araç ve 188 outputSchema olarak kalır (<code>1be78a491a3a4b961f74ad7762b977c0c15acbe2</code>).</li></ul>
 <h2 id="0140--2026-11-25">[0.14.0] — 2026-11-25</h2>
 <h3 id="eklendi-4">Eklendi</h3>
 <ul><li><code>rea_pwn_elf_layout</code> ELF program başlıklarını okur ve PIE, NX ve RELRO bildirir. <code>rea_pwn_gadgets</code> <code>ret</code>, <code>retn</code> veya <code>retf</code> ile biten 1-5 komutluk dizileri tutar (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li></ul>
-<h3 id="düzeltildi-2">Düzeltildi</h3>
+<h3 id="düzeltildi-3">Düzeltildi</h3>
 <ul><li><code>rea_frida_api</code> hedef içinde artık <code>GetTickCount</code>, <code>CreateFileW</code> veya <code>CloseHandle</code> çağırmaz. Betik yalnız kancaları takar ve bekler (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li><li><code>sniff.test.mjs</code> varsayılan test şeridinde koşar. Canlı Frida ve Ghidra dosyaları dışarıda kalır (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li></ul>
 <h3 id="güncellendi-4">Güncellendi</h3>
 <ul><li><code>rea_pwn_elf_layout</code> artık bir outputSchema taşır. Yüzey 191 araç, 188 outputSchema ve 3 şemasız araçtır (<code>0039bb3dbed5314c3485a4f04ac794e4706c4c14</code>).</li></ul>

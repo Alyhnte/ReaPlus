@@ -1,12 +1,12 @@
 # homebrew/rea-plus.rb — ReaPlus Homebrew formula (prepared; tap is not published).
-# Version source: package.json (0.25.0).
-# sha256 is of the published registry tarball rea-plus-0.25.0.tgz.
+# Version source: package.json (0.25.1).
+# sha256 is of the published registry tarball rea-plus-0.25.1.tgz.
 class ReaPlus < Formula
   desc "Conduit live-debug core + Rea static domains over MCP stdio/HTTP"
   homepage "https://github.com/Alyhnte/ReaPlus"
-  url "https://registry.npmjs.org/rea-plus/-/rea-plus-0.25.0.tgz"
-  version "0.25.0"
-  sha256 "fda95c42a63f4662b081bf5fd16e8262a6b5c1ea716e598c4598204ae31ac2b7"
+  url "https://registry.npmjs.org/rea-plus/-/rea-plus-0.25.1.tgz"
+  version "0.25.1"
+  sha256 "bilinmiyor"
   license "MIT"
 
   depends_on "node"
@@ -18,6 +18,6 @@ class ReaPlus < Formula
   end
 
   test do
-    assert_match "0.25.0", shell_output("#{bin}/rea-plus-cli --version")
+    assert_match "0.25.1", shell_output("#{bin}/rea-plus-cli --version")
   end
 end

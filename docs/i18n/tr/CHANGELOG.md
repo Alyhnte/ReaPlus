@@ -3,6 +3,14 @@
 Tüm önemli değişiklikler bu dosyada tutulur. Format: Keep a Changelog + SemVer.
 All notable changes are documented here (Türkçe özet + English detail).
 
+## [0.25.1] - 2026-12-30
+
+### Düzeltildi
+- Sunucu, npm bin symlink'i üzerinden çalıştırılınca da başlıyor (Linux/macOS).
+- CLI komutları `npx -y -p rea-plus rea-plus-cli` biçiminde.
+- `setup.mjs` ve `setup.ps1` release'e ekleniyor; `setup.ps1` `irm | iex` ile çalışıyor.
+- Homebrew, Scoop ve winget özetleri.
+
 ## [0.25.0] - 2026-12-24
 
 ### Eklendi

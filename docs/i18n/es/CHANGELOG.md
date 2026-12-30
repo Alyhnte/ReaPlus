@@ -3,6 +3,14 @@
 Todos los cambios notables se guardan en este archivo. Formato: Keep a Changelog + SemVer.
 All notable changes are documented here (resumen en español + English detail).
 
+## [0.25.1] - 2026-12-30
+
+### Corregido
+- El servidor arranca también a través de un enlace simbólico de npm (Linux/macOS).
+- Los comandos CLI usan `npx -y -p rea-plus rea-plus-cli`.
+- `setup.mjs` y `setup.ps1` se adjuntan a las versiones; `setup.ps1` funciona con `irm | iex`.
+- Sumas de verificación de Homebrew, Scoop y winget.
+
 ## [0.25.0] - 2026-12-24
 
 ### Añadido

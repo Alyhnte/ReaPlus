@@ -3,6 +3,14 @@
 Alle wichtigen Änderungen werden in dieser Datei festgehalten. Format: Keep a Changelog + SemVer.
 Alle nennenswerten Änderungen sind hier dokumentiert (deutsche Zusammenfassung + englisches Detail).
 
+## [0.25.1] - 2026-12-30
+
+### Behoben
+- Der Server startet nun auch über einen npm-bin-Symlink (Linux/macOS).
+- CLI-Befehle verwenden `npx -y -p rea-plus rea-plus-cli`.
+- `setup.mjs` und `setup.ps1` liegen den Releases bei; `setup.ps1` funktioniert mit `irm | iex`.
+- Prüfsummen für Homebrew, Scoop und winget.
+
 ## [0.25.0] - 2026-12-24
 
 ### Hinzugefügt

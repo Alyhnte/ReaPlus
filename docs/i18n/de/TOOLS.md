@@ -6,7 +6,7 @@
 
 ## Zusammenfassung
 
-- Server: `rea-plus` 0.25.0
+- Server: `rea-plus` 0.25.1
 - Werkzeuge gesamt: 288
 - Ressourcen gesamt: 2
 - Prompts gesamt: 7

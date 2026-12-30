@@ -35,7 +35,7 @@ Point your agent at a binary, mobile app, firmware image, or live Windows/Linux 
 
 ## ⚡ Quick Start
 
-Requires **Node.js 20+**. Run `rea-plus@0.25.0` — **MoE-MCP (`8 Shared Experts / 7.3 KB`) + Zero-Loss Spillover are ON by default**, with all **288 tools** reachable on-demand:
+Requires **Node.js 20+**. Run `rea-plus@0.25.1` — **MoE-MCP (`8 Shared Experts / 7.3 KB`) + Zero-Loss Spillover are ON by default**, with all **288 tools** reachable on-demand:
 
 ```bash
 npx -y rea-plus
