@@ -2,7 +2,7 @@
 
 **Status: PENDING-OPERATOR** (no result recorded yet)
 
-Exit criterion (from `docs/UPSTREAM-PARITY-PLAN.md`): a green Windows CI job;
+Exit criterion: a green Windows CI job;
 Frida stays off that runner until G1 is explicit.
 
 ## Operator steps

@@ -1,7 +1,6 @@
 # ROADMAP — ReaPlus roadmap
 
 > Status: v1.0.0. 328 MCP tools (33 conduit + 295 `reaplus_*`), 326 `outputSchema`s, 328 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.7 KB), Zero-Loss Artifact Spillover (`reaplus_artifact_query`), and 25+ scenario `reaplus_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
-> Upstream parity audit: 52 candidates against `rea-agents-7.0.0` ([`BUG-PARITY-7.md`](BUG-PARITY-7.md)); execution order is in [`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 
@@ -73,7 +72,7 @@ The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence i
 ---
 
 **Next, in order.** The authoritative execution order is
-[`UPSTREAM-PARITY-PLAN.md`](UPSTREAM-PARITY-PLAN.md). Wave 25 is closed. Waves 26-34
+the upstream parity plan (in git history). Wave 25 is closed. Waves 26-34
 run as ONE sequential job queue assigned to a single subagent: one job at a time,
 red test first, real test gate, written report, then the next job is handed over.
 No parallel lanes and no deferred job.

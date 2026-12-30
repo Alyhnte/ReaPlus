@@ -1,7 +1,7 @@
 # External evidence gates (G1-G4)
 
 Status of the four operator-owned evidence gates from
-`docs/UPSTREAM-PARITY-PLAN.md`, prepared in WP-34-D. Nothing in this
+the upstream parity plan, prepared in WP-34-D. Nothing in this
 directory claims a gate result that was not actually produced here.
 
 | Gate | Status | Evidence file |

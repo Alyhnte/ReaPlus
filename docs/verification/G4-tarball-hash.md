@@ -6,7 +6,7 @@ after the npm publish; the registry tarball is authoritative.** If the
 registry hash differs, update `scoop/rea-plus.json` and
 `homebrew/rea-plus.rb` to the registry value and amend this file.
 
-Exit criterion (from `docs/UPSTREAM-PARITY-PLAN.md`): real sha256 in
+Exit criterion: real sha256 in
 manifests; never a placeholder.
 
 ## Measurement record

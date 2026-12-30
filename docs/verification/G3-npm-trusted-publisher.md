@@ -2,7 +2,7 @@
 
 **Status: PENDING-OPERATOR** (no result recorded yet)
 
-Exit criterion (from `docs/UPSTREAM-PARITY-PLAN.md`): registry setting proof;
+Exit criterion: registry setting proof;
 `npm publish --provenance` is already configured in `package.json`.
 
 ## Operator steps

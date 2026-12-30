@@ -2,7 +2,7 @@
 
 **Status: PENDING-OPERATOR** (no result recorded yet)
 
-Exit criterion (from `docs/UPSTREAM-PARITY-PLAN.md`): a recorded VM result
+Exit criterion: a recorded VM result
 attached under `docs/verification/`; no attach on the authoring machine.
 
 ## Operator steps

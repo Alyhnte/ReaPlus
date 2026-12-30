@@ -123,7 +123,7 @@ and use it as a third string instead of `a`/`b`.
 3. deepen only the conflicting/suspicious functions in IDA (GUI + signatures).
 
 This order follows the repo decision that the commercial gate is gate-only:
-`docs/ARASTIRMA-TICARI-ENTEGRASYONLAR.md`.
+the commercial integrations study (in git history).
 
 ## IDA MCP note (honest boundary)
 

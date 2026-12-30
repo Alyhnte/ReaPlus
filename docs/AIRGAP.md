@@ -16,7 +16,7 @@ Current release is v0.13.0 (191 tools, 187 `outputSchema`, 191 annotations, 2 re
 | Package | Contents | Network requirement |
 |---|---|---|
 | `core` | pure TypeScript bridges | none |
-| `docs` | AIRGAP + `docs/ONERILER.md` | none |
+| `docs` | `docs/AIRGAP.md` | none |
 | `skill` | `SKILL.md` references | none |
 
 ## 3. Install (air-gap)

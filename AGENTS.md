@@ -11,13 +11,12 @@ Every ReaPlus release (`vX.Y.Z`) MUST follow the **release standard below** and 
   `<p align="center"><img alt="ReaPlus vX.Y.Z" src="https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-vX.Y.Z-cover.png" width="720"></p>`
 
 ### 2. Release Notes Structure (`docs/releases/vX.Y.Z.md`)
-Keep prose **short, crisp, and scannable** (1 concise sentence per bullet — no walls of text) in this exact order:
-1. **Cover image** (`rea-plus-vX.Y.Z-cover.png`).
-2. **1-paragraph summary** with exact surface numbers (`tools`, `outputSchema`, `annotations`, `B/tool` avg, `7.3 KB` MoE default).
-3. **3–4 punchy top-level impact bullets** with concrete metrics.
-4. `---` → **`## Highlights`** split into short numbered subsections (`### 1. ...`, `### 2. ...`) where each tool bullet uses ``- **`tool_name`:** Short, clear 1-sentence description.``
-5. `---` → **`## Install / Upgrade`** with `npx -y rea-plus@X.Y.Z`, `setup`, and `docker pull ghcr.io/alyhnte/reaplus:X.Y.Z`.
-6. **`## Verification`** with 2 bullets: Node + Rust test pass counts and surface/schema budget numbers.
+One meaningful sentence, at most one line, for each piece of work. No walls of text, no filler. In this order:
+1. **Cover image.**
+2. **One-line summary** with the tool count.
+3. Sections as needed, one bullet per item: `## Breaking changes`, `## New tools` / `## New`, `## Fixed`, `## Changed`.
+4. `## Install`.
+5. `## Not verified` when something was not tested against the real program.
 
 ### 3. Version Sync & Release Gates
 Before tagging, synchronize all carriers (`package.json`, `package-lock.json`, `server.json`, `src/server.ts`, `src/facade/createReaPlusServer.ts`, `winget/Alyhnte.ReaPlus/<ver>/`, `scoop/rea-plus.json`, `homebrew/rea-plus.rb`, `sbom.json`, `README.md`, `docs/ROADMAP.md`, `CHANGELOG.md`, `docs/TOOLS.md`, `docs/EXAMPLES.md`, 5-language `docs/i18n/`, `docs/site/`), run `npm run build`, `node scripts/generate-tool-reference.mjs`, `node scripts/site-uret.mjs`, `node scripts/sbom-uret.mjs`, and verify `npm test` + `cargo test` are 100% green.

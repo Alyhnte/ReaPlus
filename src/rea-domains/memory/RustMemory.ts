@@ -1,6 +1,6 @@
 /**
  * Bridge to the `reaplus-mem` Rust program: `reaplus-mem <command>`, one JSON request on
- * stdin, one JSON reply on stdout. See docs/RUST-BELLEK-PLANI.md.
+ * stdin, one JSON reply on stdout.
  * A missing binary or a broken reply is reported as a failure, never as success.
  */
 import { spawn } from "node:child_process";
