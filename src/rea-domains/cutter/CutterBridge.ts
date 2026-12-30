@@ -1,7 +1,9 @@
 // Cutter köprüsü: Cutter = Rizin GUI, otomasyon rizin CLI üstünden yapılır.
 // Hedef çalıştırılmaz; salt-okunur analiz komutları gömülü çalışır.
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 // Katalog/facade uyumu: reaplus_ prefix zorunlu, 6 araç.
 export const CUTTER_TOOLS = ["reaplus_cutter_funcs", "reaplus_cutter_disasm", "reaplus_cutter_xrefs", "reaplus_cutter_strings", "reaplus_cutter_decompile", "reaplus_cutter_caps"] as const;
 // Üst sınırlar: aaa takılmasın (30sn), çıktı sığsın (16MB).
@@ -27,7 +29,7 @@ function giris(hedef: string): { bin: string } | Engel {
 }
 // Tek komut: rizin -q -c "<komut>;exit" hedef, çıktı metin döner.
 function calistir(bin: string, hedef: string, komut: string): string {
-  return execFileSync(bin, ["-q", "-c", `${komut};exit`, hedef], { encoding: "utf8", timeout: ZAMAN_ASIMI, maxBuffer: MAKS_TAMPON, stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync(bin, ["-e", "scr.color=0", "-q", "-c", `${komut};exit`, hedef], { encoding: "utf8", timeout: ZAMAN_ASIMI, maxBuffer: MAKS_TAMPON, stdio: ["ignore", "pipe", "pipe"] });
 }
 // aaa günlüğündeki "[x] ..." satırlarını atlayıp geçerli JSON değerini parse eder.
 export function parseRizinJson<T>(ham: string): T {
@@ -69,14 +71,20 @@ export function reaplus_cutter_funcs(hedef: string) {
     return { ok: true as const, arac: "reaplus_cutter_funcs", hedef, fonksiyonlar: dizi.map((f) => ({ ad: f.name, offset: f.offset, boyut: f.size })) };
   } catch (e) { return hata("aflj hatası", e); }
 }
-// Disas: pdfj @ addr, ilk len op (varsayılan 50).
+// Disas: pdfj @ addr, ilk len op (varsayılan 50). Düz ad ("main") rizin'de
+// "sym.main" bayrağıdır; çözülemezse yedek ad denenir.
 export function reaplus_cutter_disasm(hedef: string, addr: string, len = 50) {
   const ak = adresKontrol(addr); if (ak) return ak;
   const g = giris(hedef); if ("neden" in g) return g;
-  try {
-    const obje = jsonAl<{ ops?: unknown[] }>(calistir(g.bin, hedef, `aaa;pdfj @ ${addr}`));
-    return { ok: true as const, arac: "reaplus_cutter_disasm", hedef, addr, ops: (Array.isArray(obje.ops) ? obje.ops : []).slice(0, len) };
-  } catch (e) { return hata("pdfj hatası", e); }
+  const adaylar = /^(0x|[0-9])/.test(addr) || addr.includes(".") ? [addr] : [addr, `sym.${addr}`, `dbg.${addr}`];
+  let son: unknown = new Error("adres bir fonksiyona çözülemedi");
+  for (const aday of adaylar) {
+    try {
+      const obje = jsonAl<{ ops?: unknown[] }>(calistir(g.bin, hedef, `aaa;pdfj @ ${aday}`));
+      if (Array.isArray(obje.ops) && obje.ops.length > 0) return { ok: true as const, arac: "reaplus_cutter_disasm", hedef, addr, ops: obje.ops.slice(0, len) };
+    } catch (e) { son = e; }
+  }
+  return hata(`pdfj hatası: "${addr}" fonksiyon olarak bulunamadı (reaplus_cutter_funcs ile adları listeleyin)`, son);
 }
 // Xref listesi: axtj @ addr.
 export function reaplus_cutter_xrefs(hedef: string, addr: string) {
@@ -87,24 +95,67 @@ export function reaplus_cutter_xrefs(hedef: string, addr: string) {
     return { ok: true as const, arac: "reaplus_cutter_xrefs", hedef, addr, xrefs: Array.isArray(dizi) ? dizi : [] };
   } catch (e) { return hata("axtj hatası", e); }
 }
-// String listesi: izj, ilk len kayıt (varsayılan 200).
-export function reaplus_cutter_strings(hedef: string, len = 200) {
+// String listesi: izj (rizin düz dizi, eski sürümler {strings:[]}), sayfalı.
+export function reaplus_cutter_strings(hedef: string, len = 200, offset = 0) {
   const g = giris(hedef); if ("neden" in g) return g;
   try {
-    const obje = jsonAl<{ strings?: unknown[] }>(calistir(g.bin, hedef, "izj"));
-    return { ok: true as const, arac: "reaplus_cutter_strings", hedef, strings: (Array.isArray(obje.strings) ? obje.strings : []).slice(0, len) };
+    const obje = jsonAl<unknown[] | { strings?: unknown[] }>(calistir(g.bin, hedef, "izj"));
+    const tumu = Array.isArray(obje) ? obje : Array.isArray(obje.strings) ? obje.strings : [];
+    const strings = tumu.slice(offset, offset + len);
+    return { ok: true as const, arac: "reaplus_cutter_strings", hedef, strings, toplam: tumu.length, offset, truncated: offset + strings.length < tumu.length };
   } catch (e) { return hata("izj hatası", e); }
 }
-// Decompile: pdc @ addr (r2dec varsa), yoksa pdf metni + not.
+// radare2 kendi içinde pdc (sözde C) taşır; rizin'de eklenti yoksa buna düşülür.
+function r2Pdc(hedef: string, addr: string): string | null {
+  const adaylar = /^(0x|[0-9])/.test(addr) || addr.includes(".") ? [addr] : [`sym.${addr}`, addr];
+  for (const bin of [process.env.REA_R2_BIN, "radare2"]) {
+    if (!bin) continue;
+    for (const aday of adaylar) {
+      try {
+        const ham = execFileSync(bin, ["-e", "scr.color=0", "-e", "bin.relocs.apply=true", "-q", "-c", `aaa;s ${aday};pdc;q`, hedef], { encoding: "utf8", timeout: ZAMAN_ASIMI, maxBuffer: MAKS_TAMPON, stdio: ["ignore", "pipe", "ignore"] });
+        // Fonksiyon yoksa pdc yalnız boş iskelet döndürür; en az bir gövde satırı şart.
+        if (ham.includes("{") && ham.trim().split("\n").length > 3) return ham.trim();
+      } catch { break; }
+    }
+  }
+  return null;
+}
+function gecerliKod(ham: string): boolean {
+  return ham.length > 0 && !/does not exist|Invalid command|Unknown command|ERROR: Usage/i.test(ham);
+}
+// Decompile: rz-ghidra (pdg) > rizin pdc > radare2 pdc > disassembly (pdf).
 export function reaplus_cutter_decompile(hedef: string, addr: string) {
   const ak = adresKontrol(addr); if (ak) return ak;
   const g = giris(hedef); if ("neden" in g) return g;
-  try { const ham = calistir(g.bin, hedef, `aaa;pdc @ ${addr}`).trim(); if (ham && !ham.includes("Invalid command")) return { ok: true as const, arac: "reaplus_cutter_decompile", hedef, addr, kaynak: "pdc", kod: ham }; }
-  catch { /* pdf yedeğine düş */ }
-  try { const yedek = calistir(g.bin, hedef, `aaa;pdf @ ${addr}`).trim(); if (!yedek) return { ok: false as const, code: "capability_unsupported" as const, neden: "pdc ve pdf boş çıktı (adres bir fonksiyona çözülememiş olabilir)" }; return { ok: true as const, arac: "reaplus_cutter_decompile", hedef, addr, kaynak: "pdf", not: "r2dec yok (pdc boş), pdf metni dönüldü", kod: yedek }; }
-  catch (e) { return hata("decompile hatası", e); }
+  const taban = { ok: true as const, arac: "reaplus_cutter_decompile", hedef, addr };
+  const hedefAd = /^(0x|[0-9])/.test(addr) || addr.includes(".") ? addr : `sym.${addr}`;
+  for (const komut of ["pdg", "pdc"] as const) {
+    try {
+      const ham = calistir(g.bin, hedef, `aaa;${komut} @ ${hedefAd}`).trim();
+      if (gecerliKod(ham)) return { ...taban, kaynak: komut, kod: ham };
+    } catch { /* sıradaki */ }
+  }
+  const r2 = r2Pdc(hedef, addr);
+  if (r2) return { ...taban, kaynak: "r2-pdc" as const, kod: r2, not: "rizin decompiler eklentisi yok; radare2 pdc sözde kodu" };
+  try {
+    const yedek = calistir(g.bin, hedef, `aaa;pdf @ ${hedefAd}`).trim();
+    if (!yedek) return { ok: false as const, code: "capability_unsupported" as const, neden: "decompiler ve pdf boş çıktı (adres bir fonksiyona çözülememiş olabilir)" };
+    return { ...taban, kaynak: "pdf" as const, not: "decompiler yok (rz-ghidra/pdc/radare2 bulunamadı): çıktı disassembly metnidir, sözde kod değil", kod: yedek };
+  } catch (e) { return hata("decompile hatası", e); }
 }
-// Yetenek: rizin sürümü + pdc var/yok (malloc hedefiyle yoklanır).
+// Yoklama hedefi: tek `ret` içeren en küçük ELF64 (gerçek dosyada gerçek çıktı aranır).
+function yoklamaElf(): Buffer {
+  const b = Buffer.alloc(0x80);
+  b.write("\x7fELF\x02\x01\x01", 0, "latin1");
+  b.writeUInt16LE(2, 16); b.writeUInt16LE(62, 18); b.writeUInt32LE(1, 20);
+  b.writeBigUInt64LE(0x400078n, 24); b.writeBigUInt64LE(0x40n, 32);
+  b.writeUInt16LE(64, 52); b.writeUInt16LE(56, 54); b.writeUInt16LE(1, 56);
+  b.writeUInt32LE(1, 0x40); b.writeUInt32LE(5, 0x44);
+  b.writeBigUInt64LE(0x400000n, 0x50); b.writeBigUInt64LE(0x80n, 0x60); b.writeBigUInt64LE(0x80n, 0x68);
+  b.set([0x55, 0x48, 0x89, 0xe5, 0x31, 0xc0, 0x5d, 0xc3], 0x78);
+  return b;
+}
+// Yetenek: rizin sürümü + hangi sözde-kod motorunun gerçekten çıktı verdiği.
 export function reaplus_cutter_caps() {
   const bin = rizinBin();
   if (!bin) return { ok: false as const, code: "capability_unsupported", neden: "rizin/riz-bin PATH'te yok (https://rizin.re)" };
@@ -114,7 +165,16 @@ export function reaplus_cutter_caps() {
   } catch (e) {
     return hata("rizin sürüm sorgusu başarısız", e);
   }
-  let pdc = false;
-  try { pdc = !calistir(bin, "malloc://32", "pdc").toLowerCase().includes("invalid"); } catch { pdc = false; }
-  return { ok: true as const, arac: "reaplus_cutter_caps", surum, pdc };
+  const dizin = mkdtempSync(join(tmpdir(), "rea-cutter-caps-"));
+  try {
+    const hedef = join(dizin, "probe.elf");
+    writeFileSync(hedef, yoklamaElf());
+    const dene = (komut: string): boolean => {
+      try { return gecerliKod(calistir(bin, hedef, `aaa;${komut} @ entry0`).trim()); } catch { return false; }
+    };
+    const pdg = dene("pdg"), pdc = dene("pdc"), r2_pdc = r2Pdc(hedef, "entry0") !== null;
+    return { ok: true as const, arac: "reaplus_cutter_caps", surum, pdc: pdg || pdc || r2_pdc, motorlar: { pdg, pdc, r2_pdc } };
+  } finally {
+    try { rmSync(dizin, { recursive: true, force: true }); } catch { /* temizlik */ }
+  }
 }

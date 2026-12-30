@@ -61,6 +61,7 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
     case "pcap_path":
     case "candidate_path":
     case "binary_path":
+    case "pdb_path":
       return "read";
     case "a":
     case "b":

@@ -14,7 +14,16 @@ export function reaplus_dos_com(yol: string): DosComSonuc {
   if (buf.length >= 2 && buf[0] === 0x4d && buf[1] === 0x5a) return { ok: false, code: "capability_unsupported", reason: "MZ var (COM değil)" };
   // COM 64K-PSP sınırını aşamaz; boş da olamaz.
   if (!buf.length || buf.length > COM_AZAMI) return { ok: false, code: "capability_unsupported", reason: "COM boyutu dışında" };
-  return { ok: true, tool: "reaplus_dos_com", summary: `COM adayı ${buf.length} bayt`, details: { boyut: buf.length, com: true } };
+  // Bilinen biçimler COM değildir.
+  const bas = buf.subarray(0, 8).toString("latin1");
+  const sihir = ["\0asm", "\x7fELF", "PK\x03\x04", "%PDF", "\x89PNG", "GIF8", "bplist", "<?xm", "<pli", "<!DO", "\xca\xfe\xba\xbe", "\xcf\xfa\xed\xfe", "\xce\xfa\xed\xfe", "dex\n", "\x1f\x8b", "\xff\xd8\xff"].find((s) => bas.startsWith(s));
+  if (sihir) return { ok: false, code: "capability_unsupported", reason: "bilinen başka bir dosya biçimi (COM değil)" };
+  // Uzantı .com değilse DOS kod izi gerekir (INT 20h/21h) ve dosya düz metin olmamalı.
+  const dosIzi = buf.includes(Buffer.from([0xcd, 0x21])) || buf.includes(Buffer.from([0xcd, 0x20]));
+  const comUzantisi = /\.com$/i.test(yol);
+  const yaziMi = buf.every((x) => x === 9 || x === 10 || x === 13 || (x >= 32 && x < 127));
+  if (!comUzantisi && (!dosIzi || yaziMi)) return { ok: false, code: "capability_unsupported", reason: ".com uzantısı ve DOS kod izi yok" };
+  return { ok: true, tool: "reaplus_dos_com", summary: `COM adayı ${buf.length} bayt`, details: { boyut: buf.length, com: true, dos_izi: dosIzi, uzanti_com: comUzantisi } };
 }
 // PSP parse: ilk baytlardan INT20/memTop/dispatcher/FCB/cmdline.
 export function reaplus_dos_psp(b64: string): DosComSonuc {

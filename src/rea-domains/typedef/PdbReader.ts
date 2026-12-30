@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import * as z from "zod/v4";
+import { pdbKimlik } from "./Msf.js";
 import { peBaslikOku, peCstr, peGuidBicim, peHamOku, peRvaCev } from "../winpe/PeReader.js";
 // Facade uyumu: reaplus_ prefix zorunlu.
 export const TYPEDEF_PDB_TOOLS = ["reaplus_pdb_yolu"] as const;
@@ -55,28 +56,24 @@ function varsayilanCache(): string {
   if (process.platform === "win32" && process.env.LOCALAPPDATA) return join(process.env.LOCALAPPDATA, "rea-plus", "symbols");
   return join(homedir(), ".cache", "rea-plus", "symbols");
 }
-// GUID+yaş LE deseni (20 bayt): PDB akışındaki kimlikle ham bayt eşleşmesi için.
-function guidYasDesen(guid: string, yas: number): Buffer | null {
+// CodeView GUID metni -> diskteki 16 bayt (ilk üç alan LE).
+function guidBayt(guid: string): Buffer | null {
   const s = guid.replace(/-/g, "");
   if (!/^[0-9a-fA-F]{32}$/.test(s)) return null;
-  const d = Buffer.alloc(20);
-  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
-  dv.setUint32(0, parseInt(s.slice(0, 8), 16), true);
-  dv.setUint16(4, parseInt(s.slice(8, 12), 16), true);
-  dv.setUint16(6, parseInt(s.slice(12, 16), 16), true);
-  for (let i = 0; i < 8; i++) dv.setUint8(8 + i, parseInt(s.slice(16 + i * 2, 18 + i * 2), 16));
-  dv.setUint32(16, yas >>> 0, true);
+  const d = Buffer.from(s, "hex");
+  d.subarray(0, 4).reverse();
+  d.subarray(4, 6).reverse();
+  d.subarray(6, 8).reverse();
   return d;
 }
-const MSF_IMZA = "Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0";
-// Bütünlük: MSF imzası + GUID+yaş deseninin ham baytlarda bulunması.
+// Bütünlük: PDB bilgi akışındaki (1) GUID eşleşir; yaş, bilgi ya da DBI
+// akışında PE'deki değere eşit ya da (PDB sonradan güncellenmişse) büyüktür.
 export function pdbButunlukKontrol(ham: Uint8Array, guid: string, yas: number): boolean {
-  if (ham.length < 64) return false;
   const b = Buffer.from(ham.buffer, ham.byteOffset, ham.byteLength);
-  if (b.subarray(0, 32).toString("latin1") !== MSF_IMZA) return false;
-  const desen = guidYasDesen(guid, yas);
-  if (!desen) return false;
-  return b.indexOf(desen) >= 0;
+  const k = pdbKimlik(b);
+  const beklenen = guidBayt(guid);
+  if (!k || !beklenen) return false;
+  return k.guid.equals(beklenen) && (k.yas >= yas || (k.dbiYas ?? 0) >= yas);
 }
 // CodeView yolu tam yol olabilir ("C:\...\x.pdb"); platform bağımsız taban ad.
 function pdbTabanAd(pdb: string): string {
@@ -117,7 +114,7 @@ export async function reaplus_pdb_indir(peYolu: string, sec: PdbIndirSecenek = {
     return { ok: true as const, arac: "reaplus_pdb_indir" as const, dosya: peYolu, pdb: bilgi.pdb, guid: bilgi.guid, yas: bilgi.yas, yol: hedef, url, cache: false as const };
   }
   if (agHatasi) return indirEngel("ag_hatasi", `PDB indirilemedi (ağ: ${agHatasi}): ${url} — sahte dosya yazılmadı`);
-  return indirEngel("butunluk_hatasi", `PDB bütünlüğü tutmadı (2 deneme): MSF imzası veya GUID+yaş deseni yok — önbelleğe yazılmadı`);
+  return indirEngel("butunluk_hatasi", `PDB bütünlüğü tutmadı (2 deneme): MSF imzası yok ya da PDB akışındaki GUID/yaş eşleşmiyor — önbelleğe yazılmadı`);
 }
 
 // --- reaplus_pdb_indir MCP kayıt taslağı (Dalga E/3: KAYIT YOK, yalnız hazırlık) ---

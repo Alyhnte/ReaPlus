@@ -3,6 +3,7 @@
 // sunucuya kaydedilir + şema doğrulanır; registerReaTools.ts'ye dokunulmaz.
 // Koş: önce `npm run build`, sonra `node --test tests/pdb-register-ready.test.mjs`.
 // Ağ yok: tüm indirme sahte fetchFn ile; corpus'a dokunulmaz (geçici PE üretilir).
+import { sahteMsfPdb } from "./helpers/msf.mjs";
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -75,14 +76,7 @@ function minimalPe({ debug = false } = {}) {
 }
 
 // Sahte MSF PDB: gerçek imza + gömülü GUID/YAS.
-function sahtePdb() {
-  const b = Buffer.alloc(4096, 0);
-  b.write("Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0", 0, "latin1");
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  guidYaz(dv, 1024, GUID);
-  dv.setUint32(1040, YAS, true);
-  return b;
-}
+const sahtePdb = () => sahteMsfPdb(GUID, YAS);
 
 function sahteSunucu(icerik) {
   let sayac = 0;

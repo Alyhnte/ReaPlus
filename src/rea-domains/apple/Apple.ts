@@ -3,6 +3,8 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { reaplus_macho_info, reaplus_macho_loads } from "./MachoBridge.js";
+import { bplistCoz, plistXml } from "./Bplist.js";
 export type ReaAppleResult =
   | { ok: true; tool: string; summary: string; details: Record<string, unknown> }
   | { ok: false; code: "capability_unsupported"; reason: string };
@@ -66,10 +68,15 @@ export function reaplus_apple_macho(yol: string): ReaAppleResult {
   const bilinen = new Set(["cffaedfe", "feedfacf", "cefaedfe", "feedface", "cafebabe", "bebafeca", "cafebabf", "bfbafeca"]);
   // Sihir tutmazsa Mach-O değildir.
   if (!bilinen.has(s)) return { ok: false, code: "capability_unsupported", reason: `Mach-O/fat sihri yok: ${s}` };
-  const txt = buf.toString("latin1");
-  const dyld = dyldBul(txt);
+  // Dylib listesi load komutlarından; komut tablosu boşsa metin taraması.
+  const komutlar = reaplus_macho_loads(yol, 256);
+  const yuklenen = komutlar.ok
+    ? [...new Set((komutlar.details.komutlar as { tur: string; yol?: string }[]).filter((k) => k.tur.endsWith("dylib") && k.tur !== "id_dylib" && k.yol).map((k) => k.yol as string))]
+    : [];
+  const dyld = yuklenen.length > 0 ? yuklenen : dyldBul(buf.toString("latin1"));
+  const dyldKaynak = yuklenen.length > 0 ? "load_commands" : "metin_taramasi";
   const fatMi = fatSihirleri.has(s);
-  return { ok: true, tool: "reaplus_apple_macho", summary: `sihir=${s}${fatMi ? " fat" : ""} dyld=${dyld.length}`, details: { sihir: s, fatMi, dyld } };
+  return { ok: true, tool: "reaplus_apple_macho", summary: `sihir=${s}${fatMi ? " fat" : ""} dyld=${dyld.length}`, details: { sihir: s, fatMi, dyld, dyldKaynak } };
 }
 // Basit plist key parse: <key>X</key><string>Y</string> eşleşmesi.
 function plistKey(txt: string, anahtar: string): string | null {
@@ -134,7 +141,12 @@ export function reaplus_apple_plist(yol: string): ReaAppleResult {
   const buf = hamOku(yol);
   // Plist dosyası yoksa kapı dışıdır.
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
-  const txt = buf.toString("utf8");
+  let txt = buf.toString("utf8");
+  const ikili = buf.subarray(0, 8).toString("latin1") === "bplist00";
+  if (ikili) {
+    try { txt = plistXml(bplistCoz(buf)); }
+    catch (e) { return { ok: false, code: "capability_unsupported", reason: `ikili plist çözülemedi: ${(e as Error).message}` }; }
+  }
   // <plist> kökü yoksa Apple plist değildir.
   if (!txt.includes("<plist")) return { ok: false, code: "capability_unsupported", reason: "plist kökü yok" };
   const subjectSha256 = createHash("sha256").update(buf).digest("hex");
@@ -157,6 +169,7 @@ export function reaplus_apple_plist(yol: string): ReaAppleResult {
     summary: `bundle=${bundleId ?? "?"}${carplay.detected ? ` carplay(video=${carplay.video_capable})` : ""}`,
     details: {
       subject: { path: yol, sha256: subjectSha256, bytes: buf.length },
+      bicim: ikili ? "binary" : "xml",
       subject_sha256: subjectSha256,
       bundleId,
       executable: exec,
@@ -177,11 +190,35 @@ export function reaplus_apple_bundle(dizin: string): ReaAppleResult {
   const plist = adayPlist.find((p) => existsSync(p)) ?? null;
   const macos = existsSync(join(dizin, "Contents", "MacOS"));
   const fwDir = join(dizin, "Contents", "Frameworks");
+  const iosFw = join(dizin, "Frameworks");
   // Frameworks varsa dylib/framework say, yoksa 0 kabul et.
   let frameworks = 0;
-  try { frameworks = existsSync(fwDir) ? readdirSync(fwDir).length : 0; } catch { frameworks = 0; }
-  // Hiç bundle belirtisi yoksa kapı dışıdır.
-  if (!plist && !macos && !kok.some((k) => k.endsWith(".app") || k === "Contents"))
+  try { frameworks = existsSync(fwDir) ? readdirSync(fwDir).length : existsSync(iosFw) ? readdirSync(iosFw).length : 0; } catch { frameworks = 0; }
+  const bilgi = plist ? reaplus_apple_plist(plist) : null;
+  const anahtarlar = bilgi?.ok ? (bilgi.details as { bundleId: string | null; executable: string | null; anahtarTipleri: Record<string, { deger: string }> }) : null;
+  // Info.plist tek başına yetmez: paket uzantısı, Contents/MacOS ya da CFBundle anahtarı gerekir.
+  const paketAdi = /\.(app|framework|bundle|appex|xpc|kext|plugin)[\\/]?$/i.test(dizin);
+  if (!macos && !paketAdi && !anahtarlar?.bundleId && !kok.some((k) => k.endsWith(".app") || k === "Contents"))
     return { ok: false, code: "capability_unsupported", reason: "bundle anatomisi yok" };
-  return { ok: true, tool: "reaplus_apple_bundle", summary: `macos=${macos} fw=${frameworks}`, details: { macos, frameworks, plist, kok: kok.length } };
+  let anaIkili: { yol: string; mimariler: string[]; filetype: string | null } | null = null;
+  const exe = anahtarlar?.executable;
+  if (exe && !/[\\/]/.test(exe)) {
+    const aday = [join(dizin, "Contents", "MacOS", exe), join(dizin, exe)].find((p) => existsSync(p));
+    if (aday) {
+      const r = reaplus_macho_info(aday);
+      const d = r.ok ? (r.details as { arch?: string; filetype_ad?: string; mimariler?: { arch: string }[] }) : null;
+      anaIkili = { yol: aday, mimariler: d?.mimariler?.map((m) => m.arch) ?? (d?.arch ? [d.arch] : []), filetype: d?.filetype_ad ?? null };
+    }
+  }
+  const tipler = anahtarlar?.anahtarTipleri ?? {};
+  return {
+    ok: true, tool: "reaplus_apple_bundle",
+    summary: `macos=${macos} fw=${frameworks}${anaIkili ? ` arch=${anaIkili.mimariler.join(",")}` : ""}`,
+    details: {
+      macos, frameworks, plist, kok: kok.length,
+      bundleId: anahtarlar?.bundleId ?? null, executable: exe ?? null,
+      surum: tipler.CFBundleShortVersionString?.deger ?? tipler.CFBundleVersion?.deger ?? null,
+      minimumOS: tipler.MinimumOSVersion?.deger ?? null, anaIkili,
+    },
+  };
 }

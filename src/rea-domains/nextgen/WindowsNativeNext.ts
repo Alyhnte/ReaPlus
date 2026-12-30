@@ -348,7 +348,7 @@ export function reaplus_packer_identify(yol: string) {
     add("Inno Setup", "installer", "high", ["Inno Setup signature"], "Unpack with innoextract before static analysis");
   }
   if (buf.includes(Buffer.from([0x4d, 0x45, 0x49, 0x0c, 0x0b, 0x0a, 0x0b, 0x0e]))) {
-    add("PyInstaller", "bundler", "high", ["MEI CArchive cookie"], "Run reaplus_wheel_inspect for PyInstaller TOC");
+    add("PyInstaller", "bundler", "high", ["MEI CArchive cookie"], "Run reaplus_pyinstaller_extract");
   }
   if (txt.includes("NUITKA_ONEFILE_PARENT") || txt.includes("__nuitka_version__") || txt.includes("nuitka_onefile")) {
     add("Nuitka", "bundler", "high", ["Nuitka onefile/runtime marker"], "Run reaplus_legacy_native_inspect");

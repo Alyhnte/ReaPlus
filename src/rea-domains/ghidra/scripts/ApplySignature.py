@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
 # ApplySignature.py: adreste fonksiyonu yeniden adlandırır, prototipi yorum
-# olarak saklar ve (varsa) setPrototype dener. args: <addr> <signature> <cikti.json>
+# olarak saklar ve (varsa) setPrototype dener. args: <girdi.json> <cikti.json>
+# girdi: {"addr": "0x..", "signature": "int f(int x)"} (kabuk kaçışı olmasın diye dosya).
 import json
 import re
 
 args = getScriptArgs()
-if len(args) < 3:
-    raise Exception("Kullanim: ApplySignature <addr> <signature> <cikti.json>")
-addr_str, signature, cikti = args[0], args[1], args[2]
+if len(args) < 2:
+    raise Exception("Kullanim: ApplySignature <girdi.json> <cikti.json>")
+girdi_path, cikti = args[0], args[1]
+with open(girdi_path, "r", encoding="utf-8") as fh:
+    girdi = json.load(fh)
+addr_str, signature = girdi["addr"], girdi["signature"]
 
 addr = toAddr(addr_str)
 if addr is None:
@@ -39,8 +43,10 @@ try:
     cmd = ApplyFunctionSignatureCmd(func.getEntryPoint(), sig_def, SourceType.USER_DEFINED)
     if cmd.applyTo(currentProgram, monitor):
         applied["prototype"] = True
-except Exception:
-    pass
+    else:
+        applied["prototype_hata"] = str(cmd.getStatusMsg())
+except Exception as e:
+    applied["prototype_hata"] = str(e)
 
 sonuc = {
     "ok": True,

@@ -182,18 +182,21 @@ export function reaplus_hopper_tara(hedef: string, desen: string, regexMi = fals
   }
   try {
     const ham = readFileSync(hedef).toString("latin1");
-    const satirlar = ham.split(/\r?\n/);
+    const satirlar = ham.split("\n");
     const kucuk = desen.toLowerCase();
-    const eslesmeler: { satir: number; offset: number; metin: string }[] = [];
-    let offset = 0;
+    // Eşleşmenin çevresi döner: uzun (ikili) satırlarda aranan metin görünür kalır.
+    const eslesmeler: { satir: number; offset: number; eslesen: string; metin: string }[] = [];
+    let bas = 0;
     for (let i = 0; i < satirlar.length; i++) {
-      const s = satirlar[i] as string;
-      const bulundu = re ? re.test(s) : s.toLowerCase().includes(kucuk);
-      if (bulundu) {
-        eslesmeler.push({ satir: i + 1, offset, metin: s.slice(0, 300) });
+      const s = (satirlar[i] as string).replace(/\r$/, "");
+      const m = re ? re.exec(s) : null;
+      const konum = re ? (m ? m.index : -1) : s.toLowerCase().indexOf(kucuk);
+      if (konum >= 0) {
+        const uzunluk = m ? m[0].length : desen.length;
+        eslesmeler.push({ satir: i + 1, offset: bas + konum, eslesen: s.slice(konum, konum + Math.min(uzunluk, 300)), metin: s.slice(Math.max(0, konum - 100), konum + Math.min(uzunluk, 300) + 100) });
         if (eslesmeler.length >= limit) break;
       }
-      offset += s.length + 1;
+      bas += (satirlar[i] as string).length + 1;
     }
     return { ok: true as const, arac: "reaplus_hopper_tara", hedef, desen, regex: regexMi, sayi: eslesmeler.length, eslesmeler };
   } catch (e) {

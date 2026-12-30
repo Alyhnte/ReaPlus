@@ -8,7 +8,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { reaplus_binary_hardening, reaplus_elf_deep } from "../binary-intel/BinaryIntel.js";
-import { peBaslikOku, reaplus_pe_imports } from "../winpe/PeReader.js";
+import { peBaslikOku, peRvaCev, reaplus_pe_imports } from "../winpe/PeReader.js";
+import { peAc, pePdata } from "../winpe/PeTablolar.js";
+import { elfBolumleri, elfFonksiyonlari } from "../binary-intel/ElfTablolar.js";
 
 export const PATCH_DIFF_TOOLS = ["reaplus_patch_diff"] as const;
 
@@ -147,15 +149,47 @@ function locateCodeRegion(buf: Buffer): { code: Buffer; baseOffset: number; arch
     const le = buf[5] === 1;
     const machine = le ? buf.readUInt16LE(18) : buf.readUInt16BE(18);
     const arch: "x86" | "arm64" = machine === 183 ? "arm64" : "x86";
-    return { code: buf.subarray(0, Math.min(buf.length, 4 * 1024 * 1024)), baseOffset: 0, arch, format: is64 ? "ELF64" : "ELF32" };
+    const format = is64 ? "ELF64" : "ELF32";
+    const metin = elfBolumleri(buf).find((s) => s.ad === ".text" && s.ofset + s.boyut <= buf.length && s.boyut > 0);
+    if (metin) return { code: buf.subarray(metin.ofset, metin.ofset + Math.min(metin.boyut, 4 * 1024 * 1024)), baseOffset: metin.ofset, arch, format };
+    return { code: buf.subarray(0, Math.min(buf.length, 4 * 1024 * 1024)), baseOffset: 0, arch, format };
   }
 
   return { code: buf.subarray(0, Math.min(buf.length, 4 * 1024 * 1024)), baseOffset: 0, arch: "x86", format: "RAW" };
 }
 
-function discoverFunctions(code: Buffer, baseOffset: number, arch: "x86" | "arm64", maxFuncs = 512): ExtractedFunc[] {
+interface Aralik { ofset: number; son: number }
+
+/** Kesin fonksiyon sınırları: PE .pdata, ELF .symtab/.dynsym STT_FUNC (dosya ofseti). */
+function bilinenSinirlar(buf: Buffer, format: string): Aralik[] {
+  if (format === "PE") {
+    const g = peAc(buf);
+    if (!g) return [];
+    const out: Aralik[] = [];
+    for (const f of pePdata(g)) {
+      const o = peRvaCev(g.b, g.dv, g.h, f.basla);
+      if (o >= 0) out.push({ ofset: o, son: o + (f.bitis - f.basla) });
+    }
+    return out;
+  }
+  if (format.startsWith("ELF")) return elfFonksiyonlari(buf).map((f) => ({ ofset: f.ofset, son: f.ofset + f.boyut }));
+  return [];
+}
+
+function discoverFunctions(code: Buffer, baseOffset: number, arch: "x86" | "arm64", sinirlar: Aralik[] = [], maxFuncs = 4096): ExtractedFunc[] {
   const starts: number[] = [];
-  if (arch === "arm64") {
+  const bitisler = new Map<number, number>();
+  for (const a of sinirlar) {
+    const i = a.ofset - baseOffset;
+    if (i >= 0 && i < code.length && starts.length < maxFuncs && !bitisler.has(i)) {
+      starts.push(i);
+      bitisler.set(i, Math.min(a.son - baseOffset, code.length));
+    }
+  }
+  starts.sort((a, b) => a - b);
+  if (starts.length > 0) {
+    // Sınır listesi yeterli; sezgiye gerek yok.
+  } else if (arch === "arm64") {
     for (let i = 0; i + 4 <= code.length && starts.length < maxFuncs; i += 4) {
       const w = code.readUInt32LE(i);
       const isPaciasp = w === 0xd503233f;
@@ -183,7 +217,7 @@ function discoverFunctions(code: Buffer, baseOffset: number, arch: "x86" | "arm6
   const funcs: ExtractedFunc[] = [];
   for (let idx = 0; idx < starts.length; idx++) {
     const start = starts[idx]!;
-    const rawEnd = idx + 1 < starts.length ? starts[idx + 1]! : code.length;
+    const rawEnd = bitisler.get(start) ?? (idx + 1 < starts.length ? starts[idx + 1]! : code.length);
     // Trim trailing 0xCC / 0x90 alignment padding
     let end = Math.min(rawEnd, start + 16384);
     while (end > start + 8 && (code[end - 1] === 0xcc || code[end - 1] === 0x90 || code[end - 1] === 0x00)) {
@@ -226,7 +260,7 @@ function extractAsciiStrings(buf: Buffer, maxCount = 3000): Set<string> {
 function collectSymbolSet(targetPath: string, format: string): Set<string> {
   const syms = new Set<string>();
   if (format === "PE") {
-    const imp = reaplus_pe_imports(targetPath);
+    const imp = reaplus_pe_imports(targetPath, { limit: 50_000 });
     if (imp.ok && Array.isArray(imp.fonksiyonlar)) {
       for (const fn of imp.fonksiyonlar) syms.add(fn);
     }
@@ -294,8 +328,8 @@ export function reaplus_patch_diff(oldPath: string, newPath: string, opts: { max
   const securityStringsAdded = addedStrings.filter((s) => SECURITY_STRING_RE.test(s)).slice(0, 40);
 
   // 4. Opcode-normalized function matching (relocation-invariant!)
-  const funcsA = discoverFunctions(regA.code, regA.baseOffset, regA.arch);
-  const funcsB = discoverFunctions(regB.code, regB.baseOffset, regB.arch);
+  const funcsA = discoverFunctions(regA.code, regA.baseOffset, regA.arch, bilinenSinirlar(bufA, regA.format));
+  const funcsB = discoverFunctions(regB.code, regB.baseOffset, regB.arch, bilinenSinirlar(bufB, regB.format));
 
   const byNormB = new Map<string, ExtractedFunc[]>();
   for (const fb of funcsB) (byNormB.get(fb.normSha256) ?? byNormB.set(fb.normSha256, []).get(fb.normSha256)!).push(fb);

@@ -20,6 +20,7 @@ const LIVE = new Set([
   "browser2.test.mjs",
   "ghidra-full.test.mjs",
   "ghidra-prof2.test.mjs",
+  "static-ghidra-live.test.mjs",
 ]);
 
 const argv = process.argv.slice(2);

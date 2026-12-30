@@ -57,23 +57,27 @@ export function r2Json<T>(hedef: string, komutlar: string): T {
   const g = giris(hedef);
   if ("neden" in g) throw new Error(g.neden);
   if (!komutlar) throw new Error("komut boş");
-  const ham = execFileSync(g.bin, ["-q", "-c", `aaa; ${komutlar}; exit`, hedef], { encoding: "utf8", timeout: ZAMAN_ASIMI, maxBuffer: MAKS_TAMPON, stdio: ["ignore", "pipe", "pipe"] });
+  const ham = execFileSync(g.bin, ["-e", "scr.color=0", "-e", "bin.relocs.apply=true", "-q", "-c", `aaa; ${komutlar}; q`, hedef], { encoding: "utf8", timeout: ZAMAN_ASIMI, maxBuffer: MAKS_TAMPON, stdio: ["ignore", "pipe", "pipe"] });
   return jsonAl<T>(String(ham));
 }
 // Hata zarfı: r2/parse hatası unsupported olur (debug hariç).
 function hata(neden: string, e: unknown): Engel {
   return { ok: false, code: "capability_unsupported", neden: `${neden}: ${e instanceof Error ? e.message : String(e)}` };
 }
-// Çağrı grafı: agfj (ad + çağrılar; call op'larındaki ptr'ler).
+// Çağrı grafı: aflj (tüm fonksiyonlar) + agCj (global çağrı kenarları).
 export function reaplus_r2_callgraph(hedef: string) {
   const g = giris(hedef); if ("neden" in g) return g;
   try {
-    const dizi = r2Json<{ name?: string; addr?: number; blocks?: { ops?: { opcode?: string; ptr?: number }[] }[] }[]>(hedef, "agfj");
-    const fonksiyonlar = dizi.map((f) => ({ ad: f.name ?? "", addr: f.addr, cagrilar: [...new Set((f.blocks ?? []).flatMap((b) => b.ops ?? []).filter((o) => (o.opcode ?? "").startsWith("call")).map((o) => o.ptr).filter((x) => typeof x === "number"))].map((x) => "0x" + x.toString(16)) }));
-    return { ok: true as const, arac: "reaplus_r2_callgraph", hedef, fonksiyonlar };
-  } catch (e) { return hata("agfj hatası", e); }
+    const fns = r2Json<{ name?: string; addr?: number; offset?: number }[]>(hedef, "aflj");
+    const kenarlar = r2Json<{ name?: string; imports?: string[] }[]>(hedef, "agCj");
+    // agCj adları "dbg."/"sym." öneki bakımından aflj ile farklı olabilir.
+    const sade = (ad: string) => ad.replace(/^(dbg|sym)\./, "");
+    const cagri = new Map(kenarlar.map((k) => [sade(k.name ?? ""), k.imports ?? []]));
+    const fonksiyonlar = fns.map((f) => ({ ad: f.name ?? "", addr: f.addr ?? f.offset, cagrilar: [...new Set(cagri.get(sade(f.name ?? "")) ?? [])] }));
+    return { ok: true as const, arac: "reaplus_r2_callgraph", hedef, fonksiyonlar, kenar_sayisi: fonksiyonlar.reduce((n, f) => n + f.cagrilar.length, 0) };
+  } catch (e) { return hata("callgraph hatası", e); }
 }
-// ESIL: aei;aeip + s addr + aes adım + aerj regs JSON.
+// ESIL: aei;aeim (yığın);aeip + s addr + aes adım + aerj regs JSON.
 export function reaplus_r2_esil(hedef: string, addr: string, adim = 20) {
   const g = giris(hedef); if ("neden" in g) return g;
   if (!addr || !ADRES_RE.test(addr)) return { ok: false as const, code: "capability_unsupported" as const, neden: `geçersiz adres: ${addr}` };
@@ -81,7 +85,7 @@ export function reaplus_r2_esil(hedef: string, addr: string, adim = 20) {
     return { ok: false as const, code: "capability_unsupported" as const, neden: `geçersiz adım sayısı (1..10000): ${String(adim)}` };
   }
   try {
-    const regs = r2Json<Record<string, number>>(hedef, `s ${addr}; aei; aeip; aes ${adim}; aerj`);
+    const regs = r2Json<Record<string, number>>(hedef, `s ${addr}; aei; aeim; aeip; aes ${adim}; aerj`);
     return { ok: true as const, arac: "reaplus_r2_esil", hedef, addr, adim, regs };
   } catch (e) { return hata("esil hatası", e); }
 }

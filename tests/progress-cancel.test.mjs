@@ -358,9 +358,9 @@ describe("stdio JSON-RPC: progress + cancelled", () => {
     assert.equal(mesajlar.filter((m) => m.method === "notifications/progress").length, 0);
   });
 
-  it("kapaliyken yuzey 304 kalir (async job araclari yok)", async () => {
+  it("kapaliyken yuzey 312 kalir (async job araclari yok)", async () => {
     const sayfa = await istek("tools/list", {}, 10000).soz;
-    assert.equal(sayfa.tools.length, 304);
+    assert.equal(sayfa.tools.length, 312);
     assert.ok(!sayfa.tools.some((t) => t.name.startsWith("reaplus_job_")));
   });
 

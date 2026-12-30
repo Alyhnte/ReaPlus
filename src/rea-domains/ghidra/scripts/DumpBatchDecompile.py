@@ -28,7 +28,7 @@ for addr_str in addrs:
             continue
         res = ifc.decompileFunction(func, 30, monitor)
         if res and res.decompileCompleted():
-            c_code = res.getDecompiledFunction().getC()
+            c_code = res.getDecompiledFunction().getC().replace("\r", "")
             results.append({"addr": addr_str, "ok": True, "kod": (c_code or "")[:8192]})
         else:
             msg = res.getErrorMessage() if res else "decompile failed"

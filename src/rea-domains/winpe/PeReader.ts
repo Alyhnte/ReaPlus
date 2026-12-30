@@ -1,5 +1,6 @@
 // WinPE saf okuyucu: DataView little-endian (MZ->e_lfanew->PE, COFF, import thunk).
 import { existsSync, readFileSync } from "node:fs";
+import { peAc, peBolumler, peImportlar } from "./PeTablolar.js";
 // Facade uyumu: reaplus_ prefix zorunlu.
 export const WINPE_TOOLS = ["reaplus_pe_info", "reaplus_pe_imports", "reaplus_pe_sections", "reaplus_pe_overlay"] as const;
 type Engel = { ok: false; code: "capability_unsupported"; neden: string };
@@ -106,45 +107,41 @@ export function reaplus_pe_info(yol: string) {
   if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
   return { ok: true as const, arac: "reaplus_pe_info", dosya: yol, machine: h.machine, machine_hex: `0x${h.machine.toString(16)}`, bit: h.is64 ? "64" as const : "32" as const, section_sayisi: h.nsec, entry: h.entry, entry_hex: `0x${h.entry.toString(16)}` };
 }
-// PE import: RVA->bölümden thunk adları (dll+fonksiyon, ilk 200).
-export function reaplus_pe_imports(yol: string) {
+// PE import: normal + delay-load; tüm DLL adları her zaman döner, fonksiyonlar sayfalanır.
+export function reaplus_pe_imports(yol: string, secenek: { offset?: number; limit?: number } = {}) {
   const r = peOku(yol); if (!("b" in r)) return r;
-  const { b, dv } = r, h = peBaslikOku(b, dv);
-  if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
-  if (!h.impRVA || !h.impBoy) return { ok: true as const, arac: "reaplus_pe_imports", dosya: yol, dlls: [] as string[], fonksiyonlar: [] as string[], sayi: 0, not: "import dizini yok" };
-  const dlls: string[] = [], fns: string[] = [], adim = h.is64 ? 8 : 4;
-  const sinir = peImportSinir(h.impBoy);
-  for (let k = 0; k < sinir && fns.length < 200; k++) {
-    const ro = peRvaCev(b, dv, h, h.impRVA + k * 20); if (ro < 0 || ro + 20 > b.length) break;
-    const ilt = dv.getUint32(ro, true), adRVA = dv.getUint32(ro + 12, true), ft = dv.getUint32(ro + 16, true);
-    if (!ilt && !adRVA && !ft) break;
-    if (!adRVA) continue;
-    const ao = peRvaCev(b, dv, h, adRVA); if (ao < 0) continue;
-    const dll = peCstr(b, ao); if (!dll) continue; // NUL'suz/sınır aşan ad: bilinmiyor
-    dlls.push(dll);
-    const thunk = ilt || ft;
-    for (let j = 0; j < 512 && fns.length < 200; j++) {
-      const to = peRvaCev(b, dv, h, thunk + j * adim); if (to < 0 || to + adim > b.length) break;
-      const v: bigint = adim === 8 ? dv.getBigUint64(to, true) : BigInt(dv.getUint32(to, true));
-      if (v === 0n) break;
-      if (v >> (adim === 8 ? 63n : 31n)) { fns.push(`${dll}#ordinal_${Number(v & 0xffffn)}`); continue; }
-      const ho = peRvaCev(b, dv, h, Number(v & 0xffffffffn)); if (ho < 0) continue;
-      const fn = peCstr(b, ho + 2); if (fn) fns.push(`${dll}!${fn}`);
-    }
-  }
-  return { ok: true as const, arac: "reaplus_pe_imports", dosya: yol, dlls: [...new Set(dlls)], fonksiyonlar: fns.slice(0, 200), sayi: Math.min(fns.length, 200) };
+  const g = peAc(r.b);
+  if (!g) return engel("PE değil (PE sig/COFF çözülemedi)");
+  const { dllers, tavan } = peImportlar(g);
+  const tumu = dllers.flatMap((d) => d.fonksiyonlar);
+  const offset = Math.max(0, Math.trunc(secenek.offset ?? 0));
+  const limit = Math.min(Math.max(1, Math.trunc(secenek.limit ?? 200)), 50_000);
+  const fonksiyonlar = tumu.slice(offset, offset + limit);
+  return {
+    ok: true as const, arac: "reaplus_pe_imports", dosya: yol,
+    dlls: [...new Set(dllers.map((d) => d.dll))],
+    gecikmeli_dlls: [...new Set(dllers.filter((d) => d.gecikmeli).map((d) => d.dll))],
+    fonksiyonlar, sayi: fonksiyonlar.length, toplam: tumu.length, offset,
+    truncated: tavan || offset + fonksiyonlar.length < tumu.length,
+    ...(dllers.length === 0 ? { not: "import dizini yok" } : {}),
+  };
 }
-// PE bölümleri: ad, vsize, vaddr (salt-okunur tablo).
+// PE bölümleri: ad, sanal/ham konum, bayraklar, entropi.
 export function reaplus_pe_sections(yol: string) {
   const r = peOku(yol); if (!("b" in r)) return r;
-  const { b, dv } = r, h = peBaslikOku(b, dv);
-  if (!h) return engel("PE değil (PE sig/COFF çözülemedi)");
-  const out: { ad: string; vsize: number; vaddr: number }[] = [];
-  for (let i = 0; i < h.nsec; i++) {
-    const o = h.secOff + i * 40;
-    out.push({ ad: String(b.subarray(o, o + 8)).replace(/\0.*$/, ""), vsize: dv.getUint32(o + 8, true), vaddr: dv.getUint32(o + 12, true) });
-  }
-  return { ok: true as const, arac: "reaplus_pe_sections", dosya: yol, sayi: out.length, bolumler: out };
+  const g = peAc(r.b);
+  if (!g) return engel("PE değil (PE sig/COFF çözülemedi)");
+  const bolumler = peBolumler(g).map((s) => ({ ...s, entropi: entropi(r.b.subarray(s.raw_ofset, Math.min(s.raw_ofset + s.raw_boyut, r.b.length))) }));
+  return { ok: true as const, arac: "reaplus_pe_sections", dosya: yol, sayi: bolumler.length, bolumler };
+}
+
+function entropi(v: Buffer): number {
+  if (v.length === 0) return 0;
+  const n = new Uint32Array(256);
+  for (let i = 0; i < v.length; i++) n[v[i] as number]!++;
+  let e = 0;
+  for (const c of n) if (c) e -= (c / v.length) * Math.log2(c / v.length);
+  return Math.round(e * 1000) / 1000;
 }
 
 // PE overlay + sertifika tablosu + load config ozeti (salt okuma).

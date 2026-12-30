@@ -2,6 +2,7 @@
 # DumpFuncs.py: GhidraScript/PyGhidra — programdaki fonksiyonları zenginleştirilmiş JSON döker.
 # Çalışma: analyzeHeadless ... -postScript DumpFuncs <cikti.json> -scriptPath <bu dizin>
 # Çıktı: [{name, entry, size, callingConvention, parameterListKind, isVarArgs, isThunk, thunkedTarget, isNoReturn, signatureSource, hasUnknownPrefix, parameterCount, parameters}]
+import hashlib
 import json
 
 args = getScriptArgs()
@@ -52,6 +53,20 @@ while it.hasNext():
             params.append({"name": pname, "type": ptype, "storage": pstor})
     except Exception:
         pass
+    # Adresten bağımsız gövde özeti: mnemonic + skaler operandlar (sürüm eşlemesi için).
+    govde = []
+    try:
+        talimatlar = currentProgram.getListing().getInstructions(f.getBody(), True)
+        while talimatlar.hasNext():
+            ins = talimatlar.next()
+            parca = str(ins.getMnemonicString())
+            for i in range(ins.getNumOperands()):
+                sk = ins.getScalar(i)
+                if sk is not None and abs(int(sk.getSignedValue())) < 0x10000:
+                    parca += " " + str(int(sk.getSignedValue()))
+            govde.append(parca)
+    except Exception:
+        govde = []
     sonuc.append({
         "name": f.getName(),
         "entry": f.getEntryPoint().toString(),
@@ -66,6 +81,7 @@ while it.hasNext():
         "hasUnknownPrefix": has_unknown_prefix,
         "parameterCount": len(params),
         "parameters": params[:16],
+        "hash": hashlib.sha256("\n".join(govde).encode("utf-8")).hexdigest()[:16] if len(govde) >= 4 else None,
     })
 
 with open(cikti, "w", encoding="utf-8") as fh:

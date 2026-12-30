@@ -166,8 +166,20 @@ export interface ApiHashHit {
   context: "x86_immediate" | "data_dword";
 }
 
-export function scanApiHashes(buf: Buffer, maxHits = 100): ApiHashHit[] {
-  const lookup = getHashLookup();
+// Katalog dışı adlar için aynı algoritmalarla ek tablo.
+function ekAdlar(adlar: string[]): Map<number, HashCatalogEntry[]> {
+  const map = new Map(getHashLookup());
+  for (const api of adlar) {
+    for (const [algorithm, fn] of [["ror13", hashRor13], ["ror7", hashRor7], ["djb2", hashDjb2], ["fnv1a_32", hashFnv1a32], ["crc32", hashCrc32], ["sdbm", hashSdbm]] as const) {
+      const h = fn(api) >>> 0;
+      map.set(h, [...(map.get(h) ?? []), { dll: "", api, algorithm }]);
+    }
+  }
+  return map;
+}
+
+export function scanApiHashes(buf: Buffer, maxHits = 100, adlar: string[] = []): ApiHashHit[] {
+  const lookup = adlar.length ? ekAdlar(adlar) : getHashLookup();
   const hits: ApiHashHit[] = [];
   const seen = new Set<string>();
   const lim = Math.min(buf.length, 4 * 1024 * 1024);
@@ -222,7 +234,7 @@ export function scanApiHashes(buf: Buffer, maxHits = 100): ApiHashHit[] {
 // 2. Safe Isolated Pure-TS x86/x64 Micro-Emulator (Stack-Strings & Decryptor Loops)
 // ===========================================================================
 
-const REG_NAMES = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"] as const;
+const REG_NAMES = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"] as const;
 
 export interface MicroEmuResult {
   start_offset: string;
@@ -246,7 +258,8 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
   const copyLen = Math.min(codeBuf.length - startOff, 0xb000);
   if (copyLen > 0) codeBuf.subarray(startOff, startOff + copyLen).copy(mem, CODE_BASE);
 
-  const regs = new BigUint64Array(8); // rax,rcx,rdx,rbx,rsp,rbp,rsi,rdi
+  const regs = new BigUint64Array(16); // rax..rdi, r8..r15
+  let rexR = 0, rexX = 0, rexB = 0;
   regs[4] = BigInt(STACK_TOP); // rsp
   regs[5] = BigInt(STACK_TOP + 0x200); // rbp
 
@@ -293,14 +306,19 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
       const disp = mem.readInt32LE(p);
       return { addr: (insnEndAfterModrm + 4 + disp) >>> 0, next: p + 4 };
     }
-    let base = Number(regs[rm]!);
+    let base = Number(regs[rm | rexB]!);
     if (rm === 4) { // SIB byte
       if (p >= MEM_SIZE) return null;
       const sib = mem[p++]!;
       const scale = 1 << ((sib >>> 6) & 3);
-      const indexReg = (sib >>> 3) & 7;
+      const indexReg = ((sib >>> 3) & 7) | rexX;
       const baseReg = sib & 7;
-      base = Number(regs[baseReg]!) + (indexReg !== 4 ? Number(regs[indexReg]!) * scale : 0);
+      base = Number(regs[baseReg | rexB]!) + (indexReg !== 4 ? Number(regs[indexReg]!) * scale : 0);
+      if (mod === 0 && baseReg === 5) { // tabansız: [index*scale + disp32]
+        if (p + 4 > MEM_SIZE) return null;
+        base += mem.readInt32LE(p) - Number(regs[5 | rexB]!);
+        p += 4;
+      }
     }
     if (mod === 0) return { addr: base >>> 0, next: p };
     if (mod === 1) {
@@ -322,10 +340,12 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
     steps++;
     let p = ip;
     let rexW = false;
+    rexR = rexX = rexB = 0;
     let op = mem[p++]!;
     // Handle REX prefix 0x40..0x4F
     if (op >= 0x40 && op <= 0x4f) {
       rexW = (op & 0x08) !== 0;
+      rexR = (op & 4) << 1; rexX = (op & 2) << 2; rexB = (op & 1) << 3;
       if (p >= MEM_SIZE) { haltReason = "out_of_bounds"; break; }
       op = mem[p++]!;
     }
@@ -336,12 +356,12 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
     // PUSH r64 (50..57) / POP r64 (58..5F)
     if (op >= 0x50 && op <= 0x57) {
       regs[4] = mask64(regs[4]! - 8n);
-      writeU64(Number(regs[4]!), regs[op - 0x50]!);
+      writeU64(Number(regs[4]!), regs[(op - 0x50) | rexB]!);
       ip = p; continue;
     }
     if (op >= 0x58 && op <= 0x5f) {
       const sp = Number(regs[4]!);
-      if (inMem(sp, 8)) regs[op - 0x58] = mem.readBigUInt64LE(sp);
+      if (inMem(sp, 8)) regs[(op - 0x58) | rexB] = mem.readBigUInt64LE(sp);
       regs[4] = mask64(regs[4]! + 8n);
       ip = p; continue;
     }
@@ -364,7 +384,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
 
     // MOV r32/r64, imm32/imm64 (B8..BF)
     if (op >= 0xb8 && op <= 0xbf) {
-      const r = op - 0xb8;
+      const r = (op - 0xb8) | rexB;
       if (rexW) {
         if (p + 8 > MEM_SIZE) { haltReason = "out_of_bounds"; break; }
         regs[r] = mem.readBigUInt64LE(p);
@@ -378,7 +398,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
 
     // MOV r8, imm8 (B0..B7)
     if (op >= 0xb0 && op <= 0xb7) {
-      const r = op - 0xb0;
+      const r = (op - 0xb0) | rexB;
       const imm = mem[p++]!;
       regs[r] = (regs[r]! & ~0xffn) | BigInt(imm);
       ip = p; continue;
@@ -387,9 +407,9 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
     // MOV r/m64|32, r64|32 (0x89)
     if (op === 0x89) {
       const modrm = mem[p++]!;
-      const reg = (modrm >>> 3) & 7;
+      const reg = ((modrm >>> 3) & 7) | rexR;
       const mod = (modrm >>> 6) & 3;
-      const rm = modrm & 7;
+      const rm = (modrm & 7) | rexB;
       if (mod === 3) {
         regs[rm] = rexW ? regs[reg]! : mask32(regs[reg]!);
         ip = p; continue;
@@ -404,9 +424,9 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
     // MOV r64|32, r/m64|32 (0x8B)
     if (op === 0x8b) {
       const modrm = mem[p++]!;
-      const reg = (modrm >>> 3) & 7;
+      const reg = ((modrm >>> 3) & 7) | rexR;
       const mod = (modrm >>> 6) & 3;
-      const rm = modrm & 7;
+      const rm = (modrm & 7) | rexB;
       if (mod === 3) {
         regs[reg] = rexW ? regs[rm]! : mask32(regs[rm]!);
         ip = p; continue;
@@ -420,7 +440,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
     // LEA r64, [mem] (0x8D)
     if (op === 0x8d) {
       const modrm = mem[p++]!;
-      const reg = (modrm >>> 3) & 7;
+      const reg = ((modrm >>> 3) & 7) | rexR;
       const dm = decodeMem(p, modrm, p);
       if (!dm) { haltReason = "unsupported_opcode"; break; }
       regs[reg] = BigInt(dm.addr);
@@ -452,7 +472,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
       const modrm = mem[p++]!;
       const ext = (modrm >>> 3) & 7;
       const mod = (modrm >>> 6) & 3;
-      const rm = modrm & 7;
+      const rm = (modrm & 7) | rexB;
       if (mod === 3) {
         const imm = mem[p++]!;
         let v = Number(regs[rm]! & 0xffn);
@@ -482,9 +502,9 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
     // XOR byte [mem], r8 (0x30) / ADD byte [mem], r8 (0x00) / SUB byte [mem], r8 (0x28)
     if (op === 0x30 || op === 0x00 || op === 0x28) {
       const modrm = mem[p++]!;
-      const reg = (modrm >>> 3) & 7;
+      const reg = ((modrm >>> 3) & 7) | rexR;
       const mod = (modrm >>> 6) & 3;
-      const rm = modrm & 7;
+      const rm = (modrm & 7) | rexB;
       const rhs = Number(regs[reg]! & 0xffn);
       if (mod === 3) {
         let v = Number(regs[rm]! & 0xffn);
@@ -510,8 +530,8 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
     if (op === 0x31 || op === 0x33) {
       const modrm = mem[p++]!;
       if (((modrm >>> 6) & 3) !== 3) { haltReason = "unsupported_opcode"; break; }
-      const reg = (modrm >>> 3) & 7;
-      const rm = modrm & 7;
+      const reg = ((modrm >>> 3) & 7) | rexR;
+      const rm = (modrm & 7) | rexB;
       const dst = op === 0x31 ? rm : reg;
       const src = op === 0x31 ? reg : rm;
       const res = rexW ? mask64(regs[dst]! ^ regs[src]!) : mask32(regs[dst]! ^ regs[src]!);
@@ -525,7 +545,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
       const modrm = mem[p++]!;
       const ext = (modrm >>> 3) & 7;
       const mod = (modrm >>> 6) & 3;
-      const rm = modrm & 7;
+      const rm = (modrm & 7) | rexB;
       if (mod !== 3 || p >= MEM_SIZE) { haltReason = "unsupported_opcode"; break; }
       const imm = BigInt(mem.readInt8(p++));
       const cur = rexW ? regs[rm]! : mask32(regs[rm]!);
@@ -542,7 +562,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
       const modrm = mem[p++]!;
       const ext = (modrm >>> 3) & 7;
       const mod = (modrm >>> 6) & 3;
-      const rm = modrm & 7;
+      const rm = (modrm & 7) | rexB;
       if (mod !== 3 || (ext !== 0 && ext !== 1)) { haltReason = "unsupported_opcode"; break; }
       const delta = ext === 0 ? 1n : -1n;
       const res = rexW ? mask64(regs[rm]! + delta) : mask32(regs[rm]! + delta);
@@ -617,7 +637,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
   }
 
   const regOut: Record<string, string> = {};
-  for (let i = 0; i < 8; i++) regOut[REG_NAMES[i]!] = `0x${regs[i]!.toString(16)}`;
+  for (let i = 0; i < 16; i++) regOut[REG_NAMES[i]!] = `0x${regs[i]!.toString(16)}`;
 
   return {
     start_offset: `0x${startOff.toString(16)}`,
@@ -631,7 +651,7 @@ export function emulateX86Block(codeBuf: Buffer, startOff = 0, maxSteps = 2048):
 
 export function reaplus_api_hash_emu(
   targetPath: string,
-  opts: { mode?: "both" | "hashes" | "emulate"; offset?: number; max_steps?: number; hex_code?: string } = {},
+  opts: { mode?: "both" | "hashes" | "emulate"; offset?: number; max_steps?: number; hex_code?: string; names?: string[] } = {},
 ) {
   const mode = opts.mode ?? "both";
   let buf: Buffer;
@@ -652,7 +672,7 @@ export function reaplus_api_hash_emu(
     resolvedPath = path.resolve(targetPath);
   }
 
-  const hashHits = mode === "emulate" ? [] : scanApiHashes(buf, 100);
+  const hashHits = mode === "emulate" ? [] : scanApiHashes(buf, 100, opts.names);
   const emuRuns: MicroEmuResult[] = [];
 
   if (mode !== "hashes") {
