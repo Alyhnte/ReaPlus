@@ -8,6 +8,7 @@
 import { closeSync, createReadStream, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 
 // Katalog/facade ile uyumlu araç adı (rea_ prefix zorunlu). Kayıt entegrasyonda.
 export const PCAP_TOOLS = ["rea_pcap_oku", "rea_pcap_packets"] as const;
@@ -81,9 +82,34 @@ export function parseWiresharkVersion(banner: string): { major: number; minor: n
   return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3] ?? 0), raw: m[0].trim() };
 }
 
+export function tsharkYolu(): string {
+  const env = process.env["REA_TSHARK_PATH"];
+  if (env) return env;
+  const win = join(process.env["ProgramFiles"] ?? "", "Wireshark", "tshark.exe");
+  return process.platform === "win32" && existsSync(win) ? win : "tshark";
+}
+
+// Keylog ile gercek TLS cozumu: TCP akisi basina cozulen metin (tshark "follow,tls").
+export function tsharkTlsCoz(pcapYol: string, keylogYol: string): Map<string, string> {
+  const sonuc = new Map<string, string>();
+  const secenek = ["-r", pcapYol, "-o", `tls.keylog_file:${keylogYol}`];
+  const liste = spawnSync(tsharkYolu(), [...secenek, "-Y", "tls", "-T", "fields", "-e", "tcp.stream"], { encoding: "utf8", timeout: 60_000, maxBuffer: 8 * 1024 * 1024 });
+  if (liste.error || liste.status !== 0) return sonuc;
+  const akislar = [...new Set(String(liste.stdout).split(/\r?\n/).filter(Boolean))].slice(0, 32);
+  for (const no of akislar) {
+    const r = spawnSync(tsharkYolu(), [...secenek, "-q", "-z", `follow,tls,raw,${no}`], { encoding: "utf8", timeout: 60_000, maxBuffer: 8 * 1024 * 1024 });
+    const satirlar = String(r.stdout ?? "").split(/\r?\n/);
+    const uc = (n: number) => satirlar.find((s) => s.startsWith(`Node ${n}: `))?.slice(8).trim();
+    const metin = Buffer.from(satirlar.filter((s) => /^\t?([0-9a-f]{2})+$/i.test(s)).map((s) => s.trim()).join(""), "hex").toString("utf8");
+    const a = uc(0), b = uc(1);
+    if (a && b && metin) sonuc.set([a, b].sort().join("|"), metin.slice(0, 64 * 1024));
+  }
+  return sonuc;
+}
+
 export function tsharkKontrol(): boolean {
   try {
-    const r = spawnSync("tshark", ["-v"], { encoding: "utf8", timeout: 8000 });
+    const r = spawnSync(tsharkYolu(), ["-v"], { encoding: "utf8", timeout: 8000 });
     return !r.error && r.status === 0;
   } catch {
     return false;
@@ -106,10 +132,10 @@ export async function tsharkIleOku(pcapYol: string): Promise<TsharkSonuc> {
     return { ok: false, code: "sınırlı", reason: "tshark PATH'te yok — saf TS okuma etkin (sınırlı: gerçek TLS AES-GCM çözülmez)" };
   }
   try {
-    const verR = spawnSync("tshark", ["-v"], { encoding: "utf8", timeout: 8000 });
+    const verR = spawnSync(tsharkYolu(), ["-v"], { encoding: "utf8", timeout: 8000 });
     const wsVer = parseWiresharkVersion(`${verR.stdout ?? ""} ${verR.stderr ?? ""}`);
     // Wireshark 5.x still supports `-r <file> -T fields -e frame.number` and `capinfos -M -c`
-    const r = spawnSync("tshark", ["-r", pcapYol, "-T", "fields", "-e", "frame.number"], {
+    const r = spawnSync(tsharkYolu(), ["-r", pcapYol, "-T", "fields", "-e", "frame.number"], {
       encoding: "utf8",
       timeout: 15000,
       maxBuffer: 4 * 1024 * 1024,
@@ -256,15 +282,20 @@ export async function pcapAkislar(
   }
   const tshark = tsharkKontrol();
   const akislar: PcapAkis[] = [];
+  const cozulmus = tshark && secenek?.keylogYol ? tsharkTlsCoz(pcapYol, secenek.keylogYol) : new Map<string, string>();
   for (const [anahtar, segs] of parcalar) {
     const sirali = [...segs].sort((a, b) => (a.seq ?? Number.MAX_SAFE_INTEGER) - (b.seq ?? Number.MAX_SAFE_INTEGER));
     const veri = Buffer.concat(sirali.map((s) => s.payload));
+    const gercekTls = cozulmus.get([`${sirali[0]?.srcIp}:${sirali[0]?.srcPort}`, `${sirali[0]?.dstIp}:${sirali[0]?.dstPort}`].sort().join("|"));
     const ilk = sirali[0] as PcapPaket;
     const tls = tlsIziVar(veri);
     let sifreli = false;
     let cozuldu = false;
     let icerik: string | null = null;
-    if (tls) {
+    if (tls && gercekTls !== undefined) {
+      cozuldu = true;
+      icerik = gercekTls;
+    } else if (tls) {
       const rastgele = istemciRastgeleBul(veri);
       const giz = rastgele ? keylog.get(rastgele) : undefined;
       const isaret = veri.indexOf(ISARET);
@@ -303,7 +334,7 @@ export async function pcapAkislar(
       `${pcapYol}: ${paketSayisi} paket, ${akislar.length} akış` +
       (cozulen ? `, ${cozulen} çözüldü (keylog)` : "") +
       (sifreliler ? `, ${sifreliler} şifreli` : "") +
-      ` [sınırlı: gerçek TLS AES-GCM çözülmez${tshark ? "; tshark var" : "; tshark yok"}]`,
+      (tshark ? " [tshark var: keylog ile gerçek TLS çözülür]" : " [sınırlı: tshark yok, gerçek TLS çözülmez]"),
     details: { akisSayisi: akislar.length, paketSayisi, akislar, sinirli: true, tshark },
   };
 }

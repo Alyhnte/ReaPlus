@@ -1,5 +1,6 @@
 // apex-re/ApiHashEmu.ts — API Hash Resolver (ROR13/ROR7/DJB2/FNV1a/CRC32/SDBM)
 // + Safe Isolated Pure-TS x86/x64 Decryptor & Stack-String Micro-Emulator (Zero Native Deps).
+import { basOku } from "../basOku.js";
 import fs from "node:fs";
 import path from "node:path";
 import { crc32Buffer } from "../binary-intel/BinaryIntel.js";
@@ -647,7 +648,7 @@ export function rea_api_hash_emu(
     if (!targetPath || !fs.existsSync(targetPath)) {
       return { ok: false as const, code: "capability_unsupported" as const, reason: `File not found: ${targetPath}` };
     }
-    buf = fs.readFileSync(targetPath).subarray(0, 8 * 1024 * 1024);
+    buf = basOku(targetPath, 8 * 1024 * 1024);
     resolvedPath = path.resolve(targetPath);
   }
 

@@ -1,5 +1,6 @@
 // rea-domains/reposcan: repo recursive tarama + sniff+motor + worker-cache.
 // Uzantı ipucu + sihirli bayt birleşir; 4'lü worker havuzuyla işlenir.
+import { basOku } from "../basOku.js";
 import { existsSync, readdirSync, statSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { ResultCache, WorkerPool } from "../../facade/workerCache.js";
@@ -50,7 +51,7 @@ async function dosyayıİşle(tam: string, kok: string): Promise<{ yol: string; 
   const uret = async (): Promise<{ yol: string; tip: string; motor: string }> => {
     let tip = UZANTI_TIP[extname(tam).toLowerCase()] ?? "bilinmiyor";
     try {
-      const s = sniffBytes(readFileSync(tam).subarray(0, 4096));
+      const s = sniffBytes(basOku(tam, 4096));
       if (s.tip !== "bilinmiyor") tip = s.tip;
     } catch { /* okunamazsa ipucu kalır */ }
     const motor = bestMotor(tip, ADAYLAR[tip] ?? ["radare2"]) || "radare2";

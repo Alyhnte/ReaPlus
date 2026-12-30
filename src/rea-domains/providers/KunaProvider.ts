@@ -2,6 +2,7 @@
 // Honest by design: absent binary => kurulu:false with an install hint;
 // present binary => version banner read from `--version` stdout. No
 // analysis is faked through this probe.
+import { basOku } from "../basOku.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -51,7 +52,7 @@ export function rea_kuna_selection(hedefYol: string, env: NodeJS.ProcessEnv = pr
   let hedef_turu: "pe" | "elf" | "unknown" = "unknown";
   if (hedefYol && existsSync(hedefYol)) {
     try {
-      const bas = readFileSync(hedefYol).subarray(0, 4);
+      const bas = basOku(hedefYol, 4);
       if (bas[0] === 0x4d && bas[1] === 0x5a) hedef_turu = "pe";
       else if (bas[0] === 0x7f && bas[1] === 0x45 && bas[2] === 0x4c && bas[3] === 0x46) hedef_turu = "elf";
     } catch { hedef_turu = "unknown"; }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // cli: rea-plus komut satırı (analyze-evm/wasm/js + flutter/apple/hap/pe/go/wasm2 + doctor + setup)
 // --json bayrağı her komutta JSON çıktı verir, bin eklemez.
+import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { runDoctorCommand } from "./doctor.js";
@@ -285,6 +286,10 @@ function runWasm2Command(args: string[], json: boolean): void {
 // bu yüzden --yes yalnız doctor yolunda filtrelenir.
 function main(): void {
   const ham = process.argv.slice(2);
+    if (ham[0] === "--version" || ham[0] === "-v") {
+      console.log((createRequire(import.meta.url)("../../package.json") as { version: string }).version);
+      return;
+    }
   const json = ham.includes("--json");
   const fix = ham.includes("--fix");
   const temiz = ham.filter((a) => a !== "--json" && a !== "--fix");

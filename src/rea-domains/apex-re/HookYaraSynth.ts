@@ -1,5 +1,6 @@
 // apex-re/HookYaraSynth.ts — Binary Fingerprinter (Canonical ImpHash, RichHash, 256-bit SimHash Fuzzy Similarity)
 // + Self-Verified YARA-X Rule Synthesizer + Target-Tailored Defensive Observation Scripts (Frida Trace & x64dbg BP).
+import { basOku } from "../basOku.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -103,7 +104,7 @@ function escapeYaraString(s: string): string {
 }
 
 export function computeBinaryFingerprint(targetPath: string, compareWithPath?: string) {
-  const buf = fs.readFileSync(targetPath).subarray(0, 16 * 1024 * 1024);
+  const buf = basOku(targetPath, 16 * 1024 * 1024);
   const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
   const md5 = crypto.createHash("md5").update(buf).digest("hex");
   const fuzzy = computeFuzzyHash(buf);
@@ -122,7 +123,7 @@ export function computeBinaryFingerprint(targetPath: string, compareWithPath?: s
 
   let similarityPct: number | null = null;
   if (compareWithPath && fs.existsSync(compareWithPath)) {
-    const otherBuf = fs.readFileSync(compareWithPath).subarray(0, 16 * 1024 * 1024);
+    const otherBuf = basOku(compareWithPath, 16 * 1024 * 1024);
     similarityPct = compareFuzzyHash(fuzzy, computeFuzzyHash(otherBuf));
   }
 
@@ -180,7 +181,7 @@ export function rea_hook_yara_synth(
     const strLines = highSignalStrings.map((s, idx) => `        $s${idx} = "${escapeYaraString(s)}" ascii`);
     // Fallback hex anchor from file header/body if very few printable strings exist
     if (strLines.length === 0) {
-      const head = fs.readFileSync(targetPath).subarray(0, 16);
+      const head = basOku(targetPath, 16);
       const hex = [...head].map((b) => b.toString(16).padStart(2, "0")).join(" ");
       strLines.push(`        $h0 = { ${hex} }`);
     }

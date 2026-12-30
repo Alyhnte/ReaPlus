@@ -38,6 +38,8 @@ export const WORKSPACE_SKIP_TOOLS: ReadonlySet<string> = new Set([
   "rea_firmware_handoff",
 ]);
 
+const YOL_OLABILEN: ReadonlySet<string> = new Set(["rules", "input", "target", "sourcemap_path"]);
+
 // Parametre -> sinif eslemesi; cmd/url/sinif gibi alanlar listede olmadigindan degismez.
 // kayit ayrica ele alinir (JSON ise dokunulmaz, mevcut dosya ise okuma kurali).
 function paramKind(tool: string, key: string): WorkspacePathKind | null {
@@ -54,6 +56,7 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
     case "old_path":
     case "new_path":
     case "compare_with":
+    case "seeds":
     case "pcap_path":
     case "candidate_path":
     case "binary_path":
@@ -219,6 +222,11 @@ export function applyWorkspaceRoot<T>(tool: string, args: T, env: NodeJS.Process
     if (typeof deger !== "string") continue;
     if (anahtar === "kayit") {
       if (kayitYoluMu(deger, cwd)) kopya[anahtar] = resolveWorkspacePath(deger, "read", env, cwd);
+      continue;
+    }
+    // Inline metin ya da dosya yolu kabul eden parametreler: mevcut dosyayi gosteriyorsa denetlenir.
+    if (YOL_OLABILEN.has(anahtar)) {
+      if (existsSync(resolve(cwd, deger))) kopya[anahtar] = resolveWorkspacePath(deger, "read", env, cwd);
       continue;
     }
     const sinif = paramKind(tool, anahtar);

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // rea-plus çalışır MCP sunucusu: conduit araçları + rea_* araçları (stdio/HTTP).
+import { GUVENILMEYEN_VERI_TALIMATI } from "./server/untrusted.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
@@ -211,7 +212,7 @@ export function createReaPlusMcpServer(options: CreateReaPlusServerOptions = {})
     createAuditLogger({ path: options.auditLogPath ?? process.env.REA_AUDIT_LOG });
   const transport: AuditTransport = options.transport ?? "stdio";
   // resources: subscribe ilan edilmez (statik salt-okunur icerik); prompts: yan etkisiz metin.
-  const server = new McpServer({ name: REA_PLUS_NAME, version: REA_PLUS_VERSION }, { capabilities: { tools: {}, resources: {}, prompts: {} } });
+  const server = new McpServer({ name: REA_PLUS_NAME, version: REA_PLUS_VERSION }, { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: GUVENILMEYEN_VERI_TALIMATI });
   // Filtre + audit + conduit metadata yalniz bilesim kokundedir: conduit/rea kayit dosyalarina dokunulmaz, SDK this baglami korunur.
   // Oturum kuyrugu en distadir: etkinse (REA_SESSION_QUEUE=1) session_id'li
   // araclari FIFO'ya alir ve status aracini filtrenin disinda her zaman gorunur

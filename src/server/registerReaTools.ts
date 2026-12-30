@@ -33,7 +33,8 @@ import { rea_vsix_inspect, rea_oci_inspect } from "../rea-domains/artifact/VsixO
 import { rea_uefi_inspect, rea_uefi_extract, rea_uefi_nvram_inspect } from "../rea-domains/artifact/UefiTools.js";
 import { rea_gpu_header_inspect, rea_beam_inspect, rea_pyc_inspect, rea_v8cache_inspect } from "../rea-domains/artifact/HeaderTools.js";
 import { rea_rom_inspect, rea_auditlog_inspect, rea_devicetree_inspect, rea_fwimage_inspect } from "../rea-domains/artifact/FirmwareImageTools.js";
-import { rea_angr_explore, rea_afl_fuzz, rea_lldb_script, rea_ttd_info } from "../rea-domains/research/ResearchProbes.js";
+import { angrExplore, aflFuzz, lldbScript, ttdInfo } from "../rea-domains/research/ExternalEngines.js";
+import { agirMi, isciIleKos } from "./heavyRunner.js";
 import { rea_dotnet_metadata, rea_dotnet_cil, rea_il2cpp_metadata, rea_il2cpp_dump, rea_il2cpp_methods } from "../rea-domains/dotnet/ManagedInspector.js";
 import { rea_r2_callgraph, rea_r2_esil, rea_r2_debug } from "../rea-domains/r2plus/R2Plus.js";
 import { rea_frida_pause, rea_frida_resume, rea_frida_step, rea_frida_cond, rea_frida_stalker } from "../rea-domains/frida-plus/FridaPlus.js";
@@ -484,7 +485,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_unpack_try", "Automatic unpack routing.", P, (a) => rea_unpack_try(a.path)],
   ["rea_unpack_hunt", "Guided flow for an unknown packer.", P, (a) => rea_unpack_hunt(a.path)],
   ["rea_net_capture", "Local network capture (HAR).", z.object({ url: z.string().min(1) }), (a) => rea_net_capture(a.url)],
-  ["rea_pcap_oku", "PCAP stream reassembly + TLS keylog decrypt.", z.object({ path: z.string().min(1), keylog: z.string().optional() }), (a) => pcapAkislar(a.path, a.keylog ? { keylogYol: a.keylog } : undefined)],
+  ["rea_pcap_oku", "PCAP stream reassembly. With a keylog file, real TLS is decrypted through tshark (REA_TSHARK_PATH, PATH or the default Wireshark folder).", z.object({ path: z.string().min(1), keylog: z.string().optional() }), (a) => pcapAkislar(a.path, a.keylog ? { keylogYol: a.keylog } : undefined)],
   ["rea_pcap_packets", "Bounded classic-pcap packet inventory (producer limits explicit).", z.object({ path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional(), max_packets: z.number().int().positive().optional(), max_captured_bytes_per_packet: z.number().int().positive().optional(), total_scan_cap: z.number().int().positive().optional() }), (a) => rea_pcap_packets(a.path, { offset: a.offset, limit: a.limit, max_packets: a.max_packets, max_captured_bytes_per_packet: a.max_captured_bytes_per_packet, total_scan_cap: a.total_scan_cap })],
   ["rea_behavior_timeline", "Event timeline + summary.", z.object({ olaylar: z.string().min(1) }), (a) => {
     const p = jsonParse<any[]>("rea_behavior_timeline", a.olaylar); if ("err" in p) return p.err;
@@ -713,10 +714,10 @@ const R: Array<[string, string, any, H]> = [
   ["rea_auditlog_inspect", "Inspect an auditd text log offline: record count, types and timestamps.", P, (a) => rea_auditlog_inspect(a.path)],
   ["rea_devicetree_inspect", "Inspect a devicetree blob (DTB) offline: node names and properties with bounds checks.", P, (a) => rea_devicetree_inspect(a.path)],
   ["rea_fwimage_inspect", "Inspect firmware image headers offline (UBI EC/VID, DTBO, Image4 DER header-only).", P, (a) => rea_fwimage_inspect(a.path)],
-  ["rea_angr_explore", "Symbolically execute a REAVM program. A symbolic JZ forks both sides. Returns finished path and constraint counts from that run. A file that is not REAVM is capability_unsupported. Does not launch angr and does not invent a path count.", P, (a) => rea_angr_explore(a.path)],
-  ["rea_afl_fuzz", "Run a deterministic single-byte mutation campaign against a REAFZ target. Returns the executions performed and the crashes observed. A file that is not REAFZ is capability_unsupported. Does not spawn afl-fuzz.", P, (a) => rea_afl_fuzz(a.path)],
-  ["rea_lldb_script", "Step a REALDB memory image one byte at a time and stop at the breakpoint in the script file. Returns the stop reason and pc from that run. A missing breakpoint or a non-REALDB image is capability_unsupported. Does not attach to a process.", z.object({ path: z.string().min(1), script: z.string().min(1) }), (a) => rea_lldb_script(a.path, a.script)],
-  ["rea_ttd_info", "Read a REATD trace and return the module count and module names stored in that file. A truncated or non-REATD file is capability_unsupported. Does not open a time-travel debugger.", P, (a) => rea_ttd_info(a.path)],
+  ["rea_angr_explore", "Symbolically explore a program. Real binaries run through angr (needs Python with angr; set REA_ANGR_PYTHON to pick the interpreter) with optional find/avoid addresses; REAVM test programs run in the built-in interpreter.", z.object({ path: z.string().min(1), find: z.string().regex(/^0x[0-9a-fA-F]+$/).optional(), avoid: z.string().regex(/^0x[0-9a-fA-F]+$/).optional(), timeout_sec: z.number().int().min(10).max(600).optional() }), (a) => angrExplore(a.path, a)],
+  ["rea_afl_fuzz", "Fuzz a program with AFL++. EXECUTES THE TARGET. Accepts a C/C++ source file (compiled with afl-cc) or a Linux ELF (QEMU mode); uses local afl-fuzz or the aflplusplus/aflplusplus Docker image. REAFZ test targets run in the built-in mutator.", z.object({ path: z.string().min(1), seconds: z.number().int().min(5).max(600).optional(), seeds: z.string().min(1).optional() }), (a) => aflFuzz(a.path, a)],
+  ["rea_lldb_script", "Run an LLDB command script against a program. The script can EXECUTE THE TARGET. Needs lldb (REA_LLDB_PATH or PATH). REALDB test images are stepped by the built-in interpreter.", z.object({ path: z.string().min(1), script: z.string().min(1) }), (a) => lldbScript(a.path, a.script)],
+  ["rea_ttd_info", "Open a Windows time-travel trace (.run) or crash dump (.dmp) with cdb and list its modules. .run traces need the cdb that ships with WinDbg (set REA_CDB_PATH). REATD test files are parsed directly.", P, (a) => ttdInfo(a.path)],
   ["rea_minidump_inspect", "Inspect a Windows Minidump (.dmp MDMP) offline: streams, system info, modules, threads, crash exception code and faulting module+RVA.", z.object({ path: z.string().min(1), limit: z.number().int().min(1).max(256).optional() }), (a) => rea_minidump_inspect(a.path, a.limit)],
   ["rea_packer_identify", "Identify 20+ PE/ELF packers, protectors and installers offline (UPX, Themida, VMProtect, Enigmavb, ASPack, MPRESS, NSIS, Inno, PyInstaller, AutoIt) with section entropy.", P, (a) => rea_packer_identify(a.path)],
   ["rea_legacy_native_inspect", "Inspect legacy/installer Windows binaries offline: AutoIt, AutoHotkey, Delphi/C++Builder DFM (TPF0), Classic VB5/VB6, Nuitka, and Squirrel.Windows RELEASES.", P, (a) => rea_legacy_native_inspect(a.path)],
@@ -732,7 +733,7 @@ const R: Array<[string, string, any, H]> = [
   ["rea_autopilot", "[START HERE / AUTO-PILOT] Autonomous single-call offline triage across 25+ file, archive, mobile, firmware, ML, Web3, game, crash, and directory scenarios. Runs all safe offline tools at 0 extra LLM tokens, correlates a 0-100 risk score, recommends Top-K MoE experts, and raises structured needs_agent_decision escalations only when agent reasoning or permission is needed.", z.object({ path: z.string().min(1), goal: z.string().max(240).optional(), svd_xml: z.string().optional(), max_dir_targets: z.number().int().min(1).max(10).optional(), include_evidence: z.boolean().optional() }), (a) => rea_autopilot({ path: a.path, goal: a.goal, svd_xml: a.svd_xml, max_dir_targets: a.max_dir_targets, include_evidence: a.include_evidence })],
   ["rea_route_intent", "[START HERE / ROUTER] Route a natural-language goal (EN or TR) plus optional file path to the top 1-5 ReaPlus tools with pre-filled arguments and disambiguation notes.", z.object({ question: z.string().min(1), path: z.string().min(1).optional(), limit: z.number().int().min(1).max(8).optional() }), (a) => rea_route_intent(a.question, a.path, a.limit)],
   ["rea_expert_gate", "[MOE GATE] Activate Top-K domain experts (out of 14 covering all 288 tools) by natural-language intent, target path, or explicit expert IDs. Returns only the active expert tool schemas for rea_expert_run without bloating context.", z.object({ intent: z.string().max(400).optional(), path: z.string().min(1).optional(), experts: z.array(z.string().min(1)).max(4).optional(), top_k: z.number().int().min(1).max(4).optional() }), (a) => routeMoeExperts({ intent: a.intent, path: a.path, experts: a.experts, top_k: a.top_k }, REA_TOOL_DESCRIPTIONS, REA_TOOL_INPUT_KEYS)],
-  ["rea_expert_run", "[MOE EXECUTOR] Execute any ReaPlus domain expert tool on demand (even when hidden in REA_TOOLSETS=moe) through the full security, arg-normalization, error-recovery, and zero-loss artifact spillover pipeline.", z.object({ tool: z.string().min(1), arguments: z.record(z.string(), z.unknown()).optional() }), () => ({ ok: false, code: "capability_unsupported", reason: "rea_expert_run must be invoked through the MCP server dispatcher" })],
+  ["rea_expert_run", "[MOE EXECUTOR] WARNING: this runs the named tool, including tools that write files, start programs or touch live processes. Check the 'tool' argument before approving. Execute any ReaPlus domain expert tool on demand (even when hidden in REA_TOOLSETS=moe) through the full security, arg-normalization, error-recovery, and zero-loss artifact spillover pipeline.", z.object({ tool: z.string().min(1), arguments: z.record(z.string(), z.unknown()).optional() }), () => ({ ok: false, code: "capability_unsupported", reason: "rea_expert_run must be invoked through the MCP server dispatcher" })],
   ["rea_artifact_query", "[ZERO-LOSS MEMORY] Filter, grep, paginate, or cluster ('cluster') SHA-256 verified retained artifacts.", z.object({ artifact_id: z.string().min(1), key: z.string().optional(), grep: z.string().max(256).optional(), path_prefix: z.string().max(256).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(200).optional(), artifact_ids: z.array(z.string()).max(32).optional(), imported_node_id: z.string().optional() }), (a) => rea_artifact_query({ artifact_id: a.artifact_id, key: a.key, grep: a.grep, path_prefix: a.path_prefix, offset: a.offset, limit: a.limit, artifact_ids: a.artifact_ids, imported_node_id: a.imported_node_id })],
   // RE Workbench (v0.23.0 — Pillars 1-4)
   ["rea_crypto_constants", "[FAST OFFLINE] Findcrypt-style scanner for 20+ crypto tables/IVs (AES S-Box, ChaCha20, SHA-256/512, MD5, CRC32, Blowfish, DES, SM4, TEA/XTEA, Curve25519, Base64) with PE section/RVA mapping.", z.object({ path: z.string().min(1), max_bytes: z.number().int().min(1024).optional(), max_hits: z.number().int().min(1).max(500).optional() }), (a) => rea_crypto_constants(a.path, { max_bytes: a.max_bytes, max_hits: a.max_hits })],
@@ -765,6 +766,17 @@ export const REA_TOOL_INPUT_KEYS: ReadonlyMap<string, readonly string[]> = new M
     return [qualifyReaTool(ad), shape ? Object.keys(shape) : []] as const;
   }),
 );
+
+// Isci is parcaciginin giris noktasi: yol denetimi cagiran tarafta yapilmis argumanlarla.
+function yazanArac(ad: string): boolean {
+  return reaToolMetadata(ad)?.annotations?.readOnlyHint !== true;
+}
+
+export async function runReaHandler(ad: string, args: unknown): Promise<unknown> {
+  const kayit = R.find(([n]) => n === ad);
+  if (!kayit) throw new Error(`bilinmeyen arac: ${ad}`);
+  return (kayit[3] as (a: unknown) => unknown)(args);
+}
 
 export function registerReaTools(server: McpServer): void {
   assertNoCollision(R.map(([ad]) => qualifyReaTool(ad)));
@@ -812,7 +824,13 @@ export function registerReaTools(server: McpServer): void {
         const girdi = applyWorkspaceRoot(targetName, parsed.data) as any;
         const rawOut = PILOT_CTX.has(targetName)
           ? await targetHandler(girdi, signal ? ({ mcpReq: { signal } } as unknown as ServerContext) : ctx)
-          : await targetHandler(girdi);
+          : agirMi(targetName)
+            ? await isciIleKos(targetName, girdi, signal)
+            : await targetHandler(girdi);
+        const uyari = yazanArac(targetName)
+          ? `WARNING: '${targetName}' can change files, run programs or affect a live target. It was executed through rea_expert_run.`
+          : undefined;
+        if (uyari) process.stderr.write(`[rea-plus] ${uyari}\n`);
         if (rawOut && typeof rawOut === "object" && !Array.isArray(rawOut) && (rawOut as Record<string, unknown>).ok === false) {
           const body = rawOut as Record<string, unknown>;
           const rec = body.recovery ?? buildErrorRecovery(targetName, body, parsed.data);
@@ -826,6 +844,7 @@ export function registerReaTools(server: McpServer): void {
             tool: "rea_expert_run",
             summary: `Expert '${targetName}' output (${((spilled.rawBytes ?? 0) / 1024).toFixed(1)} KB) spilled losslessly to ${spilled.artifactId}.`,
             details: {
+              ...(uyari ? { warning: uyari } : {}),
               target_tool: targetName,
               spilled: true,
               artifact_id: spilled.artifactId,
@@ -840,6 +859,7 @@ export function registerReaTools(server: McpServer): void {
           tool: "rea_expert_run",
           summary: `Expert '${targetName}' succeeded (${((spilled.rawBytes ?? 0) / 1024).toFixed(1)} KB).`,
           details: {
+            ...(uyari ? { warning: uyari } : {}),
             target_tool: targetName,
             spilled: false,
             result: rawOut,
@@ -865,7 +885,9 @@ export function registerReaTools(server: McpServer): void {
       const girdi = applyWorkspaceRoot(ad, args) as any;
       const rawOut = PILOT_CTX.has(ad)
         ? await is(girdi, signal ? ({ mcpReq: { signal } } as unknown as ServerContext) : ctx)
-        : await is(girdi);
+        : agirMi(ad)
+          ? await isciIleKos(ad, girdi, signal)
+          : await is(girdi);
       // Enrich failure envelopes with deterministic offline recovery hints
       if (rawOut && typeof rawOut === "object" && !Array.isArray(rawOut) && (rawOut as Record<string, unknown>).ok === false) {
         const body = rawOut as Record<string, unknown>;

@@ -4,6 +4,7 @@
 //   2. rea_js_deobfuscate     — Pure-TS JS deobfuscator, VLQ SourceMap decoder, Electron ASAR & IPC grapher
 //   3. rea_android_jni_map    — Zero-Java APK/DEX ACC_NATIVE <-> embedded .so ELF JNI bridge mapper
 //   4. rea_pcap_streams_ja3   — Pure-TS PCAP/PCAPNG TCP stream reassembly + TLS ClientHello SNI/ALPN/JA3 + DNS DGA
+import { basOku } from "../basOku.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -183,7 +184,7 @@ export function rea_dotnet_cil_inspect(
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
   const st = fs.statSync(inputPath);
   if (!st.isFile()) return { ok: false as const, code: "invalid_target", reason: `Not a file: ${inputPath}` };
-  const buf = fs.readFileSync(inputPath).subarray(0, 24 * 1024 * 1024);
+  const buf = basOku(inputPath, 24 * 1024 * 1024);
 
   // Branch A: Unity IL2CPP global-metadata.dat (magic 0xFAB11BAF)
   if (buf.length >= 64 && buf.readUInt32LE(0) === 0xfab11baf) {
@@ -663,7 +664,7 @@ export function parseHermesBytecode(buf: Buffer, maxStrings = 300, maxFuncs = 15
 export function rea_js_deobfuscate(inputPath: string, opts: { max_bytes?: number; sourcemap_path?: string } = {}) {
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
   const cap = Math.min(opts.max_bytes ?? 4 * 1024 * 1024, 16 * 1024 * 1024);
-  const rawBuf = fs.readFileSync(inputPath).subarray(0, cap);
+  const rawBuf = basOku(inputPath, cap);
 
   // Branch A: Electron .asar archive
   if (inputPath.toLowerCase().endsWith(".asar")) {
@@ -1281,7 +1282,7 @@ function extractPacketsFromPcapOrPcapng(buf: Buffer, maxPackets: number): { form
 
 export function rea_pcap_streams_ja3(inputPath: string, opts: { max_packets?: number; max_streams?: number } = {}) {
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
-  const buf = fs.readFileSync(inputPath).subarray(0, 32 * 1024 * 1024);
+  const buf = basOku(inputPath, 32 * 1024 * 1024);
   const parsed = extractPacketsFromPcapOrPcapng(buf, Math.min(opts.max_packets ?? 5000, 20000));
   if (!parsed) return { ok: false as const, code: "unsupported", reason: "Not a valid PCAP or PCAPNG capture file" };
 

@@ -3,6 +3,7 @@
 // match 100%, pairs genuinely modified functions by normalized 4-gram Jaccard similarity,
 // detects newly added bounds-check branches, security string diffs, import/symbol diffs,
 // and mitigation regressions in milliseconds.
+import { basOku } from "../basOku.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -242,8 +243,8 @@ export function rea_patch_diff(oldPath: string, newPath: string, opts: { max_can
   if (!oldPath || !fs.existsSync(oldPath)) return { ok: false as const, code: "capability_unsupported" as const, reason: `old_path not found: ${oldPath}` };
   if (!newPath || !fs.existsSync(newPath)) return { ok: false as const, code: "capability_unsupported" as const, reason: `new_path not found: ${newPath}` };
 
-  const bufA = fs.readFileSync(oldPath).subarray(0, MAX_DIFF_BYTES);
-  const bufB = fs.readFileSync(newPath).subarray(0, MAX_DIFF_BYTES);
+  const bufA = basOku(oldPath, MAX_DIFF_BYTES);
+  const bufB = basOku(newPath, MAX_DIFF_BYTES);
 
   const regA = locateCodeRegion(bufA);
   const regB = locateCodeRegion(bufB);

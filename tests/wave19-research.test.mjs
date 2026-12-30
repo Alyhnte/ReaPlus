@@ -61,12 +61,14 @@ function reatd(adlar) {
 }
 
 describe("dalga 19 yuzey", () => {
-  it("dort arac outputSchema ve readOnlyHint tasir; ozel profillerde yoktur", () => {
+  it("dort arac outputSchema tasir, disariya surec acar; ozel profillerde yoktur", () => {
     for (const ad of ["rea_angr_explore", "rea_afl_fuzz", "rea_lldb_script", "rea_ttd_info"]) {
       const meta = reaToolMetadata(ad);
       assert.ok(meta?.outputSchema, `${ad} outputSchema yok`);
-      assert.equal(meta.annotations?.readOnlyHint, true, `${ad} readOnlyHint true olmali`);
-      assert.equal(meta.annotations?.destructiveHint, false);
+      assert.equal(meta.annotations?.readOnlyHint, false, `${ad} readOnly iddia etmemeli`);
+      assert.equal(meta.annotations?.openWorldHint, true);
+      const calistirir = ad === "rea_afl_fuzz" || ad === "rea_lldb_script";
+      assert.equal(meta.annotations?.destructiveHint, calistirir ? true : undefined, ad);
       for (const liste of Object.values(TOOLSETS)) {
         assert.equal(liste.includes(ad), false, `${ad} ozel profilde`);
       }

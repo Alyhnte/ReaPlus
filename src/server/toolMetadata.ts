@@ -1808,24 +1808,35 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     arac: z.string(),
     paths: z.number(),
     constraints: z.number(),
+    engine: z.string().optional(),
+    arch: z.string().optional(),
+    entry: z.string().optional(),
+    stashes: z.record(z.string(), z.number()).optional(),
+    found_stdin: z.string().optional(),
   }),
   rea_afl_fuzz: z.object({
     ok: z.literal(true),
     arac: z.string(),
     execs_done: z.number(),
     crashes: z.number(),
+    engine: z.string().optional(),
+    hangs: z.number().optional(),
+    paths_found: z.number().optional(),
   }),
   rea_lldb_script: z.object({
     ok: z.literal(true),
     arac: z.string(),
-    stop_reason: z.string(),
-    pc: z.number(),
+    stop_reason: z.string().optional(),
+    pc: z.number().optional(),
+    engine: z.string().optional(),
+    output: z.string().optional(),
   }),
   rea_ttd_info: z.object({
     ok: z.literal(true),
     arac: z.string(),
     module_count: z.number(),
     modules: z.array(z.string()),
+    engine: z.string().optional(),
   }),
   // RE Workbench (v0.23.0 — 11 tools)
   rea_crypto_constants: z.object({ ok: z.literal(true), tool: z.string(), path: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
@@ -2055,10 +2066,6 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "rea_devicetree_inspect",
   "rea_fwimage_inspect",
   // REAVM / REAFZ / REALDB / REATD dosyasini okur, yazmaz, alt surec acmaz.
-  "rea_angr_explore",
-  "rea_afl_fuzz",
-  "rea_lldb_script",
-  "rea_ttd_info",
   "rea_minidump_inspect",
   "rea_packer_identify",
   "rea_legacy_native_inspect",
@@ -2091,6 +2098,9 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 // sureci degistiren araclar. Her biri handler govdesindeki acik yazma/
 // kurulum/suspend/bp cagrisiyla dogrulanmistir; supheli araclar kumeye alinmaz.
 const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
+  "rea_afl_fuzz",
+  "rea_lldb_script",
+  "rea_expert_run",
   "rea_jadx_decompile",
   "rea_jadx_full",
   "rea_apktool_decode",
@@ -2132,6 +2142,10 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
 // browser_har_import: npx playwright --version kapisi) buradadir. Kapida
 // kalan sablonlar (process_compare, pwn_elf_layout) hicbir kumede degil.
 const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
+  "rea_angr_explore",
+  "rea_afl_fuzz",
+  "rea_lldb_script",
+  "rea_ttd_info",
   // Ag + browser + uzak MCP ucu
   "rea_browser_nav",
   "rea_browser_targets",

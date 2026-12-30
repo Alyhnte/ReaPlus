@@ -7,6 +7,7 @@
 //   Tokensiz modda sonuc, toolset kumesi ile allowlist'in KESISIMIDIR.
 // - Audit kaydi yalniz zaman/transport/tool/sure/isError tasir; arguman, token,
 //   hedef icerigi veya yol ASLA yazilmaz. Yazma hatasi sunucuyu cokertmez.
+import { guvenlikIsaretle } from "./untrusted.js";
 import { appendFileSync } from "node:fs";
 import type { McpServer } from "@modelcontextprotocol/server";
 
@@ -329,10 +330,6 @@ export function registerWithAudit(
   transport: AuditTransport,
   register: () => void,
 ): void {
-  if (!logger.enabled) {
-    register();
-    return;
-  }
   const hedef = server as unknown as { registerTool: (...args: unknown[]) => unknown };
   const gercek = hedef.registerTool;
   const kendiOzelligi = Object.prototype.hasOwnProperty.call(server, "registerTool");
@@ -347,7 +344,7 @@ export function registerWithAudit(
       const t0 = performance.now();
       let isError = false;
       try {
-        const sonuc: unknown = await Reflect.apply(handler as (...a: unknown[]) => unknown, undefined, hargs);
+        const sonuc: unknown = guvenlikIsaretle(await Reflect.apply(handler as (...a: unknown[]) => unknown, undefined, hargs));
         isError =
           sonuc !== null &&
           typeof sonuc === "object" &&
@@ -357,7 +354,7 @@ export function registerWithAudit(
         isError = true;
         throw e;
       } finally {
-        logger.record({
+        if (logger.enabled) logger.record({
           ts: baslangic.toISOString(),
           transport,
           tool: ad,
