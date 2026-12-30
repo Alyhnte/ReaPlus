@@ -33,7 +33,7 @@ export const x64dbgCapabilities: Capabilities = {
   writeMemory: true,
   breakpoints: true,
   registers: true,
-  modules: false,
+  modules: true,
   threads: true,
 };
 
@@ -322,9 +322,9 @@ export async function getProcessExePath(pid: number): Promise<string> {
 // Bridge files: vendored loader + Python (auto-install into x64dbg plugins/)
 // ---------------------------------------------------------------------------
 
-/** Package dir of the running build (`dist/` -> package root). */
+/** Package root, four levels above `dist/conduit-core/engines/x64dbg.js`. */
 export function packageRoot(): string {
-  return dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+  return dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url)))));
 }
 
 /** Vendored ouonet-pattern bridge sources shipped with Conduit. */
@@ -351,10 +351,11 @@ export function bridgeFileSet(arch: X64Arch): BridgeFileSet {
 }
 
 async function copyIfDifferent(source: string, dest: string): Promise<void> {
+  // Contents, not sizes: a rebuilt loader is often byte-for-byte as long as the old one.
   let copy = true;
   try {
-    const [a, b] = await Promise.all([stat(source), stat(dest)]);
-    copy = a.size !== b.size;
+    const [a, b] = await Promise.all([readFile(source), readFile(dest)]);
+    copy = !a.equals(b);
   } catch {
     copy = true;
   }
@@ -375,7 +376,7 @@ export async function ensureBridgeFiles(debuggerExe: string, arch: X64Arch): Pro
     throw new X64dbgError(
       "engine_unavailable",
       `prebuilt loader missing for ${arch} targets: ${files.loaderSource}. ` +
-        `Rebuild it per plugin/x64dbg/THIRD_PARTY_NOTICES.md (MinGW, no VS Build Tools needed).`,
+        `Reinstall the package or rebuild it with plugin/x64dbg/loader/build.sh.`,
       { arch, loader: files.loaderSource },
     );
   }
@@ -457,8 +458,7 @@ export interface X64dbgSetupResult {
 }
 
 const LOADER_KAYNAK =
-  "On derlemeli loader yoksa plugin/x64dbg/THIRD_PARTY_NOTICES.md adımlarıyla MinGW ile derlenir " +
-  "(VS Build Tools gerekmez). Duyuru: https://github.com/x64dbg/x64dbg/releases";
+  "Paketle gelir (plugin/x64dbg/prebuilt); yeniden derlemek için plugin/x64dbg/loader/build.sh (LLVM + MinGW başlıkları).";
 const VENDORED_KAYNAK =
   "Paket içi vendored kaynak: plugin/x64dbg/ (kurulumla gelir; ayrıca indirilmez)";
 

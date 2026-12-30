@@ -67,7 +67,8 @@ function callOperand(row: { address: string; bytes: string; operands: string }):
     const delta = BigInt(relative[2]);
     return { slot: relative[1] === "-" ? next - delta : next + delta };
   }
-  const plain = /^(?:qword ptr |dword ptr )?(\[)?\s*(0x[0-9a-fA-F]+)\s*\]?$/i.exec(operands.trim());
+  // x64dbg writes a segment before the bracket: qword ptr ds:[0x...]
+  const plain = /^(?:qword ptr |dword ptr )?(?:[cdes]s:)?(\[)?\s*(0x[0-9a-fA-F]+)\s*\]?$/i.exec(operands.trim());
   if (plain?.[2] !== undefined) {
     return plain[1] === undefined ? { direct: BigInt(plain[2]) } : { slot: BigInt(plain[2]) };
   }

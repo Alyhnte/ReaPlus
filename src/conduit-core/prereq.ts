@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { catalogEntry, type ToolCatalogEntry } from "./catalog.js";
 import { resolveCdbExe } from "./engines/cdb.js";
-import { x64dbgDirCandidates } from "./engines/x64dbg.js";
+import { bridgeFileSet, x64dbgDirCandidates } from "./engines/x64dbg.js";
 
 export interface ToolStatus {
   id: string;
@@ -68,6 +68,18 @@ async function findX64dbg(): Promise<string | null> {
     }
   }
   return null;
+}
+
+/** An installed debugger is not usable without the packaged bridge files. */
+async function missingBridgeFiles(): Promise<string[]> {
+  const missing: string[] = [];
+  for (const arch of ["x64", "x86"] as const) {
+    const files = bridgeFileSet(arch);
+    for (const path of [files.loaderSource, files.sdkSource, files.bridgeSource]) {
+      if (!(await fileExists(path)) && !missing.includes(path)) missing.push(path);
+    }
+  }
+  return missing;
 }
 
 async function findPythonDll(dir: string): Promise<boolean> {
@@ -150,6 +162,7 @@ export async function checkPrerequisites(): Promise<{ ozet: string; araclar: Too
   const r2 = await findRadare2();
   const dot = await findOnPath(process.platform === "win32" ? ["dot.exe", "dot.bat", "dot.cmd"] : ["dot"]);
   const x64dbg = await findX64dbg();
+  const bridge = await missingBridgeFiles();
   let cdb: string | null = null;
   try {
     cdb = await resolveCdbExe("x64");
@@ -174,7 +187,9 @@ export async function checkPrerequisites(): Promise<{ ozet: string; araclar: Too
   const araclar: ToolStatus[] = [
     status(entry("radare2"), r2),
     status(entry("graphviz"), dot),
-    status(entry("x64dbg"), x64dbg),
+    bridge.length === 0 || x64dbg === null
+      ? status(entry("x64dbg"), x64dbg)
+      : { ...status(entry("x64dbg"), null), oneri: `x64dbg bulundu (${x64dbg}) ama köprü dosyaları eksik: ${bridge.join(", ")}` },
     status(entry("python64"), py64),
     status(entry("python32"), py32),
     status(entry("cdb"), cdb),
