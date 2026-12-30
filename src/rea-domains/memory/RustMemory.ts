@@ -1,0 +1,218 @@
+/**
+ * Bridge to the `rea-mem` Rust program: `rea-mem <command>`, one JSON request on
+ * stdin, one JSON reply on stdout. See docs/RUST-BELLEK-PLANI.md.
+ * A missing binary or a broken reply is reported as a failure, never as success.
+ */
+import { spawn } from "node:child_process";
+import { statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export type RustMemCode =
+  | "invalid_argument"
+  | "capability_unsupported"
+  | "not_found"
+  | "access_denied"
+  | "read_failed"
+  | "os_error";
+
+export interface RustMemFailure {
+  ok: false;
+  code: RustMemCode;
+  reason: string;
+}
+
+export type RustMemResult<T> = ({ ok: true } & T) | RustMemFailure;
+
+export interface RustMemOptions {
+  /** Kill the program after this long. Default 30 s. */
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+const MAX_OUTPUT = 1024 * 1024;
+const DEFAULT_TIMEOUT_MS = 30_000;
+/** The same depth from src/ and dist/: rea-domains/memory is two levels below. */
+const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const BUILD_HINT = "build it with `cargo build --release` in rust/rea-mem, or set REA_MEM_PATH";
+
+function fail(code: RustMemCode, reason: string): RustMemFailure {
+  return { ok: false, code, reason };
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * REA_MEM_PATH, when set, is the only candidate: a wrong value must not silently
+ * run some other binary. Otherwise the cargo release directory, then bin/.
+ */
+export function findRustMem(): string | null {
+  const override = process.env.REA_MEM_PATH;
+  if (override) return isFile(override) ? override : null;
+  const name = process.platform === "win32" ? "rea-mem.exe" : "rea-mem";
+  const candidates = [join(PACKAGE_ROOT, "rust", "rea-mem", "target", "release", name), join(PACKAGE_ROOT, "bin", name)];
+  return candidates.find(isFile) ?? null;
+}
+
+function parseReply<T>(text: string, exitCode: number | null, stderr: string): RustMemResult<T> {
+  let reply: unknown;
+  try {
+    reply = JSON.parse(text);
+  } catch {
+    reply = undefined;
+  }
+  if (typeof reply === "object" && reply !== null) {
+    const r = reply as { ok?: unknown; code?: unknown; reason?: unknown };
+    if (r.ok === false && typeof r.code === "string") {
+      return fail(r.code as RustMemCode, typeof r.reason === "string" ? r.reason : "");
+    }
+    if (r.ok === true && exitCode === 0) return reply as { ok: true } & T;
+  }
+  const detail = stderr.trim().slice(0, 500);
+  return fail("os_error", `rea-mem gave no valid reply (exit code ${exitCode})${detail ? `: ${detail}` : ""}`);
+}
+
+function call<T>(command: string, request: object, options: RustMemOptions = {}): Promise<RustMemResult<T>> {
+  const { signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  if (signal?.aborted) return Promise.resolve(fail("os_error", "aborted before rea-mem started"));
+
+  const input = JSON.stringify(request);
+  if (Buffer.byteLength(input) > MAX_OUTPUT) return Promise.resolve(fail("invalid_argument", "request exceeds 1 MiB"));
+
+  const binary = findRustMem();
+  if (!binary) {
+    const where = process.env.REA_MEM_PATH ? `REA_MEM_PATH is not a file: ${process.env.REA_MEM_PATH}` : "rea-mem binary not found";
+    return Promise.resolve(fail("capability_unsupported", `${where}; ${BUILD_HINT}`));
+  }
+  // A JavaScript stand-in (REA_MEM_PATH) runs under this Node; Windows cannot spawn it directly.
+  const script = /\.[cm]?js$/i.test(binary);
+  const file = script ? process.execPath : binary;
+  const args = script ? [binary, command] : [command];
+
+  const spawnFailure = (e: NodeJS.ErrnoException) => {
+    const code = e.code === "ENOENT" ? "capability_unsupported" : e.code === "EACCES" || e.code === "EPERM" ? "access_denied" : "os_error";
+    return fail(code, `cannot run rea-mem: ${e.message}; ${BUILD_HINT}`);
+  };
+
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawn(file, args, { shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+    } catch (e) {
+      resolve(spawnFailure(e as NodeJS.ErrnoException));
+      return;
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let stderr = "";
+    let settled = false;
+
+    const done = (result: RustMemResult<T>) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      resolve(result);
+    };
+    const stop = (reason: string) => {
+      child.kill("SIGKILL");
+      child.stdout.destroy();
+      child.stderr.destroy();
+      done(fail("os_error", reason));
+    };
+    const onAbort = () => stop("aborted; rea-mem was killed");
+    const timer = setTimeout(() => stop(`rea-mem timed out after ${timeoutMs} ms and was killed`), timeoutMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
+
+    child.stdout.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      // +2: the newline rea-mem prints after a reply of exactly 1 MiB.
+      if (size > MAX_OUTPUT + 2) stop("rea-mem output exceeds 1 MiB");
+      else chunks.push(chunk);
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      if (stderr.length < 4096) stderr += chunk.toString("utf8");
+    });
+    child.on("error", (e) => done(spawnFailure(e)));
+    child.on("close", (exitCode) => done(parseReply<T>(Buffer.concat(chunks).toString("utf8"), exitCode, stderr)));
+    // The program may exit without reading its input; the reply decides the outcome.
+    child.stdin.on("error", () => {});
+    child.stdin.end(input);
+  });
+}
+
+/** Addresses are "0x.." strings and bytes are hex strings throughout. */
+export interface MemoryRegion {
+  base: string;
+  size: number;
+  protect: string;
+  type: "image" | "mapped" | "private";
+  guard?: boolean;
+}
+
+export interface DumpModule {
+  name: string;
+  base: string;
+  size: number;
+}
+
+export interface ProcessModule extends DumpModule {
+  path: string;
+}
+
+export interface Matches {
+  matches: string[];
+  truncated: boolean;
+}
+
+export interface DumpInfo {
+  modules: DumpModule[];
+  threads: number;
+  regions: number;
+  bytes: number;
+  arch: string;
+}
+
+export function regions(args: { pid: number }, options?: RustMemOptions) {
+  return call<{ regions: MemoryRegion[]; truncated: boolean }>("regions", args, options);
+}
+
+export function modules(args: { pid: number }, options?: RustMemOptions) {
+  return call<{ modules: ProcessModule[]; truncated: boolean }>("modules", args, options);
+}
+
+/** `length` is at most 64 KiB; the reply is shorter when the range runs into unreadable memory. */
+export function read(args: { pid: number; address: string; length: number }, options?: RustMemOptions) {
+  return call<{ address: string; hex: string; length: number }>("read", args, options);
+}
+
+export function scan(args: { pid: number; pattern: string; protect?: string; limit?: number }, options?: RustMemOptions) {
+  return call<Matches>("scan", args, options);
+}
+
+export function pointers(args: { pid: number; address: string; depth?: number; max_offset?: number }, options?: RustMemOptions) {
+  return call<{ chains: unknown[]; truncated?: boolean }>("pointers", args, options);
+}
+
+export function dumpInfo(args: { path: string }, options?: RustMemOptions) {
+  return call<DumpInfo>("dump-info", args, options);
+}
+
+export function dumpScan(args: { path: string; pattern: string; limit?: number }, options?: RustMemOptions) {
+  return call<Matches>("dump-scan", args, options);
+}
+
+/** Nothing is sent to rea-mem unless `onay` is exactly `true`. */
+export function write(
+  args: { pid: number; address: string; hex: string; onay?: boolean },
+  options?: RustMemOptions,
+): Promise<RustMemResult<{ address: string; old: string; new: string }>> {
+  if (args.onay !== true) return Promise.resolve(fail("invalid_argument", "write requires onay:true"));
+  return call("write", { pid: args.pid, address: args.address, hex: args.hex, onay: true }, options);
+}
