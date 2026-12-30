@@ -1,16 +1,15 @@
-# winget/Alyhnte.ReaPlus/0.25.1/Alyhnte.ReaPlus.installer.yaml — installer manifest.
-# Version source: package.json (0.25.1). Store submission was not run.
-# InstallerSha256 is the sha256 of the v0.25.1 tag archive. No invented hash.
 PackageIdentifier: Alyhnte.ReaPlus
 PackageVersion: 0.25.1
 InstallerType: zip
-InstallModes:
-  - interactive
-  - silent
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: rea-plus.exe
+    PortableCommandAlias: rea-plus
+  - RelativeFilePath: rea-plus-cli.exe
+    PortableCommandAlias: rea-plus-cli
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Alyhnte/ReaPlus/archive/refs/tags/v0.25.1.zip
-    InstallerSha256: c8c21bc67c288346a0702d22f48031c4839e87f5b6196bd36df88c0f3f120c45
-    Scope: user
+    InstallerUrl: https://github.com/Alyhnte/ReaPlus/releases/download/v0.25.1/rea-plus-0.25.1-win-x64.zip
+    InstallerSha256: 52B0182CE370E628F3F613558F5F05AA972A9C1573AAD61A8C087238839B9D3D
 ManifestType: installer
 ManifestVersion: 1.6.0

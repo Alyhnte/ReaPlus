@@ -1,16 +1,20 @@
-# winget/Alyhnte.ReaPlus/0.25.1/Alyhnte.ReaPlus.locale.en-US.yaml — locale manifest.
-# Version source: package.json (0.25.1). Store submission was not run.
 PackageIdentifier: Alyhnte.ReaPlus
 PackageVersion: 0.25.1
 PackageLocale: en-US
 Publisher: Alyhnte
+PublisherUrl: https://github.com/Alyhnte/ReaPlus
+PublisherSupportUrl: https://github.com/Alyhnte/ReaPlus/issues
 PackageName: ReaPlus
-ShortDescription: Conduit live-debug core + Rea static domains over MCP stdio/HTTP.
+PackageUrl: https://github.com/Alyhnte/ReaPlus
 License: MIT
-Homepage: https://github.com/Alyhnte/ReaPlus
+LicenseUrl: https://github.com/Alyhnte/ReaPlus/blob/main/LICENSE
+ShortDescription: MCP server with reverse engineering, live debugging and forensics tools for AI agents.
+Moniker: rea-plus
 Tags:
   - mcp-server
   - reverse-engineering
   - ghidra
+  - frida
+ReleaseNotesUrl: https://github.com/Alyhnte/ReaPlus/releases/tag/v0.25.1
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
