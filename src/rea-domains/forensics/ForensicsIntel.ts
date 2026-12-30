@@ -1,6 +1,7 @@
 // rea-domains/forensics: Offline APK signature (v1/v2/v3/v3.1), ML model/safe Pickle auditor,
 // Python wheel (.whl RECORD SHA-256) & PyInstaller, Windows EVTX parser, and hybrid YARA-X/YARA-Lite scanner.
 import { spawnSync } from "node:child_process";
+import { BinXmlChunk, summarizeEvent, type EvtxEvent } from "./evtxBinXml.js";
 import { parseYara, scanYara } from "./yaraLite.js";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
@@ -1032,7 +1033,7 @@ export function parseK8sAuditLog(text: string, maxEvents = 100): Record<string, 
   };
 }
 
-export function reaplus_evtx_inspect(yol: string, limit = 100) {
+export function reaplus_evtx_inspect(yol: string, limit = 100, filter: { eventId?: number | undefined; offset?: number | undefined } = {}) {
   const oku = okuSinirli(yol);
   if ("ok" in oku) return oku;
   const { buf, size, truncated } = oku;
@@ -1066,12 +1067,17 @@ export function reaplus_evtx_inspect(yol: string, limit = 100) {
   let totalRecords = 0;
   let firstTs: string | null = null;
   let lastTs: string | null = null;
-  const records: Array<{ record_id: number; timestamp: string | null; size: number; strings: string[] }> = [];
+  const records: Array<{ record_id: number; timestamp: string | null; size: number; strings: string[] } & Partial<EvtxEvent> & { decode_error?: string }> = [];
+  const offset = Math.max(0, Math.trunc(filter.offset ?? 0));
+  let matched = 0;
+  let decodeErrors = 0;
+  const eventIds: Record<string, number> = {};
   const securityHits: Array<{ event_id: number; label: string; record_id: number }> = [];
 
   for (let chunkOff = 4096; chunkOff + 512 <= buf.length; chunkOff += EVTX_CHUNK_SIZE) {
     if (!buf.subarray(chunkOff, chunkOff + 8).equals(EVTX_CHUNK_MAGIC)) continue;
     chunksParsed++;
+    const xml = new BinXmlChunk(buf.subarray(chunkOff, Math.min(chunkOff + EVTX_CHUNK_SIZE, buf.length)));
     const freeSpaceOff = Math.min(buf.readUInt32LE(chunkOff + 48), EVTX_CHUNK_SIZE);
     let recOff = chunkOff + 512;
     const chunkEnd = Math.min(chunkOff + freeSpaceOff, buf.length);
@@ -1104,16 +1110,30 @@ export function reaplus_evtx_inspect(yol: string, limit = 100) {
       }
       if (cur.length >= 4 && cur.length <= 160 && strs.length < 16) strs.push(cur);
 
-      // Scan for known high-signal 16-bit security EventIDs inside BinXML substitution values (best-effort)
-      for (const s of strs) {
-        const num = Number(s);
-        if (Number.isInteger(num) && num in SECURITY_EVENT_LABELS && securityHits.length < 64) {
-          securityHits.push({ event_id: num, label: SECURITY_EVENT_LABELS[num]!, record_id: recId });
-        }
+      let event: EvtxEvent | undefined;
+      let decodeError: string | undefined;
+      try {
+        event = summarizeEvent(xml.decode(recOff - chunkOff + 24, recOff - chunkOff + recSize - 4));
+      } catch (e) {
+        decodeError = (e as Error).message;
+        decodeErrors++;
       }
 
-      if (records.length < maxRecords) {
-        records.push({ record_id: recId, timestamp: ts, size: recSize, strings: strs });
+      // Security highlights come from the decoded EventID; only an undecodable
+      // record falls back to guessing from its strings.
+      const ids = event ? (event.event_id === null ? [] : [event.event_id]) : strs.map(Number);
+      for (const id of ids) {
+        if (!Number.isInteger(id) || !(id in SECURITY_EVENT_LABELS) || securityHits.length >= 64) continue;
+        if (id === 1 && event && !/sysmon/i.test(event.provider ?? "")) continue;
+        securityHits.push({ event_id: id, label: SECURITY_EVENT_LABELS[id]!, record_id: recId });
+      }
+      if (event?.event_id != null) eventIds[event.event_id] = (eventIds[event.event_id] ?? 0) + 1;
+
+      if (filter.eventId === undefined || event?.event_id === filter.eventId) {
+        if (matched >= offset && records.length < maxRecords) {
+          records.push({ record_id: recId, timestamp: ts, size: recSize, strings: strs, ...event, ...(decodeError ? { decode_error: decodeError } : {}) });
+        }
+        matched++;
       }
       recOff += recSize;
     }
@@ -1137,6 +1157,9 @@ export function reaplus_evtx_inspect(yol: string, limit = 100) {
       first_timestamp: firstTs,
       last_timestamp: lastTs,
       security_highlights: securityHits,
+      event_id_counts: eventIds,
+      matched_records: matched,
+      decode_errors: decodeErrors,
       records,
       truncated,
       file_size: size,
