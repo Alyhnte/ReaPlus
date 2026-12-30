@@ -530,19 +530,19 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_js_bundle", "Bundle summary.", J, (a) => reaplus_js_bundle(a.text)],
   ["reaplus_js_runtime_observe", "Statically observe JS tool registrations and fetch/XHR endpoints (no execution).", z.object({ text: z.string().min(1), detail: z.enum(["summary", "complete"]).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_js_runtime_observe(a.text, { detail: a.detail, offset: a.offset, limit: a.limit })],
   ["reaplus_js_source_bundle", "Compare source-map sources with bundle modules (added/removed/shared).", z.object({ map: z.string().min(1), bundle: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_js_source_bundle(a.map, a.bundle, { offset: a.offset, limit: a.limit })],
-  ["reaplus_diff_match", "Function matching (JSON arrays).", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => {
-    const pa = jsonParse<any[]>("reaplus_diff_match", a.a); if ("err" in pa) return pa.err;
-    const pb = jsonParse<any[]>("reaplus_diff_match", a.b); if ("err" in pb) return pb.err;
+  ["reaplus_diff_match", "Function matching; a and b are JSON arrays of names or {name, sig?, body?}.", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => {
+    const pa = jsonParse<unknown>("reaplus_diff_match", a.a); if ("err" in pa) return pa.err;
+    const pb = jsonParse<unknown>("reaplus_diff_match", a.b); if ("err" in pb) return pb.err;
     return reaplus_diff_match(pa.v, pb.v);
   }],
-  ["reaplus_diff_summary", "Added/removed summary.", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => {
-    const pa = jsonParse<any[]>("reaplus_diff_summary", a.a); if ("err" in pa) return pa.err;
-    const pb = jsonParse<any[]>("reaplus_diff_summary", a.b); if ("err" in pb) return pb.err;
+  ["reaplus_diff_summary", "Added/removed/changed names; a and b are JSON arrays of names or {name, sig?, body?}.", z.object({ a: z.string().min(1), b: z.string().min(1) }), (a) => {
+    const pa = jsonParse<unknown>("reaplus_diff_summary", a.a); if ("err" in pa) return pa.err;
+    const pb = jsonParse<unknown>("reaplus_diff_summary", a.b); if ("err" in pb) return pb.err;
     return reaplus_diff_summary(pa.v, pb.v);
   }],
-  ["reaplus_recon_funcs", "Pseudo-code fonksiyon listesi.", J, (a) => reaplus_recon_funcs(a.text)],
-  ["reaplus_recon_harness", "C harness iskeleti.", J, (a) => reaplus_recon_harness(a.text)],
-  ["reaplus_recon_tag", "Vaka etiketi.", O, () => reaplus_recon_tag()],
+  ["reaplus_recon_funcs", "Function list from decompiler pseudo-code (C signatures, sub_X, function X).", J, (a) => reaplus_recon_funcs(a.text)],
+  ["reaplus_recon_harness", "C harness draft from pseudo-code: type aliases, stubs, definitions and a main calling each function.", J, (a) => reaplus_recon_harness(a.text)],
+  ["reaplus_recon_tag", "Case tag record (case id, note, pseudo-code hash and function names); returned, not stored.", z.object({ case_id: z.string().optional(), note: z.string().optional(), text: z.string().optional() }), (a) => reaplus_recon_tag(a.case_id, a.note, a.text)],
   ["reaplus_crash_append", "Append a crash event.", z.object({ olaylar: z.string().min(1), olay: z.string().min(1) }), (a) => {
     const pa = jsonParse<any[]>("reaplus_crash_append", a.olaylar); if ("err" in pa) return pa.err;
     const pb = jsonParse<any>("reaplus_crash_append", a.olay); if ("err" in pb) return pb.err;
@@ -769,7 +769,7 @@ const R: Array<[string, string, any, H]> = [
   // Apex RE Engine (v0.25.0 — 5 active RE superpowers)
   ["reaplus_capability_matrix", "[FAST OFFLINE] CAPA-Lite behavioral & MITRE ATT&CK engine: correlates PE/ELF/Mach-O/APK APIs, permissions, crypto & anti-analysis into 35+ multi-indicator techniques.", z.object({ path: z.string().min(1), max_bytes: z.number().int().min(65536).optional() }), (a) => reaplus_capability_matrix(a.path, { max_bytes: a.max_bytes })],
   ["reaplus_patch_diff", "[FAST OFFLINE] Zero-Ghidra opcode-normalized N-day & security patch differ (relocation-invariant function matching, branch/bounds delta, hardening & string diff).", z.object({ old_path: z.string().min(1), new_path: z.string().min(1), max_candidates: z.number().int().min(5).max(100).optional() }), (a) => reaplus_patch_diff(a.old_path, a.new_path, { max_candidates: a.max_candidates })],
-  ["reaplus_api_hash_emu", "[FAST OFFLINE] 180+ Win32/NTAPI hash resolver (ROR13/ROR7/DJB2/FNV1a/CRC32/SDBM) + isolated gas-limited pure-TS x86/x64 decryptor micro-emulator.", z.object({ path: z.string().optional(), mode: z.enum(["both", "hashes", "emulate"]).optional(), offset: z.number().int().min(0).optional(), max_steps: z.number().int().min(16).max(4096).optional(), hex_code: z.string().optional() }), (a) => reaplus_api_hash_emu(a.path ?? "", { mode: a.mode, offset: a.offset, max_steps: a.max_steps, hex_code: a.hex_code })],
+  ["reaplus_api_hash_emu", "[FAST OFFLINE] 180+ Win32/NTAPI hash resolver (ROR13/ROR7/DJB2/FNV1a/CRC32/SDBM) + isolated gas-limited pure-TS x86/x64 decryptor micro-emulator.", z.object({ path: z.string().optional(), mode: z.enum(["both", "hashes", "emulate"]).optional(), offset: z.number().int().min(0).optional(), max_steps: z.number().int().min(16).max(4096).optional(), hex_code: z.string().optional(), names: z.array(z.string().min(1).max(200)).max(2000).optional() }), (a) => reaplus_api_hash_emu(a.path ?? "", { mode: a.mode, offset: a.offset, max_steps: a.max_steps, hex_code: a.hex_code, names: a.names })],
   ["reaplus_hook_yara_synth", "[FAST OFFLINE] Canonical ImpHash/RichHash/256-bit fuzzy similarity fingerprinter + self-verified YARA-X rule, Frida trace JS & x64dbg script synthesizer.", z.object({ path: z.string().min(1), outputs: z.array(z.enum(["fingerprint", "yara", "frida", "x64dbg"])).optional(), compare_with: z.string().optional(), rule_name: z.string().max(80).optional() }), (a) => reaplus_hook_yara_synth(a.path, { outputs: a.outputs, compare_with: a.compare_with, rule_name: a.rule_name })],
   ["reaplus_protocol_infer", "[FAST OFFLINE] Multi-sample unknown binary protocol/TLV/CRC32/length/sequence auto-inferencer generating Kaitai Struct (.ksy) & Wireshark Lua dissectors.", z.object({ samples: z.array(z.string().min(2)).max(64).optional(), pcap_path: z.string().optional(), encoding: z.enum(["auto", "hex", "base64"]).optional(), protocol_name: z.string().max(64).optional() }), (a) => reaplus_protocol_infer({ samples: a.samples, pcap_path: a.pcap_path, encoding: a.encoding, protocol_name: a.protocol_name })],
   // Rust memory engine (reaplus-mem): live process memory and minidumps. Windows.

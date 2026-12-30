@@ -30,7 +30,13 @@ const REG_YAZAN = new Set(["regsetvaluew", "regsetvaluea", "regsetvalueexw", "re
 export function reaplus_dosya_izi(apiOlaylariJson: ApiOlay[]): DosyaSonuç {
 if (!Array.isArray(apiOlaylariJson) || apiOlaylariJson.length === 0) return { ok: false, code: "capability_unsupported", reason: "api olay listesi boş" };
 const yaz: string[] = [], oku: string[] = [];
-for (const o of apiOlaylariJson) { const k = ad(o as ApiOlay), y = yolAl(o as ApiOlay); if (!k || !y) continue; if (YAZAN.has(k)) yaz.push(y); else if (OKUNAN.has(k)) oku.push(y); }
+for (const o of apiOlaylariJson) {
+const k = ad(o as ApiOlay), y = yolAl(o as ApiOlay);
+if (!k || !y) continue;
+// CreateFile/NtCreateFile: erişim maskesi biliniyorsa yazma bitlerine bakılır.
+if (k.includes("createfile")) { const e = erisimAl(o as ApiOlay); (e === null || (e & YAZMA_BITLERI) !== 0 ? yaz : oku).push(y); }
+else if (YAZAN.has(k)) yaz.push(y); else if (OKUNAN.has(k)) oku.push(y);
+}
 const yazilanDosyalar = tekil(yaz), okunanDosyalar = tekil(oku);
 return { ok: true, tool: "reaplus_dosya_izi", summary: `${yazilanDosyalar.length} yazma ${okunanDosyalar.length} okuma`, details: { yazilanDosyalar, okunanDosyalar } };
 }

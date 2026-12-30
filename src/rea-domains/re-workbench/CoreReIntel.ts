@@ -4,6 +4,7 @@
 //   2. reaplus_anti_analysis_scan   — static Anti-Debug, Anti-VM/Sandbox, Anti-Frida & Anti-Root detector
 //   3. reaplus_string_deobfuscate   — stack-string reconstructor, XOR sweep/key decode, ROT/ADD & Base64/Hex extractor
 //   4. reaplus_protobuf_wire_decode — schemaless Protobuf wire-format recursive decoder + inferred .proto skeleton
+import { peAc, peImportlar } from "../winpe/PeTablolar.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -284,39 +285,48 @@ export function reaplus_anti_analysis_scan(inputPath: string, opts: { max_bytes?
     encoding: "ascii" | "utf16le" | "opcode";
     offset: string;
     section?: string;
+    count?: number;
+    imported?: boolean;
     note: string;
   }> = [];
 
+  // Dize sınırı: iğne harf/rakamla başlıyor/bitiyorsa komşu karakter harf/rakam olamaz.
+  const alnum = (x: number | undefined) => x !== undefined && /[A-Za-z0-9]/.test(String.fromCharCode(x));
+  const tumu = (needle: Buffer, adim: number): number[] => {
+    const out: number[] = [];
+    for (let i = rd.buf.indexOf(needle); i !== -1 && out.length < 1000; i = rd.buf.indexOf(needle, i + 1)) {
+      const once = i >= adim && alnum(rd.buf[i - adim]) && (adim === 1 || rd.buf[i - 1] === 0) && alnum(needle[0]);
+      const sonra = alnum(rd.buf[i + needle.length]) && (adim === 1 || rd.buf[i + needle.length + 1] === 0) && alnum(needle[needle.length - adim]);
+      // API adları A/W son ekiyle gelebilir (CreateToolhelp32Snapshot vb.).
+      const ek = sonra && /^[AW]$/.test(String.fromCharCode(rd.buf[i + needle.length]!)) && !alnum(rd.buf[i + needle.length + adim]);
+      if (!once && (!sonra || ek)) out.push(i);
+    }
+    return out;
+  };
+  const importlar = new Set<string>();
+  const peImp = peAc(rd.buf);
+  if (peImp) {
+    const r = peImportlar(peImp);
+    for (const d of r.dllers) for (const f of d.fonksiyonlar) importlar.add(f.replace(/^.*!/, ""));
+  }
   for (const rule of ANTI_RULES) {
-    const asciiNeedle = Buffer.from(rule.needle, "ascii");
-    const idxA = rd.buf.indexOf(asciiNeedle);
-    if (idxA !== -1) {
-      const loc = locateInPe(pe, idxA);
-      findings.push({
-        category: rule.category,
-        indicator: rule.indicator,
-        severity: rule.severity,
-        encoding: "ascii",
-        offset: `0x${idxA.toString(16)}`,
-        ...(loc.section ? { section: loc.section } : {}),
-        note: rule.note,
-      });
-      continue;
-    }
-    const u16Needle = Buffer.from(rule.needle, "utf16le");
-    const idxU = rd.buf.indexOf(u16Needle);
-    if (idxU !== -1) {
-      const loc = locateInPe(pe, idxU);
-      findings.push({
-        category: rule.category,
-        indicator: rule.indicator,
-        severity: rule.severity,
-        encoding: "utf16le",
-        offset: `0x${idxU.toString(16)}`,
-        ...(loc.section ? { section: loc.section } : {}),
-        note: rule.note,
-      });
-    }
+    let encoding: "ascii" | "utf16le" = "ascii";
+    let yerler = tumu(Buffer.from(rule.needle, "ascii"), 1);
+    if (!yerler.length) { encoding = "utf16le"; yerler = tumu(Buffer.from(rule.needle, "utf16le"), 2); }
+    const imported = importlar.has(rule.needle) || importlar.has(`${rule.needle}A`) || importlar.has(`${rule.needle}W`);
+    if (!yerler.length) continue;
+    const loc = locateInPe(pe, yerler[0]!);
+    findings.push({
+      category: rule.category,
+      indicator: rule.indicator,
+      severity: rule.severity,
+      encoding,
+      offset: `0x${yerler[0]!.toString(16)}`,
+      ...(loc.section ? { section: loc.section } : {}),
+      count: yerler.length,
+      ...(peImp ? { imported } : {}),
+      note: rule.note,
+    });
   }
 
   for (const op of OPCODE_RULES) {
@@ -413,54 +423,44 @@ function extractStackStrings(buf: Buffer, minLen: number, maxOut: number): Array
   const results: Array<{ offset: string; text: string; pattern: string }> = [];
   const cap = Math.min(buf.length, 2 * 1024 * 1024);
   let i = 0;
+  // mov byte/word/dword [rbp|rsp + disp8/disp32], imm biçimleri.
+  const coz = (p: number): { taban: string; disp: number; imm: Buffer; boy: number } | null => {
+    let q = p, genis = 4;
+    if (buf[q] === 0x66) { genis = 2; q++; }
+    const op = buf[q++];
+    if (op === 0xc6 && genis === 4) genis = 1;
+    else if (op !== 0xc7) return null;
+    const modrm = buf[q++];
+    if (modrm === undefined) return null;
+    const taban = modrm === 0x45 || modrm === 0x85 ? "rbp" : modrm === 0x44 || modrm === 0x84 ? "rsp" : null;
+    if (!taban) return null;
+    if (taban === "rsp" && buf[q++] !== 0x24) return null;
+    const uzun = modrm === 0x85 || modrm === 0x84;
+    if (q + (uzun ? 4 : 1) + genis > cap) return null;
+    const disp = uzun ? buf.readInt32LE(q) : buf.readInt8(q);
+    q += uzun ? 4 : 1;
+    return { taban, disp, imm: buf.subarray(q, q + genis), boy: q + genis - p };
+  };
   while (i + 4 < cap && results.length < maxOut) {
-    // Pattern A: C6 45 <disp8> <imm8>  (mov byte ptr [rbp/ebp + disp8], imm8)
-    if (buf[i] === 0xc6 && buf[i + 1] === 0x45 && isPrintableAscii(buf[i + 3]!)) {
-      const startOff = i;
-      const chars: Array<{ disp: number; ch: number }> = [];
-      let j = i;
-      while (j + 3 < cap && buf[j] === 0xc6 && buf[j + 1] === 0x45) {
-        const disp = buf.readInt8(j + 2);
-        const imm = buf[j + 3]!;
-        if (imm === 0) { j += 4; break; }
-        if (!isPrintableAscii(imm)) break;
-        chars.push({ disp, ch: imm });
-        j += 4;
-      }
-      if (chars.length >= minLen) {
-        chars.sort((a, b) => a.disp - b.disp);
-        results.push({
-          offset: `0x${startOff.toString(16)}`,
-          text: String.fromCharCode(...chars.map((c) => c.ch)),
-          pattern: "mov byte [rbp+disp8], imm8",
-        });
-        i = j;
-        continue;
-      }
+    const ilk = coz(i);
+    if (!ilk || !isPrintableAscii(ilk.imm[0]!)) { i += 1; continue; }
+    const chars: Array<{ disp: number; ch: number }> = [];
+    let j = i, bitti = false;
+    while (!bitti && j < cap) {
+      const m = coz(j);
+      if (!m || m.taban !== ilk.taban) break;
+      let n = 0;
+      while (n < m.imm.length && isPrintableAscii(m.imm[n]!)) n++;
+      if (n < m.imm.length && m.imm[n] !== 0) break; // yazdırılamaz sabit: dize değil
+      for (let k = 0; k < n; k++) chars.push({ disp: m.disp + k, ch: m.imm[k]! });
+      bitti = n < m.imm.length;
+      j += m.boy;
     }
-    // Pattern B: C6 44 24 <disp8> <imm8> (mov byte ptr [rsp/esp + disp8], imm8)
-    if (i + 5 < cap && buf[i] === 0xc6 && buf[i + 1] === 0x44 && buf[i + 2] === 0x24 && isPrintableAscii(buf[i + 4]!)) {
-      const startOff = i;
-      const chars: Array<{ disp: number; ch: number }> = [];
-      let j = i;
-      while (j + 4 < cap && buf[j] === 0xc6 && buf[j + 1] === 0x44 && buf[j + 2] === 0x24) {
-        const disp = buf.readInt8(j + 3);
-        const imm = buf[j + 4]!;
-        if (imm === 0) { j += 5; break; }
-        if (!isPrintableAscii(imm)) break;
-        chars.push({ disp, ch: imm });
-        j += 5;
-      }
-      if (chars.length >= minLen) {
-        chars.sort((a, b) => a.disp - b.disp);
-        results.push({
-          offset: `0x${startOff.toString(16)}`,
-          text: String.fromCharCode(...chars.map((c) => c.ch)),
-          pattern: "mov byte [rsp+disp8], imm8",
-        });
-        i = j;
-        continue;
-      }
+    if (chars.length >= minLen) {
+      chars.sort((a, b) => a.disp - b.disp);
+      results.push({ offset: `0x${i.toString(16)}`, text: String.fromCharCode(...chars.map((c) => c.ch)), pattern: `mov [${ilk.taban}+disp], imm` });
+      i = j;
+      continue;
     }
     i += 1;
   }

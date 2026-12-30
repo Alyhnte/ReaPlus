@@ -595,7 +595,7 @@ describe("sdk yuzeyi (stdio JSON-RPC)", () => {
       ["reaplus_hap_liste", { path: APK }, (s) => assert.deepEqual(s.dosyalar, ["AndroidManifest.xml"])],
       ["reaplus_pe_info", { path: PE }, (s) => { assert.equal(s.machine, 0x8664); assert.equal(s.bit, "64"); assert.equal(s.section_sayisi, 1); }],
       ["reaplus_pe_imports", { path: PE }, (s) => { assert.deepEqual(s.dlls, ["kernel32.dll"]); assert.deepEqual(s.fonksiyonlar, ["kernel32.dll!ExitProcess"]); }],
-      ["reaplus_pe_sections", { path: PE }, (s) => assert.deepEqual(s.bolumler, [{ ad: ".text", vsize: 0x1000, vaddr: 0x1000 }])],
+      ["reaplus_pe_sections", { path: PE }, (s) => assert.deepEqual(s.bolumler.map(({ ad, vsize, vaddr }) => ({ ad, vsize, vaddr })), [{ ad: ".text", vsize: 0x1000, vaddr: 0x1000 }])],
       ["reaplus_dos_com", { path: WASM }, (s) => assert.deepEqual(s.details, { boyut: 11, com: true })],
       ["reaplus_hopper_tara", { path: JS, desen: "selamla" }, (s) => { assert.equal(s.sayi, 3); assert.equal(s.eslesmeler[0].satir, 4); }],
       ["reaplus_ida_flirt", { path: JS }, (s) => { assert.equal(s.sayi, 0); assert.deepEqual(s.eslesmeler, []); }],
