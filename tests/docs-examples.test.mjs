@@ -4,6 +4,7 @@
 // Koş: önce `npm run build`, sonra `node --test tests/docs-examples.test.mjs`.
 // Tamamen offline: corpus fixture'ları + tmp dizinleri + yerel 127.0.0.1
 // sembol sunucusu (dış ağ yok). Kişisel yol assert edilmez (yalnız taban ad).
+import { sahteMsfPdb } from "./helpers/msf.mjs";
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -211,16 +212,7 @@ describe("senaryo 5: PDB indirme (yerel sembol sunucusu, ağ yok)", () => {
   }
 
   // Sahte MSF PDB: gerçek imza + gömülü GUID/yaş (bütünlük kapısı için).
-  function sahtePdb(bozuk = false) {
-    const b = Buffer.alloc(4096, 0);
-    b.write(bozuk ? "BOZUK-ICERIK" : "Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0", 0, "latin1");
-    if (!bozuk) {
-      const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-      guidYaz(dv, 1024, GUID);
-      dv.setUint32(1040, YAS, true);
-    }
-    return b;
-  }
+  const sahtePdb = (bozuk = false) => sahteMsfPdb(GUID, YAS, { bozuk });
 
   // CodeView'dan PDB adı + GUID + yaş çözülür (kişisel yol assert edilmez).
   it("pdb_yolu guid+yaş çözer", () => {

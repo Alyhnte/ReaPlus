@@ -405,7 +405,7 @@ export function reaplus_binary_hardening(yol: string, opts: HardeningOpts = {}) 
       if (nx) score += 25; else risks.push("DEP/NX disabled (executable stack/heap)");
       if (cfg) score += 20; else risks.push("Control Flow Guard (CFG) not enabled");
       if (h.is64 ? highEntropyVa : (noSeh || cfg)) score += 15; else risks.push(h.is64 ? "High-Entropy 64-bit ASLR not enabled" : "NO_SEH/SafeSEH absent on 32-bit PE");
-      if (authenticode) score += 15; else risks.push("No Authenticode signature present");
+      if (authenticode) score += 15; else risks.push("No embedded Authenticode signature (catalog-signed Windows files also report this; verify with reaplus_authenticode_verify)");
       if (rwxSections.length > 0) {
         score = Math.max(0, score - 20);
         risks.push(`Writable+Executable (RWX) sections detected: ${rwxSections.join(", ")}`);

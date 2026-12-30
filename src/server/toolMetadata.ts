@@ -1044,24 +1044,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     entry_hex: z.string(),
   }),
   // not yalniz import dizini yokken gelen erken basari seklindedir.
-  reaplus_pe_imports: z.object({
-    ok: z.literal(true),
-    arac: z.string(),
-    dosya: z.string(),
-    dlls: z.array(z.string()),
-    fonksiyonlar: z.array(z.string()),
-    sayi: z.number(),
-    not: z.string().optional(),
-  }),
-  reaplus_pe_sections: z.object({
-    ok: z.literal(true),
-    arac: z.string(),
-    dosya: z.string(),
-    sayi: z.number(),
-    bolumler: z.array(
-      z.object({ ad: z.string(), vsize: z.number(), vaddr: z.number() }),
-    ),
-  }),
+  reaplus_pe_imports: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), dlls: z.array(z.string()), gecikmeli_dlls: z.array(z.string()), fonksiyonlar: z.array(z.string()), sayi: z.number(), toplam: z.number(), offset: z.number(), truncated: z.boolean(), not: z.string().optional() }),
+  reaplus_pe_sections: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), sayi: z.number(), bolumler: z.array(z.looseObject({ ad: z.string(), vsize: z.number(), vaddr: z.number(), raw_ofset: z.number(), raw_boyut: z.number(), entropi: z.number() })) }),
   reaplus_dos_com: z.object({
     ok: z.literal(true),
     tool: z.string(),

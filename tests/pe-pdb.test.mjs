@@ -5,6 +5,7 @@
 // (c) sahte HTTP ile PDB indirme + önbellek hit.
 // (d) bütünlük tutmazsa açık hata + yeniden indirme.
 // (e) ağ yoksa dürüst hata (sahte PDB yazılmaz).
+import { sahteMsfPdb } from "./helpers/msf.mjs";
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } from "node:fs";
@@ -92,16 +93,7 @@ function peYaz(ad, { sizeOpt = 240, debug = false } = {}) {
 }
 
 // Sahte MSF PDB: gerçek imza + gömülü GUID/YAS (ham arama bütünlüğü için).
-function sahtePdb(guid = GUID, yas = YAS, { guidVar = true } = {}) {
-  const b = Buffer.alloc(4096, 0);
-  b.write("Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0", 0, "latin1");
-  if (guidVar) {
-    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    guidYaz(dv, 1024, guid);
-    dv.setUint32(1040, yas, true);
-  }
-  return b;
-}
+const sahtePdb = (guid = GUID, yas = YAS, secenek = {}) => sahteMsfPdb(guid, yas, secenek);
 
 // Sahte HTTP: sayacı + URL kaydı ile sarılmış fetch benzeri.
 function sahteSunucu(icerik, { durum = 200, patlat = false } = {}) {
