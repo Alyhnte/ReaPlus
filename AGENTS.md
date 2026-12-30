@@ -2,12 +2,13 @@
 
 ## Release Format & Workflow Rule (Mandatory)
 
-Every ReaPlus release (`vX.Y.Z`) MUST follow the **`v0.21.0` / `v0.22.0` release standard** and **CI-first publishing workflow**:
+Every ReaPlus release (`vX.Y.Z`) MUST follow the **release standard below** and **CI-first publishing workflow**:
 
 ### 1. Release Cover Banner
-- Generate a 16:9 dark-mode cover image saved at `docs/assets/releases/rea-plus-vX.Y.Z-cover.png` (matching the `v0.22.0` dark slate-navy grid + cyan accent + 4 metric cards style).
-- Embed it at the very top of `docs/releases/vX.Y.Z.md`:
-  `![ReaPlus vX.Y.Z](https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-vX.Y.Z-cover.png)`
+- Generate it with `node scripts/kapak-uret.mjs X.Y.Z "<one plain line>"`: warm paper background, ink-black serif, one rust-orange accent, the product name taken apart into its bytes. 1200x420, saved at `docs/assets/releases/rea-plus-vX.Y.Z-cover.png`.
+- Keep it simple. No dark navy, cyan, purple gradients, grids, glows or metric cards (the usual "AI product" look).
+- Embed it at the very top of `docs/releases/vX.Y.Z.md`, at reduced width:
+  `<p align="center"><img alt="ReaPlus vX.Y.Z" src="https://raw.githubusercontent.com/Alyhnte/ReaPlus/main/docs/assets/releases/rea-plus-vX.Y.Z-cover.png" width="720"></p>`
 
 ### 2. Release Notes Structure (`docs/releases/vX.Y.Z.md`)
 Keep prose **short, crisp, and scannable** (1 concise sentence per bullet — no walls of text) in this exact order:
