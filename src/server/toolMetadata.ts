@@ -775,8 +775,10 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     tool: z.string(),
     summary: z.string(),
     details: z.object({
-      magic: z.string(), magic_kind: z.string(),
+      magic: z.string(), magic_kind: z.string(), offset: z.number(),
       version: z.number().nullable(), simulator: z.boolean().nullable(),
+      snapshot_kind: z.number().nullable(), snapshot_kind_name: z.string().nullable(),
+      version_hash: z.string().nullable(), features: z.array(z.string()),
       unknown_fields: z.array(z.string()),
     }),
   }),
@@ -821,7 +823,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({
       build_identity: z.object({
         artifacts: z.array(z.string()),
-        aot_header: z.object({ version: z.number().nullable(), simulator: z.boolean().nullable() }).nullable(),
+        aot_header: z.object({ version: z.number().nullable(), simulator: z.boolean().nullable(), snapshot_kind: z.number().nullable(), snapshot_kind_name: z.string().nullable(), version_hash: z.string().nullable(), features: z.array(z.string()) }).nullable(),
         unknown_fields: z.array(z.string()),
       }),
     }),

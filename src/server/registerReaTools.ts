@@ -60,7 +60,7 @@ import { projectApplicationGraph } from "../facade/appGraph.js";
 import { defaultToolInventory, discoverTools, MAX_DISCOVERY_TOOLS } from "./catalogDiscovery.js";
 import { parseCatalogProfile, toolFamiliesFromEnv } from "./toolsets.js";
 import { build_reconstruction_obligation_ledger, advanceObligation, verifyObligationChain, closeObligationLedger, summarizeObligationLedger } from "../facade/obligationLedger.js";
-import { reaplus_flutter_scan, reaplus_flutter_payload, reaplus_flutter_snapshot, reaplus_flutter_blutter, reaplus_flutter_aot_header } from "../rea-domains/flutter/Flutter.js";
+import { reaplus_flutter_scan, reaplus_flutter_payload, reaplus_flutter_snapshot, reaplus_flutter_blutter_async, reaplus_flutter_aot_header } from "../rea-domains/flutter/Flutter.js";
 import { reaplus_apple_macho, reaplus_apple_plist, reaplus_apple_bundle } from "../rea-domains/apple/Apple.js";
 import { reaplus_macho_info, reaplus_macho_loads, reaplus_macho_otool, reaplus_macho_objc, reaplus_macho_classdump, reaplus_macho_function_starts } from "../rea-domains/apple/MachoBridge.js";
 import { reaplus_bindiff_fonksiyonlar, reaplus_bindiff_karsilastir } from "../rea-domains/diff/BinaryDiff.js";
@@ -620,9 +620,9 @@ const R: Array<[string, string, any, H]> = [
   }],
   ["reaplus_flutter_scan", "Flutter/Dart izi tarama.", P, (a) => reaplus_flutter_scan(a.path)],
   ["reaplus_flutter_payload", "Flutter payload izleri.", P, (a) => reaplus_flutter_payload(a.path)],
-  ["reaplus_flutter_snapshot", "Flutter AOT snapshot info (Dart magic + version).", P, (a) => reaplus_flutter_snapshot(a.path)],
-  ["reaplus_flutter_blutter", "Dart analysis via Blutter (honest error if missing).", P, (a) => reaplus_flutter_blutter(a.path)],
-  ["reaplus_flutter_aot_header", "Dart AOT f5 snapshot header (magic/version/simulator, bounded).", P, (a) => reaplus_flutter_aot_header(a.path)],
+  ["reaplus_flutter_snapshot", "Flutter AOT snapshot info: symbols, snapshot kind, 32-char version hash and features.", P, (a) => reaplus_flutter_snapshot(a.path)],
+  ["reaplus_flutter_blutter", "Dart analysis via Blutter (lib/<abi> directory, libapp.so or APK; honest error if missing).", z.object({ path: z.string().min(1), timeout_s: z.number().int().min(30).max(3600).optional() }), (a) => reaplus_flutter_blutter_async(a.path, a.timeout_s)],
+  ["reaplus_flutter_aot_header", "Dart snapshot header (f5f5dcdc): kind, version hash, features.", P, (a) => reaplus_flutter_aot_header(a.path)],
   ["reaplus_apple_macho", "Mach-O sihir + dyld listesi.", P, (a) => reaplus_apple_macho(a.path)],
   ["reaplus_apple_plist", "Info.plist anahtar okuma.", P, (a) => reaplus_apple_plist(a.path)],
   ["reaplus_apple_bundle", "Bundle anatomisi.", P, (a) => reaplus_apple_bundle(a.path)],

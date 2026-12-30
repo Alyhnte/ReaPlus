@@ -12,35 +12,37 @@ before(() => { DIR = mkdtempSync(join(tmpdir(), "rea-flutter-aot-")); });
 after(() => { try { rmSync(DIR, { recursive: true, force: true }); } catch { /* temizlik */ } });
 
 const yaz = (ad, buf) => { const p = join(DIR, ad); writeFileSync(p, buf); return p; };
-function aotBaslik(versiyon = 0x00030001, simulator = 1) {
-  const b = Buffer.alloc(24);
-  b.fill(0xf5, 0, 8);
-  b.writeUInt32LE(versiyon, 8);
-  b[12] = simulator;
-  return b;
+const HASH = "0123456789abcdef0123456789abcdef";
+function snapshot(features = "product no-use_simulator arm64 android", kind = 3) {
+  const b = Buffer.alloc(52);
+  Buffer.from([0xf5, 0xf5, 0xdc, 0xdc]).copy(b);
+  b.writeBigUInt64LE(200n, 4);
+  b.writeBigUInt64LE(BigInt(kind), 12);
+  b.write(HASH, 20, "latin1");
+  return Buffer.concat([b, Buffer.from(`${features}\0`, "latin1")]);
 }
 
 describe("reaplus_flutter_aot_header", () => {
-  it("0xf5 magic, sürüm ve simulator alanları gerçek baytlardan okunur", () => {
-    const r = reaplus_flutter_aot_header(yaz("aot.bin", aotBaslik()));
+  it("tür, sürüm özeti ve özellikler gerçek alanlardan okunur", () => {
+    const r = reaplus_flutter_aot_header(yaz("aot.bin", Buffer.concat([Buffer.alloc(16), snapshot()])));
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.equal(r.tool, "reaplus_flutter_aot_header");
-    assert.equal(r.details.magic, "f5f5f5f5f5f5f5f5");
-    assert.equal(r.details.magic_kind, "dart_aot_f5");
-    assert.equal(r.details.version, 0x00030001);
-    assert.equal(r.details.simulator, true);
+    assert.equal(r.details.magic, "f5f5dcdc");
+    assert.equal(r.details.offset, 16);
+    assert.equal(r.details.version, null);
+    assert.equal(r.details.snapshot_kind_name, "full-aot");
+    assert.equal(r.details.version_hash, HASH);
+    assert.deepEqual(r.details.features, ["product", "no-use_simulator", "arm64", "android"]);
+    assert.equal(r.details.simulator, false);
     assert.deepEqual(r.details.unknown_fields, []);
   });
 
-  it("kesik/yanlış magic capability_unsupported (sahte başlık yok)", () => {
-    assert.equal(reaplus_flutter_aot_header(yaz("kesik.bin", aotBaslik().subarray(0, 7))).ok, false);
+  it("uydurma f5×8 başlığı ve yanlış sihir reddedilir; kesik başlık bilinmeyen alan bildirir", () => {
+    assert.equal(reaplus_flutter_aot_header(yaz("f5.bin", Buffer.alloc(24, 0xf5))).ok, false);
     assert.equal(reaplus_flutter_aot_header(yaz("yanlis.bin", Buffer.alloc(24, 0x41))).ok, false);
-    const eksik = aotBaslik();
-    eksik[12] = 0x07; // 0/1 dışı → simulator unknown
-    const r = reaplus_flutter_aot_header(yaz("belirsiz.bin", eksik));
+    const r = reaplus_flutter_aot_header(yaz("kesik.bin", snapshot().subarray(0, 20)));
     assert.equal(r.ok, true);
-    assert.equal(r.details.simulator, null);
-    assert.ok(r.details.unknown_fields.includes("simulator"));
+    assert.equal(r.details.version_hash, null);
+    assert.ok(r.details.unknown_fields.includes("version_hash"));
   });
 });
 
