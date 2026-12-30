@@ -14,3 +14,5 @@ __pycache__/
 sbom.cdx.json
 # Portable bundle çıktısı (scripts/portable-paketle.mjs; release asset'i kaynağı).
 portable/
+# Rust derleme ciktisi.
+rust/*/target/
