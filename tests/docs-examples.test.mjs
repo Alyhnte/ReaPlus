@@ -97,11 +97,11 @@ describe("senaryo 3: davranış profili (reaplus_behavior_timeline, saf fonksiyo
       { kaynak: "process", zaman: 4, detay: "exit:0" },
     ]);
     assert.equal(r.ok, true);
-    assert.equal(r.summary, "4 olay api@2 -> process@4 top_api=CreateFileW");
-    assert.deepEqual(r.details.sıralı.map((o) => o.kaynak), ["api", "api", "net", "process"]);
+    assert.equal(r.summary, "4 olay net@1 -> process@4 top_api=CreateFileW");
+    assert.deepEqual(r.details.sıralı.map((o) => o.kaynak), ["net", "api", "api", "process"]);
     assert.deepEqual(r.details.sayılar, { api: 2, net: 1, process: 1 });
     assert.deepEqual(r.details.top_api, [{ ad: "CreateFileW", n: 2 }]);
-    assert.equal(r.details.ilk, "api@2");
+    assert.equal(r.details.ilk, "net@1");
     assert.equal(r.details.son, "process@4");
   });
 

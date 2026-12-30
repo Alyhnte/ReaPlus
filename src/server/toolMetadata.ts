@@ -1837,7 +1837,6 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_obligation_verify",
   "reaplus_obligation_close",
   "reaplus_managed_import", // path argumani JSON metnidir, dosya okunmaz
-  "reaplus_fs_diff", // iki snapshot JSON'unu karsilastirir, fs'e cikmaz
   "reaplus_behavior_full",
   // pwn_elf_layout artik dosya okur (FILE_READ_ONLY).
 ]);
@@ -1854,6 +1853,7 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 // - reaplus_scan_repo: surec-ici mtime onbellegi yazar (dis etki degil, memo).
 // - reaplus_investigate: hedefin ilk 4096 baytini okuyup plan uretir.
 const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  "reaplus_fs_diff", // snapshot JSON, dosya ya da artifact okur
   "reaplus_registry_hive_inspect",
   "reaplus_prefetch_lnk_inspect",
   "reaplus_sigma_scan",
@@ -2161,6 +2161,8 @@ const OBLIGATION_LEDGER_ANNOTATIONS: ToolAnnotations = {
 function annotationsFor(ad: string): ToolAnnotations | undefined {
   if (READ_ONLY_TOOLS.has(ad) || FILE_READ_ONLY_TOOLS.has(ad)) return READ_ONLY_ANNOTATIONS;
   if (ad === "reaplus_obligation_ledger") return OBLIGATION_LEDGER_ANNOTATIONS;
+  // case dosyasına yazar ama var olan kaydı silmez.
+  if (ad === "reaplus_case") return { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
   const destructive = DESTRUCTIVE_TOOLS.has(ad);
   const openWorld = OPEN_WORLD_TOOLS.has(ad);
   if (!destructive && !openWorld) return undefined;
