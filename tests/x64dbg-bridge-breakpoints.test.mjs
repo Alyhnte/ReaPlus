@@ -9,7 +9,18 @@ import { join } from "node:path";
 import { ROOT } from "./helpers/live-target.mjs";
 
 const SDK = `
+import ctypes
 X64 = True
+duint = ctypes.c_size_t
+settings = {"SystemBreakpoint": 1, "TlsCallbacks": 1, "EntryBreakpoint": 0, "AttachBreakpoint": 0}
+def BridgeSettingGetUint(section, key, out):
+    out._obj.value = settings[key.decode()]
+    return True
+def BridgeSettingSetUint(section, key, value):
+    settings[key.decode()] = value
+    return True
+def DbgSettingsUpdated():
+    pass
 CB_STOPDEBUG, CB_CREATEPROCESS, CB_EXITPROCESS = 1, 2, 3
 CB_SYSTEMBREAKPOINT, CB_EXCEPTION, CB_BREAKPOINT = 6, 10, 11
 CB_PAUSEDEBUG, CB_RESUMEDEBUG, CB_STEPPED = 12, 13, 14
@@ -78,6 +89,11 @@ out["listed"] = bridge.list_breakpoints({})["breakpoints"]
 out["names"] = [r["name"] for r in dbg.rows]
 bridge.remove_own_breakpoints()
 out["end"] = [(r["kind"], r["address"], r["name"]) for r in dbg.rows]
+bridge.set_events(1)
+bridge.set_events(0)
+out["during"] = dict(dbg.settings)
+bridge.restore_events()
+out["after"] = dict(dbg.settings)
 print(json.dumps(out))
 `;
 
@@ -103,6 +119,8 @@ describe("x64dbg bridge breakpoint ownership", { skip: python ? false : "needs P
       assert.equal(out.listed.filter((r) => r.owner === "user").length, 3);
       assert.equal(out.names.includes("rea:n"), true);
       assert.deepEqual(out.end, [["software", 0x1000, ""], ["hardware", 0x2000, "mine-by-hand"], ["memory", 0x3000, ""]]);
+      assert.deepEqual(out.during, { SystemBreakpoint: 0, TlsCallbacks: 0, EntryBreakpoint: 0, AttachBreakpoint: 1 });
+      assert.deepEqual(out.after, { SystemBreakpoint: 1, TlsCallbacks: 1, EntryBreakpoint: 0, AttachBreakpoint: 0 });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -30,6 +30,7 @@ DbgGetLabelAt = _fn(_bridge, "DbgGetLabelAt", C.c_bool, duint, C.c_int, C.c_char
 DbgSettingsUpdated = _fn(_bridge, "DbgSettingsUpdated", None)
 DbgFunctions = _fn(_bridge, "DbgFunctions", C.POINTER(C.c_void_p))
 BridgeSettingSetUint = _fn(_bridge, "BridgeSettingSetUint", C.c_bool, C.c_char_p, C.c_char_p, duint)
+BridgeSettingGetUint = _fn(_bridge, "BridgeSettingGetUint", C.c_bool, C.c_char_p, C.c_char_p, C.POINTER(duint))
 BridgeFree = _fn(_bridge, "BridgeFree", None, C.c_void_p)
 
 

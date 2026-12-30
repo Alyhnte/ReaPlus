@@ -4,6 +4,7 @@ Request  {id, method, params, authToken, protocolVersion:"2"}
 Reply    {id, success, data | error}
 Push     {type:"stateChange", state} | {type:"debugEvent", event}
 """
+import ctypes as C
 import hmac
 import json
 import os
@@ -253,10 +254,25 @@ def probe(_):
     return {"protocolVersion": PROTOCOL}
 
 
+SAVED_EVENTS = {}
+
+
 def set_events(entry, system=0):
     for key, value in (("SystemBreakpoint", system), ("TlsCallbacks", 0), ("EntryBreakpoint", entry),
                        ("AttachBreakpoint", 1)):
+        if key not in SAVED_EVENTS:
+            previous = dbg.duint(0)
+            if dbg.BridgeSettingGetUint(b"Events", key.encode(), C.byref(previous)):
+                SAVED_EVENTS[key] = previous.value
         dbg.BridgeSettingSetUint(b"Events", key.encode(), value)
+    dbg.DbgSettingsUpdated()
+
+
+def restore_events():
+    """Put the user's Events settings back as they were before the session."""
+    for key, value in SAVED_EVENTS.items():
+        dbg.BridgeSettingSetUint(b"Events", key.encode(), value)
+    SAVED_EVENTS.clear()
     dbg.DbgSettingsUpdated()
 
 
@@ -367,6 +383,7 @@ def leave(command):
         if dbg.DbgIsDebugging():
             raise Failure("x64dbg did not finish " + command)
     T.breakpoints.clear()
+    restore_events()
     return {"status": "ok"}
 
 
