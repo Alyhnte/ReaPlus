@@ -156,9 +156,14 @@ export function reaplus_beam_inspect(yol: string): Sonuc<BeamDetails> {
   }
 }
 
-const PYC_VERSIONS: Record<number, string> = {
-  3425: "3.11", 3495: "3.12", 3531: "3.13", 3394: "3.10", 3360: "3.9",
-};
+// CPython her alt sürümde bir sihir aralığı kullanır (Lib/importlib/_bootstrap_external.py).
+const PYC_RANGES: ReadonlyArray<[number, number, string]> = [
+  [3000, 3131, "3.0"], [3141, 3151, "3.1"], [3160, 3180, "3.2"], [3190, 3230, "3.3"], [3250, 3310, "3.4"],
+  [3320, 3351, "3.5"], [3360, 3379, "3.6"], [3390, 3399, "3.7"], [3400, 3419, "3.8"], [3420, 3429, "3.9"],
+  [3430, 3449, "3.10"], [3450, 3499, "3.11"], [3500, 3549, "3.12"], [3550, 3599, "3.13"], [3600, 3649, "3.14"],
+  [62131, 62131, "2.5"], [62161, 62161, "2.6"], [62211, 62211, "2.7"],
+];
+const pycVersion = (magic: number): string | null => PYC_RANGES.find(([lo, hi]) => magic >= lo && magic <= hi)?.[2] ?? null;
 
 type PycDetails = {
   magic: number; flags: number;
@@ -176,7 +181,7 @@ function pycCoz(b: Buffer): PycDetails {
     flags,
     timestamp: hashBased ? null : b.readUInt32LE(8),
     hash_hex: hashBased ? b.subarray(8, 16).toString("hex") : null,
-    version_hint: PYC_VERSIONS[magic] ?? null,
+    version_hint: pycVersion(magic),
   };
 }
 

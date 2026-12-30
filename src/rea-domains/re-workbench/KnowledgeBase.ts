@@ -48,11 +48,36 @@ function normalizeAddress(addr: string): string | null {
   return `0x${hex}`;
 }
 
+/** A short hash names the existing knowledge base it prefixes, not a new empty one. */
+function expandShaPrefix(prefix: string): string | null {
+  if (prefix.length >= 64) return prefix;
+  let files: string[];
+  try {
+    files = fs.readdirSync(kbRootDir());
+  } catch {
+    return prefix;
+  }
+  const hits = new Set<string>();
+  for (const file of files) {
+    if (!file.endsWith(".json") || !file.startsWith(prefix.slice(0, 24))) continue;
+    try {
+      const sha = (JSON.parse(fs.readFileSync(path.join(kbRootDir(), file), "utf8")) as KbDocument).sha256;
+      if (sha.startsWith(prefix)) hits.add(sha);
+    } catch { /* damaged file */ }
+  }
+  // A file written earlier under the bare prefix loses to the full hash.
+  const full = [...hits].filter((h) => h.length === 64);
+  if (full.length > 1) return null;
+  return full[0] ?? prefix;
+}
+
 function resolveTarget(target: string): { sha256: string; targetName: string } | { error: string } {
   const t = target.trim();
   if (!t) return { error: "target must be a file path or SHA-256 hex string" };
   if (HEX_SHA_RE.test(t) && !fs.existsSync(t)) {
-    return { sha256: t.toLowerCase(), targetName: `sha256:${t.slice(0, 12).toLowerCase()}` };
+    const full = expandShaPrefix(t.toLowerCase());
+    if (full === null) return { error: `SHA-256 prefix ${t} matches more than one knowledge base; give the full hash` };
+    return { sha256: full, targetName: `sha256:${t.slice(0, 12).toLowerCase()}` };
   }
   if (!fs.existsSync(t) || !fs.statSync(t).isFile()) {
     return { error: `Target file not found (and not a 16-64 char hex SHA-256): ${t}` };
@@ -95,7 +120,8 @@ function saveKb(doc: KbDocument, env: NodeJS.ProcessEnv = process.env): string {
 export function reaplus_kb_annotate(
   opts: {
     target: string;
-    action?: "upsert" | "get" | "list" | "delete" | "summary" | "clear";
+    action?: "upsert" | "get" | "list" | "search" | "delete" | "summary" | "clear";
+    confirm?: boolean;
     address?: string;
     name?: string;
     comment?: string;
@@ -113,7 +139,9 @@ export function reaplus_kb_annotate(
   const action = opts.action ?? (opts.address ? "upsert" : "list");
   const doc = loadKb(res.sha256, res.targetName, env);
 
+  if (action === "search" && !opts.query && !opts.tag) return { ok: false as const, code: "invalid_arguments", reason: "search needs query or tag" };
   if (action === "clear") {
+    if (opts.confirm !== true) return { ok: false as const, code: "confirmation_required", reason: `clear deletes all ${Object.keys(doc.annotations).length} annotation(s) of ${doc.target_name}; repeat with confirm: true` };
     const count = Object.keys(doc.annotations).length;
     doc.annotations = {};
     saveKb(doc, env);
@@ -231,7 +259,7 @@ function pyStr(s: string): string {
 }
 
 export function reaplus_kb_export(
-  opts: { target: string; format: "ghidra" | "ida" | "x64dbg" | "radare2" | "markdown" | "json"; module_name?: string },
+  opts: { target: string; format: "ghidra" | "ida" | "x64dbg" | "radare2" | "markdown" | "json"; module_name?: string; image_base?: string },
   env: NodeJS.ProcessEnv = process.env,
 ) {
   const res = resolveTarget(opts.target);
@@ -244,6 +272,13 @@ export function reaplus_kb_export(
 
   let script = "";
   let fileExt = ".txt";
+  // x64dbg databases hold module-relative addresses; the KB may hold absolute ones.
+  let base = 0n;
+  if (opts.image_base !== undefined) {
+    if (!SAFE_ADDR_RE.test(opts.image_base)) return { ok: false as const, code: "invalid_arguments", reason: `Invalid image_base: ${opts.image_base}` };
+    base = BigInt(/^0x/i.test(opts.image_base) ? opts.image_base : `0x${opts.image_base}`);
+  }
+  const rva = (address: string) => (fmt === "x64dbg" && BigInt(address) >= base ? `0x${(BigInt(address) - base).toString(16)}` : address);
 
   if (fmt === "ghidra") {
     fileExt = ".py";
@@ -299,12 +334,12 @@ export function reaplus_kb_export(
     const db = {
       labels: items
         .filter((x) => x.name)
-        .map((x) => ({ module: modName, address: x.address, text: x.name, manual: true })),
+        .map((x) => ({ module: modName, address: rva(x.address), text: x.name, manual: true })),
       comments: items
         .filter((x) => x.comment || x.type_sig || x.tags.length > 0)
         .map((x) => ({
           module: modName,
-          address: x.address,
+          address: rva(x.address),
           text: [x.type_sig, x.comment, x.tags.length ? `[${x.tags.join(",")}]` : ""].filter(Boolean).join(" | "),
           manual: true,
         })),

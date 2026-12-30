@@ -86,7 +86,7 @@ function cstr(b: Buffer, off: number): string {
   return b.subarray(off, son).toString("utf8");
 }
 
-type MetinAraligi = { textOff: number; textLen: number; textVaddr: number };
+type MetinAraligi = { textOff: number; textLen: number; textVaddr: number; pdata?: Array<[number, number]> };
 
 // PE: MZ -> e_lfanew -> PE sig -> COFF -> OPT(magic) -> bölüm tablosu (gerçek SizeOfOptionalHeader).
 function peMetin(akis: Akis): MetinAraligi | { hata: string } {
@@ -122,7 +122,30 @@ function peMetin(akis: Akis): MetinAraligi | { hata: string } {
   if (rawptr >= akis.boy) return { hata: "PE değil (bölüm verisi menzil dışı)" };
   const textLen = Math.min(vsize || rawsize, rawsize, akis.boy - rawptr);
   if (textLen <= 0) return { hata: "PE değil (boş kod bölümü)" };
-  return { textOff: rawptr, textLen, textVaddr: vaddr };
+  return { textOff: rawptr, textLen, textVaddr: vaddr, pdata: pdataAraliklari(akis, ob, magic, sec, nsec, vaddr, textLen) };
+}
+
+// x64/arm64 PE'de .pdata (exception directory) gerçek fonksiyon sınırlarını verir;
+// 0xC3 ayracı komut içindeki her baytta yanlış böler. x64: 12 baytlık girdiler.
+function pdataAraliklari(akis: Akis, ob: Buffer, magic: number, sec: Buffer, nsec: number, textVaddr: number, textLen: number): Array<[number, number]> {
+  if (magic !== 0x20b || ob.length < 112 + 4 * 8) return [];
+  const rva = u32(ob, 112 + 3 * 8), boy = u32(ob, 112 + 3 * 8 + 4);
+  let off = -1;
+  for (let i = 0; i < nsec; i++) {
+    const v = u32(sec, i * 40 + 12), ham = u32(sec, i * 40 + 16);
+    if (rva >= v && rva < v + ham) off = u32(sec, i * 40 + 20) + (rva - v);
+  }
+  if (off < 0 || boy < 12) return [];
+  const out: Array<[number, number]> = [];
+  for (let at = 0; at + 12 <= boy && out.length < 200_000; at += PENCERE - (PENCERE % 12)) {
+    const blok = akis.oku(off + at, Math.min(boy - at, PENCERE - (PENCERE % 12)));
+    if (!blok) break;
+    for (let i = 0; i + 12 <= blok.length; i += 12) {
+      const bas = u32(blok, i) - textVaddr, son = u32(blok, i + 4) - textVaddr;
+      if (bas >= 0 && son > bas && son <= textLen) out.push([bas, son]);
+    }
+  }
+  return out.sort((a, b) => a[0] - b[0]);
 }
 
 type ElfSembol = { ad: string | null; deger: number; boyut: number };
@@ -257,6 +280,25 @@ function retBol(akis: Akis, aralik: MetinAraligi): FonkDesc[] {
   return out;
 }
 
+// Göreli call/jmp hedefleri sıfırlanmış özet: kod kayınca değişen baytlar eşleşmeyi bozmasın.
+const NORM = new WeakMap<FonkDesc, string>();
+function normOzet(b: Buffer): string {
+  const k = Buffer.from(b);
+  for (let i = 0; i + 5 <= k.length; i++) {
+    if (k[i] === 0xe8 || k[i] === 0xe9) { k.fill(0, i + 1, i + 5); i += 4; }
+    else if ((k[i] === 0x8b || k[i] === 0x8d || k[i] === 0x89) && i + 6 <= k.length && (k[i + 1]! & 0xc7) === 0x05) { k.fill(0, i + 2, i + 6); i += 5; }
+  }
+  return createHash("sha256").update(k).digest("hex");
+}
+
+function araliktanFonk(akis: Akis, aralik: MetinAraligi, rel: number, boyut: number, ad: string | null): FonkDesc {
+  const { hash, imza } = aralikOzet(akis, aralik.textOff + rel, boyut);
+  const f = { kimlik: ad ?? relKimlik(rel), ad, adres: hexAdres(aralik.textVaddr + rel), offset: rel, boyut, hash, imza };
+  const ham = boyut <= PENCERE ? akis.oku(aralik.textOff + rel, boyut) : null;
+  if (ham) NORM.set(f, normOzet(ham));
+  return f;
+}
+
 // Dosyadaki fonksiyonları listele: sembol varsa adla, yoksa adresle.
 export function reaplus_bindiff_fonksiyonlar(yol: string) {
   if (!yol) return engel("yol boş");
@@ -277,10 +319,10 @@ export function reaplus_bindiff_fonksiyonlar(yol: string) {
     if (pe) {
       const m = peMetin(akis);
       if ("hata" in m) return engel(m.hata);
-      const fonksiyonlar = retBol(akis, m);
+      const fonksiyonlar = m.pdata?.length ? m.pdata.map(([bas, son]) => araliktanFonk(akis, m, bas, son - bas, null)) : retBol(akis, m);
       return {
         ok: true as const, arac: "reaplus_bindiff_fonksiyonlar", dosya: yol, bicim: "pe" as const,
-        sembollu: false, fonksiyonlar, sayi: fonksiyonlar.length,
+        sembollu: false, sinir: m.pdata?.length ? ("pdata" as const) : ("ret" as const), fonksiyonlar, sayi: fonksiyonlar.length,
         istatistik: { okunanBayt: akis.okunan, azamiBellekBayt: akis.tavan } satisfies Istatistik,
       };
     }
@@ -340,8 +382,19 @@ export function reaplus_bindiff_karsilastir(eskiYol: string, yeniYol: string) {
   }
   const degisen: DegisenDesc[] = [];
   const cikarilan: FonkDesc[] = [];
+  // Adsız fonksiyonun kimliği ofsetidir; önce içerikten (normalize özet, sonra imza) eşle.
+  const icerikten = new Map<FonkDesc, FonkDesc>();
+  for (const anahtar of [(f: FonkDesc) => NORM.get(f), (f: FonkDesc) => (f.boyut >= IMZA_BAYT ? f.imza : undefined)]) {
+    for (const f of kalmisEski) {
+      if (f.ad !== null || icerikten.has(f)) continue;
+      const k = anahtar(f);
+      const aday = k === undefined ? undefined : y.fonksiyonlar.find((a) => a.ad === null && !tuketilen.has(a) && anahtar(a) === k);
+      if (aday) { tuketilen.add(aday); icerikten.set(f, aday); }
+    }
+  }
   for (const f of kalmisEski) {
-    const karsilik = yeniKimlik.get(f.kimlik);
+    const ofsetten = yeniKimlik.get(f.kimlik);
+    const karsilik = icerikten.get(f) ?? (ofsetten && !tuketilen.has(ofsetten) ? ofsetten : undefined);
     if (karsilik) {
       tuketilen.add(karsilik);
       degisen.push({

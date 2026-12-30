@@ -22,7 +22,10 @@ function gecerliUrl(url: string): boolean {
 const DEPO_BETİĞİ = "(() => { try { const o = {}; for (let i = 0; i < window.localStorage.length; i++) { const k = window.localStorage.key(i); if (k) o[k] = window.localStorage.getItem(k); } return o; } catch (e) { return {}; } })()";
 
 // Depolama dökümü: context çerezleri + sayfa localStorage (gerçek chromium).
-export async function reaplus_storage_dump(url: string): Promise<ReaBrDerinlikSonuç> {
+/** Keeps names and lengths; session tokens do not belong in a transcript. */
+export const maskValue = (v: string | null): string | null => (v === null ? null : v.length <= 4 ? "****" : `${v.slice(0, 2)}…(${v.length} chars)`);
+
+export async function reaplus_storage_dump(url: string, mask = true): Promise<ReaBrDerinlikSonuç> {
   if (!gecerliUrl(url)) return { ok: false, code: "capability_unsupported", reason: `gecersiz url: ${url}` };
   let oturum: TarayiciOturumu | null = null;
   try {
@@ -31,7 +34,10 @@ export async function reaplus_storage_dump(url: string): Promise<ReaBrDerinlikSo
     await page.goto(url, { timeout: DERİNLİK_ZAMAN_AŞIMI, waitUntil: "domcontentloaded" });
     const cookies = await ctx.cookies(); // gerçek çerez listesi
     const depo = (await page.evaluate(DEPO_BETİĞİ)) as Record<string, string | null>;
-    return { ok: true, tool: "reaplus_storage_dump", summary: `${cookies.length} çerez, ${Object.keys(depo).length} depo girdisi`, details: { cookies, localStorage: depo } };
+    return { ok: true, tool: "reaplus_storage_dump", summary: `${cookies.length} çerez, ${Object.keys(depo).length} depo girdisi`, details: {
+      cookies: mask ? cookies.map((c) => ({ ...c, value: maskValue(c.value) })) : cookies,
+      localStorage: mask ? Object.fromEntries(Object.entries(depo).map(([k, v]) => [k, maskValue(v)])) : depo,
+    } };
   } catch (e) { return { ok: false, code: "capability_unsupported", reason: `depo okunamadı: ${(e as Error).message}` }; }
   finally { await oturum?.close(); }
 }

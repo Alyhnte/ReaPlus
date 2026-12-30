@@ -2,6 +2,8 @@
 // Hazır kuralı: fonksiyon>=1, problem=0, bilinmeyen<=2 ise hazır.
 // Skor: 100 - cezalar (fonksiyon yoksa -60, problem başına -30, fazla bilinmeyen başına -10).
 // Seviye: kural tutarsa hazir, tutmazsa skor>=50 kismi, altı eksik.
+import { verifyEvidenceBundle, type EvidenceBundle } from "./evidenceBundle.js";
+
 export type HazirlikSeviye = "hazir" | "kismi" | "eksik";
 export type HazirlikSonuc =
   | { ok: true; arac: string; skor: number; seviye: HazirlikSeviye; eksik: string[] }
@@ -17,12 +19,26 @@ function kapi(neden: string): HazirlikSonuc {
 function sayiMi(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 && Number.isInteger(v);
 }
+// Sayılar elle verilmediyse kanıt paketinden ya da obligation defterinden türetilir.
+function turet(o: Record<string, unknown>): Record<string, unknown> {
+  const links = o["links"];
+  if (Array.isArray(links)) {
+    const say = (f: (l: { durum?: string; test?: string }) => boolean) => links.filter((l) => f(l as { durum?: string; test?: string })).length;
+    return { fonksiyonlar: say((l) => l.durum !== "açık"), problemler: say((l) => l.durum === "açık"), bilinmeyenler: say((l) => l.durum !== "açık" && !l.test) };
+  }
+  if (Array.isArray(o["items"]) && typeof o["digest"] === "string") {
+    const items = o["items"] as Array<{ ref?: string }>;
+    return { fonksiyonlar: items.length, problemler: verifyEvidenceBundle(o as unknown as EvidenceBundle) ? 0 : 1, bilinmeyenler: items.filter((i) => !i?.ref).length };
+  }
+  return o;
+}
+
 // Kanıt JSON'undan 0-100 skor + seviye + eksik listesi üretir.
 export function reaplus_readiness(kanitJson: string): HazirlikSonuc {
   let k: unknown;
   try { k = JSON.parse(kanitJson); } catch { return kapi("geçersiz kanıt JSON"); }
   if (k === null || typeof k !== "object") return kapi("geçersiz kanıt JSON");
-  const o = k as Record<string, unknown>;
+  const o = turet(k as Record<string, unknown>);
   const f = o["fonksiyonlar"] ?? o["fonksiyon"];
   const p = o["problemler"] ?? o["problem"];
   const b = o["bilinmeyenler"] ?? o["bilinmeyen"];

@@ -110,16 +110,21 @@ describe("BEAM chunk table", () => {
 describe("pyc header", () => {
   it("timestamp-based header fields", () => {
     const b = Buffer.alloc(16);
-    b.writeUInt32LE(3425, 0); // 3.11 magic low16
+    b.writeUInt32LE(3495, 0); // 3.11 magic low16
     b[2] = 0x0d; b[3] = 0x0a;
     b.writeUInt32LE(0, 4); // flags: timestamp based
     b.writeUInt32LE(1700000000, 8);
     b.writeUInt32LE(0, 12);
     const r = reaplus_pyc_inspect(yaz("a.pyc", b));
     assert.equal(r.ok, true);
-    assert.equal(r.details.magic, 3425);
+    assert.equal(r.details.magic, 3495);
     assert.equal(r.details.timestamp, 1700000000);
     assert.equal(r.details.version_hint, "3.11");
+    for (const [magic, version] of [[3425, "3.9"], [3531, "3.12"], [3627, "3.14"]]) {
+      b.writeUInt32LE(magic, 0);
+      b[2] = 0x0d; b[3] = 0x0a;
+      assert.equal(reaplus_pyc_inspect(yaz(`${magic}.pyc`, b)).details.version_hint, version);
+    }
   });
   it("short file fails honestly", () => {
     const r = reaplus_pyc_inspect(yaz("s.pyc", Buffer.from([1, 2, 3])));

@@ -38,7 +38,7 @@ export const WORKSPACE_SKIP_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_firmware_handoff",
 ]);
 
-const YOL_OLABILEN: ReadonlySet<string> = new Set(["rules", "input", "target", "sourcemap_path"]);
+const YOL_OLABILEN: ReadonlySet<string> = new Set(["rules", "input", "target", "sourcemap_path", "once", "sonra"]);
 
 // Parametre -> sinif eslemesi; cmd/url/sinif gibi alanlar listede olmadigindan degismez.
 // kayit ayrica ele alinir (JSON ise dokunulmaz, mevcut dosya ise okuma kurali).

@@ -872,7 +872,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       dizin: z.string(),
       dosyalar: z.record(
         z.string(),
-        z.object({ boyut: z.number(), mtime: z.number() }),
+        z.object({ boyut: z.number(), mtime: z.number(), sha256: z.string().optional() }),
       ),
     }),
   }),
