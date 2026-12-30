@@ -27,14 +27,14 @@ if kind == "struct":
         if dt is None:
             raise Exception("Alan tipi yok: " + f["type"])
         struct.add(dt, f["name"], None)
-    dtm.addDataType(struct, DataTypeConflictHandler.DEFAULT_CONFLICT_HANDLER)
+    dtm.addDataType(struct, DataTypeConflictHandler.DEFAULT_HANDLER)
     sonuc["applied"] = True
 elif kind == "typedef":
     from ghidra.program.model.data import TypedefDataType
     target = dtm.getDataType("/" + spec["target"]) or dtm.getDataType(spec["target"])
     if target is None:
         raise Exception("Hedef tip yok: " + spec["target"])
-    dtm.addDataType(TypedefDataType(name, target), DataTypeConflictHandler.DEFAULT_CONFLICT_HANDLER)
+    dtm.addDataType(TypedefDataType(name, target), DataTypeConflictHandler.DEFAULT_HANDLER)
     sonuc["applied"] = True
 elif kind == "function":
     # FunctionSignature tanımı: köprü katmanı imza metnini doğrular; burada

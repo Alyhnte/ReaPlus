@@ -116,6 +116,7 @@ import { enforceInputBudget, resourceConstraintResult } from "../facade/compactS
 import { parseOutputSchemaProfile, shouldAdvertiseOutputSchema } from "./conduitMetadata.js";
 import { existsSync } from "node:fs";
 import { reaToolMetadata } from "./toolMetadata.js";
+import { STATIC_PLUS } from "../rea-domains/static-plus/registry.js";
 import { ASYNC_JOB_TOOLS, getSharedAsyncJobManager, asyncJobsEnabled } from "./asyncJobs.js";
 
 const P = z.object({ path: z.string().min(1) });
@@ -442,10 +443,10 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_ghidra_xrefs", "Ghidra xref listesi.", ADDR, (a) => reaplus_ghidra_xrefs(a.path, a.addr)],
   ["reaplus_ghidra_strings", "[HEAVY/EXTERNAL] Ghidra headless string list (prefer reaplus_file_strings for fast offline strings).", P, (a) => reaplus_ghidra_strings(a.path)],
   ["reaplus_ghidra_disasm", "Ghidra disassembly.", ADDR, (a) => reaplus_ghidra_disasm(a.path, a.addr)],
-  ["reaplus_ghidra_vt", "Function diff of two binaries (version tracking).", z.object({ eski: z.string().min(1), yeni: z.string().min(1) }), (a) => reaplus_ghidra_vt(a.eski, a.yeni)],
+  ["reaplus_ghidra_vt", "Function diff of two binaries: matched by name, then by address-independent body hash (stripped builds).", z.object({ eski: z.string().min(1), yeni: z.string().min(1) }), (a) => reaplus_ghidra_vt(a.eski, a.yeni)],
   ["reaplus_ghidra_trace", "Snapshot -> Ghidra Trace import.", z.object({ path: z.string().min(1), kayit: z.string().min(1) }), (a) => reaplus_ghidra_trace(a.path, a.kayit)],
-  ["reaplus_ghidra_apply_signature", "Apply a function prototype/name in the ephemeral Ghidra project (headless only).", z.object({ path: z.string().min(1), addr: z.string().min(1), signature: z.string().min(1) }), (a) => reaplus_ghidra_apply_signature(a.path, a.addr, a.signature)],
-  ["reaplus_ghidra_define_type", "Define a struct/typedef/function type in the ephemeral Ghidra project from JSON spec.", z.object({ path: z.string().min(1), spec: z.string().min(1) }), (a) => reaplus_ghidra_define_type(a.path, a.spec)],
+  ["reaplus_ghidra_apply_signature", "Apply a function prototype/name in the Ghidra project (kept for later calls when the project cache is on).", z.object({ path: z.string().min(1), addr: z.string().min(1), signature: z.string().min(1) }), (a) => reaplus_ghidra_apply_signature(a.path, a.addr, a.signature)],
+  ["reaplus_ghidra_define_type", "Define a struct/typedef/function type in the Ghidra project from a JSON spec (kept when the project cache is on).", z.object({ path: z.string().min(1), spec: z.string().min(1) }), (a) => reaplus_ghidra_define_type(a.path, a.spec)],
   ["reaplus_ghidra_batch_decompile", "Batch-decompile up to 50 addresses in one call (bounded headless runs).", z.object({ path: z.string().min(1), addrs: z.string().min(1) }), (a) => reaplus_ghidra_batch_decompile(a.path, a.addrs)],
   ["reaplus_kuna_caps", "Probe a caller-installed Kuna binary (REA_KUNA_BIN or PATH).", O, () => reaplus_kuna_caps()],
   ["reaplus_kuna_selection", "Kuna engine selection for a target (decision only; no analysis run).", z.object({ path: z.string().min(1) }), (a) => reaplus_kuna_selection(a.path)],
@@ -698,6 +699,7 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_adb_pull", "Run adb pull into a local file (REA_ADB_BIN or adb on PATH).", z.object({ remote: z.string().min(1), out: z.string().min(1), seri: z.string().min(1).optional() }), (a) => reaplus_adb_pull(a.remote, a.out, a.seri)],
   ["reaplus_sqlite_snapshot", "Read the SQLite header, tables, full schema (columns/indexes/views/triggers via node:sqlite), and row counts read-only.", P, (a) => reaplus_sqlite_snapshot(a.path)],
   ["reaplus_sqlite_query", "Run a strictly read-only SQLite query (SELECT/WITH/PRAGMA/EXPLAIN) with row and byte budgets.", z.object({ path: z.string().min(1), sql: z.string().min(1), limit: z.number().int().min(1).max(500).optional() }), (a) => reaplus_sqlite_query(a.path, a.sql, a.limit)],
+  ...STATIC_PLUS.map((t): [string, string, any, H] => [t.ad, t.aciklama, t.sema, t.calistir]),
   ["reaplus_binary_hardening", "Cross-format (PE/ELF/Mach-O) mitigations, 0-100 score, risks, adjustable table budget.", z.object({ path: z.string().min(1), max_table_entries: z.number().int().min(1).optional() }), (a) => reaplus_binary_hardening(a.path, { max_table_entries: a.max_table_entries })],
   ["reaplus_byte_entropy", "Sliding-window Shannon entropy, chi-square randomness, per-section entropy, and packed/encrypted region detection.", z.object({ path: z.string().min(1), window_size: z.number().int().min(256).max(65536).optional(), threshold: z.number().min(4).max(8).optional() }), (a) => reaplus_byte_entropy(a.path, a.window_size, a.threshold)],
   ["reaplus_file_strings", "[FAST OFFLINE] Bounded ASCII/UTF-16LE string extractor with automatic IOC categorization (URLs redacted, IPs, paths, APIs) and paging.", z.object({ path: z.string().min(1), min_length: z.number().int().min(3).max(64).optional(), limit: z.number().int().min(1).max(2000).optional(), offset: z.number().int().min(0).optional(), pattern: z.string().max(128).optional(), include_utf16: z.boolean().optional() }), (a) => reaplus_file_strings(a.path, { minLength: a.min_length, limit: a.limit, offset: a.offset, pattern: a.pattern, includeUtf16: a.include_utf16 })],

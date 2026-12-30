@@ -15,6 +15,7 @@
 // o liste ayri ve aciktir (dosya okuyan araclar oraya sizmaz).
 import type { StandardSchemaWithJSON, ToolAnnotations } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
+import { STATIC_PLUS, staticPlusAdlari } from "../rea-domains/static-plus/registry.js";
 
 export interface ReaToolMetadata {
   outputSchema?: StandardSchemaWithJSON;
@@ -29,6 +30,7 @@ export interface ReaToolMetadata {
 // Hic ok:true uretmeyen kapi araci (reaplus_process_compare) basari sekli
 // olmadigi icin sema almaz. reaplus_pwn_elf_layout ELF okudugu icin sema alir.
 const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
+  ...Object.fromEntries(STATIC_PLUS.map((t) => [t.ad, t.cikti as unknown as StandardSchemaWithJSON])),
   // Dalga 1 (pilot)
   reaplus_evm_selector: z.object({
     ok: z.literal(true),
@@ -256,6 +258,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     hedef: z.string(),
     addr: z.string(),
     sonuc: z.record(z.string(), z.unknown()),
+    kalici: z.boolean().optional(),
   }),
   reaplus_ghidra_define_type: z.object({
     ok: z.literal(true),
@@ -1334,7 +1337,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     eklenen: z.array(z.object({ name: z.string(), entry: z.string(), size: z.number() })),
     silinen: z.array(z.object({ name: z.string(), entry: z.string(), size: z.number() })),
     degisen: z.array(z.object({ name: z.string(), eskiEntry: z.string(), yeniEntry: z.string(), eskiBoyut: z.number(), yeniBoyut: z.number() })),
-    ozet: z.object({ eklenen: z.number(), silinen: z.number(), degisen: z.number() }),
+    tasinan: z.array(z.object({ eskiAd: z.string(), yeniAd: z.string(), eskiEntry: z.string(), yeniEntry: z.string() })),
+    ozet: z.object({ eklenen: z.number(), silinen: z.number(), degisen: z.number(), tasinan: z.number() }),
   }),
   reaplus_ghidra_trace: z.object({
     ok: z.literal(true), arac: z.string(), hedef: z.string(),
@@ -2010,6 +2014,7 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 // - reaplus_scan_repo: surec-ici mtime onbellegi yazar (dis etki degil, memo).
 // - reaplus_investigate: hedefin ilk 4096 baytini okuyup plan uretir.
 const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  ...staticPlusAdlari("read"),
   "reaplus_jadx_methods",
   "reaplus_jadx_xrefs",
   "reaplus_jadx_read",
@@ -2134,6 +2139,7 @@ const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 // sureci degistiren araclar. Her biri handler govdesindeki acik yazma/
 // kurulum/suspend/bp cagrisiyla dogrulanmistir; supheli araclar kumeye alinmaz.
 const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
+  ...staticPlusAdlari("write", "external-write"),
   "reaplus_afl_fuzz",
   "reaplus_lldb_script",
   "reaplus_expert_run",
@@ -2179,6 +2185,7 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
 // browser_har_import: npx playwright --version kapisi) buradadir. Kapida
 // kalan sablonlar (process_compare, pwn_elf_layout) hicbir kumede degil.
 const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
+  ...staticPlusAdlari("external", "external-write"),
   "reaplus_angr_explore",
   "reaplus_afl_fuzz",
   "reaplus_lldb_script",

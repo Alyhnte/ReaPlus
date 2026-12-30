@@ -25,7 +25,7 @@ try:
     res = decomp.decompileFunction(func, 60, monitor)
     if res is None or not res.decompileCompleted():
         raise Exception("Decompile basarisiz: " + addrStr)
-    kod = res.getDecompiledFunction().getC()
+    kod = res.getDecompiledFunction().getC().replace("\r", "")
     # Pseudo-C metnini dosyaya yaz (köprü metin olarak okur).
     with open(cikti, "w", encoding="utf-8") as fh:
         fh.write(kod)
