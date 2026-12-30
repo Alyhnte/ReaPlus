@@ -22,6 +22,7 @@ HOST = os.environ.pop("BRIDGE_HOST", "127.0.0.1")
 PORT = int(os.environ.pop("BRIDGE_PORT", "0"))
 # Popped so that the debuggee, which inherits this environment, never sees it.
 TOKEN = os.environ.pop("BRIDGE_AUTH_TOKEN", "")
+KEEP = os.environ.get("KEEP_DEBUGGER") == "1"
 HANDLE = globals().get("PLUGIN_HANDLE", 0)
 IP = "rip" if dbg.X64 else "eip"
 GENERAL = (["rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "r8", "r9", "r10", "r11",
@@ -52,6 +53,7 @@ class Target:
         self.ended = False
         self.breakpoints = {}
         self.frozen = set()
+        self.attached = False
         self.clients = []
         self.pushes = queues.Queue()
         dbg.on(HANDLE, [dbg.CB_BREAKPOINT, dbg.CB_EXCEPTION, dbg.CB_STEPPED, dbg.CB_SYSTEMBREAKPOINT,
@@ -282,6 +284,7 @@ def load(params):
     T.breakpoints.clear()
     T.frozen.clear()
     T.ended = False
+    T.attached = False
     before = T.stops
     dbg.queue("init %s, %s, %s" % (quoted(path), quoted(params.get("commandLineArgs", "")),
                                   quoted(os.path.dirname(path))))
@@ -308,6 +311,7 @@ def attach(params):
     T.breakpoints.clear()
     T.frozen.clear()
     T.ended = False
+    T.attached = True
     before = T.stops
     dbg.queue("attach .%d" % int(params["pid"]))
     deadline = time.monotonic() + 30
@@ -729,6 +733,19 @@ class Client:
         finally:
             T.clients.remove(self)
             self.connection.close()
+            if self.authenticated and not any(c.authenticated for c in T.clients):
+                abandon()
+
+
+def abandon():
+    """The server is gone: release the debuggee and close this hidden debugger."""
+    if KEEP:
+        return
+    try:
+        leave("detach" if T.attached else "StopDebug")
+    except Exception:  # the debugger is being closed either way
+        log(traceback.format_exc())
+    os._exit(0)
 
 
 def main():

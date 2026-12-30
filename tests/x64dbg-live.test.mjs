@@ -1,5 +1,6 @@
 // x64dbg-live.test.mjs: the packaged x64dbg bridge. The file checks always run;
 // the live part needs X64DBG_DIR (a portable x64dbg snapshot), Windows x64 and gcc.
+import { spawnSync } from "node:child_process";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -84,5 +85,27 @@ describe("live x64dbg", { skip: built ? false : "needs X64DBG_DIR, Windows x64 a
     const running = await server.call("debug_continue", { ...S, timeout_ms: 1000 });
     assert.equal(running.reason, "running", JSON.stringify(running));
     await server.call("debug_close", S);
+  });
+});
+
+describe("x64dbg after the server goes away", { skip: built ? false : "needs X64DBG_DIR, Windows x64 and gcc" }, () => {
+  it("detaches the attached target and closes its hidden debugger", async () => {
+    const again = compileTarget();
+    const T = await startTarget(again.exe);
+    const server = await startServer();
+    try {
+      const { session_id } = await server.call("session_open", { engine: "x64dbg" });
+      const attached = await server.call("debug_attach", { session_id, pid: T.info.pid });
+      assert.equal(attached.attached, true, JSON.stringify(attached));
+      const count = () => spawnSync("tasklist", ["/fi", "imagename eq x64dbg.exe", "/nh"], { encoding: "utf8" }).stdout.split("x64dbg.exe").length - 1;
+      const before = count();
+      server.stop();
+      for (let i = 0; i < 40 && count() >= before; i += 1) await sleep(250);
+      assert.equal(count(), before - 1);
+      assert.equal(alive(T.proc), true, "attached target must survive");
+    } finally {
+      T.proc.kill();
+      again.remove();
+    }
   });
 });
