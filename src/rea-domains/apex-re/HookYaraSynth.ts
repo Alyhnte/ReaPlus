@@ -97,6 +97,15 @@ export function compareFuzzyHash(hashA: string, hashB: string): number {
   return Math.round((sameBits / 256) * 1000) / 10;
 }
 
+// Toolchain runtime text and import names occur in every program built the same way.
+const TOOLCHAIN_STR_RE = /api-ms-win-|\.dll$|\.so(\.\d+)*$|mingw|pseudo relocation|virtual(query|protect) failed|image-section|gcc: \(|libgcc|libwinpthread|_relocator|runtime error|@(glibc|gcc)_|^_{1,2}[a-z]|^\.[a-z_]+$/i;
+const WATCHED_APIS: ReadonlySet<string> = new Set([
+  "CreateFileA", "CreateFileW", "WriteFile", "CryptEncrypt", "CryptDecrypt", "BCryptEncrypt", "BCryptDecrypt",
+  "InternetOpenUrlA", "HttpSendRequestA", "HttpSendRequestW", "WinHttpSendRequest", "connect", "send", "recv",
+  "VirtualAlloc", "VirtualProtect", "LoadLibraryA", "LoadLibraryW", "GetProcAddress", "RegSetValueExA", "RegSetValueExW",
+  "CreateProcessA", "CreateProcessW",
+]);
+
 const BOILERPLATE_STR_RE = /^(this program cannot be run|kernel32|ntdll|user32|advapi32|msvcrt|ucrtbase|\.text|\.rdata|\.data|\.rsrc|\.reloc|microsoft|windows|copyright|all rights reserved|std::|__cxa|glibc_|libc\.so|libstdc\+\+|padding)$/i;
 
 function escapeYaraString(s: string): string {
@@ -161,7 +170,14 @@ export function reaplus_hook_yara_synth(
   const rawStrings: string[] = strRes.ok && Array.isArray(strRes.details.items)
     ? strRes.details.items.map((x) => x.value)
     : [];
+  const imports = fp.format === "PE" ? reaplus_pe_imports(targetPath) : null;
+  const importNames = new Set((imports?.ok ? imports.fonksiyonlar : []).flatMap((e) => [e, e.slice(e.indexOf("!") + 1)]));
+  if (fp.format === "ELF") {
+    const elf = reaplus_elf_deep(targetPath);
+    if (elf.ok) for (const sym of elf.details.dynamic_symbols?.symbols ?? []) importNames.add(sym.name);
+  }
   const highSignalStrings = rawStrings
+    .filter((s) => !importNames.has(s) && !TOOLCHAIN_STR_RE.test(s.trim()))
     .filter((s) => s.length >= 8 && s.length <= 96 && /^[\x20-\x7e]+$/.test(s) && !BOILERPLATE_STR_RE.test(s.trim()))
     .sort((a, b) => {
       const score = (x: string) => (/https?:\/\/|[\\/]|mutex|pipe|crypt|aes|token|api|key|cmd|exec/i.test(x) ? 50 : 0) + Math.min(x.length, 40);
@@ -179,12 +195,10 @@ export function reaplus_hook_yara_synth(
   let yaraOut: Record<string, unknown> | undefined;
   if (want.has("yara")) {
     const strLines = highSignalStrings.map((s, idx) => `        $s${idx} = "${escapeYaraString(s)}" ascii`);
-    // Fallback hex anchor from file header/body if very few printable strings exist
     if (strLines.length === 0) {
-      const head = basOku(targetPath, 16);
-      const hex = [...head].map((b) => b.toString(16).padStart(2, "0")).join(" ");
-      strLines.push(`        $h0 = { ${hex} }`);
-    }
+      // A rule built from header bytes would match every file of this format.
+      yaraOut = { rule_name: safeRuleName, self_test_verified: false, string_count: 0, rule: null, reason: "no string distinctive enough for a rule (only import names and toolchain text)" };
+    } else {
     const minNeeded = Math.max(1, Math.min(strLines.length, Math.ceil(strLines.length * 0.6)));
     const condition = strLines.length === 1 ? "$s0" : `${minNeeded} of them`;
     const ruleText = [
@@ -211,6 +225,7 @@ export function reaplus_hook_yara_synth(
       string_count: strLines.length,
       rule: ruleText,
     };
+    }
   }
 
   // 2. Defensive Frida Observation & Instrumentation Script (.js)
@@ -232,18 +247,12 @@ export function reaplus_hook_yara_synth(
 
     const hookedTargets: string[] = [];
     if (fp.format === "PE") {
-      const imp = reaplus_pe_imports(targetPath);
-      const interesting = new Set([
-        "CreateFileA", "CreateFileW", "WriteFile", "CryptEncrypt", "CryptDecrypt", "BCryptEncrypt", "BCryptDecrypt",
-        "InternetOpenUrlA", "HttpSendRequestA", "WinHttpSendRequest", "connect", "send", "recv",
-        "VirtualAlloc", "VirtualProtect", "LoadLibraryA", "GetProcAddress", "RegSetValueExA",
-      ]);
-      if (imp.ok && Array.isArray(imp.fonksiyonlar)) {
-        for (const entry of imp.fonksiyonlar) {
+      if (imports?.ok) {
+        for (const entry of imports.fonksiyonlar) {
           const bang = entry.indexOf("!");
           const dll = bang > 0 ? entry.slice(0, bang) : null;
           const fn = bang > 0 ? entry.slice(bang + 1) : entry;
-          if (interesting.has(fn) && hookedTargets.length < 20) {
+          if (WATCHED_APIS.has(fn) && hookedTargets.length < 20) {
             hookedTargets.push(dll ? `${dll}!${fn}` : fn);
             lines.push(`traceExport(${JSON.stringify(dll)}, ${JSON.stringify(fn)});`);
           }
@@ -294,7 +303,8 @@ export function reaplus_hook_yara_synth(
       }
     }
     if (fp.format === "PE") {
-      lines.push(`bp VirtualProtect`, `bp CreateFileW`, `bp HttpSendRequestA`, `bp CryptEncrypt`);
+      // Only functions this binary really imports: a bp on anything else never resolves.
+      for (const fn of [...new Set([...importNames].filter((n) => WATCHED_APIS.has(n)))].slice(0, 20)) lines.push(`bp ${fn}`);
     }
     x64dbgOut = { line_count: lines.length, script: lines.join("\n") };
   }

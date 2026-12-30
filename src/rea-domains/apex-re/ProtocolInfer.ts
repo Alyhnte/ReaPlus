@@ -85,6 +85,17 @@ function detectTlvStructure(payloads: Buffer[]): { detected: boolean; type_bytes
   return { detected: false };
 }
 
+/** Kaitai size expression of the payload, from what the length field counts. */
+function payloadSize(len: InferredField, payloadAt: number, trailer: number): string {
+  const between = payloadAt - len.offset - Number(len.size);
+  const extra = /^payload_length_offset_(-?\d+)/.exec(len.evidence);
+  const delta = len.evidence.startsWith("total_packet_length") ? -(payloadAt + trailer)
+    : len.evidence.startsWith("remaining_bytes_after_length") ? -(between + trailer)
+    : extra ? Number(extra[1]) - payloadAt - trailer
+    : -between;
+  return delta === 0 ? len.name : `${len.name} ${delta < 0 ? "-" : "+"} ${Math.abs(delta)}`;
+}
+
 function generateKaitaiYaml(protoName: string, fields: InferredField[]): string {
   const safeId = protoName.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/^[^a-z]/, "p_");
   const lines = [
@@ -100,7 +111,7 @@ function generateKaitaiYaml(protoName: string, fields: InferredField[]): string 
     if (f.kind === "magic") {
       lines.push(`    contents: [${f.evidence.replace(/^magic=0x/, "").match(/.{2}/g)?.map((h) => `0x${h}`).join(", ") ?? ""}]`);
     } else if (f.size === "variable") {
-      if (lenField) lines.push(`    size: ${lenField.name}`);
+      if (lenField) lines.push(`    size: ${payloadSize(lenField, f.offset, fields.some((x) => x.kind === "crc32_trailer") ? 4 : 0)}`);
       else lines.push(`    size-eos: true`);
       if (f.kind === "utf8_text") {
         lines.push(`    type: str`, `    encoding: UTF-8`);
@@ -200,6 +211,23 @@ export function reaplus_protocol_infer(opts: {
     const ref = buffers[0]![magicLen]!;
     if (buffers.every((b) => b[magicLen] === ref)) magicLen++;
     else break;
+  }
+  // A length field whose high bytes are 00 looks constant across short samples
+  // and would be swallowed by the magic: look for it before cutting.
+  if (maxLen !== minLen) {
+    cut: for (let at = 0; at < magicLen; at++) {
+      for (const sz of [4, 2] as const) {
+        if (at + sz <= magicLen || at + sz > headerScanLimit) continue;
+        for (const endian of ["be", "le"] as const) {
+          const vals = buffers.map((b) => (sz === 2 ? (endian === "le" ? b.readUInt16LE(at) : b.readUInt16BE(at)) : endian === "le" ? b.readUInt32LE(at) : b.readUInt32BE(at)));
+          const exact = [(b: Buffer) => b.length, (b: Buffer) => b.length - at - sz, (b: Buffer) => b.length - at - sz - bodyEndOffset];
+          if (exact.some((want) => buffers.every((b, i) => vals[i] === want(b)))) {
+            magicLen = at;
+            break cut;
+          }
+        }
+      }
+    }
   }
   if (magicLen >= 2) {
     const hex = buffers[0]!.subarray(0, magicLen).toString("hex");

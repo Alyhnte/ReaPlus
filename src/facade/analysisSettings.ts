@@ -85,18 +85,23 @@ export function reaplus_analysis_settings(env: NodeJS.ProcessEnv = process.env) 
   };
 }
 
+// Aç/kapa anahtarları yalnız "1" ile açılır; "true" ya da "zzz" sessizce yok sayılırdı.
+function anahtar(env: NodeJS.ProcessEnv, ad: string): void {
+  if (!["", "0", "1"].includes(env[ad] ?? "")) throw new Error(`${ad} yalnız "1" (açık) ya da "0"/boş (kapalı) olabilir: ${env[ad]}`);
+}
+
 const BILINEN_AYARLAR: Readonly<Record<string, (env: NodeJS.ProcessEnv) => void>> = {
   REA_SESSION_TTL_MS: (env) => { parseSessionTtlConfig(env); },
   REA_HTTP_RATE_LIMIT_PER_MIN: (env) => { parseHttpLimits(env); },
   REA_HTTP_MAX_CONCURRENT: (env) => { parseHttpLimits(env); },
   REA_MCP_OUTPUT_SCHEMA_PROFILE: (env) => { parseOutputSchemaProfile(env); },
-  REA_SESSION_QUEUE: (env) => { parseSessionQueueConfig({ ...env, REA_SESSION_QUEUE: "1" }); },
+  REA_SESSION_QUEUE: (env) => { anahtar(env, "REA_SESSION_QUEUE"); },
   REA_SESSION_QUEUE_MAX: (env) => { parseSessionQueueConfig({ ...env, REA_SESSION_QUEUE: "1" }); },
   REA_SESSION_QUEUE_TIMEOUT_MS: (env) => { parseSessionQueueConfig({ ...env, REA_SESSION_QUEUE: "1" }); },
   REA_TOOLSETS: (env) => { parseToolsets(env.REA_TOOLSETS); },
   REA_MCP_TOOL_FAMILIES: (env) => { parseToolFamilies(env.REA_MCP_TOOL_FAMILIES); },
   REA_MCP_TOOL_CATALOG_PROFILE: (env) => { parseCatalogProfile(env); },
-  REA_ASYNC_JOBS: () => { asyncJobsEnabled; },
+  REA_ASYNC_JOBS: (env) => { anahtar(env, "REA_ASYNC_JOBS"); },
 };
 
 export function reaplus_analysis_settings_validate(
