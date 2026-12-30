@@ -593,12 +593,12 @@ const R: Array<[string, string, any, H]> = [
     const p = jsonParse<any>("reaplus_evidence_verify", a.text); if ("err" in p) return p.err;
     return verifyEvidenceBundleDetailed(p.v);
   }],
-  ["reaplus_obligation_ledger", "Defter kurma.", z.object({ bulgular: z.array(z.string()).min(1), tools_sha256: z.string().min(1), evidence_digest: z.string().min(1) }), (a) => build_reconstruction_obligation_ledger(a.bulgular, { tools_sha256: a.tools_sha256, evidence_digest: a.evidence_digest })],
-  ["reaplus_obligation_advance", "Halka ilerletme.", z.object({ defter: z.string().min(1), bulgu: z.string().min(1), kod: z.string().min(1) }), (a) => {
+  ["reaplus_obligation_ledger", "Start an obligation ledger: each finding must later get a code reference and a test (reaplus_obligation_advance). Duplicate findings are merged.", z.object({ bulgular: z.array(z.string()).min(1), tools_sha256: z.string().min(1), evidence_digest: z.string().min(1) }), (a) => build_reconstruction_obligation_ledger(a.bulgular, { tools_sha256: a.tools_sha256, evidence_digest: a.evidence_digest })],
+  ["reaplus_obligation_advance", "Move one finding forward: kod links the code (state kodlandı); adding test links its test (state testli). Returns the new ledger; an unknown finding is an error.", z.object({ defter: z.string().min(1).describe("Ledger JSON as returned by reaplus_obligation_ledger"), bulgu: z.string().min(1).describe("Finding text exactly as in the ledger"), kod: z.string().min(1).describe("Code reference, e.g. src/a.ts:31"), test: z.string().min(1).optional().describe("Test reference, e.g. tests/a.test.mjs::name") }), (a) => {
     const p = jsonParse<any>("reaplus_obligation_advance", a.defter); if ("err" in p) return p.err;
-    return advanceObligation(p.v, a.bulgu, a.kod);
+    return advanceObligation(p.v, a.bulgu, a.kod, a.test);
   }],
-  ["reaplus_obligation_verify", "Chain verification.", J, (a) => {
+  ["reaplus_obligation_verify", "List the findings whose chain is incomplete (no code, or testli without test).", z.object({ text: z.string().min(1).describe("Ledger JSON as returned by reaplus_obligation_ledger or _advance") }), (a) => {
     const p = jsonParse<any>("reaplus_obligation_verify", a.text); if ("err" in p) return p.err;
     return verifyObligationChain(p.v);
   }],
@@ -606,7 +606,7 @@ const R: Array<[string, string, any, H]> = [
     const p = jsonParse<any>("reaplus_app_graph", a.text); if ("err" in p) return p.err;
     return projectApplicationGraph(p.v);
   }],
-  ["reaplus_obligation_summary", "Ledger state counts, coverage and open findings.", J, (a) => {
+  ["reaplus_obligation_summary", "Ledger state counts, coded and tested percentages and open findings.", z.object({ text: z.string().min(1).describe("Ledger JSON as returned by reaplus_obligation_ledger or _advance") }), (a) => {
     const p = jsonParse<any>("reaplus_obligation_summary", a.text); if ("err" in p) return p.err;
     return summarizeObligationLedger(p.v);
   }],
@@ -624,7 +624,7 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_analysis_settings", "Effective analysis settings from the real env parsers (per-section errors, no silent defaults).", O, () => reaplus_analysis_settings()],
   ["reaplus_analysis_settings_validate", "Validate proposed setting changes with the real parsers (never mutates process.env).", z.object({ changes: z.record(z.string(), z.string()) }), (a) => reaplus_analysis_settings_validate(a.changes)],
   ["reaplus_guided_workflows", "List guided workflow descriptors over registered rea tools (no execution).", z.object({ id: z.string().min(1).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(100).optional() }), (a) => reaplus_guided_workflows({ id: a.id, offset: a.offset, limit: a.limit })],
-  ["reaplus_obligation_close", "Seal the ledger.", J, (a) => {
+  ["reaplus_obligation_close", "Seal a ledger whose chain is complete; fails naming the open findings otherwise.", z.object({ text: z.string().min(1).describe("Ledger JSON as returned by reaplus_obligation_ledger or _advance") }), (a) => {
     const p = jsonParse<any>("reaplus_obligation_close", a.text); if ("err" in p) return p.err;
     return closeObligationLedger(p.v);
   }],

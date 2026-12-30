@@ -6,6 +6,7 @@ import {
   advanceObligation,
   build_reconstruction_obligation_ledger,
   closeObligationLedger,
+  summarizeObligationLedger,
   verifyObligationChain,
 } from "../dist/facade/obligationLedger.js";
 
@@ -17,6 +18,17 @@ function yeniDefter() {
     ledger_id: "obl_test",
   });
 }
+
+describe("obligation girdi doğrulama", () => {
+  it("bilinmeyen bulgu hata verir, yinelenenler birleşir, {} anlaşılır hata verir", () => {
+    assert.throws(() => advanceObligation(yeniDefter(), "yok", "k"), /bulgu defterde yok/);
+    const d = build_reconstruction_obligation_ledger(["a", "a "], { tools_sha256: "t", evidence_digest: "e" });
+    assert.equal(d.links.length, 1);
+    for (const fn of [verifyObligationChain, summarizeObligationLedger]) assert.throws(() => fn({}), /defter bekleniyor/);
+    const s = summarizeObligationLedger(advanceObligation(d, "a", "k"));
+    assert.deepEqual([s.coded_percent, s.coverage_percent], [100, 0]);
+  });
+});
 
 describe("obligation zinciri", () => {
   // Yeni defter iki açık halkayla kurulur, kapatılmamıştır.
