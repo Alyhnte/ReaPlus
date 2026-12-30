@@ -81,41 +81,117 @@ export function reaplus_rom_inspect(yol: string): Sonuc<RomDetails> {
 }
 
 // --- auditd text log ---------------------------------------------------------
+type AuditEvent = {
+  serial: number; timestamp: number; types: string[];
+  syscall?: string; success?: string; uid?: string; auid?: string; pid?: string;
+  exe?: string; comm?: string; key?: string; argv?: string[]; paths?: string[];
+};
 type AuditDetails = {
   record_count: number;
   types: string[];
   first_timestamp: number | null;
   last_timestamp: number | null;
   coverage: "auditd-text";
+  type_counts: Record<string, number>;
+  event_count: number;
+  syscalls: Record<string, number>;
+  uids: string[];
+  executables: string[];
+  failed_events: number;
+  events: AuditEvent[];
+  truncated: boolean;
 };
 
-function auditCoz(b: Buffer): AuditDetails {
-  const text = b.toString("utf8");
-  const types: string[] = [];
-  let count = 0;
-  let first: number | null = null;
-  let last: number | null = null;
-  const re = /msg=audit\((\d+(?:\.\d+)?):(\d+)\):([^\n]*)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    count++;
-    const ts = Number(m[1]);
-    if (Number.isFinite(ts)) {
-      if (first === null) first = ts;
-      last = ts;
+// auditd writes "type=SYSCALL msg=audit(ts:serial): k=v ..." (journal output may
+// prefix node=/host fields); some forwarders move type= behind the header.
+const AUDIT_HEAD = /msg=audit\((\d+(?:\.\d+)?):(\d+)\):\s*(.*)$/;
+const AUDIT_TYPE = /(?:^|\s)type=([A-Z0-9_]+)/;
+
+/** key=value pairs; quoted values lose their quotes, hex-encoded strings are decoded. */
+function auditFields(body: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of body.matchAll(/([A-Za-z_][\w-]*)=("[^"]*"|'[^']*'|[^\s]+)/g)) {
+    const raw = m[2]!;
+    const quoted = raw.startsWith('"') || raw.startsWith("'");
+    let value = quoted ? raw.slice(1, -1) : raw;
+    // auditd hex-encodes untrusted strings that hold spaces or control bytes.
+    if (!quoted && /^(a\d+|comm|exe|name|cwd|proctitle|cmd|data)$/.test(m[1]!) && /^(?:[0-9A-F]{2}){2,}$/.test(value)) {
+      value = Buffer.from(value, "hex").toString("utf8").replace(/\0+/g, " ").trim();
     }
-    const t = m[3].match(/\btype=([A-Za-z_]+)/)?.[1];
-    if (t && !types.includes(t)) types.push(t);
+    out[m[1]!] = value;
   }
-  if (count === 0) throw new Error("auditd kaydı bulunamadı");
-  return { record_count: count, types, first_timestamp: first, last_timestamp: last, coverage: "auditd-text" };
+  return out;
 }
 
-export function reaplus_auditlog_inspect(yol: string): Sonuc<AuditDetails> {
+export function auditRecords(text: string): Array<{ type: string; timestamp: number; serial: number; fields: Record<string, string> }> {
+  const out: Array<{ type: string; timestamp: number; serial: number; fields: Record<string, string> }> = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = AUDIT_HEAD.exec(line);
+    if (!m) continue;
+    const type = (AUDIT_TYPE.exec(line.slice(0, m.index)) ?? AUDIT_TYPE.exec(m[3]!))?.[1] ?? "UNKNOWN";
+    const fields = auditFields(m[3]!);
+    // User-space records nest a second list in msg='op=... res=success'.
+    if (fields["msg"]) Object.assign(fields, { ...auditFields(fields["msg"]), ...fields });
+    out.push({ type, timestamp: Number(m[1]), serial: Number(m[2]), fields });
+  }
+  return out;
+}
+
+function auditCoz(b: Buffer, limit: number): AuditDetails {
+  const records = auditRecords(b.toString("utf8"));
+  if (records.length === 0) throw new Error("auditd kaydı bulunamadı (beklenen: type=X msg=audit(ts:serial): ...)");
+  const typeCounts: Record<string, number> = {};
+  const events = new Map<string, AuditEvent>();
+  for (const r of records) {
+    typeCounts[r.type] = (typeCounts[r.type] ?? 0) + 1;
+    const key = `${r.timestamp}:${r.serial}`;
+    let e = events.get(key);
+    if (!e) {
+      e = { serial: r.serial, timestamp: r.timestamp, types: [] };
+      events.set(key, e);
+    }
+    if (!e.types.includes(r.type)) e.types.push(r.type);
+    const f = r.fields;
+    if (r.type === "EXECVE") {
+      e.argv = Object.keys(f).filter((k) => /^a\d+$/.test(k)).sort((x, y) => Number(x.slice(1)) - Number(y.slice(1))).map((k) => f[k]!);
+      continue;
+    }
+    if (r.type === "PATH") {
+      if (f["name"] && f["name"] !== "(null)") (e.paths ??= []).push(f["name"]);
+      continue;
+    }
+    for (const k of ["syscall", "uid", "auid", "pid", "exe", "comm", "key"] as const) {
+      if (f[k] !== undefined && f[k] !== "(null)" && e[k] === undefined) e[k] = f[k];
+    }
+    const success = f["success"] ?? f["res"];
+    if (success !== undefined) e.success = success;
+  }
+  const all = [...events.values()].sort((x, y) => x.timestamp - y.timestamp || x.serial - y.serial);
+  const syscalls: Record<string, number> = {};
+  for (const e of all) if (e.syscall !== undefined) syscalls[e.syscall] = (syscalls[e.syscall] ?? 0) + 1;
+  const distinct = (values: Array<string | undefined>) => [...new Set(values.filter((v): v is string => !!v))].slice(0, 100);
+  return {
+    record_count: records.length,
+    types: Object.keys(typeCounts),
+    first_timestamp: all[0]!.timestamp,
+    last_timestamp: all[all.length - 1]!.timestamp,
+    coverage: "auditd-text",
+    type_counts: typeCounts,
+    event_count: all.length,
+    syscalls,
+    uids: distinct(all.flatMap((e) => [e.uid, e.auid])),
+    executables: distinct(all.map((e) => e.exe)),
+    failed_events: all.filter((e) => e.success === "no" || e.success === "failed").length,
+    events: all.slice(0, limit),
+    truncated: all.length > limit,
+  };
+}
+
+export function reaplus_auditlog_inspect(yol: string, limit = 50): Sonuc<AuditDetails> {
   const { b, hata } = dosyaOku(yol);
   if (hata || !b) return hata!;
   try {
-    return { ok: true, tool: "reaplus_auditlog_inspect", dosya: yol, details: auditCoz(b) };
+    return { ok: true, tool: "reaplus_auditlog_inspect", dosya: yol, details: auditCoz(b, Math.min(Math.max(1, Math.trunc(limit)), 1000)) };
   } catch (e) {
     return engel(`audit log çözülemedi: ${(e as Error).message}`);
   }
