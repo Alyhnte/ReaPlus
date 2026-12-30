@@ -687,7 +687,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_jadx_methods: z.object({
     ok: z.literal(true),
     arac: z.string(),
-    methodlar: z.array(z.object({ sinif: z.string(), method: z.string() })),
+    methodlar: z.array(z.object({ sinif: z.string(), method: z.string(), satir: z.number() })),
+    toplam: z.number(), offset: z.number(), limit: z.number(), next_offset: z.number().nullable(), truncated: z.boolean(),
   }),
   reaplus_jadx_xrefs: z.object({
     ok: z.literal(true),
@@ -695,6 +696,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     kayitlar: z.array(
       z.object({ dosya: z.string(), satir: z.number(), metin: z.string() }),
     ),
+    toplam: z.number(), offset: z.number(), limit: z.number(), next_offset: z.number().nullable(), truncated: z.boolean(),
   }),
   reaplus_jadx_class_view: z.object({
     ok: z.literal(true),
@@ -726,7 +728,8 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       satir: z.number(),
       govdeVarMi: z.boolean(),
       not: z.string().optional(),
-      body: z.array(z.string()),
+      asiri_yuklemeler: z.array(z.string()).optional(),
+      body: z.array(z.object({ no: z.number(), metin: z.string() })),
       page: z.record(z.string(), z.unknown()),
     }),
   }),
@@ -764,6 +767,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     dosya: z.string(),
     toplam_satir: z.number(),
     satirlar: z.array(z.string()),
+    offset: z.number(), next_offset: z.number().nullable(),
   }),
   reaplus_flutter_aot_header: z.object({
     ok: z.literal(true),
@@ -1373,7 +1377,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_upx_unpack: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), cikti: z.string(), log: z.string() }),
   reaplus_ilspy_decompile: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), ciktiDir: z.string(), cs_sayisi: z.number(), not: z.string() }),
   reaplus_jadx_manifest: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), paket: z.string(), izinler: z.array(z.string()), aktiviteler: z.array(z.string()), hatali_sinif: z.number().optional() }),
-  reaplus_jadx_classes: z.object({ ok: z.literal(true), arac: z.string(), toplam_sinif: z.number(), siniflar: z.array(z.string()), hatali_sinif: z.number().optional() }),
+  reaplus_jadx_classes: z.object({ ok: z.literal(true), arac: z.string(), toplam_sinif: z.number(), siniflar: z.array(z.string()), offset: z.number(), limit: z.number(), next_offset: z.number().nullable(), truncated: z.boolean(), cache_hit: z.boolean().optional(), hatali_sinif: z.number().optional() }),
   reaplus_jadx_decompile: z.object({ ok: z.literal(true), arac: z.string(), sinif: z.string(), ciktiDir: z.string(), dosya: z.string(), bayt: z.number(), hatali_sinif: z.number().optional() }),
   reaplus_jadx_full: z.object({ ok: z.literal(true), arac: z.string(), ciktiDir: z.string(), java_dosya_sayisi: z.number(), hatali_sinif: z.number().optional() }),
   reaplus_dotnet_cil: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), filtre: z.string().nullable(), assembly: z.string(), method_sayisi: z.number(), methods: z.array(z.string()), not: z.string() }),

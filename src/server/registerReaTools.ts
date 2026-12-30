@@ -13,7 +13,7 @@ import { reaplus_wasm_validate, reaplus_evm_disasm } from "../rea-domains/wasm-e
 import { reaplus_cutter_funcs, reaplus_cutter_disasm, reaplus_cutter_xrefs, reaplus_cutter_strings, reaplus_cutter_decompile, reaplus_cutter_caps } from "../rea-domains/cutter/CutterBridge.js";
 import { reaplus_ghidra_analyze, reaplus_ghidra_funcs, reaplus_ghidra_decompile, reaplus_ghidra_xrefs, reaplus_ghidra_strings, reaplus_ghidra_disasm, reaplus_ghidra_vt, reaplus_ghidra_trace, reaplus_ghidra_apply_signature, reaplus_ghidra_define_type, reaplus_ghidra_batch_decompile } from "../rea-domains/ghidra/GhidraBridge.js";
 import { reaplus_android_jni } from "../rea-domains/android/JadxBridge.js";
-import { reaplus_jadx_manifest, reaplus_jadx_classes, reaplus_jadx_decompile, reaplus_jadx_full, reaplus_jadx_methods, reaplus_jadx_xrefs, reaplus_jadx_read, reaplus_jadx_class_view, reaplus_jadx_method_view } from "../rea-domains/android/JadxBridge.js";
+import { reaplus_jadx_manifest, reaplus_jadx_classes, reaplus_jadx_decompile, reaplus_jadx_full, reaplus_jadx_full_async, reaplus_jadx_methods, reaplus_jadx_xrefs, reaplus_jadx_read, reaplus_jadx_class_view, reaplus_jadx_method_view } from "../rea-domains/android/JadxBridge.js";
 import { reaplus_apktool_decode, reaplus_apktool_info, reaplus_apktool_build, reaplus_apktool_framework, reaplus_apktool_caps, reaplus_apktool_resources } from "../rea-domains/android/ApktoolBridge.js";
 import { reaplus_adb_devices, reaplus_adb_packages, reaplus_adb_install, reaplus_adb_logcat, reaplus_adb_screencap, reaplus_adb_ls } from "../rea-domains/android/AdbBridge.js";
 import { reaplus_adb_pull } from "../rea-domains/android/AdbPull.js";
@@ -330,10 +330,8 @@ export async function reaScanRepoStaged(a: any, ctx?: ServerContext): Promise<un
   }
 }
 
-// reaplus_jadx_full: senkron bloklayan kosu (jadx spawnSync). Abort ORTADA islenemez
-// (event-loop kilitli, cocuk handle'i disarida yok): iptal yalniz oncesinde
-// (jadx hic dogmaz) ve sonrasinda (geciken sonuc atilir) hukum giyer. Bu yuzden
-// async whitelist'e GIRMEZ; yalniz kaba gercek-asama progress baglanir.
+// reaplus_jadx_full: jadx ayri surecte asenkron kosar; iptal yalniz o surec agacini
+// oldurur. jadx ara-ilerleme vermedigi icin yalniz kaba asama progress baglanir.
 export async function reaJadxFullStaged(a: any, ctx?: ServerContext): Promise<unknown> {
   const arac = "reaplus_jadx_full";
   const pilot = pilotContextFromCtx(ctx);
@@ -350,7 +348,7 @@ export async function reaJadxFullStaged(a: any, ctx?: ServerContext): Promise<un
       return reaplus_jadx_full(apk, out);
     }
     await asama.advance("girdi", "girdi dogrulandi");
-    const sonuc = reaplus_jadx_full(apk, out); // bloklayan cagri: ara-ilerleme uretmez
+    const sonuc = await reaplus_jadx_full_async(apk, out, signal); // jadx ara-ilerleme uretmez
     await asama.advance("decompile", "decompile dondu");
     if ((sonuc as { ok?: unknown })?.ok === true) {
       await asama.advance("dogrula", "cikti dogrulandi");
@@ -457,12 +455,12 @@ const R: Array<[string, string, any, H]> = [
   ["reaplus_cutter_decompile", "Cutter pseudo-decompilation.", ADDR, (a) => reaplus_cutter_decompile(a.path, a.addr)],
   ["reaplus_cutter_caps", "Cutter/rizin capability probe.", O, () => reaplus_cutter_caps()],
   ["reaplus_jadx_manifest", "[NEEDS JAVA/JADX] APK manifest summary (prefer reaplus_android_axml_inspect for instant zero-Java offline decoding).", z.object({ apk_path: z.string().min(1) }), (a) => reaplus_jadx_manifest(a.apk_path)],
-  ["reaplus_jadx_classes", "APK class list.", z.object({ apk_path: z.string().min(1) }), (a) => reaplus_jadx_classes(a.apk_path)],
+  ["reaplus_jadx_classes", "APK class list (paged; optional name filter).", z.object({ apk_path: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional(), filtre: z.string().max(200).optional() }), (a) => reaplus_jadx_classes(a.apk_path, a.limit, a.offset, a.filtre)],
   ["reaplus_jadx_decompile", "Decompile a single APK class.", z.object({ apk_path: z.string().min(1), sinif: z.string().min(1), out: z.string().min(1) }), (a) => reaplus_jadx_decompile(a.apk_path, a.sinif, a.out)],
   ["reaplus_jadx_full", "APK tam decompile.", z.object({ apk_path: z.string().min(1), out: z.string().min(1) }), (a, ctx) => reaJadxFullStaged(a, ctx)],
-  ["reaplus_jadx_methods", "Method list from decompile output.", z.object({ dir: z.string().min(1) }), (a) => reaplus_jadx_methods(a.dir)],
-  ["reaplus_jadx_xrefs", "Term search across decompile output.", z.object({ dir: z.string().min(1), terim: z.string().min(1) }), (a) => reaplus_jadx_xrefs(a.dir, a.terim)],
-  ["reaplus_jadx_read", "Read a decompiled class (400 lines).", z.object({ dir: z.string().min(1), sinif: z.string().min(1) }), (a) => reaplus_jadx_read(a.dir, a.sinif)],
+  ["reaplus_jadx_methods", "Method declarations in decompile output (paged; optional class filter).", z.object({ dir: z.string().min(1), sinif: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() }), (a) => reaplus_jadx_methods(a.dir, a.sinif, a.limit, a.offset)],
+  ["reaplus_jadx_xrefs", "Plain text search across decompile output (not a call graph; reaplus_dex_search gives call xrefs).", z.object({ dir: z.string().min(1), terim: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(2000).optional() }), (a) => reaplus_jadx_xrefs(a.dir, a.terim, a.limit, a.offset)],
+  ["reaplus_jadx_read", "Read a decompiled class by exact name (400-line pages).", z.object({ dir: z.string().min(1), sinif: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(2000).optional() }), (a) => reaplus_jadx_read(a.dir, a.sinif, a.offset, a.limit)],
   ["reaplus_jadx_class_view", "Bounded class view over existing jadx output (fields/methods pages).", z.object({ ciktiDir: z.string().min(1), sinif: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_jadx_class_view(a.ciktiDir, a.sinif, { offset: a.offset, limit: a.limit })],
   ["reaplus_jadx_method_view", "Bounded method body view over existing jadx output.", z.object({ ciktiDir: z.string().min(1), sinif: z.string().min(1), yontem: z.string().min(1), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_jadx_method_view(a.ciktiDir, a.sinif, a.yontem, { offset: a.offset, limit: a.limit })],
   ["reaplus_android_jni", "Extract static JNI bindings from native source text (offline).", z.object({ text: z.string().min(1), dosya: z.string().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(1000).optional() }), (a) => reaplus_android_jni(a.text, { dosya: a.dosya, offset: a.offset, limit: a.limit })],
