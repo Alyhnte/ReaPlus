@@ -1447,20 +1447,30 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_frida_resume: z.object({ ok: z.literal(true), arac: z.string(), pid: z.number(), durum: z.literal("sürdürüldü") }),
   reaplus_frida_step: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
-    adres: z.string().optional(), sonraki: z.string().optional(), vurdu: z.boolean().optional(),
+    adres: z.string().optional(), komut: z.string().optional(), sonraki: z.string().optional(), vurdu: z.boolean().optional(),
+    sonraki_sembol: z.string().nullable().optional(), tid: z.number().optional(),
+    once: z.record(z.string(), z.string()).optional(), sonra: z.record(z.string(), z.string()).optional(),
   }),
   reaplus_frida_cond: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     adres: z.string(), tuttu: z.boolean(), hitSayisi: z.number(),
+    tid: z.number().nullable(), registers: z.record(z.string(), z.string()).nullable(),
   }),
   reaplus_frida_stalker: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
     cagrilar: z.array(z.string()), sayi: z.number(),
+    tid: z.number().nullable(), kirpildi: z.boolean(),
+    ozet: z.array(z.object({ adres: z.string(), sembol: z.string().nullable(), sayi: z.number() })),
   }),
   reaplus_frida_api: z.object({
     ok: z.literal(true), arac: z.string(), pid: z.number(),
-    cagrilar: z.array(z.object({ api: z.string(), tid: z.number(), args: z.array(z.string()), retval: z.string() })),
-    sayi: z.number(),
+    cagrilar: z.array(z.object({ api: z.string(), modul: z.string().optional(), tid: z.number(), args: z.array(z.string()), retval: z.string() })),
+    sayi: z.number(), eslesen_islev: z.number(), kancali_islev: z.number(), kirpildi: z.boolean(),
+  }),
+  reaplus_frida_hook: z.object({
+    ok: z.literal(true), arac: z.string(), pid: z.number(), target: z.string(), address: z.string(),
+    calls: z.array(z.looseObject({ tid: z.number(), args: z.array(z.unknown()), retval: z.unknown(), caller: z.string() })),
+    count: z.number(), truncated: z.boolean(),
   }),
   // Hopper istek dosyasi (HopperProvider.ts): kayit tek dalda uretilir,
   // adresler kayit katmaninda her zaman bos dizidir (handler varsayilani).
@@ -2186,6 +2196,7 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_frida_resume",
   "reaplus_frida_step",
   "reaplus_frida_cond",
+  "reaplus_frida_hook",
   "reaplus_process_run", // verilen komutu gercekten calistirir
   "reaplus_process_compare", // verilen komutu iki kez calistirir
   "reaplus_mem_dump_create", // dokum dosyasi yazar
@@ -2235,6 +2246,7 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_frida_cond",
   "reaplus_frida_stalker",
   "reaplus_frida_api",
+  "reaplus_frida_hook",
   "reaplus_process_run",
   // Harici arac calistiran kopruler
   "reaplus_ghidra_analyze",

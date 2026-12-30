@@ -173,7 +173,7 @@ export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = 
     "debug_wait", "debug_modules", "debug_watch",
     "explain", // static'te de vardir; burada durmus hedefteki asm penceresini aciklamak icin
     // Frida: surec duraklatma/adimlama, kosullu kirilma, Stalker ve API izleme.
-    "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_step", "reaplus_frida_cond", "reaplus_frida_stalker", "reaplus_frida_api",
+    "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_step", "reaplus_frida_cond", "reaplus_frida_stalker", "reaplus_frida_api", "reaplus_frida_hook",
     "reaplus_r2_debug", // r2 uzerinden toplu canli bp+regs
     // Surec kosusu kaydi ve kosu oncesi/sonrasi dosya sistemi farki.
     "reaplus_process_run", "reaplus_process_compare", "reaplus_process_caps", "reaplus_process_list", "reaplus_fs_snapshot", "reaplus_fs_diff",

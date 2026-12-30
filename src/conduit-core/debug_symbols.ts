@@ -62,7 +62,8 @@ export async function listModules(engine: LiveDebugEngine, sessionId: string): P
 }
 
 function moduleStem(name: string): string {
-  return name.replace(/\.(exe|dll|sys)$/i, "").toLowerCase();
+  // cdb turns every other character of a file name into "_".
+  return name.replace(/\.(exe|dll|sys)$/i, "").replace(/[^0-9A-Za-z_]/g, "_").toLowerCase();
 }
 
 async function cdbModuleName(engine: LiveDebugEngine & { id: "cdb" }, sessionId: string, wanted: string): Promise<string> {

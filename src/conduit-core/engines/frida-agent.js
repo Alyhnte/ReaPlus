@@ -19,6 +19,8 @@ const slots = new Array(SLOT_COUNT).fill(null);
 const meta = new Array(SLOT_COUNT).fill(null);
 const watches = new Array(SLOT_COUNT).fill(null);
 const retired = new Set();
+// Slots that ever carried a data watchpoint (Dr6 bit mask).
+let watchedSlots = 0;
 let armedThread = null;
 let stopped = null;
 let closing = false;
@@ -525,6 +527,7 @@ rpc.exports = {
       throw new Error("no_breakpoint_slot");
     }
     const want = canonical(address);
+    watchedSlots |= 1 << index;
     watches[index] = { address: want, size: size, access: access, maxHits: maxHits, hits: [], seen: 0 };
     const threads = Process.enumerateThreads();
     let armed = 0;
@@ -673,8 +676,11 @@ Process.setExceptionHandler(function onException(details) {
     if (watches.some(function (w) { return w !== null; }) && watchHit(details)) {
       return true;
     }
-    // A trap of a breakpoint removed a moment ago: clear the registers, go on.
-    if (native && details.type === "single-step" && retired.has(details.address.toString())) {
+    // A trap of a breakpoint or watchpoint removed a moment ago (it was taken
+    // while still armed, handled after): clear the registers, go on. Left
+    // unclaimed it kills the target with STATUS_SINGLE_STEP.
+    if (native && details.type === "single-step" &&
+        (retired.has(details.address.toString()) || (native.add(CTX.dr6).readU32() & watchedSlots) !== 0)) {
       syncDebugRegisters(native, true);
       return true;
     }

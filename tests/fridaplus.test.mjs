@@ -73,12 +73,14 @@ describe("frida-plus canlı hedef (notepad)", () => {
       assert.equal(await canliMi(dev, pid), true);
     } finally { await hedefOldur(dev, pid); }
   });
-  // Step: Instruction.parse ile sonraki PC hesaplanır.
-  it("step sonraki PC hesaplar", async () => {
+  // Step: komut gercekten yurutulur, CPU'nun gittigi adres doner.
+  it("step sonraki PC'yi tek adimla bulur", async () => {
     const { dev, pid } = await hedefAc();
     try {
       const a = await tickAdresi(pid);
+      const durdur = await etkinlikBaslat(pid);
       const s = await reaplus_frida_step(pid, a);
+      await durdur();
       assert.equal(s.ok, true);
       assert.match(s.sonraki, /^0x[0-9a-f]+$/i);
     } finally { await hedefOldur(dev, pid); }

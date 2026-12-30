@@ -331,7 +331,8 @@ export function parseCdbPid(text: string): number {
 
 /** First address column of the `lm` row whose module name matches the exe stem. */
 export function parseModuleBase(text: string, targetPath: string): string {
-  const stem = basename(targetPath).replace(/\.exe$/i, "").toLowerCase();
+  // cdb names a module after its file, with every other character turned into "_".
+  const stem = basename(targetPath).replace(/\.exe$/i, "").replace(/[^0-9A-Za-z_]/g, "_").toLowerCase();
   for (const line of text.split("\n")) {
     const match = /^\s*([0-9a-fA-F`]{8,17})\s+[0-9a-fA-F`]{8,17}\s+(\S+)/.exec(line);
     if (match?.[1] !== undefined && match[2]?.toLowerCase() === stem) {
@@ -1222,11 +1223,11 @@ export class CdbEngine implements DebugEngine {
     return body;
   }
 
-  /** Base and size of the debugged executable's image, from `lm`. */
   async entryPoint(sessionId: string): Promise<string> {
     return this.requireLive(sessionId).entryPoint;
   }
 
+  /** Base and size of the debugged executable's image, from `lm`. */
   async moduleRange(sessionId: string): Promise<{ start: string; length: number }> {
     const session = this.requireLive(sessionId);
     const modules = await this.listModules(sessionId);
