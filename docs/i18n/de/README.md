@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="../../../docs/assets/readme-banner.svg" alt="ReaPlus" width="100%">
+<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand" width="100%">
+
+# ReaPlus
 
 **328 Werkzeuge für Reverse Engineering, Live-Debugging und Forensik für Ihren KI-Agenten.**
 
@@ -13,9 +15,19 @@ Richten Sie Ihren Agenten auf eine Binärdatei, eine Mobile-App, ein Firmware-Im
 
 [English](../../../README.md) · [Türkçe](../../../docs/i18n/tr/README.md) · **Deutsch** · [Français](../../../docs/i18n/fr/README.md) · [Español](../../../docs/i18n/es/README.md)
 
-<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
+**★ Wenn es Ihnen einen Nachmittag spart, geben Sie einen Stern** · [MP4](../../../docs/assets/reaplus-demo.mp4)
 
 </div>
+
+## Fragen Sie Ihren Agenten
+
+> *"Untersuche diese Programmdatei und sag mir, ob ich sie öffnen kann."*
+>
+> *"Welche Bibliotheken ruft diese APK aus Java auf, und wo?"*
+>
+> *"Häng dich an diesen Prozess und zeig, was an diese Adresse schreibt."*
+>
+> *"Baue aus diesen Ereignisprotokollen und Prefetch-Dateien eine Zeitleiste."*
 
 ## Schnellstart
 
@@ -56,6 +68,8 @@ docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 ```
 
 </details>
+
+<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
 
 ## Was analysiert werden kann
 

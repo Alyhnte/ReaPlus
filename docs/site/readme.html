@@ -23,15 +23,24 @@
 </section>
 <main id="icerik"><div class="reveal">
 <h1>README</h1>
-<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-banner.svg" alt="ReaPlus">
-<strong>Yapay zeka ajanınız için 328 tersine mühendislik, canlı hata ayıklama ve adli inceleme aracı.</strong></p>
+<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand"></p>
+<h1 id="reaplus">ReaPlus</h1>
+<p><strong>Yapay zeka ajanınız için 328 tersine mühendislik, canlı hata ayıklama ve adli inceleme aracı.</strong></p>
 <p>Ajanınızı bir çalıştırılabilir dosyaya, mobil uygulamaya, donanım yazılımına ya da çalışan bir sürece yöneltin.</p>
 <p><a href="https://www.npmjs.com/package/rea-plus"><img src="https://img.shields.io/npm/v/rea-plus?label=npm&amp;style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="npm"></a>
 <a href="https://github.com/Alyhnte/ReaPlus/releases"><img src="https://img.shields.io/github/v/release/Alyhnte/ReaPlus?label=release&amp;style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="Release"></a>
 <a href="https://github.com/Alyhnte/ReaPlus/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Alyhnte/ReaPlus/ci.yml?label=CI&amp;style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="CI"></a>
 <a href="https://github.com/Alyhnte/ReaPlus/blob/main/../../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-b4430e?style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="License"></a></p>
 <p><a href="readme.html">English</a> · <strong>Türkçe</strong> · <a href="readme.html">Deutsch</a> · <a href="readme.html">Français</a> · <a href="readme.html">Español</a></p>
-<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand"></p>
+<p><strong>★ Bir öğleden sonranızı kurtarırsa yıldız verin</strong> · <a href="https://github.com/Alyhnte/ReaPlus/blob/main/../../../docs/assets/reaplus-demo.mp4">MP4</a></p>
+<h2 id="ajanınıza-sorun">Ajanınıza sorun</h2>
+<blockquote>*&quot;Bu çalıştırılabilir dosyayı incele, açmak güvenli mi söyle.&quot;*
+
+*&quot;Bu APK Java'dan hangi kütüphaneleri, nerede çağırıyor?&quot;*
+
+*&quot;Bu sürece bağlan ve şu adrese neyin yazdığını göster.&quot;*
+
+*&quot;Bu olay günlükleri ve Prefetch dosyalarından tek bir zaman çizelgesi çıkar.&quot;*</blockquote>
 <h2 id="hızlı-başlangıç">Hızlı başlangıç</h2>
 <p>Node.js 26 veya üstü gerekir.</p>
 <pre><code class="language-bash">npx -y rea-plus@1.0.0</code></pre>
@@ -49,6 +58,7 @@ sh setup.sh
 
 # Docker
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest</code></pre>
+<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand"></p>
 <h2 id="neleri-inceler">Neleri inceler</h2>
 <table><thead><tr><th>Alan</th><th>Kapsam</th></tr></thead><tbody><tr><td>Yerel ikili dosyalar</td><td>PE, ELF, Mach-O, minidump, paketleyiciler, kripto sabitleri, yama karşılaştırma</td></tr><tr><td>Canlı hata ayıklama</td><td>x64dbg, cdb, Frida, Radare2, süreç belleği, Ghidra ve JADX projeleri</td></tr><tr><td>Mobil</td><td>APK, DEX, IPA, Hermes, JNI eşleme, sertifikalar, ADB</td></tr><tr><td>Yönetilen kod ve web</td><td>.NET, IL2CPP, JavaScript, Electron, kaynak haritaları, HAR, SQLite</td></tr><tr><td>Donanım yazılımı ve ağ</td><td>UEFI, SquashFS, MMIO, PCAP, TLS parmak izleri</td></tr><tr><td>Adli inceleme ve tedarik zinciri</td><td>EVTX, kayıt defteri, Prefetch, YARA, Sigma, zaman çizelgeleri, OCI, ML model dosyaları</td></tr></tbody></table>
 <p>Tam liste: <a href="tools.html">TOOLS.md</a></p>

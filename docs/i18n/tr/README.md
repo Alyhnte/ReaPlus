@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="../../../docs/assets/readme-banner.svg" alt="ReaPlus" width="100%">
+<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand" width="100%">
+
+# ReaPlus
 
 **Yapay zeka ajanınız için 328 tersine mühendislik, canlı hata ayıklama ve adli inceleme aracı.**
 
@@ -13,9 +15,19 @@ Ajanınızı bir çalıştırılabilir dosyaya, mobil uygulamaya, donanım yazı
 
 [English](../../../README.md) · **Türkçe** · [Deutsch](../../../docs/i18n/de/README.md) · [Français](../../../docs/i18n/fr/README.md) · [Español](../../../docs/i18n/es/README.md)
 
-<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
+**★ Bir öğleden sonranızı kurtarırsa yıldız verin** · [MP4](../../../docs/assets/reaplus-demo.mp4)
 
 </div>
+
+## Ajanınıza sorun
+
+> *"Bu çalıştırılabilir dosyayı incele, açmak güvenli mi söyle."*
+>
+> *"Bu APK Java'dan hangi kütüphaneleri, nerede çağırıyor?"*
+>
+> *"Bu sürece bağlan ve şu adrese neyin yazdığını göster."*
+>
+> *"Bu olay günlükleri ve Prefetch dosyalarından tek bir zaman çizelgesi çıkar."*
 
 ## Hızlı başlangıç
 
@@ -56,6 +68,8 @@ docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 ```
 
 </details>
+
+<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
 
 ## Neleri inceler
 

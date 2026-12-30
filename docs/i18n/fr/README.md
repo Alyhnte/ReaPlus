@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="../../../docs/assets/readme-banner.svg" alt="ReaPlus" width="100%">
+<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand" width="100%">
+
+# ReaPlus
 
 **328 outils de rétro-ingénierie, de débogage en direct et d'analyse forensique pour votre agent IA.**
 
@@ -13,9 +15,19 @@ Pointez votre agent sur un binaire, une application mobile, une image de firmwar
 
 [English](../../../README.md) · [Türkçe](../../../docs/i18n/tr/README.md) · [Deutsch](../../../docs/i18n/de/README.md) · **Français** · [Español](../../../docs/i18n/es/README.md)
 
-<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
+**★ S'il vous fait gagner un après-midi, offrez-lui une étoile** · [MP4](../../../docs/assets/reaplus-demo.mp4)
 
 </div>
+
+## Demandez à votre agent
+
+> *"Examine cet exécutable et dis-moi si je peux l'ouvrir."*
+>
+> *"Quelles bibliothèques cet APK appelle-t-il depuis Java, et où ?"*
+>
+> *"Attache-toi à ce processus et montre ce qui écrit à cette adresse."*
+>
+> *"Construis une seule chronologie à partir de ces journaux et fichiers Prefetch."*
 
 ## Démarrage rapide
 
@@ -56,6 +68,8 @@ docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 ```
 
 </details>
+
+<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
 
 ## Ce qu'il peut analyser
 

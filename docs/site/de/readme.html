@@ -23,15 +23,24 @@
 </section>
 <main id="icerik"><div class="reveal">
 <h1>README</h1>
-<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-banner.svg" alt="ReaPlus">
-<strong>328 Werkzeuge für Reverse Engineering, Live-Debugging und Forensik für Ihren KI-Agenten.</strong></p>
+<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand"></p>
+<h1 id="reaplus">ReaPlus</h1>
+<p><strong>328 Werkzeuge für Reverse Engineering, Live-Debugging und Forensik für Ihren KI-Agenten.</strong></p>
 <p>Richten Sie Ihren Agenten auf eine Binärdatei, eine Mobile-App, ein Firmware-Image oder einen laufenden Prozess.</p>
 <p><a href="https://www.npmjs.com/package/rea-plus"><img src="https://img.shields.io/npm/v/rea-plus?label=npm&amp;style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="npm"></a>
 <a href="https://github.com/Alyhnte/ReaPlus/releases"><img src="https://img.shields.io/github/v/release/Alyhnte/ReaPlus?label=release&amp;style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="Release"></a>
 <a href="https://github.com/Alyhnte/ReaPlus/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Alyhnte/ReaPlus/ci.yml?label=CI&amp;style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="CI"></a>
 <a href="https://github.com/Alyhnte/ReaPlus/blob/main/../../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-b4430e?style=flat-square&amp;labelColor=1d1a16&amp;color=b4430e" alt="License"></a></p>
 <p><a href="readme.html">English</a> · <a href="readme.html">Türkçe</a> · <strong>Deutsch</strong> · <a href="readme.html">Français</a> · <a href="readme.html">Español</a></p>
-<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand"></p>
+<p><strong>★ Wenn es Ihnen einen Nachmittag spart, geben Sie einen Stern</strong> · <a href="https://github.com/Alyhnte/ReaPlus/blob/main/../../../docs/assets/reaplus-demo.mp4">MP4</a></p>
+<h2 id="fragen-sie-ihren-agenten">Fragen Sie Ihren Agenten</h2>
+<blockquote>*&quot;Untersuche diese Programmdatei und sag mir, ob ich sie öffnen kann.&quot;*
+
+*&quot;Welche Bibliotheken ruft diese APK aus Java auf, und wo?&quot;*
+
+*&quot;Häng dich an diesen Prozess und zeig, was an diese Adresse schreibt.&quot;*
+
+*&quot;Baue aus diesen Ereignisprotokollen und Prefetch-Dateien eine Zeitleiste.&quot;*</blockquote>
 <h2 id="schnellstart">Schnellstart</h2>
 <p>Benötigt Node.js 26 oder neuer.</p>
 <pre><code class="language-bash">npx -y rea-plus@1.0.0</code></pre>
@@ -49,6 +58,7 @@ sh setup.sh
 
 # Docker
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest</code></pre>
+<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand"></p>
 <h2 id="was-analysiert-werden-kann">Was analysiert werden kann</h2>
 <table><thead><tr><th>Bereich</th><th>Umfang</th></tr></thead><tbody><tr><td>Native Binärdateien</td><td>PE, ELF, Mach-O, Minidumps, Packer, Kryptokonstanten, Patch-Vergleich</td></tr><tr><td>Live-Debugging</td><td>x64dbg, cdb, Frida, Radare2, Prozessspeicher, Ghidra- und JADX-Projekte</td></tr><tr><td>Mobil</td><td>APK, DEX, IPA, Hermes, JNI-Zuordnung, Zertifikate, ADB</td></tr><tr><td>Managed und Web</td><td>.NET, IL2CPP, JavaScript, Electron, Source Maps, HAR, SQLite</td></tr><tr><td>Firmware und Netzwerk</td><td>UEFI, SquashFS, MMIO, PCAP, TLS-Fingerabdrücke</td></tr><tr><td>Forensik und Lieferkette</td><td>EVTX, Registry, Prefetch, YARA, Sigma, Zeitleisten, OCI, ML-Modelldateien</td></tr></tbody></table>
 <p>Vollständige Liste: <a href="tools.html">TOOLS.md</a></p>

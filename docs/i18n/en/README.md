@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="../../../docs/assets/readme-banner.svg" alt="ReaPlus" width="100%">
+<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand" width="100%">
+
+# ReaPlus
 
 **328 reverse engineering, live debugging and forensics tools for your AI agent.**
 
@@ -13,9 +15,19 @@ Point your agent at a binary, a mobile app, a firmware image or a running proces
 
 **English** · [Turkish](../../../docs/i18n/tr/README.md) · [German](../../../docs/i18n/de/README.md) · [French](../../../docs/i18n/fr/README.md) · [Spanish](../../../docs/i18n/es/README.md)
 
-<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
+**★ If it saves you an afternoon, give it a star** · [MP4](../../../docs/assets/reaplus-demo.mp4)
 
 </div>
+
+## Ask your agent
+
+> *"Triage this executable and tell me if it is safe to open."*
+>
+> *"Which libraries does this APK call from Java, and where?"*
+>
+> *"Attach to this process and show me what writes to that address."*
+>
+> *"Build one timeline from these event logs and Prefetch files."*
 
 ## Quick start
 
@@ -56,6 +68,8 @@ docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 ```
 
 </details>
+
+<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
 
 ## What it can analyze
 
