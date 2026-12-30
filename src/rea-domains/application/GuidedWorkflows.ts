@@ -34,8 +34,8 @@ export const GUIDED_WORKFLOWS: readonly GuidedWorkflow[] = [
     title: "Version diff",
     summary: "Compare two binary versions by functions and summarize added/removed/changed entries.",
     steps: [
-      { tool: "reaplus_diff_match", purpose: "Match functions between two versions", arguments_template: { eski: "<OLD_FUNCS_JSON>", yeni: "<NEW_FUNCS_JSON>" } },
-      { tool: "reaplus_diff_summary", purpose: "Produce added/removed summary", arguments_template: { text: "<MATCH_JSON>" } },
+      { tool: "reaplus_diff_match", purpose: "Match functions between two versions", arguments_template: { a: "<OLD_FUNCS_JSON>", b: "<NEW_FUNCS_JSON>" } },
+      { tool: "reaplus_diff_summary", purpose: "Produce added/removed/changed summary", arguments_template: { a: "<OLD_FUNCS_JSON>", b: "<NEW_FUNCS_JSON>" } },
     ],
   },
   {
@@ -43,11 +43,11 @@ export const GUIDED_WORKFLOWS: readonly GuidedWorkflow[] = [
     title: "Crash triage",
     summary: "Analyze text crash events or timeline, generate hints, and seal into an evidence bundle.",
     steps: [
-      { tool: "reaplus_crash_append", purpose: "Append a crash event to the timeline", arguments_template: { text: "<EVENT_JSON>" } },
-      { tool: "reaplus_crash_timeline", purpose: "Sort and summarize crash timeline", arguments_template: { text: "<EVENTS_JSON>" } },
-      { tool: "reaplus_crash_hint", purpose: "Produce next-step crash hint", arguments_template: { text: "<EVENTS_JSON>" } },
-      { tool: "reaplus_evidence_bundle", purpose: "Bundle findings into a cryptographic digest", arguments_template: { text: "<BUNDLE_ITEMS_JSON>" } },
-      { tool: "reaplus_obligation_ledger", purpose: "Open reconstruction obligation ledger", arguments_template: { text: "<LEDGER_JSON>" } },
+      { tool: "reaplus_crash_append", purpose: "Append a crash event to the timeline", arguments_template: { olaylar: "[]", olay: "<EVENT_JSON>" } },
+      { tool: "reaplus_crash_timeline", purpose: "Sort and summarize crash timeline", arguments_template: { olaylar: "<EVENTS_JSON>" } },
+      { tool: "reaplus_crash_hint", purpose: "Produce next-step crash hint", arguments_template: { olaylar: "<EVENTS_JSON>" } },
+      { tool: "reaplus_evidence_bundle", purpose: "Bundle findings into a cryptographic digest", arguments_template: { ogeler: "<BUNDLE_ITEMS_JSON>" } },
+      { tool: "reaplus_obligation_ledger", purpose: "Open reconstruction obligation ledger", arguments_template: { bulgular: ["<FINDING>"], tools_sha256: "<BUNDLE_TOOLS_SHA256>", evidence_digest: "<BUNDLE_DIGEST>" } },
     ],
   },
   {
@@ -68,7 +68,7 @@ export const GUIDED_WORKFLOWS: readonly GuidedWorkflow[] = [
       { tool: "reaplus_autopilot", purpose: "Run unified APK zero-Java triage + risk scoring", arguments_template: { path: "<APP_APK>", goal: "security" } },
       { tool: "reaplus_android_axml_inspect", purpose: "Decode AndroidManifest.xml (AXML) and resources.arsc offline", arguments_template: { path: "<APP_APK>" } },
       { tool: "reaplus_apk_signature", purpose: "Verify v1/v2/v3/v3.1 signatures, Janus prefix, and trailing ZIP bytes", arguments_template: { path: "<APP_APK>" } },
-      { tool: "reaplus_jadx_classes", purpose: "Escalate to JADX class list only if decompilation is needed", arguments_template: { path: "<APP_APK>" } },
+      { tool: "reaplus_jadx_classes", purpose: "Escalate to JADX class list only if decompilation is needed", arguments_template: { apk_path: "<APP_APK>" } },
     ],
   },
   {
