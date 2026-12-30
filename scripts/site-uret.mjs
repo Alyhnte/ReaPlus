@@ -79,6 +79,20 @@ function linkCevir(href) {
   return `${BLOB}${temiz}${capa}`;
 }
 
+// src satirIci'de zaten kacislidir; goreli gorseller depo kokunden ham dosyaya gider.
+function gorselCevir(src) {
+  if (/^(https?:|data:)/.test(src)) return src;
+  return `${BLOB.replace("/blob/", "/raw/")}${src.replace(/^(\.{0,2}\/)+/, "")}`;
+}
+
+// README'deki GitHub HTML'i site icin markdown'a indirilir.
+function htmlSadelestir(md) {
+  return md
+    .replace(/^<\/?(div|details)[^>]*>\s*$/gm, "")
+    .replace(/^<summary>(.*)<\/summary>\s*$/gm, "**$1**")
+    .replace(/^<img src="([^"]+)" alt="([^"]*)"[^>]*>\s*$/gm, "![$2]($1)");
+}
+
 function satirIci(s) {
   const kodlar = [];
   let c = s.replace(/`([^`]+)`/g, (_, k) => {
@@ -86,7 +100,7 @@ function satirIci(s) {
     return `\u0000${kodlar.length - 1}\u0000`;
   });
   c = kacis(c);
-  c = c.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => `<img src="${kacis(linkCevir(src))}" alt="${alt}">`);
+  c = c.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => `<img src="${gorselCevir(src)}" alt="${alt}">`);
   c = c.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, metin, href) => `<a href="${kacis(linkCevir(href))}">${metin}</a>`);
   c = c.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   c = c.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${kacis(kodlar[Number(i)])}</code>`);
@@ -102,7 +116,7 @@ function ayiriciMi(s) {
 }
 
 function mdCevir(md, idKaydi) {
-  const satirlar = md.replace(/\r\n?/g, "\n").split("\n");
+  const satirlar = htmlSadelestir(md.replace(/\r\n?/g, "\n")).split("\n");
   const dis = [];
   let i = 0;
   const gorulen = new Map();

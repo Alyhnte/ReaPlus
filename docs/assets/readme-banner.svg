@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="ReaPlus">
+<style>
+text{text-anchor:middle}.b{font:20px Consolas,Menlo,'DejaVu Sans Mono',monospace;fill:#8a8173}.h{font:124px Georgia,'Times New Roman',serif;fill:#1d1a16}.p{fill:#b4430e}.a{font:21px Georgia,'Times New Roman',serif;fill:#5d564b}
+path{stroke:#c9c0ae;stroke-width:1.5}
+g .b{animation:y 7s infinite;animation-delay:inherit}g path{animation:c 7s infinite;animation-delay:inherit}
+@keyframes y{0%,12%,100%{fill:#8a8173}5%{fill:#b4430e}}@keyframes c{0%,12%,100%{stroke:#c9c0ae}5%{stroke:#b4430e}}
+@media(prefers-reduced-motion:reduce){g .b,g path{animation:none}}
+</style>
+<rect width="1200" height="300" rx="14" fill="#f2ede3"/>
+<g style="animation-delay:0.00s"><text class="b" x="312" y="66">52</text><path d="M312 82v34"/><text class="h" x="312" y="212">R</text></g><g style="animation-delay:0.35s"><text class="b" x="408" y="66">65</text><path d="M408 82v34"/><text class="h" x="408" y="212">e</text></g><g style="animation-delay:0.70s"><text class="b" x="504" y="66">61</text><path d="M504 82v34"/><text class="h" x="504" y="212">a</text></g><g style="animation-delay:1.05s"><text class="b" x="600" y="66">50</text><path d="M600 82v34"/><text class="h p" x="600" y="212">P</text></g><g style="animation-delay:1.40s"><text class="b" x="696" y="66">6C</text><path d="M696 82v34"/><text class="h p" x="696" y="212">l</text></g><g style="animation-delay:1.75s"><text class="b" x="792" y="66">75</text><path d="M792 82v34"/><text class="h p" x="792" y="212">u</text></g><g style="animation-delay:2.10s"><text class="b" x="888" y="66">73</text><path d="M888 82v34"/><text class="h p" x="888" y="212">s</text></g>
+<text class="a" x="600" y="264">Reverse Engine Anything Plus</text>
+</svg>
