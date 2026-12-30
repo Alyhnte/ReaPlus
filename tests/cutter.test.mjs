@@ -72,6 +72,6 @@ describe("cutter kapı (mocksuz gerçek)", () => {
     const s = reaplus_cutter_decompile(ELF, ilkAdres());
     if (!VAR) assert.equal(s.code, "capability_unsupported");
     else if (!existsSync(ELF)) dosyaYoksaUnsupported(s);
-    else { assert.equal(s.ok, true); assert.ok(s.kaynak === "pdc" || s.kaynak === "pdf"); assert.ok(typeof s.kod === "string" && s.kod.length > 0); }
+    else { assert.equal(s.ok, true); assert.ok(["pdg", "pdc", "r2-pdc", "pdf"].includes(s.kaynak)); assert.ok(typeof s.kod === "string" && s.kod.length > 0); }
   });
 });

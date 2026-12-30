@@ -1334,9 +1334,9 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   }),
   reaplus_cutter_disasm: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), ops: z.array(z.unknown()) }),
   reaplus_cutter_xrefs: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), xrefs: z.array(z.unknown()) }),
-  reaplus_cutter_strings: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), strings: z.array(z.unknown()) }),
-  reaplus_cutter_decompile: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), kaynak: z.enum(["pdc", "pdf"]), kod: z.string(), not: z.string().optional() }),
-  reaplus_cutter_caps: z.object({ ok: z.literal(true), arac: z.string(), surum: z.string(), pdc: z.boolean() }),
+  reaplus_cutter_strings: z.looseObject({ ok: z.literal(true), arac: z.string(), hedef: z.string(), strings: z.array(z.unknown()), toplam: z.number(), offset: z.number(), truncated: z.boolean() }),
+  reaplus_cutter_decompile: z.looseObject({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), kaynak: z.enum(["pdg", "pdc", "r2-pdc", "pdf"]), kod: z.string(), not: z.string().optional() }),
+  reaplus_cutter_caps: z.looseObject({ ok: z.literal(true), arac: z.string(), surum: z.string(), pdc: z.boolean(), motorlar: z.object({ pdg: z.boolean(), pdc: z.boolean(), r2_pdc: z.boolean() }) }),
   reaplus_apktool_decode: z.object({ ok: z.literal(true), arac: z.string(), apk: z.string(), ciktiDir: z.string() }),
   // surumGozlem additive ve opsiyoneldir: metinsel gözlem (kanıt değil);
   // satır parse edilemezse alan hiç üretilmez, eski şekil aynen geçerli kalır.
@@ -1364,10 +1364,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_jadx_decompile: z.object({ ok: z.literal(true), arac: z.string(), sinif: z.string(), ciktiDir: z.string(), dosya: z.string(), bayt: z.number(), hatali_sinif: z.number().optional() }),
   reaplus_jadx_full: z.object({ ok: z.literal(true), arac: z.string(), ciktiDir: z.string(), java_dosya_sayisi: z.number(), hatali_sinif: z.number().optional() }),
   reaplus_dotnet_cil: z.object({ ok: z.literal(true), arac: z.string(), dosya: z.string(), filtre: z.string().nullable(), assembly: z.string(), method_sayisi: z.number(), methods: z.array(z.string()), not: z.string() }),
-  reaplus_r2_callgraph: z.object({
-    ok: z.literal(true), arac: z.string(), hedef: z.string(),
-    fonksiyonlar: z.array(z.object({ ad: z.string(), addr: z.number().optional(), cagrilar: z.array(z.string()) })),
-  }),
+  reaplus_r2_callgraph: z.looseObject({ ok: z.literal(true), arac: z.string(), hedef: z.string(), fonksiyonlar: z.array(z.object({ ad: z.string(), addr: z.number().optional(), cagrilar: z.array(z.string()) })), kenar_sayisi: z.number() }),
   reaplus_r2_esil: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), addr: z.string(), adim: z.number(), regs: z.record(z.string(), z.number()) }),
   reaplus_r2_debug: z.object({ ok: z.literal(true), arac: z.string(), hedef: z.string(), bpAddr: z.string(), cikti: z.string(), not: z.string() }),
   reaplus_wasm_decode: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.object({ bin: z.string(), text: z.string() }) }),
