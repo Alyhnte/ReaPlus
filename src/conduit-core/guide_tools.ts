@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
-import { disassemble as disassembleDebug, instructionPointer } from "./dynamic_tools.js";
+import { symbolAt } from "./debug_symbols.js";
+import { disassemble as disassembleDebug, instructionPointer, readMemory } from "./dynamic_tools.js";
 import { explainRegion, type ExplainInsn } from "./explain.js";
 import { radare2Engine } from "./engines/radare2.js";
 import { getDebugEngine, type LiveDebugEngine } from "./engines/registry.js";
@@ -51,6 +52,54 @@ function confirmation(tool: string, session_id: string, engine: string, detail: 
   );
 }
 
+/** Address the CPU would read the call target from, or the target itself. */
+function callOperand(row: { address: string; bytes: string; operands: string }): { direct?: bigint; slot?: bigint } {
+  const operands = row.operands.replace(/`/g, "");
+  // cdb annotates the effective address: [app+0xb2d0 (00007ff6...)]
+  const annotated = /\(([0-9a-fA-F]{8,16})\)/.exec(operands)?.[1];
+  if (annotated !== undefined) {
+    const value = BigInt(`0x${annotated}`);
+    return operands.includes("[") ? { slot: value } : { direct: value };
+  }
+  const relative = /\[rip\s*([+-])\s*(0x[0-9a-fA-F]+|[0-9]+)\]/i.exec(operands);
+  if (relative?.[2] !== undefined && row.bytes.length > 0) {
+    const next = BigInt(row.address) + BigInt(row.bytes.length / 2);
+    const delta = BigInt(relative[2]);
+    return { slot: relative[1] === "-" ? next - delta : next + delta };
+  }
+  const plain = /^(?:qword ptr |dword ptr )?(\[)?\s*(0x[0-9a-fA-F]+)\s*\]?$/i.exec(operands.trim());
+  if (plain?.[2] !== undefined) {
+    return plain[1] === undefined ? { direct: BigInt(plain[2]) } : { slot: BigInt(plain[2]) };
+  }
+  return {};
+}
+
+/** module!name for each call in the window, keyed by instruction address. */
+async function callSymbols(
+  engine: LiveDebugEngine,
+  sessionId: string,
+  rows: Array<{ address: string; bytes: string; mnemonic: string; operands: string }>,
+): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  for (const row of rows) {
+    if (row.mnemonic.toLowerCase() !== "call") continue;
+    try {
+      const found = callOperand(row);
+      let target = found.direct;
+      if (found.slot !== undefined) {
+        const memory = await readMemory(engine, sessionId, `0x${found.slot.toString(16)}`, 8);
+        target = BigInt(`0x${(memory.hex.match(/../g) ?? []).reverse().join("")}`);
+      }
+      if (target === undefined) continue;
+      const symbol = (await symbolAt(engine, sessionId, `0x${target.toString(16)}`)).symbol;
+      if (symbol !== null) names.set(row.address, symbol);
+    } catch {
+      // An unreadable or unresolved target simply stays unnamed.
+    }
+  }
+  return names;
+}
+
 async function instructionsFromSession(
   sessionId: string,
   confirm: boolean | undefined,
@@ -95,9 +144,11 @@ async function instructionsFromSession(
   const engine: LiveDebugEngine = getDebugEngine(session.engine);
   const at = address ?? (await instructionPointer(engine, sessionId));
   const rows = await disassembleDebug(engine, sessionId, at, count);
+  const names = await callSymbols(engine, sessionId, rows);
   return {
     source: engine.id,
     instructions: rows.map((row) => ({
+      ...(names.has(row.address) ? { comment: names.get(row.address) as string } : {}),
       address: row.address,
       mnemonic: row.mnemonic,
       operands: row.operands,

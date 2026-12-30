@@ -406,7 +406,7 @@ export function registerTools(server: McpServer): void {
         session_id: sessionIdSchema,
         address: addressSchema.optional(),
         function: z.string().min(1).optional().describe('Function name or address, e.g. "entry0".'),
-        count: z.number().int().min(1).max(MAX_DISASM_COUNT).optional().describe("Ops for address mode (default 32)."),
+        count: z.number().int().min(1).max(MAX_DISASM_COUNT).optional().describe("Max ops (default 32 at an address; a function is listed whole unless given)."),
       }),
     },
     async ({ session_id, address, function: fn, count }) => {

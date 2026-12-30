@@ -366,7 +366,7 @@ async function numericAddress(engine: LiveDebugEngine, sessionId: string, addres
   }
 }
 
-async function readMemory(engine: LiveDebugEngine, sessionId: string, address: string, size: number): Promise<MemoryView> {
+export async function readMemory(engine: LiveDebugEngine, sessionId: string, address: string, size: number): Promise<MemoryView> {
   switch (engine.id) {
     case "x64dbg": {
       const raw = asRecord(

@@ -161,3 +161,16 @@ describe("live frida_plus and process tools", { skip: built ? false : "needs Win
     assert.equal(miss.ok, false);
   });
 });
+
+describe("live explain", { skip: built ? false : "needs Windows x64 and gcc" }, () => {
+  it("names the call target and honours count", async () => {
+    const T = await startTarget(built.exe);
+    targets.push(T);
+    const { session_id } = await server.call("session_open", { engine: "frida" });
+    await server.call("debug_attach", { session_id, pid: T.info.pid });
+    const out = await server.call("explain", { session_id, confirm: true, address: T.info.tick, count: 8 });
+    assert.equal(out.komut_sayisi, 8, JSON.stringify(out));
+    assert.equal(out.cagrilar.some((c) => /!GetTickCount/.test(c.hedef)), true, JSON.stringify(out.cagrilar));
+    await server.call("debug_close", { session_id });
+  });
+});
