@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Script } from "node:vm";
 import { reaplus_gpu_header_inspect, reaplus_beam_inspect, reaplus_pyc_inspect, reaplus_v8cache_inspect } from "../dist/rea-domains/artifact/HeaderTools.js";
 
 let dir;
@@ -128,6 +129,9 @@ describe("pyc header", () => {
 
 describe("V8 code cache", () => {
   it("reports unknown coverage instead of inventing a parse", () => {
+    const gercek = new Script("1+1").createCachedData();
+    const g = reaplus_v8cache_inspect(yaz("g.jsc", gercek)).details;
+    assert.deepEqual([g.recognized, g.source_length, g.same_v8_as_server, g.payload_length], [true, 3, true, gercek.length - 32]);
     const r = reaplus_v8cache_inspect(yaz("a.blob", Buffer.from("v8cache-blob-bytes")));
     assert.equal(r.ok, true);
     assert.equal(r.details.recognized, false);

@@ -2,6 +2,7 @@
 // CPython .pyc başlığı ve V8 code-cache dürüst kapısı. Yalnız bildirilen
 // alanlar okunur; yürütme yok. Byte-level şartname: rust/rea-formats
 // (headers.rs). Bu modül çalışma zamanı sahibidir.
+import { Script } from "node:vm";
 import { existsSync, readFileSync, statSync } from "node:fs";
 
 export const HEADER_TOOLS = [
@@ -189,17 +190,33 @@ export function reaplus_pyc_inspect(yol: string): Sonuc<PycDetails> {
   }
 }
 
-type V8Details = { size: number; magic_hex: string; recognized: boolean; coverage: "unknown" };
+type V8Details = {
+  size: number; magic_hex: string; recognized: boolean; coverage: "header" | "unknown";
+  version_hash?: string; source_length?: number; flag_hash?: string; payload_length?: number | null;
+  same_v8_as_server?: boolean; server_v8?: string;
+};
 
-// V8 code-cache biçimi sürüme göre değişir; sihirden anlam uydurulmuyor.
-// Araç yalnız dürüst bir kapıdır: boyut + ilk baytlar + açık unknown kapsam.
+// V8 serialized code (bytenode .jsc, cachedData): magic 0xC0DExxxx, version hash,
+// source hash (= source length), flag hash. Sürüm hash'i tersine çevrilemez; bu
+// sunucunun Node'unun ürettiğiyle karşılaştırılır.
 function v8Coz(b: Buffer): V8Details {
   if (b.length < 8) throw new Error("v8 code-cache dosyası çok kısa");
+  const temel = { size: b.length, magic_hex: b.subarray(0, 16).toString("hex") };
+  if (b.length < 32 || (b.readUInt32LE(0) & 0xffff0000) >>> 0 !== 0xc0de0000) return { ...temel, recognized: false, coverage: "unknown" };
+  const own = new Script("").createCachedData();
+  const ayni = own.readUInt32LE(4) === b.readUInt32LE(4);
+  // Yük uzunluğunun yeri sürüme göre kayar; yalnız aynı V8'de okunur.
+  const uzunluk = ayni && b.readUInt32LE(20) <= b.length ? b.readUInt32LE(20) : null;
   return {
-    size: b.length,
-    magic_hex: b.subarray(0, 16).toString("hex"),
-    recognized: false,
-    coverage: "unknown",
+    ...temel,
+    recognized: true,
+    coverage: "header",
+    version_hash: b.subarray(4, 8).readUInt32LE(0).toString(16).padStart(8, "0"),
+    source_length: b.readUInt32LE(8) & 0x3fffffff,
+    flag_hash: b.readUInt32LE(12).toString(16).padStart(8, "0"),
+    payload_length: uzunluk,
+    same_v8_as_server: ayni,
+    server_v8: process.versions.v8,
   };
 }
 

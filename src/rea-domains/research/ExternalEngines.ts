@@ -1,7 +1,7 @@
 // angr / AFL++ / lldb / cdb koprüleri. Yerlesik test bicimleri (REAVM, REAFZ, REALDB, REATD)
 // ResearchProbes'a gider; diger her dosya gercek motora verilir. Motor yoksa sayi uydurulmaz.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { basOku } from "../basOku.js";
@@ -48,11 +48,14 @@ if find:
 else:
     sm.run(n=500)
 states = [s for stash in sm.stashes.values() for s in stash]
-out = {"arch": p.arch.name, "entry": hex(p.entry), "paths": len(states),
+main = p.loader.main_object
+out = {"arch": p.arch.name, "entry": hex(p.entry), "paths": len(states), "pie": bool(main.pic), "image_base": hex(main.min_addr),
        "constraints": sum(len(s.solver.constraints) for s in states),
        "stashes": {k: len(v) for k, v in sm.stashes.items() if v}}
-if find and sm.found:
-    out["found_stdin"] = sm.found[0].posix.dumps(0)[:256].hex()
+if find:
+    out["found"] = bool(sm.found)
+    if sm.found:
+        out["found_stdin"] = sm.found[0].posix.dumps(0)[:256].hex()
 print("REA_JSON" + json.dumps(out))
 `;
 
@@ -67,11 +70,31 @@ export function angrExplore(yol: string, sec: { find?: string; avoid?: string; t
   if (!satir) return engel(`angr calismadi: ${r.cikti.trim().slice(-600)}`);
   const veri = JSON.parse(satir.slice(8)) as Record<string, unknown>;
   if (veri["missing"]) return engel(`angr kurulu degil (pip install angr): ${String(veri["missing"])}`);
-  return { ok: true as const, arac: "reaplus_angr_explore" as const, engine: "angr", ...veri };
+  // angr PIE ikiliyi 0x400000'e yükler; dosya içi ofset verilirse adres tutmaz.
+  const note = veri["pie"] === true ? `PIE binary: find/avoid are load addresses (image_base ${String(veri["image_base"])} + file offset)` : undefined;
+  return { ok: true as const, arac: "reaplus_angr_explore" as const, engine: "angr", ...veri, ...(note ? { note } : {}) };
 }
 
 // ---------------------------------------------------------------- AFL++
-export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string } = {}) {
+/** Seeds may be one file or a folder; AFL++ wants a folder with at least one file. */
+export function prepareSeeds(inDir: string, seeds?: string): void {
+  mkdirSync(inDir, { recursive: true });
+  if (!seeds) writeFileSync(join(inDir, "seed"), "AAAAAAAA\n");
+  else if (statSync(seeds).isDirectory()) cpSync(seeds, inDir, { recursive: true });
+  else copyFileSync(seeds, join(inDir, basename(seeds)));
+  if (readdirSync(inDir).length === 0) throw new Error("seed folder is empty");
+}
+
+/** First crashing inputs AFL++ saved, as hex (the work folder is deleted after). */
+export function readCrashes(crashDir: string): Array<{ name: string; size: number; input_hex: string }> {
+  if (!existsSync(crashDir)) return [];
+  return readdirSync(crashDir).filter((n) => n.startsWith("id:") || n.startsWith("id_")).slice(0, 10).map((name) => {
+    const data = readFileSync(join(crashDir, name));
+    return { name, size: data.length, input_hex: data.subarray(0, 512).toString("hex") };
+  });
+}
+
+export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string; args?: string[] } = {}) {
   if (sihirli(yol, "REAFZ\0")) return reaplus_afl_fuzz(yol);
   if (!existsSync(yol)) return engel(`hedef yok: ${yol}`);
   const uzanti = extname(yol).toLowerCase();
@@ -86,17 +109,21 @@ export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string } =
   const saniye = sec.seconds ?? 30;
   const is = mkdtempSync(join(tmpdir(), "rea-afl-"));
   try {
-    mkdirSync(join(is, "in"));
-    if (sec.seeds) cpSync(sec.seeds, join(is, "in"), { recursive: true });
-    else writeFileSync(join(is, "in", "seed"), "AAAAAAAA\n");
+    try {
+      prepareSeeds(join(is, "in"), sec.seeds);
+    } catch (e) {
+      return engel(`seeds okunamadi: ${(e as Error).message}`);
+    }
     const ad = kaynak ? `hedef${uzanti}` : "hedef";
     copyFileSync(yol, join(is, ad));
     const derleyici = uzanti === ".c" ? "afl-cc" : "afl-c++";
     const hazirla = kaynak ? `${derleyici} -O1 -o hedef ${ad}` : "chmod +x hedef";
-    const betik = `cd "$1" && ${hazirla} && AFL_NO_UI=1 AFL_SKIP_CPUFREQ=1 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 timeout ${saniye + 30} afl-fuzz ${kaynak ? "" : "-Q "}-V ${saniye} -i in -o out -- ./hedef; cat out/default/fuzzer_stats`;
+    // Hedef argümanları kabuk metnine girmez; "$@" ile konumsal gider (@@ = girdi dosyası).
+    const ekArgs = sec.args ?? [];
+    const betik = `cd "$1" && shift && ${hazirla} && AFL_NO_UI=1 AFL_SKIP_CPUFREQ=1 AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 timeout ${saniye + 30} afl-fuzz ${kaynak ? "" : "-Q "}-V ${saniye} -i in -o out -- ./hedef "$@"; cat out/default/fuzzer_stats`;
     const r = yerel
-      ? kos("sh", ["-c", betik, "sh", is], (saniye + 90) * 1000)
-      : kos("docker", ["run", "--rm", "--network", "none", "-v", `${is}:/work`, "aflplusplus/aflplusplus", "sh", "-c", betik, "sh", "/work"], (saniye + 120) * 1000);
+      ? kos("sh", ["-c", betik, "sh", is, ...ekArgs], (saniye + 90) * 1000)
+      : kos("docker", ["run", "--rm", "--network", "none", "-v", `${is}:/work`, "aflplusplus/aflplusplus", "sh", "-c", betik, "sh", "/work", ...ekArgs], (saniye + 120) * 1000);
     const istatistik = join(is, "out", "default", "fuzzer_stats");
     if (!existsSync(istatistik)) return engel(`AFL++ calismadi: ${r.cikti.trim().slice(-800)}`);
     const deger = (k: string) => Number(new RegExp(`^${k}\\s*:\\s*(\\d+)`, "m").exec(readFileSync(istatistik, "utf8"))?.[1] ?? 0);
@@ -108,6 +135,7 @@ export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string } =
       crashes: deger("saved_crashes"),
       hangs: deger("saved_hangs"),
       paths_found: deger("corpus_count"),
+      crash_inputs: readCrashes(join(is, "out", "default", "crashes")),
     };
   } finally {
     rmSync(is, { recursive: true, force: true });
@@ -115,7 +143,21 @@ export function aflFuzz(yol: string, sec: { seconds?: number; seeds?: string } =
 }
 
 // ---------------------------------------------------------------- lldb
-export function lldbScript(yol: string, betikYol: string) {
+export function lldbScript(yol: string, betikYol?: string, komutlar?: string) {
+  if ((betikYol === undefined) === (komutlar === undefined)) return engel("tam olarak biri gerekli: script (dosya yolu) ya da commands (metin)");
+  if (komutlar !== undefined) {
+    const dir = mkdtempSync(join(tmpdir(), "rea-lldb-"));
+    try {
+      writeFileSync(join(dir, "commands.lldb"), komutlar.endsWith("\n") ? komutlar : `${komutlar}\n`);
+      return lldbDosya(yol, join(dir, "commands.lldb"));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return lldbDosya(yol, betikYol!);
+}
+
+function lldbDosya(yol: string, betikYol: string) {
   if (sihirli(yol, "REALDB\0")) return reaplus_lldb_script(yol, betikYol);
   if (!existsSync(yol)) return engel(`hedef yok: ${yol}`);
   if (!existsSync(betikYol)) return engel("betik yok");
@@ -128,15 +170,37 @@ export function lldbScript(yol: string, betikYol: string) {
 }
 
 // ---------------------------------------------------------------- TTD / dump
-export function ttdInfo(yol: string) {
+const TTD_QUERIES = [".echo ===LIFETIME===", "dx @$curprocess.TTD.Lifetime", ".echo ===EVENTS===", "dx -r2 @$curprocess.TTD.Events"];
+
+export function ttdInfo(yol: string, calls?: string) {
   if (sihirli(yol, "REATD\0")) return reaplus_ttd_info(yol);
   if (!existsSync(yol)) return engel(`iz yok: ${yol}`);
+  const iz = extname(yol).toLowerCase() === ".run";
+  // cdb bir .exe'yi de açıp başlatır; bu araç yalnız iz ve dump okur.
+  if (!iz && !sihirli(yol, "MDMP") && !sihirli(yol, "PAGEDU")) return engel("TTD izi (.run) ya da Windows dump (.dmp) gerekir");
+  if (calls !== undefined && !/^[\w.]+![\w:*?]+$/.test(calls)) return engel("calls, module!function biciminde olmali");
+  if (calls !== undefined && !iz) return engel("calls yalniz .run izinde sorgulanir");
   const pf = process.env["ProgramFiles(x86)"] ?? "";
   const cdb = process.env["REA_CDB_PATH"] ?? ilkVar([join(pf, "Windows Kits", "10", "Debuggers", "x64", "cdb.exe")], "cdb");
-  const r = kos(cdb, ["-z", resolve(yol), "-c", "lm1m;q"], 120_000);
+  const komutlar = ["lm1m", ...(iz ? TTD_QUERIES : []), ...(calls ? [".echo ===CALLS===", `dx -r2 @$cursession.TTD.Calls("${calls}").Take(100)`] : []), "q"].join(";");
+  const r = kos(cdb, ["-z", resolve(yol), "-c", komutlar], 120_000);
   if (r.yok) return engel("cdb bulunamadi (Windows SDK Debugging Tools ya da WinDbg; REA_CDB_PATH)");
-  const blok = /command 'lm1m;q'\r?\n([\s\S]*?)\r?\nquit:/.exec(r.cikti)?.[1] ?? "";
-  const modules = blok.split(/\r?\n/).map((l) => l.trim()).filter((l) => /^[\w.\-]+$/.test(l));
+  const metin = r.cikti.replace(/\r\n/g, "\n");
+  const blok = /command 'lm1m[^\n]*\n([\s\S]*?)\n(?:===LIFETIME===|quit:)/.exec(metin)?.[1] ?? "";
+  const modules = blok.split("\n").map((l) => l.trim()).filter((l) => /^[\w.\-]+$/.test(l));
   if (modules.length === 0) return engel(`cdb dosyayi acamadi: ${r.cikti.trim().slice(-600)}`);
-  return { ok: true as const, arac: "reaplus_ttd_info" as const, engine: "cdb", module_count: modules.length, modules };
+  const bolum = (ad: string) => (metin.split(new RegExp(`^===${ad}===$`, "m"))[1] ?? "").split(/^===\w+===$|^quit:/m)[0]!.trim();
+  const olaylar = bolum("EVENTS");
+  const ttdVar = iz && /MinPosition|MaxPosition/.test(bolum("LIFETIME"));
+  return {
+    ok: true as const,
+    arac: "reaplus_ttd_info" as const,
+    engine: "cdb",
+    module_count: modules.length,
+    modules,
+    is_ttd_trace: ttdVar,
+    ...(ttdVar
+      ? { lifetime: bolum("LIFETIME"), events: kirp(olaylar), ...(calls ? { calls: kirp(bolum("CALLS")) } : {}) }
+      : { note: iz ? "this cdb cannot query TTD data: set REA_CDB_PATH to the cdb.exe that ships with WinDbg" : "a crash dump has no time-travel data; use reaplus_dump_triage for the analysis" }),
+  };
 }

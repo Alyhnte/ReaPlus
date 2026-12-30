@@ -1524,7 +1524,9 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     tool: z.string(),
     dosya: z.string(),
     details: z.object({
-      size: z.number(), magic_hex: z.string(), recognized: z.literal(false), coverage: z.literal("unknown"),
+      size: z.number(), magic_hex: z.string(), recognized: z.boolean(), coverage: z.enum(["header", "unknown"]),
+      version_hash: z.string().optional(), source_length: z.number().optional(), flag_hash: z.string().optional(),
+      payload_length: z.number().nullable().optional(), same_v8_as_server: z.boolean().optional(), server_v8: z.string().optional(),
     }),
   }),
   reaplus_uefi_inspect: z.object({
@@ -1626,7 +1628,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     }),
   }),
   // Dalga 19: surec-ici REAVM / REAFZ / REALDB / REATD. Basarisiz okuma bu sekli uretmez.
-  reaplus_angr_explore: z.object({
+  reaplus_angr_explore: z.looseObject({
     ok: z.literal(true),
     arac: z.string(),
     paths: z.number(),
@@ -1637,7 +1639,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     stashes: z.record(z.string(), z.number()).optional(),
     found_stdin: z.string().optional(),
   }),
-  reaplus_afl_fuzz: z.object({
+  reaplus_afl_fuzz: z.looseObject({
     ok: z.literal(true),
     arac: z.string(),
     execs_done: z.number(),
@@ -1646,7 +1648,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     hangs: z.number().optional(),
     paths_found: z.number().optional(),
   }),
-  reaplus_lldb_script: z.object({
+  reaplus_lldb_script: z.looseObject({
     ok: z.literal(true),
     arac: z.string(),
     stop_reason: z.string().optional(),
@@ -1654,7 +1656,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     engine: z.string().optional(),
     output: z.string().optional(),
   }),
-  reaplus_ttd_info: z.object({
+  reaplus_ttd_info: z.looseObject({
     ok: z.literal(true),
     arac: z.string(),
     module_count: z.number(),
