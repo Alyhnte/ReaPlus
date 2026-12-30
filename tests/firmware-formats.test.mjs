@@ -131,6 +131,37 @@ describe("devicetree (DTB)", () => {
   });
 });
 
+describe("UBI volumes and DTBO entries", () => {
+  it("lists volume names from the layout volume", () => {
+    const peb = 16384;
+    const b = Buffer.alloc(peb * 2);
+    for (const [i, volume] of [[0, 0x7fffefff], [1, 0]]) {
+      const at = i * peb;
+      b.write("UBI#", at, "ascii");
+      b.writeUInt32BE(2048, at + 16);
+      b.writeUInt32BE(4096, at + 20);
+      b.write("UBI!", at + 2048, "ascii");
+      b.writeUInt32BE(volume, at + 2048 + 8);
+    }
+    b.writeUInt32BE(10, 4096);
+    b[4096 + 12] = 1;
+    b.writeUInt16BE(6, 4096 + 14);
+    b.write("rootfs", 4096 + 16, "ascii");
+    const d = reaplus_fwimage_inspect(yaz("v.ubi", b)).details;
+    assert.deepEqual([d.peb_size, d.peb_count], [peb, 2]);
+    assert.deepEqual(d.volumes, [{ id: 0, name: "rootfs", type: "dynamic", reserved_pebs: 10, mapped_lebs: 1 }]);
+  });
+  it("lists DTBO entries", () => {
+    const b = Buffer.alloc(96);
+    for (const [i, v] of [0xd7b7ab1e, 96, 32, 32, 1, 32].entries()) b.writeUInt32BE(v, i * 4);
+    b.writeUInt32BE(8, 32);
+    b.writeUInt32BE(64, 36);
+    b.writeUInt32BE(5, 40);
+    b.writeUInt32BE(0xd00dfeed, 64);
+    assert.deepEqual(reaplus_fwimage_inspect(yaz("e.dtbo", b)).details.entries, [{ dt_size: 8, dt_offset: 64, id: 5, rev: 0, dtb: true }]);
+  });
+});
+
 describe("firmware image headers (UBI / DTBO / Image4)", () => {
   it("UBI EC header", () => {
     const b = Buffer.alloc(64);

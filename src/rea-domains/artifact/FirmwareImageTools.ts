@@ -198,7 +198,17 @@ export function reaplus_auditlog_inspect(yol: string, limit = 50): Sonuc<AuditDe
 }
 
 // --- Devicetree (DTB) ---------------------------------------------------------
-type DtProp = { node: string; name: string; value_hex: string };
+// DTB değerleri türsüzdür: NUL ile biten yazdırılabilir diziler metin, 4'ün katı kısa değerler u32 sayılır.
+function dtDeger(v: Buffer): DtProp["value"] {
+  if (v.length > 1 && v[v.length - 1] === 0) {
+    const parcalar = v.subarray(0, v.length - 1).toString("latin1").split("\0");
+    if (parcalar.every((s) => /^[\x20-\x7e]+$/.test(s))) return parcalar.length === 1 ? parcalar[0]! : parcalar;
+  }
+  if (v.length >= 4 && v.length % 4 === 0 && v.length <= 64) return Array.from({ length: v.length / 4 }, (_, i) => v.readUInt32BE(i * 4));
+  return undefined;
+}
+
+type DtProp = { node: string; path: string; name: string; value_hex: string; value?: string | string[] | number[] };
 type DtDetails = {
   magic: string; total_size: number; version: number;
   nodes: string[]; properties: DtProp[]; truncated: boolean;
@@ -245,10 +255,14 @@ function dtbCoz(b: Buffer): DtDetails {
       const len = b.readUInt32BE(p), nameOff = b.readUInt32BE(p + 4);
       p += 8;
       if (p + len > structEnd) { truncated = true; break; }
+      const ham = b.subarray(p, p + len);
+      const deger = dtDeger(ham);
       properties.push({
         node: stack[stack.length - 1] ?? "",
+        path: stack.length > 1 ? stack.join("/") : "/",
         name: strAt(nameOff),
-        value_hex: b.subarray(p, p + len).toString("hex"),
+        value_hex: ham.toString("hex"),
+        ...(deger === undefined ? {} : { value: deger }),
       });
       if (properties.length > MAX_PROPS) { truncated = true; break; }
       p += Math.ceil(len / 4) * 4;
@@ -277,20 +291,61 @@ export function reaplus_devicetree_inspect(yol: string): Sonuc<DtDetails> {
 
 // --- Firmware image headers (UBI / DTBO / Image4) ----------------------------
 type FwDetails =
-  | { format: "ubi-ec" | "ubi-vid"; version: number; size: number }
-  | { format: "dtbo"; total_size: number; header_size: number; entry_size: number; total_count: number; entries_offset: number }
+  | { format: "ubi-ec" | "ubi-vid"; version: number; size: number; peb_size?: number; peb_count?: number; volumes?: UbiVolume[] }
+  | { format: "dtbo"; total_size: number; header_size: number; entry_size: number; total_count: number; entries_offset: number; entries: Array<{ dt_size: number; dt_offset: number; id: number; rev: number; dtb: boolean }> }
   | { format: "image4"; size: number; coverage: "der-header-only"; magic_hex: string };
+
+type UbiVolume = { id: number; name: string | null; type: "dynamic" | "static" | null; reserved_pebs: number | null; mapped_lebs: number };
+const UBI_LAYOUT_VOLUME = 0x7fffefff;
+
+// PEB boyutu sonraki EC başlığından bulunur; birim adları yerleşim (layout) biriminin tablosundadır.
+function ubiCoz(b: Buffer): { peb_size: number; peb_count: number; volumes: UbiVolume[] } | null {
+  let peb = 0;
+  for (let at = 4096; at <= Math.min(b.length - 4, 8 * 1024 * 1024); at += 1024) {
+    if (b.readUInt32BE(at) === 0x55424923) { peb = at; break; }
+  }
+  if (!peb) return null;
+  const birimler = new Map<number, UbiVolume>();
+  const birim = (id: number) => {
+    let v = birimler.get(id);
+    if (!v) birimler.set(id, (v = { id, name: null, type: null, reserved_pebs: null, mapped_lebs: 0 }));
+    return v;
+  };
+  let sayi = 0;
+  for (let at = 0; at + 64 <= b.length && sayi < 100_000; at += peb) {
+    if (b.readUInt32BE(at) !== 0x55424923) continue;
+    sayi++;
+    const vid = at + b.readUInt32BE(at + 16), veri = at + b.readUInt32BE(at + 20);
+    if (vid + 64 > b.length || b.readUInt32BE(vid) !== 0x55424921) continue;
+    const id = b.readUInt32BE(vid + 8);
+    if (id !== UBI_LAYOUT_VOLUME) { birim(id).mapped_lebs++; continue; }
+    for (let i = 0; i < 128 && veri + (i + 1) * 172 <= b.length; i++) {
+      const r = b.subarray(veri + i * 172, veri + (i + 1) * 172);
+      const adBoy = r.readUInt16BE(14);
+      if (r.readUInt32BE(0) === 0 || adBoy === 0 || adBoy > 127) continue;
+      Object.assign(birim(i), { name: r.toString("utf8", 16, 16 + adBoy), type: r[12] === 2 ? "static" : "dynamic", reserved_pebs: r.readUInt32BE(0) });
+    }
+  }
+  return { peb_size: peb, peb_count: sayi, volumes: [...birimler.values()].sort((x, y) => x.id - y.id) };
+}
 
 function fwCoz(b: Buffer): FwDetails {
   if (b.length >= 8 && b.subarray(0, 4).toString("ascii") === "UBI#") {
-    return { format: "ubi-ec", version: b[4], size: b.length };
+    return { format: "ubi-ec", version: b[4], size: b.length, ...(ubiCoz(b) ?? {}) };
   }
   if (b.length >= 8 && b.subarray(0, 4).toString("ascii") === "UBI!") {
     return { format: "ubi-vid", version: b[4], size: b.length };
   }
   if (b.length >= 32 && b.readUInt32BE(0) === 0xd7b7ab1e) {
+    const boy = b.readUInt32BE(12), adet = b.readUInt32BE(16), bas = b.readUInt32BE(20);
+    const entries = [];
+    for (let i = 0; i < Math.min(adet, 256) && boy >= 16 && bas + (i + 1) * boy <= b.length; i++) {
+      const o = bas + i * boy, dtBoy = b.readUInt32BE(o), dtOff = b.readUInt32BE(o + 4);
+      entries.push({ dt_size: dtBoy, dt_offset: dtOff, id: b.readUInt32BE(o + 8), rev: b.readUInt32BE(o + 12), dtb: dtOff + 4 <= b.length && b.readUInt32BE(dtOff) === 0xd00dfeed });
+    }
     return {
       format: "dtbo",
+      entries,
       total_size: b.readUInt32BE(4),
       header_size: b.readUInt32BE(8),
       entry_size: b.readUInt32BE(12),

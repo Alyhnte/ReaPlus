@@ -1467,7 +1467,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     details: z.object({
       magic: z.string(), total_size: z.number(), version: z.number(),
       nodes: z.array(z.string()),
-      properties: z.array(z.object({ node: z.string(), name: z.string(), value_hex: z.string() })),
+      properties: z.array(z.object({ node: z.string(), path: z.string(), name: z.string(), value_hex: z.string(), value: z.union([z.string(), z.array(z.string()), z.array(z.number())]).optional() })),
       truncated: z.boolean(),
     }),
   }),
@@ -1486,6 +1486,9 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
       entries_offset: z.number().optional(),
       coverage: z.string().optional(),
       magic_hex: z.string().optional(),
+      entries: z.array(z.record(z.string(), z.unknown())).optional(),
+      peb_size: z.number().optional(), peb_count: z.number().optional(),
+      volumes: z.array(z.record(z.string(), z.unknown())).optional(),
     }),
   }),
   reaplus_gpu_header_inspect: z.object({
