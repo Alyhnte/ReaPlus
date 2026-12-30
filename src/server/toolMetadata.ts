@@ -1391,6 +1391,13 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_raw_bytes_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   reaplus_android_axml_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   reaplus_android_forensics_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_registry_hive_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_prefetch_lnk_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_sigma_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_timeline_merge: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_dump_triage: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_case: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
+  reaplus_ioc_export: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   reaplus_evidence_markdown: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   reaplus_firmware_fs_inspect: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
   reaplus_firmware_mmio_scan: z.object({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.record(z.string(), z.unknown()) }),
@@ -1774,7 +1781,6 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "reaplus_fallback",
   "reaplus_missing_reason",
   "reaplus_config_suggest",
-  "reaplus_doctor_probe",
   "reaplus_readiness",
   // Dalga 2: b64/metin/JSON girdili saf parser ve hesaplar
   "reaplus_wasm_sections",
@@ -1842,6 +1848,13 @@ const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 // - reaplus_scan_repo: surec-ici mtime onbellegi yazar (dis etki degil, memo).
 // - reaplus_investigate: hedefin ilk 4096 baytini okuyup plan uretir.
 const FILE_READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  "reaplus_registry_hive_inspect",
+  "reaplus_prefetch_lnk_inspect",
+  "reaplus_sigma_scan",
+  "reaplus_timeline_merge",
+  "reaplus_ioc_export",
+  "reaplus_dump_triage",
+  "reaplus_doctor_probe",
   ...staticPlusAdlari("read"),
   "reaplus_jadx_methods",
   "reaplus_jadx_xrefs",
@@ -2018,6 +2031,7 @@ const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
 // browser_har_import: npx playwright --version kapisi) buradadir. Kapida
 // kalan sablonlar (process_compare, pwn_elf_layout) hicbir kumede degil.
 const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
+  "reaplus_dump_triage", // cdb calistirir, istenirse sembol sunucusuna cikar
   ...staticPlusAdlari("external", "external-write"),
   ...MOBILE_OPEN_WORLD,
   "reaplus_angr_explore",

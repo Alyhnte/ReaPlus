@@ -50,6 +50,27 @@ type Sonuc =
 
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 
+// Well-known token formats: matched by shape, never echoed back.
+const SECRET_VALUES: ReadonlyArray<[string, RegExp]> = [
+  ["aws_access_key_id", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g],
+  ["github_token", /\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{60,255})\b/g],
+  ["gitlab_token", /\bglpat-[A-Za-z0-9_-]{20,}/g],
+  ["slack_token", /\bxox[abprs]-[A-Za-z0-9-]{10,}/g],
+  ["api_secret_key", /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}/g],
+  ["google_api_key", /\bAIza[0-9A-Za-z_-]{35}\b/g],
+  ["npm_token", /\bnpm_[A-Za-z0-9]{36}\b/g],
+  ["stripe_secret_key", /\b[rs]k_live_[A-Za-z0-9]{20,}/g],
+];
+
+/** Masks token-shaped secrets, password assignments and user names in paths. */
+export function redactSecrets(text: string): string {
+  let out = text;
+  for (const [kind, re] of SECRET_VALUES) out = out.replace(re, `<secret:${kind}>`);
+  return out
+    .replace(/((?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*)(["']?)(?!<secret:)[^\s"',;]+/gi, "$1$2<redacted>")
+    .replace(/([\\/]Users[\\/]|\/home\/)[^\\/\s"']+/gi, "$1<redacted>");
+}
+
 function satirBul(metin: string, offset: number): number {
   let line = 1;
   for (let i = 0; i < offset && i < metin.length; i++) if (metin[i] === "\n") line++;
@@ -82,7 +103,11 @@ function bulgulariTara(metin: string, file: string | null, out: ReleaseExposureB
   for (const m of metin.matchAll(/\/(?:home|Users)\/[^/\s"':]+(?:\/[^\s"']*)?/g)) {
     ekle("home_path", null, m.index ?? 0, unixRedakt(m[0]));
   }
-  for (const m of metin.matchAll(/["']?(authorization|x-api-key|api[_-]?key|access[_-]?key|client[_-]?secret|password|passwd|secret|token)["']?\s*[:=]/gi)) {
+  for (const [kind, re] of SECRET_VALUES) {
+    for (const m of metin.matchAll(re)) ekle("secret_value", kind, m.index ?? 0, `<secret:${kind} length=${m[0].length}>`);
+  }
+  // The whole identifier is the name: aws_secret_access_key is not "access_key".
+  for (const m of metin.matchAll(/(?<![A-Za-z0-9_.-])["']?([A-Za-z0-9_.-]{0,64}?(?:authorization|x-api-key|api[_-]?key|access[_-]?key|client[_-]?secret|password|passwd|secret|token)[A-Za-z0-9_-]{0,64})["']?\s*[:=]/gi)) {
     ekle("credential_name", m[1] as string, m.index ?? 0, kirp(`<credential:${m[1]}>`));
   }
   for (const m of metin.matchAll(/-----BEGIN ([A-Z0-9 -]*?)PRIVATE KEY( BLOCK)?-----/g)) {

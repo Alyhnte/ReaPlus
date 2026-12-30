@@ -106,6 +106,20 @@ export function storeArtifact(toolName: string, payload: unknown): { id: string;
   }
 }
 
+/** Retained payload of a spilled result, digest-checked; null when gone or tampered. */
+export function readArtifact(id: string): { tool: string; serialized: string; sha256: string } | null {
+  if (!SAFE_ID_RE.test(id)) return null;
+  try {
+    const stored = JSON.parse(fs.readFileSync(path.join(ARTIFACT_DIR, `${id}.json`), "utf8")) as { tool: string; payload_sha256?: string; payload: unknown };
+    const serialized = JSON.stringify(stored.payload);
+    const sha256 = crypto.createHash("sha256").update(serialized, "utf8").digest("hex");
+    if (stored.payload_sha256 && stored.payload_sha256 !== sha256) return null;
+    return { tool: stored.tool, serialized, sha256 };
+  } catch {
+    return null;
+  }
+}
+
 function summarizeArray(arr: unknown[]): Record<string, unknown> {
   const byExt: Record<string, number> = {};
   const byDir: Record<string, number> = {};

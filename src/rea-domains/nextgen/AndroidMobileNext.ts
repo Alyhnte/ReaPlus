@@ -1,6 +1,7 @@
 // rea-domains/nextgen/AndroidMobileNext.ts:
 // Zero-Java pure-TS Android Binary XML (AXML) + resources.arsc decoder, Android Bugreport & .ab backup inspector,
 // and Evidence Bundle -> Markdown triage report generator (Tier 1 + Tier 2).
+import { redactSecrets } from "../application/ReleaseExposure.js";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { verifyEvidenceBundleDetailed } from "../../facade/evidenceBundle.js";
@@ -469,7 +470,8 @@ export function reaplus_evidence_markdown(bundleJson: string, title = "ReaPlus A
     items.slice(0, 200).forEach((it, idx) => {
       const ad = redactPath(String(it?.ad ?? "")).replace(/\|/g, "\\|");
       const ref = String(it?.ref ?? "—").replace(/\|/g, "\\|");
-      const oz = redactPath(String(it?.ozet ?? "—")).replace(/\|/g, "\\|").slice(0, 160);
+      const inline = (it as { inline?: unknown } | undefined)?.inline;
+      const oz = redactSecrets(String(it?.ozet ?? inline ?? "—")).replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|").slice(0, 160);
       md.push(`| ${idx + 1} | \`${ad}\` | \`${ref}\` | ${oz} |`);
     });
   }

@@ -7,7 +7,7 @@
 // reaplus_net_capture HAR ciktisi).
 // ACIK ISTISNA (bu dilimde kok icine zorlanmaz): operator temp/cache yuzeyleri — browser
 // artifacts dizini (REA_ARTIFACTS env), Ghidra tmp proje/girdi dizinleri, hopper tmp istek
-// dosyasi, apktool framework cache'i. Bunlar operatorun env/cache secimidir, tasinmaz.
+// dosyasi, apktool framework cache'i, reaplus_case dosyalari (REA_CASE_DIR). Bunlar operatorun env/cache secimidir, tasinmaz.
 import { existsSync, realpathSync } from "node:fs";
 import { delimiter, isAbsolute, parse, relative, resolve, sep } from "node:path";
 import { getClientRoots, intersectRoots, isRootsOptIn } from "./roots.js";
@@ -62,7 +62,10 @@ function paramKind(tool: string, key: string): WorkspacePathKind | null {
     case "candidate_path":
     case "binary_path":
     case "pdb_path":
+    case "rules_path":
       return "read";
+    case "symbols":
+      return tool === "reaplus_dump_triage" ? "dir" : null;
     case "a":
     case "b":
       return tool === "reaplus_browser_compare" || tool === "reaplus_apk_diff" ? "read" : null;
@@ -222,6 +225,10 @@ export function applyWorkspaceRoot<T>(tool: string, args: T, env: NodeJS.Process
   if (!args || typeof args !== "object") return args;
   const kopya: Record<string, unknown> = { ...(args as Record<string, unknown>) };
   for (const [anahtar, deger] of Object.entries(kopya)) {
+    if (anahtar === "paths" && Array.isArray(deger)) {
+      kopya[anahtar] = deger.map((d) => (typeof d === "string" ? resolveWorkspacePath(d, "read", env, cwd) : d));
+      continue;
+    }
     if (typeof deger !== "string") continue;
     if (anahtar === "kayit") {
       if (kayitYoluMu(deger, cwd)) kopya[anahtar] = resolveWorkspacePath(deger, "read", env, cwd);
