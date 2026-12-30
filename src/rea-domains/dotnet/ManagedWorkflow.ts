@@ -1,5 +1,22 @@
 // ManagedWorkflow: üye diff + doğrulama + içe-aktarma (saf TS, yürütmesiz).
-// Girdi JSON metnidir (dosya okunmaz); compare ad-anahtarlı, verify metadata çıktılı, import eşlemelidir.
+// compare/import girdisi JSON metnidir; verify ayrıca bir .NET derlemesinin yolunu kabul eder.
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { derlemeBilgisi, ecmaAc, tipVeYontemler } from "./Ecma335.js";
+
+// Derlemeden doğrulanabilir adlar: referanslar, P/Invoke modülleri, tipler, yöntemler.
+function derlemeAdlari(yol: string): { bagimliliklar: string[]; tumu: string[] } | null {
+  if (yol.length > 1024 || !existsSync(yol) || !statSync(yol).isFile()) return null;
+  const e = ecmaAc(readFileSync(yol));
+  if (!e) return null;
+  const d = derlemeBilgisi(e);
+  const t = tipVeYontemler(e);
+  const tumu = [...d.referanslar.map((r) => r.ad), ...d.modul_referanslari, ...t.tipler];
+  for (let i = 1; i <= e.sayi(6); i++) {
+    const ad = e.dize(e.satir(6, i)[3] ?? 0);
+    tumu.push(ad, `${t.sahip(i)}::${ad}`);
+  }
+  return { bagimliliklar: [...d.referanslar.map((r) => r.ad), ...d.modul_referanslari], tumu };
+}
 export interface ManagedUye { ad: string; imza: string }
 export type ManagedSonuc = { ok: true; arac: string; ozet: string; detay: unknown } | { ok: false; code: "capability_unsupported"; neden: string };
 // Boş/bozuk girdi kapısı: sahte sonuç yerine tek tip hata döner.
@@ -55,20 +72,21 @@ function mevcutCoz(metaJson: string): string[] | null {
     return null;
   } catch { return null; }
 }
-// Beklenen adlara karşı eksik/fazla raporu (yalnızca JSON karşılaştırma).
+// Beklenen adlara karşı eksik/fazla raporu. Girdi: derleme yolu ya da metadata JSON.
 export function reaplus_managed_verify(dllYolu: string, beklenenAdlarJson: string): ManagedSonuc {
-  // dllYolu: reaplus_dotnet_metadata JSON çıktısı (dosya yolu okunmaz, yürütme yok).
-  const mevcut = mevcutCoz(dllYolu);
+  const derleme = derlemeAdlari(dllYolu);
+  const mevcut = derleme ? derleme.tumu : mevcutCoz(dllYolu);
   const hamBeklenen = diziCoz(beklenenAdlarJson);
-  if (!mevcut) return kapi("metadata JSON gerekli (reaplus_dotnet_metadata çıktısı)");
+  if (!mevcut) return kapi(".NET derlemesi yolu ya da metadata JSON gerekli (reaplus_dotnet_metadata çıktısı)");
   if (!hamBeklenen) return kapi("geçersiz beklenen JSON (dizi gerekli)");
   const beklenen = hamBeklenen.map(adCoz).filter((x): x is string => x !== null);
   if (!mevcut.length || !beklenen.length) return kapi("üye listesi yok");
   const kumeM = new Set(mevcut);
   const kumeB = new Set(beklenen);
   const eksik = beklenen.filter((n) => !kumeM.has(n));
-  const fazla = mevcut.filter((n) => !kumeB.has(n));
-  return { ok: true, arac: "reaplus_managed_verify", ozet: `eksik:${eksik.length} fazla:${fazla.length}`, detay: { eksik, fazla } };
+  // Derleme kipinde "fazla" yalnız beklenmeyen bağımlılıklardır.
+  const fazla = (derleme ? derleme.bagimliliklar : mevcut).filter((n) => !kumeB.has(n));
+  return { ok: true, arac: "reaplus_managed_verify", ozet: `eksik:${eksik.length} fazla:${fazla.length}`, detay: { eksik, fazla, ...(derleme ? { bagimliliklar: derleme.bagimliliklar } : {}) } };
 }
 // Bulgu dizisini reconstruction kaydına çevirir (bulgu->üye eşleme listesi).
 export function reaplus_managed_import(jsonDosya: string): ManagedSonuc {

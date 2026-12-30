@@ -10,6 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { decodeProtobufBuffer } from "./CoreReIntel.js";
+import { CIL_FE_OPS, CIL_OPS } from "../dotnet/CilOpkodlari.js";
+import { ecmaAc, ilGovdesi, tipVeYontemler, tokenAdi } from "../dotnet/Ecma335.js";
 
 export const DEEP_DOMAIN_TOOLS = [
   "reaplus_dotnet_cil_inspect",
@@ -81,86 +83,57 @@ function readCString(buf: Buffer, off: number, limit = 160): string {
   return buf.toString("utf8", off, end);
 }
 
-// Essential ECMA-335 single-byte CIL opcodes: [mnemonic, operandType]
-// operandType: 0=none, 1=i8/u8, 2=u16, 4=i32, 8=i64, T=token(4), S=stringToken(4), B1=br8, B4=br32, F4=r4, F8=r8
-const CIL_OPS: Record<number, [string, string]> = {
-  0x00: ["nop", "0"], 0x01: ["break", "0"], 0x02: ["ldarg.0", "0"], 0x03: ["ldarg.1", "0"],
-  0x04: ["ldarg.2", "0"], 0x05: ["ldarg.3", "0"], 0x06: ["ldloc.0", "0"], 0x07: ["ldloc.1", "0"],
-  0x08: ["ldloc.2", "0"], 0x09: ["ldloc.3", "0"], 0x0a: ["stloc.0", "0"], 0x0b: ["stloc.1", "0"],
-  0x0c: ["stloc.2", "0"], 0x0d: ["stloc.3", "0"], 0x0e: ["ldarg.s", "1"], 0x0f: ["ldarga.s", "1"],
-  0x10: ["starg.s", "1"], 0x11: ["ldloc.s", "1"], 0x12: ["ldloca.s", "1"], 0x13: ["stloc.s", "1"],
-  0x14: ["ldnull", "0"], 0x15: ["ldc.i4.m1", "0"], 0x16: ["ldc.i4.0", "0"], 0x17: ["ldc.i4.1", "0"],
-  0x18: ["ldc.i4.2", "0"], 0x19: ["ldc.i4.3", "0"], 0x1a: ["ldc.i4.4", "0"], 0x1b: ["ldc.i4.5", "0"],
-  0x1c: ["ldc.i4.6", "0"], 0x1d: ["ldc.i4.7", "0"], 0x1e: ["ldc.i4.8", "0"], 0x1f: ["ldc.i4.s", "1"],
-  0x20: ["ldc.i4", "4"], 0x21: ["ldc.i8", "8"], 0x22: ["ldc.r4", "F4"], 0x23: ["ldc.r8", "F8"],
-  0x25: ["dup", "0"], 0x26: ["pop", "0"], 0x28: ["call", "T"], 0x29: ["calli", "T"],
-  0x2a: ["ret", "0"], 0x2b: ["br.s", "B1"], 0x2c: ["brfalse.s", "B1"], 0x2d: ["brtrue.s", "B1"],
-  0x2e: ["beq.s", "B1"], 0x2f: ["bge.s", "B1"], 0x30: ["bgt.s", "B1"], 0x31: ["ble.s", "B1"],
-  0x32: ["blt.s", "B1"], 0x33: ["bne.un.s", "B1"], 0x38: ["br", "B4"], 0x39: ["brfalse", "B4"],
-  0x3a: ["brtrue", "B4"], 0x58: ["add", "0"], 0x59: ["sub", "0"], 0x5a: ["mul", "0"],
-  0x5b: ["div", "0"], 0x5f: ["and", "0"], 0x60: ["or", "0"], 0x61: ["xor", "0"],
-  0x62: ["shl", "0"], 0x63: ["shr", "0"], 0x66: ["not", "0"], 0x6f: ["callvirt", "T"],
-  0x72: ["ldstr", "S"], 0x73: ["newobj", "T"], 0x74: ["castclass", "T"], 0x75: ["isinst", "T"],
-  0x7a: ["throw", "0"], 0x7b: ["ldfld", "T"], 0x7c: ["ldflda", "T"], 0x7d: ["stfld", "T"],
-  0x7e: ["ldsfld", "T"], 0x80: ["stsfld", "T"], 0x8c: ["box", "T"], 0x8d: ["newarr", "T"],
-  0x8e: ["ldlen", "0"], 0x91: ["ldelem.u1", "0"], 0x9c: ["stelem.i1", "0"], 0xd0: ["ldtoken", "T"],
-  0xdd: ["leave", "B4"], 0xde: ["leave.s", "B1"],
-};
-
-const CIL_FE_OPS: Record<number, [string, string]> = {
-  0x01: ["ceq", "0"], 0x02: ["cgt", "0"], 0x03: ["cgt.un", "0"], 0x04: ["clt", "0"],
-  0x05: ["clt.un", "0"], 0x06: ["ldftn", "T"], 0x09: ["ldarg", "2"], 0x0c: ["ldloc", "2"],
-  0x0e: ["stloc", "2"], 0x15: ["initobj", "T"], 0x16: ["constrained.", "T"], 0x1c: ["sizeof", "T"],
-};
-
 function readUserStringAt(usBuf: Buffer | null, tokenOffset: number): string | null {
   if (!usBuf || tokenOffset <= 0 || tokenOffset >= usBuf.length) return null;
   const len = readCompressedUInt(usBuf, tokenOffset);
   if (!len || len.val <= 1 || len.next + len.val > usBuf.length) return null;
-  const strBytes = len.val - 1;
-  return usBuf.toString("utf16le", len.next, len.next + strBytes);
+  return usBuf.toString("utf16le", len.next, len.next + len.val - 1);
 }
 
-export function disassembleCil(code: Buffer, usHeap: Buffer | null, maxInsns = 48): string[] {
+export function disassembleCil(code: Buffer, usHeap: Buffer | null, maxInsns = 48, tokenCoz?: (token: number) => string | null): string[] {
   const out: string[] = [];
+  const hex = (n: number) => n.toString(16).padStart(4, "0");
+  const sabit: Record<string, number> = { I1: 1, U1: 1, U2: 2, I4: 4, I8: 8, F4: 4, F8: 8, B1: 1, B4: 4, T: 4, S: 4, SW: 4 };
   let pc = 0;
   while (pc < code.length && out.length < maxInsns) {
     const start = pc;
     const op = code[pc++]!;
     let entry: [string, string] | undefined;
-    if (op === 0xfe && pc < code.length) {
-      const op2 = code[pc++]!;
-      entry = CIL_FE_OPS[op2] ?? [`fe_${op2.toString(16).padStart(2, "0")}`, "0"];
-    } else if (op === 0x45 && pc + 4 <= code.length) {
-      const cnt = code.readUInt32LE(pc);
-      pc += 4 + Math.min(cnt, 256) * 4;
-      out.push(`IL_${start.toString(16).padStart(4, "0")}: switch (${cnt} targets)`);
-      continue;
-    } else {
-      entry = CIL_OPS[op];
-    }
+    if (op === 0xfe && pc < code.length) entry = CIL_FE_OPS[code[pc++]!];
+    else entry = CIL_OPS[op];
     if (!entry) {
-      out.push(`IL_${start.toString(16).padStart(4, "0")}: db 0x${op.toString(16).padStart(2, "0")}`);
+      out.push(`IL_${hex(start)}: db 0x${op.toString(16).padStart(2, "0")}`);
       continue;
     }
     const [mnem, kind] = entry;
+    const boy = sabit[kind] ?? 0;
+    if (pc + boy > code.length) { out.push(`IL_${hex(start)}: ${mnem} <truncated>`); break; }
     let arg = "";
-    if (kind === "1" && pc + 1 <= code.length) { arg = ` ${code.readInt8(pc)}`; pc += 1; }
-    else if (kind === "2" && pc + 2 <= code.length) { arg = ` ${code.readUInt16LE(pc)}`; pc += 2; }
-    else if (kind === "4" && pc + 4 <= code.length) { arg = ` 0x${code.readUInt32LE(pc).toString(16)}`; pc += 4; }
-    else if (kind === "8" && pc + 8 <= code.length) { arg = ` 0x${code.readBigUInt64LE(pc).toString(16)}`; pc += 8; }
-    else if (kind === "F4" && pc + 4 <= code.length) { arg = ` ${code.readFloatLE(pc).toPrecision(5)}`; pc += 4; }
-    else if (kind === "F8" && pc + 8 <= code.length) { arg = ` ${code.readDoubleLE(pc).toPrecision(6)}`; pc += 8; }
-    else if (kind === "B1" && pc + 1 <= code.length) { const rel = code.readInt8(pc); pc += 1; arg = ` IL_${(pc + rel).toString(16).padStart(4, "0")}`; }
-    else if (kind === "B4" && pc + 4 <= code.length) { const rel = code.readInt32LE(pc); pc += 4; arg = ` IL_${(pc + rel).toString(16).padStart(4, "0")}`; }
-    else if (kind === "T" && pc + 4 <= code.length) { arg = ` token(0x${code.readUInt32LE(pc).toString(16).padStart(8, "0")})`; pc += 4; }
-    else if (kind === "S" && pc + 4 <= code.length) {
+    if (kind === "I1") arg = ` ${code.readInt8(pc)}`;
+    else if (kind === "U1") arg = ` ${code.readUInt8(pc)}`;
+    else if (kind === "U2") arg = ` ${code.readUInt16LE(pc)}`;
+    else if (kind === "I4") arg = ` 0x${code.readUInt32LE(pc).toString(16)}`;
+    else if (kind === "I8") arg = ` 0x${code.readBigUInt64LE(pc).toString(16)}`;
+    else if (kind === "F4") arg = ` ${code.readFloatLE(pc).toPrecision(5)}`;
+    else if (kind === "F8") arg = ` ${code.readDoubleLE(pc).toPrecision(6)}`;
+    else if (kind === "B1") arg = ` IL_${hex(pc + 1 + code.readInt8(pc))}`;
+    else if (kind === "B4") arg = ` IL_${hex(pc + 4 + code.readInt32LE(pc))}`;
+    else if (kind === "SW") {
+      const n = code.readUInt32LE(pc);
+      if (n > (code.length - pc - 4) / 4) { out.push(`IL_${hex(start)}: switch <truncated>`); break; }
+      const sonraki = pc + 4 + n * 4;
+      const hedef: string[] = [];
+      for (let k = 0; k < Math.min(n, 32); k++) hedef.push(`IL_${hex(sonraki + code.readInt32LE(pc + 4 + k * 4))}`);
+      arg = ` (${n} targets) ${hedef.join(", ")}`;
+      pc += n * 4;
+    } else if (kind === "T" || kind === "S") {
       const tok = code.readUInt32LE(pc);
-      pc += 4;
-      const us = (tok >>> 24) === 0x70 ? readUserStringAt(usHeap, tok & 0x00ffffff) : null;
-      arg = us !== null ? ` ${JSON.stringify(us.slice(0, 80))}` : ` token(0x${tok.toString(16).padStart(8, "0")})`;
+      const us = !tokenCoz && kind === "S" && (tok >>> 24) === 0x70 ? readUserStringAt(usHeap, tok & 0x00ffffff) : null;
+      const ad = tokenCoz?.(tok) ?? (us !== null ? JSON.stringify(us.slice(0, 80)) : null);
+      arg = ad !== null ? ` ${ad}` : ` token(0x${tok.toString(16).padStart(8, "0")})`;
     }
-    out.push(`IL_${start.toString(16).padStart(4, "0")}: ${mnem}${arg}`);
+    pc += boy;
+    out.push(`IL_${hex(start)}: ${mnem}${arg}`);
   }
   return out;
 }
@@ -276,10 +249,8 @@ export function reaplus_dotnet_cil_inspect(
 
   // Parse #~ / #- Metadata Tables header + extract MethodDef (table 6) & CIL disassembly
   const tilde = streams["#~"] ?? streams["#-"];
-  const strInfo = streams["#Strings"];
-  const strBuf = strInfo ? buf.subarray(strInfo.offset, strInfo.offset + strInfo.size) : null;
   const tableRows: Record<string, number> = {};
-  const methods: Array<{ name: string; rva: string; code_size: number; cil: string[] }> = [];
+  const methods: Array<{ name: string; type: string; rva: string; code_size: number; cil: string[] }> = [];
   const TABLE_NAMES: Record<number, string> = {
     0: "Module", 1: "TypeRef", 2: "TypeDef", 4: "Field", 6: "MethodDef",
     8: "Param", 9: "InterfaceImpl", 10: "MemberRef", 11: "Constant", 12: "CustomAttribute",
@@ -288,10 +259,6 @@ export function reaplus_dotnet_cil_inspect(
 
   if (tilde && tilde.size >= 24) {
     const tOff = tilde.offset;
-    const heapSizes = buf[tOff + 6]!;
-    const strIdxSize = (heapSizes & 0x01) ? 4 : 2;
-    const guidIdxSize = (heapSizes & 0x02) ? 4 : 2;
-    const blobIdxSize = (heapSizes & 0x04) ? 4 : 2;
     const validMask = buf.readBigUInt64LE(tOff + 8);
     let p = tOff + 24;
     const rowCounts = new Map<number, number>();
@@ -305,71 +272,22 @@ export function reaplus_dotnet_cil_inspect(
       }
     }
 
-    // Walk tables 0..5 to reach MethodDef (table 6) accurately when sizes are standard
-    const idx2or4 = (tid: number) => ((rowCounts.get(tid) ?? 0) >= 65536 ? 4 : 2);
-    const coded2or4 = (tids: number[], tagBits: number) => {
-      const maxRows = Math.max(...tids.map((t) => rowCounts.get(t) ?? 0));
-      return maxRows >= (1 << (16 - tagBits)) ? 4 : 2;
-    };
-    const rowSize: Record<number, number> = {
-      0: 2 + strIdxSize + guidIdxSize * 3, // Module
-      1: coded2or4([0, 26, 35, 1], 2) + strIdxSize * 2, // TypeRef
-      2: 4 + strIdxSize * 2 + coded2or4([2, 1, 27], 2) + idx2or4(4) + idx2or4(6), // TypeDef
-      3: idx2or4(4), // FieldPtr
-      4: 2 + strIdxSize + blobIdxSize, // Field
-      5: idx2or4(6), // MethodPtr
-      6: 4 + 2 + 2 + strIdxSize + blobIdxSize + idx2or4(8), // MethodDef
-    };
+  }
 
-    let tablePos = p;
-    let canWalk = true;
-    for (let tid = 0; tid < 6; tid++) {
-      const cnt = rowCounts.get(tid) ?? 0;
-      if (cnt > 0) {
-        if (rowSize[tid] === undefined) { canWalk = false; break; }
-        tablePos += cnt * rowSize[tid]!;
-      }
-    }
-
-    const mdCount = rowCounts.get(6) ?? 0;
-    const mdRowSize = rowSize[6]!;
+  const ecma = ecmaAc(buf);
+  if (ecma) {
+    const adlar = tipVeYontemler(ecma);
+    const coz = (t: number) => tokenAdi(ecma, t, adlar);
     const maxMethods = Math.min(opts.max_methods ?? 25, 100);
     const filterRe = opts.method_filter ? new RegExp(opts.method_filter, "i") : null;
-
-    if (canWalk && mdCount > 0 && tablePos + mdCount * mdRowSize <= tilde.offset + tilde.size) {
-      for (let i = 0; i < mdCount && methods.length < maxMethods; i++) {
-        const ro = tablePos + i * mdRowSize;
-        const mRva = buf.readUInt32LE(ro);
-        const nameIdx = strIdxSize === 4 ? buf.readUInt32LE(ro + 8) : buf.readUInt16LE(ro + 8);
-        const name = strBuf ? readCString(strBuf, nameIdx) : `method_${i}`;
-        if (filterRe && !filterRe.test(name)) continue;
-        let codeSize = 0;
-        let cil: string[] = [];
-        if (mRva > 0) {
-          const mOff = rvaToOff(pe.sections, mRva);
-          if (mOff >= 0 && mOff < buf.length) {
-            const b0 = buf[mOff]!;
-            const hdrType = b0 & 0x03;
-            if (hdrType === 0x02) {
-              // Tiny CIL header: upper 6 bits = code size
-              codeSize = b0 >> 2;
-              if (mOff + 1 + codeSize <= buf.length) {
-                cil = disassembleCil(buf.subarray(mOff + 1, mOff + 1 + codeSize), usBuf, 32);
-              }
-            } else if (hdrType === 0x03 && mOff + 12 <= buf.length) {
-              // Fat CIL header
-              const flagsAndSize = buf.readUInt16LE(mOff);
-              const hdrDwords = flagsAndSize >> 12;
-              const hdrBytes = hdrDwords * 4;
-              codeSize = buf.readUInt32LE(mOff + 4);
-              if (hdrBytes >= 12 && mOff + hdrBytes + codeSize <= buf.length && codeSize <= 65536) {
-                cil = disassembleCil(buf.subarray(mOff + hdrBytes, mOff + hdrBytes + codeSize), usBuf, 32);
-              }
-            }
-          }
-        }
-        methods.push({ name: name || `method_${i}`, rva: `0x${mRva.toString(16)}`, code_size: codeSize, cil });
-      }
+    const mdCount = ecma.sayi(6);
+    for (let i = 1; i <= mdCount && methods.length < maxMethods; i++) {
+      const r = ecma.satir(6, i);
+      const name = ecma.dize(r[3] ?? 0) || `method_${i}`;
+      const tip = adlar.sahip(i);
+      if (filterRe && !filterRe.test(name) && !filterRe.test(`${tip}::${name}`)) continue;
+      const govde = ilGovdesi(ecma, r[0] ?? 0);
+      methods.push({ name, type: tip, rva: `0x${(r[0] ?? 0).toString(16)}`, code_size: govde?.length ?? 0, cil: govde ? disassembleCil(govde, usBuf, 64, coz) : [] });
     }
   }
 

@@ -1,9 +1,14 @@
 // Managed (.NET) denetçi: metadata + CIL okuma iskeleti (hedef ASLA çalıştırılmaz).
 import { execFileSync, spawnSync } from "node:child_process";
+import { dugumKos } from "../unpack/AracKos.js";
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseDotnetDepsJson } from "../re-workbench/AppEcosystemIntel.js";
+import { disassembleCil } from "../re-workbench/DeepDomainUpgrades.js";
+import { derlemeBilgisi, ecmaAc, ilGovdesi, tipVeYontemler, tokenAdi } from "./Ecma335.js";
+import { peExportlar, peAc } from "../winpe/PeTablolar.js";
+import { elfFonksiyonlari } from "../binary-intel/ElfTablolar.js";
 
 // Facade prefix kuralı: reaplus_ öneki zorunlu.
 export const DOTNET_TOOLS = ["reaplus_dotnet_metadata", "reaplus_dotnet_cil"] as const;
@@ -94,42 +99,59 @@ export function reaplus_dotnet_metadata(dllYolu: string) {
     } catch { /* isteğe bağlı */ }
   }
   // Not: burada sadece bilgi okunur, assembly yüklenip çalıştırılmaz.
+  const ecma = ecmaAc(readFileSync(dllYolu));
+  let tablolar: Record<string, unknown> = {};
+  if (ecma) {
+    const adlar = tipVeYontemler(ecma);
+    const methods: string[] = [];
+    for (let i = 1; i <= Math.min(ecma.sayi(6), 500); i++) methods.push(`${adlar.sahip(i)}::${ecma.dize(ecma.satir(6, i)[3] ?? 0)}`);
+    const d = derlemeBilgisi(ecma);
+    tablolar = {
+      assembly: d.ad, surum: d.surum, referanslar: d.referanslar, modul_referanslari: d.modul_referanslari,
+      tip_sayisi: ecma.sayi(2), tipler: adlar.tipler.slice(0, 200),
+      method_sayisi: ecma.sayi(6), methods: methods.slice(0, 200),
+      truncated: ecma.sayi(2) > 200 || ecma.sayi(6) > 200,
+    };
+  }
   return {
     ok: true as const,
     arac: "reaplus_dotnet_metadata",
     dosya: dllYolu,
     clr: true as const,
     okuyucu,
+    ...tablolar,
     ...(depsJson ? { deps_json: depsJson } : {}),
     not: "CLR dizini doğrulandı; yalnızca başlık/metadata, çalıştırma yok",
   };
 }
 
-// dnfile'lı python bul: adaylar sırayla denenir (Linux'ta genelde yalnız python3 olur).
-function pyBul(): string | null {
-  for (const b of ["python", "python3", "py"]) {
-    try { execFileSync(b, ["-c", "import dnfile"], { stdio: "ignore", timeout: 10000 }); return b; } catch { /* sıradaki */ }
-  }
-  return null;
-}
-
-// CIL dökümü: dnfile ile gerçek metadata okuma, kod yürütülmez.
-export function reaplus_dotnet_cil(dllYolu: string, tipFiltre?: string) {
+// CIL dökümü: saf TS ECMA-335 okuma (tip adları + IL gövdeleri), kod yürütülmez.
+export function reaplus_dotnet_cil(dllYolu: string, tipFiltre?: string, offset = 0, limit = 100) {
   const meta = reaplus_dotnet_metadata(dllYolu);
   if (!meta.ok) return meta;
-  // dnfile yoksa kapı: sahte liste dönülmez.
-  const py = pyBul();
-  if (!py) return { ok: false as const, code: "capability_unsupported", neden: "dnfile yok (python dnfile gerekli)" };
-  // Assembly + metod listesi tek python çağrısında JSON döner.
-  const betik = "import dnfile,json,sys; p=sys.argv[1]; f=sys.argv[2] if len(sys.argv)>2 else ''; pe=dnfile.dnPE(p); asm=str(pe.net.mdtables.Assembly.rows[0].Name); adlar=[str(r.Name) for r in pe.net.mdtables.MethodDef.rows]; top=len(adlar); l=[n for n in adlar if f in n] if f else adlar; print(json.dumps({'assembly':asm,'method_sayisi':top,'methods':l[:100]}))";
-  try {
-    const cikti = execFileSync(py, ["-c", betik, dllYolu, tipFiltre ?? ""], { encoding: "utf8", timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
-    const ham = String(cikti);
-    const veri = JSON.parse(ham.slice(ham.indexOf("{")));
-    return { ok: true as const, arac: "reaplus_dotnet_cil", dosya: dllYolu, filtre: tipFiltre ?? null, assembly: veri.assembly, method_sayisi: veri.method_sayisi, methods: veri.methods, not: "CIL salt-okunur, yürütme yok" };
-  } catch (e) {
-    return { ok: false as const, code: "capability_unsupported", neden: `CIL okunamadı: ${(e as Error)?.message ?? e}` };
+  const ecma = existsSync(dllYolu) ? ecmaAc(readFileSync(dllYolu)) : null;
+  if (!ecma) return { ok: false as const, code: "capability_unsupported", neden: "CIL okunamadı: metadata tabloları çözülemedi" };
+  const adlar = tipVeYontemler(ecma);
+  const coz = (t: number) => tokenAdi(ecma, t, adlar);
+  const eslesen: { no: number; tip: string; ad: string }[] = [];
+  for (let i = 1; i <= ecma.sayi(6); i++) {
+    const ad = ecma.dize(ecma.satir(6, i)[3] ?? 0), tip = adlar.sahip(i);
+    if (!tipFiltre || ad.includes(tipFiltre) || `${tip}::${ad}`.includes(tipFiltre)) eslesen.push({ no: i, tip, ad });
   }
+  const bas = Math.max(0, Math.trunc(offset));
+  const sayfa = eslesen.slice(bas, bas + Math.min(500, Math.max(1, Math.trunc(limit))));
+  // IL gövdesi: filtreyle daralan sayfada en çok 40 yöntem, yöntem başına 200 komut.
+  const govdeler = sayfa.slice(0, 40).map((y) => {
+    const il = ilGovdesi(ecma, ecma.satir(6, y.no)[0] ?? 0);
+    const komutlar = il ? disassembleCil(il, null, 201, coz) : [];
+    return { tip: y.tip, ad: y.ad, il_boyu: il?.length ?? 0, il: komutlar.slice(0, 200), truncated: komutlar.length > 200 };
+  });
+  return {
+    ok: true as const, arac: "reaplus_dotnet_cil", dosya: dllYolu, filtre: tipFiltre ?? null,
+    assembly: derlemeBilgisi(ecma).ad ?? "", method_sayisi: ecma.sayi(6), methods: sayfa.map((y) => y.ad),
+    eslesen: eslesen.length, offset: bas, truncated: bas + sayfa.length < eslesen.length, govdeler,
+    not: "CIL salt-okunur, yürütme yok; govdeler sayfanın ilk 40 yöntemi",
+  };
 }
 
 // --- Unity IL2CPP derinliği: global-metadata.dat saf TS başlık okuma (yürütme yok) ---
@@ -158,6 +180,22 @@ export interface Il2cppBudgetOpts {
   max_structures?: number;
   binary_path?: string;
   max_native_link_bytes?: number;
+}
+
+// Yerel ikili bağı: il2cpp_* dışa aktarımları gerçekten aranır. Yöntem→adres
+// eşlemesi (CodeRegistration taraması) yapılmaz; onun için Il2CppDumper gerekir.
+function il2cppIzleri(yol: string): { format: string; il2cpp_exports: string[]; il2cpp_export_sayisi: number; linked: boolean; not: string } {
+  const buf = readFileSync(yol);
+  let format = "bilinmeyen";
+  let adlar: string[] = [];
+  const pe = peAc(buf);
+  if (pe) { format = "PE"; adlar = (peExportlar(pe)?.exports ?? []).map((s) => String(s.ad ?? "")); }
+  else if (buf.length >= 4 && buf.readUInt32BE(0) === 0x7f454c46) { format = "ELF"; adlar = elfFonksiyonlari(buf).map((f) => f.ad); }
+  const izler = adlar.filter((a) => a.startsWith("il2cpp_"));
+  return {
+    format, il2cpp_exports: izler.slice(0, 50), il2cpp_export_sayisi: izler.length, linked: izler.length > 0,
+    not: izler.length > 0 ? "il2cpp dışa aktarımları bulundu; yöntem adres eşlemesi için reaplus_il2cpp_dump" : "il2cpp dışa aktarımı bulunamadı: bu ikili eşleşmiyor olabilir",
+  };
 }
 
 // Metadata sayımı: sınıf (TypeDefinition) + metod (MethodDef) başlık sayıları + ayarlanabilir çağrı bütçeleri (#14872).
@@ -255,7 +293,7 @@ export function reaplus_il2cpp_metadata(datYolu: string, opts: Il2cppBudgetOpts 
         details: { limit: maxNative, observed: nSize, budget: "max_native_link_bytes", partial_findings: { surum, sinifSayisi, metodSayisi } },
       };
     }
-    nativeLink = { binary_path: opts.binary_path, bytes: nSize, linked: true };
+    nativeLink = { binary_path: opts.binary_path, bytes: nSize, ...il2cppIzleri(opts.binary_path) };
   }
 
   return {
@@ -272,10 +310,10 @@ export function reaplus_il2cpp_dump(metaYolu: string, assemblyYolu?: string) {
   if (!existsSync(metaYolu)) return il2cppKapi(`Dosya yok: ${metaYolu}`);
   const arac = disAracBul("REA_IL2CPPDUMPER_BIN", ["Il2CppDumper", "il2cppdumper"]);
   if (!arac) return il2cppKapi("Il2CppDumper yok (kurulum: https://github.com/Perfare/Il2CppDumper ; bulunan exe yolunu REA_IL2CPPDUMPER_BIN ile ver)");
-  if (!assemblyYolu || !existsSync(assemblyYolu)) return il2cppKapi("GameAssembly gerekli (libil2cpp.so/GameAssembly.dll yolu ikinci argüman olmalı)");
+  if (!assemblyYolu || !existsSync(assemblyYolu)) return il2cppKapi("GameAssembly gerekli (libil2cpp.so/GameAssembly.dll yolu binary_path ile verilmeli)");
   const cikti = mkdtempSync(join(tmpdir(), "il2cpp-dump-"));
   try {
-    const log = execFileSync(arac, [assemblyYolu, metaYolu, cikti], { encoding: "utf8", timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
+    const log = dugumKos(arac, [assemblyYolu, metaYolu, cikti], 60000);
     const dosyalar = readdirSync(cikti);
     return { ok: true as const, arac: "reaplus_il2cpp_dump", dosya: metaYolu, cikti, dosyaSayisi: dosyalar.length, ozet: `${dosyalar.length} döküm dosyası`, log: String(log).slice(-2000) };
   } catch (e) {
@@ -295,9 +333,9 @@ const IL2CPP_IMZA_SURUM_ENAZ = 25;
 const IL2CPP_IMZA_SURUM_ENCOK = 30;
 const IL2CPP_METHOD_GIRDI = 32;
 
-export interface Il2cppImza { ad: string; nameIndex: number; declaringType: number; returnType: number }
+export interface Il2cppImza { ad: string; nameIndex: number; declaringType: number; returnType: number; sinif: string | null }
 
-export function reaplus_il2cpp_methods(datYolu: string, limit = 200) {
+export function reaplus_il2cpp_methods(datYolu: string, limit = 200, offset = 0) {
   const meta = reaplus_il2cpp_metadata(datYolu);
   if (!meta.ok) return meta;
   const surum = meta.surum;
@@ -330,18 +368,35 @@ export function reaplus_il2cpp_methods(datYolu: string, limit = 200) {
   const lim = Math.max(0, limit);
   const imzalar: Il2cppImza[] = [];
   let cozulemeyen = 0;
-  const n = Math.min(metodSayisi, lim);
-  for (let i = 0; i < n; i++) {
-    const o = metOff + i * IL2CPP_METHOD_GIRDI;
-    const adEndeksi = dv.getUint32(o, true);
-    if (adEndeksi >= strBoy) { cozulemeyen++; continue; }
-    const bas = strOff + adEndeksi;
+  const basla = Math.max(0, Math.trunc(offset));
+  const n = Math.min(metodSayisi, basla + lim);
+  const dizeOku = (endeks: number): string | null => {
+    if (endeks >= strBoy) return null;
+    const bas = strOff + endeks;
     let bit = bas;
     const son = Math.min(bas + 512, strOff + strBoy);
     while (bit < son && buf[bit] !== 0) bit++;
-    if (bit >= son || bit === bas) { cozulemeyen++; continue; }
+    return bit >= son ? null : buf.subarray(bas, bit).toString("utf8");
+  };
+  // TypeDefinition girdisi: nameIndex@0, namespaceIndex@4; boy sürüme göre 88/92.
+  const tipOff = u32(160) ?? 0;
+  const tipHam = u32(164) ?? 0;
+  const tipGirdi = [surum >= 27 ? 88 : 92, 88, 92].find((b) => tipHam % b === 0) ?? (surum >= 27 ? 88 : 92);
+  const sinifAdi = (endeks: number): string | null => {
+    const o = tipOff + endeks * tipGirdi;
+    if (endeks < 0 || endeks >= meta.sinifSayisi || o + 8 > buf.length) return null;
+    const ad = dizeOku(dv.getUint32(o, true));
+    const ns = dizeOku(dv.getUint32(o + 4, true));
+    return !ad ? null : ns ? `${ns}.${ad}` : ad;
+  };
+  for (let i = basla; i < n; i++) {
+    const o = metOff + i * IL2CPP_METHOD_GIRDI;
+    const adEndeksi = dv.getUint32(o, true);
+    const ad = dizeOku(adEndeksi);
+    if (!ad) { cozulemeyen++; continue; }
     imzalar.push({
-      ad: buf.subarray(bas, bit).toString("utf8"),
+      ad,
+      sinif: sinifAdi(dv.getInt32(o + 4, true)),
       nameIndex: adEndeksi,
       declaringType: dv.getInt32(o + 4, true),
       returnType: dv.getInt32(o + 8, true),
@@ -350,5 +405,5 @@ export function reaplus_il2cpp_methods(datYolu: string, limit = 200) {
   const arac = disAracBul("REA_IL2CPPDUMPER_BIN", ["Il2CppDumper", "il2cppdumper"]);
   const sonuc = bos(imzalar, false,
     "string tablosu + method nameIndex eşlemesi (saf okuma); tam prototip (dönüş/parametre tip adları) için Il2CppDumper");
-  return { ...sonuc, cozulemeyen, il2cppdumper: arac === null ? "yok" : "var" };
+  return { ...sonuc, offset: basla, truncated: n < metodSayisi, cozulemeyen, il2cppdumper: arac === null ? "yok" : "var" };
 }

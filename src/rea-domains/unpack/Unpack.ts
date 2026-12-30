@@ -4,6 +4,7 @@ import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readSync, readdi
 import { join } from "node:path";
 import { resolveDerivedWorkspacePath, WorkspaceRootError } from "../../server/workspaceRoot.js";
 // Facade uyumu: reaplus_ prefix zorunlu, 4 araç.
+import { dugumKos } from "./AracKos.js";
 export const UNPACK_TOOLS = ["reaplus_upx_info", "reaplus_upx_unpack", "reaplus_ilspy_decompile", "reaplus_unpack_try"] as const;
 const ZAMAN = 120_000; // ilspy CoreLib ~20sn sürer, pay bırak.
 const TAMPON = 16 * 1024 * 1024;
@@ -40,9 +41,12 @@ function csSay(dizin: string): number { let n = 0; for (const g of readdirSync(d
 export function reaplus_ilspy_decompile(dllYolu: string, ciktiDir: string) {
   if (!dllYolu || !ciktiDir) return engel("dllYolu/ciktiDir boş");
   if (!existsSync(dllYolu)) return engel(`dosya yok: ${dllYolu}`);
-  try { execFileSync("ilspycmd", ["--version"], { stdio: "ignore", timeout: 15000 }); }
-  catch { return engel("ilspycmd yok (dotnet tool: dotnet tool install -g ilspycmd)"); }
-  try { mkdirSync(ciktiDir, { recursive: true }); execFileSync("ilspycmd", ["-o", ciktiDir, "-p", dllYolu], { encoding: "utf8", timeout: ZAMAN, maxBuffer: TAMPON }); const n = csSay(ciktiDir); return { ok: true as const, arac: "reaplus_ilspy_decompile", dosya: dllYolu, ciktiDir, cs_sayisi: n, not: "C# salt-okunur, yürütme yok" }; }
+  const ilspy = process.env.REA_ILSPYCMD_BIN || "ilspycmd";
+  try { dugumKos(ilspy, ["--version"], 15000); }
+  catch { return engel("ilspycmd yok (dotnet tool: dotnet tool install -g ilspycmd; ya da REA_ILSPYCMD_BIN)"); }
+  // Dolu bir klasöre yazmak eski .cs dosyalarını sayıya karıştırır: uyarılır.
+  const oncedenDolu = existsSync(ciktiDir) && readdirSync(ciktiDir).length > 0;
+  try { mkdirSync(ciktiDir, { recursive: true }); dugumKos(ilspy, ["-o", ciktiDir, "-p", dllYolu], ZAMAN); const n = csSay(ciktiDir); return { ok: true as const, arac: "reaplus_ilspy_decompile", dosya: dllYolu, ciktiDir, cs_sayisi: n, not: "C# salt-okunur, yürütme yok", ...(oncedenDolu ? { uyari: "çıktı klasörü boş değildi: cs_sayisi ve dosyalar eski içerikle karışmış olabilir" } : {}) }; }
   catch (e) { return engel(`ilspy hatası: ${String((e as Error)?.message ?? e).slice(0, 500)}`); }
 }
 // .NET kararı CLR (COM descriptor) veri dizinine bakar; MZ + uzantı yetmez
