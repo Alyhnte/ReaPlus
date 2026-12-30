@@ -16,7 +16,7 @@ const olay = (kaynak, zaman, detay) => ({ kaynak, zaman, detay });
 
 describe("reaplus_behavior_timeline sıralama", () => {
   // Karışık girişte sabit öncelik: api|syscall|net|dosya|process.
-  it("kaynak önceliğine dizer", () => {
+  it("eşit zamanda kaynak önceliğine dizer", () => {
     const gir = [olay("process", 1, "p"), olay("dosya", 1, "d"), olay("net", 1, "n"), olay("syscall", 1, "s"), olay("api", 1, "a")];
     const r = reaplus_behavior_timeline(gir);
     assert.equal(r.ok, true);
@@ -32,11 +32,20 @@ describe("reaplus_behavior_timeline sıralama", () => {
 
   // Bilinmeyen kaynak en sona; girdi dizisi değişmez (saf fonksiyon).
   it("bilinmeyeni sona atar, girdiyi değiştirmez", () => {
-    const gir = [olay("xxx", 1, "x"), olay("api", 2, "a")];
+    const gir = [olay("xxx", 1, "x"), olay("api", 1, "a")];
     const r = reaplus_behavior_timeline(gir);
     assert.equal(r.ok, true);
     assert.deepEqual(r.details.sıralı.map((o) => o.kaynak), ["api", "xxx"]);
     assert.deepEqual(gir.map((o) => o.kaynak), ["xxx", "api"]);
+  });
+});
+
+describe("reaplus_behavior_timeline zaman sırası", () => {
+  it("zaman kaynaktan önce gelir (regresyon)", () => {
+    const r = reaplus_behavior_timeline([olay("process", 1, "p"), olay("net", "2", "n"), olay("api", 3, "a")]);
+    assert.deepEqual(r.details.sıralı.map((o) => o.detay), ["p", "n", "a"]);
+    assert.equal(r.details.ilk, "process@1");
+    assert.equal(r.details.son, "api@3");
   });
 });
 
@@ -48,7 +57,7 @@ describe("reaplus_behavior_timeline özet", () => {
     assert.equal(r.tool, "reaplus_behavior_timeline");
     assert.deepEqual(r.details.sayılar, { api: 2, net: 1 });
     assert.equal(r.details.ilk, "api@1");
-    assert.equal(r.details.son, "net@2");
+    assert.equal(r.details.son, "api@3");
   });
 
   // En sık 5 api detayı frekans sırasıyla (eşitlikte alfabetik).

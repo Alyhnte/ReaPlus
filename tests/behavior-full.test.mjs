@@ -74,6 +74,14 @@ describe("reaplus_registry_izi", () => {
   });
 });
 
+describe("reaplus_registry_izi geniş API listesi", () => {
+  it("RegSetKeyValueW yazma, silme API'leri ayrı sayılır", () => {
+    const r = reaplus_registry_izi([api("RegSetKeyValueW", { args: ["0x80000002", "Software\\Y", "v"] }), api("RegDeleteKeyW", { anahtar: "HKCU\\Eski" })]);
+    assert.deepEqual(r.details.yazilanAnahtarlar, ["Software\\Y"]);
+    assert.deepEqual(r.details.silinenAnahtarlar, ["HKCU\\Eski"]);
+  });
+});
+
 describe("reaplus_behavior_full", () => {
   // Sahte girdilerle tek rapor: çizelge+özet+bulgular.
   it("sahte girdilerle rapor üretir", () => {

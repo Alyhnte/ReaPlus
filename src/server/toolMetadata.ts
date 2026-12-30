@@ -401,7 +401,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ok: z.literal(true),
     tool: z.string(),
     summary: z.string(),
-    details: z.object({ yazilanAnahtarlar: z.array(z.string()) }),
+    details: z.looseObject({ yazilanAnahtarlar: z.array(z.string()), silinenAnahtarlar: z.array(z.string()) }),
   }),
   reaplus_managed_compare: z.object({
     ok: z.literal(true),

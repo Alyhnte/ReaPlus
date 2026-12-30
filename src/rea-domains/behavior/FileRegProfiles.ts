@@ -3,7 +3,7 @@
 export type ApiOlay = { api: string; args?: unknown[]; yol?: string; dosya?: string; path?: string; anahtar?: string; key?: string };
 // Sonuç: ok ise sıralı-tekil liste, değilse capability_unsupported kapısı.
 export type DosyaSonuç = { ok: true; tool: string; summary: string; details: { yazilanDosyalar: string[]; okunanDosyalar: string[] } } | { ok: false; code: "capability_unsupported"; reason: string };
-export type RegistrySonuç = { ok: true; tool: string; summary: string; details: { yazilanAnahtarlar: string[] } } | { ok: false; code: "capability_unsupported"; reason: string };
+export type RegistrySonuç = { ok: true; tool: string; summary: string; details: { yazilanAnahtarlar: string[]; silinenAnahtarlar: string[] } } | { ok: false; code: "capability_unsupported"; reason: string };
 // API adını küçük harfe indir (eksikse boş döner).
 const ad = (o: ApiOlay): string => String((o as ApiOlay)?.api ?? "").toLowerCase();
 // Yol çıkar: adlandırılmış alan önce, yoksa args[0] metni.
@@ -17,7 +17,7 @@ return typeof ilk === "string" && ilk.trim() ? ilk.trim() : "";
 const anahtarAl = (o: ApiOlay): string => {
 const a = (o as ApiOlay)?.anahtar ?? (o as ApiOlay)?.key;
 if (typeof a === "string" && a.trim()) return a.trim();
-for (const i of [0, 1]) { const v = (o as ApiOlay)?.args?.[i]; if (typeof v === "string" && v.trim()) return v.trim(); }
+for (const i of [0, 1]) { const v = (o as ApiOlay)?.args?.[i]; if (metinMi(v)) return v.trim(); }
 return "";
 };
 // Tekille + sırala (deterministik özet için).
@@ -25,7 +25,15 @@ const tekil = (l: string[]): string[] => [...new Set(l.filter((s) => !!s))].sort
 // Yazma/okuma kümeleri: CreateFile+Write yazma, Read okuma sayılır.
 const YAZAN = new Set(["createfilew", "createfilea", "writefile", "ntcreatefile", "ntwritefile"]);
 const OKUNAN = new Set(["readfile", "ntreadfile"]);
-const REG_YAZAN = new Set(["regsetvaluew", "regsetvaluea", "regsetvalueexw", "regsetvalueexa", "ntsetvaluekey", "regcreatekeyw", "regcreatekeyexw", "ntcreatekey"]);
+const aw = (...adlar: string[]) => adlar.flatMap((a) => [`${a}w`, `${a}a`]);
+const REG_YAZAN = new Set([
+  ...aw("regsetvalue", "regsetvalueex", "regsetkeyvalue", "regcreatekey", "regcreatekeyex", "regcreatekeytransacted", "shsetvalue", "regrenamekey", "regrestorekey", "regloadkey", "regcopytree"),
+  "ntsetvaluekey", "zwsetvaluekey", "ntcreatekey", "zwcreatekey", "ntcreatekeytransacted", "ntrenamekey", "rtlwriteregistryvalue",
+]);
+const REG_SILEN = new Set([
+  ...aw("regdeletekey", "regdeletekeyex", "regdeletevalue", "regdeletekeyvalue", "regdeletetree", "shdeletekey", "shdeletevalue"),
+  "ntdeletekey", "zwdeletekey", "ntdeletevaluekey", "zwdeletevaluekey", "rtldeleteregistryvalue",
+]);
 // Dosya izi: yazılan/okunan ayrımı (girdi değişmez, saf).
 export function reaplus_dosya_izi(apiOlaylariJson: ApiOlay[]): DosyaSonuç {
 if (!Array.isArray(apiOlaylariJson) || apiOlaylariJson.length === 0) return { ok: false, code: "capability_unsupported", reason: "api olay listesi boş" };
@@ -43,10 +51,15 @@ return { ok: true, tool: "reaplus_dosya_izi", summary: `${yazilanDosyalar.length
 // Registry izi: değer/anahtar yazımları (girdi değişmez, saf).
 export function reaplus_registry_izi(apiOlaylariJson: ApiOlay[]): RegistrySonuç {
 if (!Array.isArray(apiOlaylariJson) || apiOlaylariJson.length === 0) return { ok: false, code: "capability_unsupported", reason: "api olay listesi boş" };
-const yaz: string[] = [];
-for (const o of apiOlaylariJson) { const k = ad(o as ApiOlay); if (!REG_YAZAN.has(k)) continue; const a = anahtarAl(o as ApiOlay); if (a) yaz.push(a); }
-const yazilanAnahtarlar = tekil(yaz);
-return { ok: true, tool: "reaplus_registry_izi", summary: `${yazilanAnahtarlar.length} anahtar yazımı`, details: { yazilanAnahtarlar } };
+const yaz: string[] = [], sil: string[] = [];
+for (const o of apiOlaylariJson) {
+const k = ad(o as ApiOlay);
+const hedef = REG_YAZAN.has(k) ? yaz : REG_SILEN.has(k) ? sil : null;
+const a = hedef ? anahtarAl(o as ApiOlay) : "";
+if (hedef && a) hedef.push(a);
+}
+const yazilanAnahtarlar = tekil(yaz), silinenAnahtarlar = tekil(sil);
+return { ok: true, tool: "reaplus_registry_izi", summary: `${yazilanAnahtarlar.length} anahtar yazımı, ${silinenAnahtarlar.length} silme`, details: { yazilanAnahtarlar, silinenAnahtarlar } };
 }
 // --- Dalga C/1: CreateFileW + RegSet profilleri (saf, exec yok) ---
 // Ham işaretçi metni mi? "0x..." salt sayıysa ad/yol sayılmaz (sahte eşleşme yok).
@@ -88,7 +101,7 @@ profiller.push({ api: String((o as ApiOlay)?.api ?? ""), yol, erisim, yazma, sal
 const y = profiller.filter((p) => p.yazma).length, s = profiller.length - y;
 return { ok: true, tool: "reaplus_createfilew_profili", summary: `${y} yazma ${s} salt`, details: { profiller } };
 }
-const REGSET_AILESI = new Set(["regsetvaluew", "regsetvaluea", "regsetvalueexw", "regsetvalueexa", "ntsetvaluekey"]);
+const REGSET_AILESI = new Set(["regsetvaluew", "regsetvaluea", "regsetvalueexw", "regsetvalueexa", "regsetkeyvaluew", "regsetkeyvaluea", "ntsetvaluekey"]);
 // Tek profil: anahtar + değer adı (çözülemeyen boş kalır, uydurulmaz).
 export type RegSetProfili = { api: string; anahtar: string; degerAdi: string };
 export type RegSetSonuç = { ok: true; tool: string; summary: string; details: { profiller: RegSetProfili[] } } | { ok: false; code: "capability_unsupported"; reason: string };
