@@ -1138,6 +1138,8 @@ export interface SetBreakpointOptions {
   condition?: string;
   logText?: string;
   name?: string;
+  /** Watched bytes of a data breakpoint. */
+  size?: 1 | 2 | 4 | 8;
 }
 
 export interface ContinueResult {
@@ -1551,7 +1553,8 @@ export class X64dbgEngine implements DebugEngine {
     params: Record<string, unknown>,
     timeoutMs?: number,
   ): Promise<T> {
-    if (isLocklessMethod(method)) {
+    // debug.pause changes state (never retried) but must overtake a waiting continue.
+    if (isLocklessMethod(method) || method === "debug.pause") {
       return entry.client.call<T>(method, params, timeoutMs);
     }
     const run = entry.tail.then(() => entry.client.call<T>(method, params, timeoutMs));
@@ -1620,6 +1623,9 @@ export class X64dbgEngine implements DebugEngine {
     if (opts.name !== undefined) {
       params.name = opts.name;
     }
+    if (opts.size !== undefined) {
+      params.size = opts.size;
+    }
     try {
       const res = await this.bridge<Record<string, unknown>>(entry, "debug.setBreakpoint", params);
       return { address: asString(res.address, address), resolved: res.resolved !== false };
@@ -1654,20 +1660,26 @@ export class X64dbgEngine implements DebugEngine {
   }
 
   async continue_(sessionId: string, timeoutMs?: number): Promise<ContinueResult> {
+    return this.awaitStop(sessionId, "debug.continue", timeoutMs ?? x64dbgContinueTimeoutMs());
+  }
+
+  async continueNoWait(sessionId: string): Promise<ContinueResult> {
+    return this.awaitStop(sessionId, "debug.continue", 0);
+  }
+
+  async waitForStop(sessionId: string, timeoutMs: number): Promise<ContinueResult> {
+    return this.awaitStop(sessionId, "debug.wait", timeoutMs);
+  }
+
+  /** The bridge waits at most timeoutMs and answers reason=running otherwise. */
+  private async awaitStop(sessionId: string, method: string, timeoutMs: number): Promise<ContinueResult> {
     const entry = this.requireSession(sessionId);
     try {
-      const res = await this.bridge<Record<string, unknown>>(
-        entry,
-        "debug.continue",
-        {},
-        timeoutMs ?? x64dbgContinueTimeoutMs(),
-      );
-      return await this.withExitOverride(entry, {
-        reason: asString(res.reason, "paused"),
-        address: asString(res.address, "0x0"),
-      });
+      const res = await this.bridge<Record<string, unknown>>(entry, method, { timeoutMs }, timeoutMs + 15_000);
+      const result = { reason: asString(res.reason, "paused"), address: asString(res.address, "0x0") };
+      return result.reason === "running" ? result : await this.withExitOverride(entry, result);
     } catch (error) {
-      this.bridgeError(error, "debug.continue", sessionId);
+      this.bridgeError(error, method, sessionId);
     }
   }
 

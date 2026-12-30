@@ -170,6 +170,7 @@ export const TOOLSETS: Record<Exclude<ToolsetName, "all">, readonly string[]> = 
     "debug_open", "debug_attach", "debug_close", "debug_state", "debug_breakpoint",
     "debug_continue", "debug_step", "debug_pause", "debug_registers", "debug_callstack",
     "debug_memory", "debug_code", "debug_thread", "debug_plugin", "debug_time",
+    "debug_wait", "debug_modules", "debug_watch",
     "explain", // static'te de vardir; burada durmus hedefteki asm penceresini aciklamak icin
     // Frida: surec duraklatma/adimlama, kosullu kirilma, Stalker ve API izleme.
     "reaplus_frida_pause", "reaplus_frida_resume", "reaplus_frida_step", "reaplus_frida_cond", "reaplus_frida_stalker", "reaplus_frida_api",
