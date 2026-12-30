@@ -296,3 +296,34 @@ export function summarizeEvent(roots: XmlElement[]): EvtxEvent {
     data,
   };
 }
+
+const FILE_MAGIC = "ElfFile\0";
+const CHUNK_MAGIC = "ElfChnk\0";
+const CHUNK = 65536;
+
+/** Every record of an EVTX file; undecodable records are yielded without `event`. */
+export function* evtxRecords(buf: Buffer): Generator<{ record_id: number; time: number; event?: EvtxEvent }> {
+  if (buf.length < 4096 || buf.toString("latin1", 0, 8) !== FILE_MAGIC) throw new Error("not an EVTX file");
+  for (let at = 4096; at + 512 <= buf.length; at += CHUNK) {
+    if (buf.toString("latin1", at, at + 8) !== CHUNK_MAGIC) continue;
+    const chunk = buf.subarray(at, Math.min(at + CHUNK, buf.length));
+    const xml = new BinXmlChunk(chunk);
+    const end = Math.min(chunk.readUInt32LE(48), chunk.length);
+    for (let off = 512; off + 28 <= end; ) {
+      const size = chunk.readUInt32LE(off + 4);
+      if (chunk.readUInt32LE(off) !== 0x2a2a || size < 28 || off + size > end) break;
+      let event: EvtxEvent | undefined;
+      try {
+        event = summarizeEvent(xml.decode(off + 24, off + size - 4));
+      } catch {
+        /* reported by the absent event */
+      }
+      yield {
+        record_id: Number(chunk.readBigUInt64LE(off + 8)),
+        time: Number(chunk.readBigUInt64LE(off + 16) / 10000n - 11644473600000n),
+        ...(event ? { event } : {}),
+      };
+      off += size;
+    }
+  }
+}
