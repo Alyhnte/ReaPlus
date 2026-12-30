@@ -291,14 +291,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     surum: z.string().nullable(),
     neden: z.string(),
   }),
-  reaplus_ida_hexrays_caps: z.object({
-    ok: z.literal(true),
-    arac: z.string(),
-    kurulu: z.boolean(),
-    yol: z.string().nullable(),
-    protocol: z.literal("hexrays"),
-    neden: z.string(),
-  }),
+  reaplus_ida_hexrays_caps: z.looseObject({ ok: z.literal(true), arac: z.string(), kurulu: z.boolean(), yol: z.string().nullable(), protocol: z.literal("hexrays"), decompiler: z.boolean().nullable(), neden: z.string() }),
   reaplus_pe_overlay: z.object({
     ok: z.literal(true),
     arac: z.string(),
@@ -838,17 +831,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
   reaplus_pe_imports: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), dlls: z.array(z.string()), gecikmeli_dlls: z.array(z.string()), fonksiyonlar: z.array(z.string()), sayi: z.number(), toplam: z.number(), offset: z.number(), truncated: z.boolean(), not: z.string().optional() }),
   reaplus_pe_sections: z.looseObject({ ok: z.literal(true), arac: z.string(), dosya: z.string(), sayi: z.number(), bolumler: z.array(z.looseObject({ ad: z.string(), vsize: z.number(), vaddr: z.number(), raw_ofset: z.number(), raw_boyut: z.number(), entropi: z.number() })) }),
   reaplus_dos_com: z.looseObject({ ok: z.literal(true), tool: z.string(), summary: z.string(), details: z.looseObject({ boyut: z.number(), com: z.literal(true) }) }),
-  reaplus_hopper_tara: z.object({
-    ok: z.literal(true),
-    arac: z.string(),
-    hedef: z.string(),
-    desen: z.string(),
-    regex: z.boolean(),
-    sayi: z.number(),
-    eslesmeler: z.array(
-      z.object({ satir: z.number(), offset: z.number(), metin: z.string() }),
-    ),
-  }),
+  reaplus_hopper_tara: z.looseObject({ ok: z.literal(true), arac: z.string(), hedef: z.string(), desen: z.string(), regex: z.boolean(), sayi: z.number(), eslesmeler: z.array(z.object({ satir: z.number(), offset: z.number(), eslesen: z.string(), metin: z.string() })) }),
   reaplus_ida_flirt: z.object({
     ok: z.literal(true),
     arac: z.string(),
@@ -1227,9 +1210,7 @@ const OUTPUT_SCHEMAS: Readonly<Record<string, StandardSchemaWithJSON>> = {
     ok: z.literal(true), arac: z.string(), hedef: z.string(), idb: z.string(), idat: z.string(),
   }),
   // JEB sorgusu (JebProvider.ts): basarida HTTP durum + govde (16k kirpik) doner.
-  reaplus_jeb_sorgu: z.object({
-    ok: z.literal(true), arac: z.string(), url: z.string(), yontem: z.string(), durum: z.number(), govde: z.string(),
-  }),
+  reaplus_jeb_sorgu: z.looseObject({ ok: z.literal(true), arac: z.string(), url: z.string(), yontem: z.string(), durum: z.number(), govde: z.string(), protokol: z.literal("mcp").optional() }),
   // Ag yakalama (NetCapture.ts): basarida HAR dosyasi gercekten yazilmistir.
   reaplus_net_capture: z.object({
     ok: z.literal(true), tool: z.string(), summary: z.string(),

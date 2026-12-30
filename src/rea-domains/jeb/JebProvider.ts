@@ -118,6 +118,12 @@ export function reaplus_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = 
       return;
     }
     const govde = govdeJson ?? "";
+    // Önce gerçek MCP (Streamable HTTP, JSON-RPC) el sıkışması; uç MCP değilse ham POST.
+    void mcpSorgu(u, yontem.trim(), govde).then((mcp) => {
+      if (mcp) coz({ ok: true as const, arac: "reaplus_jeb_sorgu" as const, url: hazirUrl, yontem, ...mcp });
+      else hamPost();
+    });
+    const hamPost = () => {
     const gonder = u.protocol === "https:" ? httpsIstek : httpIstek;
     const varsayilanPort = u.protocol === "https:" ? 443 : 80;
     let bitti = false;
@@ -150,7 +156,66 @@ export function reaplus_jeb_sorgu(hazirUrl: string, yontem: string, govdeJson = 
     istek.on("error", (e) => bitir({ ok: false as const, code: "capability_unsupported" as const, neden: `JEB MCP isteği başarısız: ${e.message}` }));
     istek.write(govde);
     istek.end();
+    };
   });
+}
+
+interface McpYanit { durum: number; oturum: string | null; mesaj: Record<string, unknown> | null }
+
+// Tek JSON-RPC POST; yanıt application/json ya da text/event-stream olabilir.
+function rpc(u: URL, govde: Record<string, unknown>, oturum: string | null): Promise<McpYanit | null> {
+  return new Promise((coz) => {
+    const veri = JSON.stringify(govde);
+    let bitti = false;
+    const bitir = (s: McpYanit | null) => { if (!bitti) { bitti = true; coz(s); } };
+    const istek = (u.protocol === "https:" ? httpsIstek : httpIstek)(
+      {
+        hostname: u.hostname.replace(/^\[|\]$/g, ""), port: u.port ? Number(u.port) : u.protocol === "https:" ? 443 : 80,
+        path: `${u.pathname}${u.search}`, method: "POST", timeout: 15_000,
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "content-length": Buffer.byteLength(veri), ...(oturum ? { "mcp-session-id": oturum } : {}) },
+      },
+      (yanit) => {
+        const kimlik = (yanit.headers["mcp-session-id"] as string | undefined) ?? oturum;
+        const sse = String(yanit.headers["content-type"] ?? "").includes("text/event-stream");
+        let metin = "";
+        const coz1 = (s: string): Record<string, unknown> | null => {
+          try {
+            const o = JSON.parse(s) as Record<string, unknown>;
+            return o && o.jsonrpc === "2.0" && o.id === govde.id ? o : null;
+          } catch { return null; }
+        };
+        const son = (mesaj: Record<string, unknown> | null) => bitir({ durum: yanit.statusCode ?? 0, oturum: kimlik, mesaj });
+        yanit.setEncoding("utf8");
+        yanit.on("data", (p: string) => {
+          if (metin.length >= MAKS_YANIT_BAYT) return;
+          metin += p;
+          if (!sse) return;
+          for (const satir of metin.split("\n")) {
+            const m = satir.startsWith("data:") ? coz1(satir.slice(5).trim()) : null;
+            if (m) { son(m); istek.destroy(); return; }
+          }
+        });
+        yanit.on("end", () => son(sse ? null : coz1(metin)));
+      },
+    );
+    istek.on("timeout", () => istek.destroy(new Error("zaman aşımı")));
+    istek.on("error", () => bitir(null));
+    istek.end(veri);
+  });
+}
+
+// initialize -> notifications/initialized -> yöntem. Uç MCP konuşmuyorsa null.
+async function mcpSorgu(u: URL, yontem: string, govde: string): Promise<{ durum: number; govde: string; protokol: "mcp" } | null> {
+  let params: unknown = {};
+  if (govde.trim()) {
+    try { params = JSON.parse(govde); } catch { return null; }
+  }
+  const ac = await rpc(u, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "reaplus", version: "1" } } }, null);
+  if (!ac?.mesaj?.result) return null;
+  await rpc(u, { jsonrpc: "2.0", method: "notifications/initialized" }, ac.oturum);
+  const r = await rpc(u, { jsonrpc: "2.0", id: 2, method: yontem, params }, ac.oturum);
+  if (!r?.mesaj) return null;
+  return { durum: r.durum, govde: JSON.stringify(r.mesaj.result ?? { error: r.mesaj.error }).slice(0, 16_000), protokol: "mcp" };
 }
 
 // --- WP-33-C: JEB birim envanteri (script ciktisi metni/JSON) ---

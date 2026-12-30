@@ -1,7 +1,10 @@
 // IDA statik provider iskeleti (WP4a): idat headless, hedef çalıştırılmaz.
 // Conduit StaticEngine şekline uyar: id + capabilities + open/close.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { dugumKos } from "../unpack/AracKos.js";
 import type { Capabilities } from "../../conduit-core/engines/types.js";
 
 // Facade prefix kuralı: reaplus_ öneki zorunlu.
@@ -79,9 +82,9 @@ export function reaplus_ida_idb(hedef: string, cikti: string) {
   try {
     // Önce bitişik -o formu, kabul etmezse ayrı argüman formu denenir.
     try {
-      execFileSync(durum.yol, ["-A", "-B", `-o${cikti}`, hedef], { stdio: "ignore", timeout: IDB_ZAMAN_ASIMI });
+      dugumKos(durum.yol, ["-A", "-B", `-o${cikti}`, hedef], IDB_ZAMAN_ASIMI);
     } catch {
-      execFileSync(durum.yol, ["-A", "-B", "-o", cikti, hedef], { stdio: "ignore", timeout: IDB_ZAMAN_ASIMI });
+      dugumKos(durum.yol, ["-A", "-B", "-o", cikti, hedef], IDB_ZAMAN_ASIMI);
     }
     if (!existsSync(cikti))
       return { ok: false as const, code: "capability_unsupported" as const, neden: `idb üretilemedi: ${cikti}` };
@@ -117,7 +120,7 @@ export function reaplus_ida_flirt(hedef: string, env = process.env) {
   try {
     const metin = readFileSync(hedef).toString("latin1");
     const eslesmeler = FLIRT_KALIPLARI.filter((k) => metin.includes(k));
-    const surumler = [...metin.matchAll(/((?:GCC:|clang version)[^\r\n]{0,80})/g)].map((m) => (m[1] as string).trim()).slice(0, 10);
+    const surumler = [...new Set([...metin.matchAll(/((?:GCC:|clang version)[^\r\n\0]{0,80})/g)].map((m) => (m[1] as string).trim()))].slice(0, 10);
     const guven = Math.min(0.95, 0.25 * eslesmeler.length + (surumler.length ? 0.3 : 0));
     const kutuphane = guven < FLIRT_GUVEN_ESIGI ? "bilinmiyor" : flirtKutuphaneTahmini(eslesmeler, surumler);
     const ida = idaDurumu(env);
@@ -136,17 +139,36 @@ export function hexraysRegistration(command: string) {
   return { protocol: "hexrays", transport: "stdio", command } as const;
 }
 
-export function reaplus_ida_hexrays_caps() {
+// probe=true: idat geçici veritabanıyla bir betik koşar ve Hex-Rays eklentisinin
+// gerçekten açılıp açılmadığını sorar. probe yoksa yalnız idat varlığı bildirilir.
+export function reaplus_ida_hexrays_caps(probe = false) {
   const durum = idaDurumu();
-  if (!durum.tamam) {
-    return {
-      ok: true as const, arac: "reaplus_ida_hexrays_caps", kurulu: false, yol: null,
-      protocol: "hexrays" as const, neden: durum.neden,
-    };
+  const temel = { ok: true as const, arac: "reaplus_ida_hexrays_caps", protocol: "hexrays" as const };
+  if (!durum.tamam) return { ...temel, kurulu: false, yol: null, decompiler: null, neden: durum.neden };
+  if (!probe) return { ...temel, kurulu: true, yol: durum.yol, decompiler: null, neden: "decompiler yoklanmadı (probe=true ile idat koşulur)" };
+  const dizin = mkdtempSync(join(tmpdir(), "rea-hexrays-"));
+  try {
+    const sonuc = join(dizin, "sonuc.json");
+    const betik = join(dizin, "probe.py");
+    writeFileSync(betik, [
+      "import json, idc, ida_auto",
+      "ida_auto.auto_wait()",
+      "r = {'decompiler': False}",
+      "try:",
+      "    import ida_hexrays",
+      "    r['decompiler'] = bool(ida_hexrays.init_hexrays_plugin())",
+      "    r['surum'] = ida_hexrays.get_hexrays_version() if r['decompiler'] else None",
+      "except Exception as e:",
+      "    r['hata'] = str(e)",
+      `open(${JSON.stringify(sonuc)}, 'w').write(json.dumps(r))`,
+      "idc.qexit(0)",
+    ].join("\n"));
+    try { dugumKos(durum.yol, ["-A", "-t", `-S${betik}`, `-o${join(dizin, "probe.idb")}`], 120_000); }
+    catch { /* sonuç dosyası belirleyicidir */ }
+    if (!existsSync(sonuc)) return { ...temel, kurulu: true, yol: durum.yol, decompiler: null, neden: "idat betiği sonuç üretmedi (lisans ya da sürüm sorunu olabilir)" };
+    const r = JSON.parse(readFileSync(sonuc, "utf8")) as { decompiler?: boolean; surum?: string; hata?: string };
+    return { ...temel, kurulu: true, yol: durum.yol, decompiler: r.decompiler === true, ...(r.surum ? { surum: r.surum } : {}), neden: r.hata ?? "" };
+  } finally {
+    rmSync(dizin, { recursive: true, force: true });
   }
-  return {
-    ok: true as const, arac: "reaplus_ida_hexrays_caps", kurulu: true, yol: durum.yol,
-    protocol: "hexrays" as const, neden: "",
-  };
 }
-
