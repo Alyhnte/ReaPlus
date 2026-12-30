@@ -11,7 +11,11 @@ export type IpcBilinmeyen = {
 type Engel = { ok: false; code: "capability_unsupported"; reason: string };
 
 const MAX_KAYIT = 500;
-const IPC_RE = /\b(ipcMain|ipcRenderer|contextBridge)\s*\.\s*(handle|on|once|invoke|send|sendSync|sendTo|exposeInMainWorld)\s*\(\s*((?:`[^`]*`)|(?:"(?:[^"\\]|\\.)*")|(?:'(?:[^'\\]|\\.)*')|([A-Za-z_$][\w$]*))/g;
+const ARG = "((?:`[^`]*`)|(?:\"(?:[^\"\\\\]|\\\\.)*\")|(?:'(?:[^'\\\\]|\\\\.)*')|([A-Za-z_$][\\w$]*))";
+const IPC_RE = new RegExp(`\\b(ipcMain|ipcRenderer|contextBridge)\\s*\\.\\s*(handle|handleOnce|on|once|invoke|send|sendSync|sendToHost|postMessage|exposeInMainWorld)\\s*\\(\\s*${ARG}`, "g");
+// Ana süreçten renderer'a: webContents/sender.send, event.reply; kanal ikinci argümandaysa ilki atlanır.
+const GONDER_RE = new RegExp(`\\b(webContents|sender|event)\\s*\\.\\s*(send|postMessage|reply)\\s*\\(\\s*${ARG}`, "g");
+const HEDEFLI_RE = new RegExp(`\\b(ipcRenderer|webContents)\\s*\\.\\s*(sendTo|sendToFrame)\\s*\\(\\s*(?:\\[[^\\]]*\\]|[^,()]+)\\s*,\\s*${ARG}`, "g");
 
 function engel(reason: string): Engel {
   return { ok: false, code: "capability_unsupported", reason };
@@ -42,9 +46,10 @@ export function reaplus_electron_ipc(kaynak: string, dosya?: string) {
   const kod = yorumMask(kaynak);
   const channels: IpcKanal[] = [];
   const unknown: IpcBilinmeyen[] = [];
-  for (const m of kod.matchAll(IPC_RE)) {
+  const eslesmeler = [...kod.matchAll(IPC_RE), ...kod.matchAll(GONDER_RE), ...kod.matchAll(HEDEFLI_RE)].sort((a, b) => a.index! - b.index!);
+  for (const m of eslesmeler) {
     const receiver = m[1] as string;
-    const kind = tur(receiver);
+    const kind = receiver === "ipcRenderer" || receiver === "contextBridge" || receiver === "ipcMain" ? tur(receiver) : "main";
     const arg = m[3] as string;
     const offset = m.index ?? 0;
     if (arg.startsWith("`")) {

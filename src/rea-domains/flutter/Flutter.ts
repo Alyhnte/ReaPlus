@@ -1,25 +1,30 @@
 // rea-domains/flutter: Flutter/Dart ELF iz taraması (offline)
 // ELF baytları node:fs ile okunur, Dart snapshot ve engine rev metin taramasıyla bulunur.
-import { existsSync, readFileSync, mkdtempSync, readdirSync } from "node:fs";
-import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, mkdtempSync, readdirSync, statSync } from "node:fs";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 export type ReaFlutterResult =
   | { ok: true; tool: string; summary: string; dartMi: boolean; tur: string; buildId: string | null; motor: string | null }
   | { ok: false; code: "capability_unsupported"; reason: string };
 export type ReaFlutterPayload =
   | { ok: true; tool: string; summary: string; izler: string[] }
   | { ok: false; code: "capability_unsupported"; reason: string };
+export type DartSnapshotBasligi = {
+  version: null; // sayısal sürüm yoktur; sürüm kimliği version_hash'tir
+  snapshot_kind: number | null; snapshot_kind_name: string | null;
+  version_hash: string | null; features: string[]; simulator: boolean | null;
+};
 export type ReaFlutterBuildIdentity = {
   artifacts: string[];
-  aot_header: { version: number | null; simulator: boolean | null } | null;
+  aot_header: DartSnapshotBasligi | null;
   unknown_fields: string[];
 };
 export type ReaFlutterSnapshot =
   | { ok: true; tool: string; summary: string; dartMi: boolean; tur: string; magic: string[]; izolasyon: { vm: boolean; isolate: boolean; talimat: boolean }; dartSurumu: string | null; details: { build_identity: ReaFlutterBuildIdentity } }
   | { ok: false; code: "capability_unsupported"; reason: string };
 export type ReaFlutterAotHeader =
-  | { ok: true; tool: string; summary: string; details: { magic: string; magic_kind: string; version: number | null; simulator: boolean | null; unknown_fields: string[] } }
+  | { ok: true; tool: string; summary: string; details: DartSnapshotBasligi & { magic: string; magic_kind: string; offset: number; unknown_fields: string[] } }
   | { ok: false; code: "capability_unsupported"; reason: string };
 // Ortam kapısı: dosya yoksa ya da okunamazsa analiz yapılamaz.
 function hamOku(yol: string): Buffer | null {
@@ -29,13 +34,15 @@ function hamOku(yol: string): Buffer | null {
 }
 // Ham metin: baytları latin1'e çevirip string araması yapılır.
 function metin(buf: Buffer): string { return buf.toString("latin1"); }
-// Build-id: .note.gnu.build-id çevresindeki GNU notundan hex çıkarır.
-function buildIdBul(buf: Buffer, txt: string): string | null {
-  // Önce metinsel "GNU" işaretini ara, ardından gelen baytları hexle.
-  const i = txt.indexOf("GNU");
-  if (i < 0 || i + 8 >= buf.length) return null;
-  // Not verisi genelde 16-20 bayt; 16 bayt hex yeterlidir.
-  return buf.subarray(i + 4, i + 20).toString("hex");
+// Build-id: ELF GNU notu (namesz=4, descsz, type=NT_GNU_BUILD_ID, "GNU\0", desc).
+// SHA1 build-id 20 bayttır; uzunluk notun kendi descsz alanından okunur.
+function buildIdBul(buf: Buffer): string | null {
+  for (let i = buf.indexOf("GNU\0"); i >= 0; i = buf.indexOf("GNU\0", i + 1)) {
+    if (i < 12 || buf.readUInt32LE(i - 12) !== 4 || buf.readUInt32LE(i - 4) !== 3) continue;
+    const n = buf.readUInt32LE(i - 8);
+    if (n >= 8 && n <= 64 && i + 4 + n <= buf.length) return buf.subarray(i + 4, i + 4 + n).toString("hex");
+  }
+  return null;
 }
 // Motor rev: "flutter/" yolundan sonraki rev/hash parçasını alır.
 function motorBul(txt: string): string | null {
@@ -62,7 +69,7 @@ export function reaplus_flutter_scan(yol: string): ReaFlutterResult {
   const tur = yol.includes("libapp.so") || txt.includes("libapp.so") ? "libapp.so"
     : yol.includes("libflutter") || txt.includes("libflutter.so") ? "libflutter.so"
     : vm && iso ? "vm+isolate" : vm ? "vm" : iso ? "isolate" : "dart-iz";
-  const buildId = txt.includes("build-id") || txt.includes("GNU") ? buildIdBul(buf, txt) : null;
+  const buildId = buildIdBul(buf);
   const motor = motorBul(txt);
   return { ok: true, tool: "reaplus_flutter_scan", summary: `dart tur=${tur}`, dartMi: true, tur, buildId, motor };
 }
@@ -118,118 +125,97 @@ export function reaplus_flutter_snapshot(yol: string): ReaFlutterSnapshot {
   const buildIdentity = flutterBuildIdentity(buf, txt);
   return { ok: true, tool: "reaplus_flutter_snapshot", summary: `dart snapshot tur=${tur} magic=${magic.length}`, dartMi: true, tur, magic, izolasyon, dartSurumu, details: { build_identity: buildIdentity } };
 }
-// blutter: araç yoksa dürüst kapı + kurulum ipucu; varsa timeout'lu gerçek çağrı.
-export function reaplus_flutter_blutter(yol: string): ReaFlutterPayload {
-  const buf = hamOku(yol);
-  if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
-  const txt = metin(buf);
-  const dartMi = DART_MAGIC.some((m) => txt.includes(m)) || txt.includes("Dart_") || txt.includes("libflutter");
-  if (!dartMi) return { ok: false, code: "capability_unsupported", reason: "Flutter izi yok" };
+// blutter `blutter <lib/abi dizini | apk> <çıktı>` bekler; libapp.so verilirse dizinine çevrilir.
+function blutterHazirla(yol: string): { arac: string; girdi: string; cikti: string } | { ok: false; code: "capability_unsupported"; reason: string } {
+  const engel = (reason: string) => ({ ok: false as const, code: "capability_unsupported" as const, reason });
+  if (!existsSync(yol)) return engel(`dosya yok/okunamadı: ${yol}`);
+  let girdi = yol;
+  if (statSync(yol).isDirectory()) {
+    if (!existsSync(join(yol, "libapp.so"))) return engel(`dizinde libapp.so yok: ${yol}`);
+  } else if (!/\.apk$/i.test(yol)) {
+    const txt = metin(readFileSync(yol));
+    if (!(DART_MAGIC.some((m) => txt.includes(m)) || txt.includes("Dart_") || txt.includes("libflutter"))) return engel("Flutter izi yok");
+    if (basename(yol) === "libapp.so" && existsSync(join(dirname(yol), "libflutter.so"))) girdi = dirname(yol);
+  }
   const arac = flutterAracBul("REA_BLUTTER_BIN", ["blutter"]);
-  if (!arac) return { ok: false, code: "capability_unsupported", reason: "blutter yok (kurulum: https://github.com/worawit/blutter ; bulunan exe yolunu REA_BLUTTER_BIN ile ver)" };
-  const cikti = mkdtempSync(join(tmpdir(), "blutter-"));
+  if (!arac) return engel("blutter yok (kurulum: https://github.com/worawit/blutter ; bulunan exe yolunu REA_BLUTTER_BIN ile ver)");
+  return { arac, girdi, cikti: mkdtempSync(join(tmpdir(), "blutter-")) };
+}
+
+function blutterSonucu(cikti: string, log: string): ReaFlutterPayload {
+  const dosyalar = readdirSync(cikti);
+  return { ok: true, tool: "reaplus_flutter_blutter", summary: `${dosyalar.length} blutter çıktısı: ${cikti}`, izler: dosyalar.slice(0, 50).concat([log.slice(-500)]) };
+}
+
+export function reaplus_flutter_blutter(yol: string, sureSn = 600): ReaFlutterPayload {
+  const h = blutterHazirla(yol);
+  if ("ok" in h) return h;
   try {
-    const log = execFileSync(arac, [yol, cikti], { encoding: "utf8", timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
-    const dosyalar = readdirSync(cikti);
-    return { ok: true, tool: "reaplus_flutter_blutter", summary: `${dosyalar.length} blutter çıktısı`, izler: dosyalar.slice(0, 50).concat([String(log).slice(-500)]) };
+    const log = execFileSync(h.arac, [h.girdi, h.cikti], { encoding: "utf8", timeout: sureSn * 1000, maxBuffer: 8 * 1024 * 1024 });
+    return blutterSonucu(h.cikti, String(log));
   } catch (e) {
     return { ok: false, code: "capability_unsupported", reason: `blutter çalışmadı: ${(e as Error)?.message ?? e}` };
   }
 }
 
-// --- WP-33-C: Dart AOT f5 basligi + gercek Dart snapshot sihri (f5 f5 dc dc) + build kimligi ---
-const DART_SNAPSHOT_MAGIC = Buffer.from([0xf5, 0xf5, 0xdc, 0xdc]);
+// Sunucu yolu: olay döngüsünü kilitlemez (blutter dakikalar sürebilir).
+export async function reaplus_flutter_blutter_async(yol: string, sureSn = 600): Promise<ReaFlutterPayload> {
+  const h = blutterHazirla(yol);
+  if ("ok" in h) return h;
+  return new Promise((coz) => {
+    execFile(h.arac, [h.girdi, h.cikti], { encoding: "utf8", timeout: sureSn * 1000, maxBuffer: 8 * 1024 * 1024, windowsHide: true }, (e, stdout) => {
+      coz(e ? { ok: false, code: "capability_unsupported", reason: `blutter çalışmadı: ${e.message}` } : blutterSonucu(h.cikti, String(stdout)));
+    });
+  });
+}
 
-function aotF5Mi(buf: Buffer): boolean {
-  return buf.length >= 8 && buf.subarray(0, 8).every((x) => x === 0xf5);
-}
-function dartSnapshotSihirKonumu(buf: Buffer): number {
-  return buf.indexOf(DART_SNAPSHOT_MAGIC);
-}
-function aotAlanlari(buf: Buffer): { version: number | null; simulator: boolean | null; unknown_fields: string[] } {
-  const unknown_fields: string[] = [];
-  let version: number | null = null;
-  let simulator: boolean | null = null;
-  if (buf.length >= 12) version = buf.readUInt32LE(8);
-  else unknown_fields.push("version");
-  if (buf.length >= 13) {
-    if (buf[12] === 0) simulator = false;
-    else if (buf[12] === 1) simulator = true;
-    else unknown_fields.push("simulator");
-  } else unknown_fields.push("simulator");
-  return { version, simulator, unknown_fields };
-}
-function dartSnapshotAlanlari(buf: Buffer, off: number): { version: number | null; simulator: boolean | null; unknown_fields: string[] } {
-  // Gerçek Dart AOT snapshot başlığı: [0..4]=f5 f5 dc dc, [4..12]=u64LE size, [12..20]=u64LE kind, [20..52]=32-byte version hash.
-  const unknown_fields: string[] = [];
-  let version: number | null = null;
-  let simulator: boolean | null = null;
-  if (off + 20 <= buf.length) {
-    const kindLo = buf.readUInt32LE(off + 12);
-    // Dart Snapshot::Kind (0..3) sayısal tür alanı; sürüm hash'i metin olduğundan sayısal version yoksa bilinmeyen sayılır.
-    if (kindLo <= 16) version = kindLo;
-    else unknown_fields.push("version");
-  } else {
-    unknown_fields.push("version");
+// --- Dart snapshot başlığı: [0..4]=f5 f5 dc dc, [4..12]=u64 uzunluk, [12..20]=u64 tür,
+// [20..52]=32 karakterlik sürüm özeti, ardından NUL ile biten özellik dizgesi.
+const DART_SNAPSHOT_MAGIC = Buffer.from([0xf5, 0xf5, 0xdc, 0xdc]);
+const SNAPSHOT_TURLERI = ["full", "full-core", "full-jit", "full-aot", "none"];
+
+function dartSnapshotBul(buf: Buffer): { offset: number; baslik: DartSnapshotBasligi; unknown_fields: string[] } | null {
+  let ilk = -1;
+  let secili = -1;
+  // Sürüm özeti taşıyan ilk sihir esas alınır (rastgele eşleşmeler elenir).
+  for (let i = buf.indexOf(DART_SNAPSHOT_MAGIC); i >= 0; i = buf.indexOf(DART_SNAPSHOT_MAGIC, i + 4)) {
+    if (ilk < 0) ilk = i;
+    if (i + 52 <= buf.length && /^[0-9a-f]{32}$/.test(buf.toString("latin1", i + 20, i + 52))) { secili = i; break; }
   }
-  const rest = buf.subarray(off, Math.min(buf.length, off + 256)).toString("latin1");
-  if (rest.includes("use_simulator")) simulator = true;
-  else if (rest.includes("no-use_simulator") || rest.includes("product")) simulator = false;
-  else unknown_fields.push("simulator");
-  return { version, simulator, unknown_fields };
+  const off = secili >= 0 ? secili : ilk;
+  if (off < 0) return null;
+  const unknown_fields: string[] = [];
+  let kind: number | null = null;
+  if (off + 20 <= buf.length && buf.readBigUInt64LE(off + 12) <= 16n) kind = Number(buf.readBigUInt64LE(off + 12));
+  else unknown_fields.push("snapshot_kind");
+  let hash: string | null = null;
+  let features: string[] = [];
+  if (secili >= 0) {
+    hash = buf.toString("latin1", off + 20, off + 52);
+    const son = buf.indexOf(0, off + 52);
+    features = buf.toString("latin1", off + 52, son < 0 || son > off + 1076 ? off + 52 : son).split(" ").filter(Boolean);
+  } else unknown_fields.push("version_hash");
+  let simulator: boolean | null = null;
+  if (features.length) simulator = features.includes("use_simulator");
+  else unknown_fields.push("simulator", "features");
+  return {
+    offset: off, unknown_fields,
+    baslik: { version: null, snapshot_kind: kind, snapshot_kind_name: kind === null ? null : SNAPSHOT_TURLERI[kind] ?? null, version_hash: hash, features, simulator },
+  };
 }
 export function flutterBuildIdentity(buf: Buffer, txt: string): ReaFlutterBuildIdentity {
   const artifacts = ["libapp.so", "app.dill", "flutter_assets"].filter((a) => txt.includes(a));
-  const unknown_fields: string[] = [];
-  let aot_header: ReaFlutterBuildIdentity["aot_header"] = null;
-  if (aotF5Mi(buf)) {
-    const a = aotAlanlari(buf);
-    aot_header = { version: a.version, simulator: a.simulator };
-    unknown_fields.push(...a.unknown_fields);
-  } else {
-    const pos = dartSnapshotSihirKonumu(buf);
-    if (pos >= 0) {
-      const a = dartSnapshotAlanlari(buf, pos);
-      aot_header = { version: a.version, simulator: a.simulator };
-      unknown_fields.push(...a.unknown_fields);
-    } else {
-      unknown_fields.push("aot_header");
-    }
-  }
-  return { artifacts, aot_header, unknown_fields };
+  const bulunan = dartSnapshotBul(buf);
+  return { artifacts, aot_header: bulunan?.baslik ?? null, unknown_fields: bulunan?.unknown_fields ?? ["aot_header"] };
 }
 export function reaplus_flutter_aot_header(yol: string): ReaFlutterAotHeader {
   const buf = hamOku(yol);
   if (!buf) return { ok: false, code: "capability_unsupported", reason: `dosya yok/okunamadı: ${yol}` };
-  if (aotF5Mi(buf)) {
-    const a = aotAlanlari(buf);
-    return {
-      ok: true, tool: "reaplus_flutter_aot_header",
-      summary: `dart aot f5 version=${a.version} simulator=${a.simulator}`,
-      details: {
-        magic: buf.subarray(0, 8).toString("hex"),
-        magic_kind: "dart_aot_f5",
-        version: a.version,
-        simulator: a.simulator,
-        unknown_fields: a.unknown_fields,
-      },
-    };
-  }
-  const pos = dartSnapshotSihirKonumu(buf);
-  if (pos >= 0) {
-    const a = dartSnapshotAlanlari(buf, pos);
-    return {
-      ok: true, tool: "reaplus_flutter_aot_header",
-      summary: `dart snapshot f5f5dcdc@${pos} kind=${a.version} simulator=${a.simulator}`,
-      details: {
-        magic: "f5f5dcdc",
-        magic_kind: "dart_snapshot_f5f5dcdc",
-        version: a.version,
-        simulator: a.simulator,
-        unknown_fields: a.unknown_fields,
-      },
-    };
-  }
-  return { ok: false, code: "capability_unsupported", reason: "Dart AOT sihri yok (f5f5dcdc / f5*8)" };
+  const b = dartSnapshotBul(buf);
+  if (!b) return { ok: false, code: "capability_unsupported", reason: "Dart snapshot sihri yok (f5f5dcdc)" };
+  return {
+    ok: true, tool: "reaplus_flutter_aot_header",
+    summary: `dart snapshot@${b.offset} kind=${b.baslik.snapshot_kind_name ?? b.baslik.snapshot_kind} hash=${b.baslik.version_hash} simulator=${b.baslik.simulator}`,
+    details: { magic: "f5f5dcdc", magic_kind: "dart_snapshot_f5f5dcdc", offset: b.offset, ...b.baslik, unknown_fields: b.unknown_fields },
+  };
 }
-

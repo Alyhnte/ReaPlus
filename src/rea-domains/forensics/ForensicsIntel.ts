@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { extractX509Names } from "../binary-intel/BinaryIntel.js";
+import { pkcs7Certificates } from "../mobile/pkcs7.js";
+import { ggufCoz } from "./gguf.js";
 
 export const FORENSICS_INTEL_TOOLS = [
   "reaplus_apk_signature",
@@ -218,16 +220,18 @@ export function reaplus_apk_signature(yol: string) {
     schemes.v1 = true;
     for (const entry of metaSig.slice(0, 4)) {
       const der = readZipEntryData(buf, entry);
-      if (der) {
-        const x509 = extractX509Names(der);
-        signers.push({
-          scheme: "v1",
-          sha256: createHash("sha256").update(der).digest("hex"),
-          common_names: x509.common_names,
-          organizations: x509.organizations,
-          source: entry.name,
-        });
-      }
+      if (!der) { anomalies.push(`v1 signature block unreadable: ${entry.name}`); continue; }
+      // Parmak izi PKCS#7 dosyasının değil, içindeki imzacı sertifikasının özetidir.
+      const cert = pkcs7Certificates(der)[0];
+      if (!cert) anomalies.push(`v1 signature block has no X.509 certificate: ${entry.name}`);
+      const x509 = extractX509Names(cert ?? der);
+      signers.push({
+        scheme: "v1",
+        sha256: cert ? createHash("sha256").update(cert).digest("hex") : null,
+        common_names: x509.common_names,
+        organizations: x509.organizations,
+        source: entry.name,
+      });
     }
   }
 
@@ -280,16 +284,20 @@ export function reaplus_apk_signature(yol: string) {
     anomalies.push("APK uses v1 (JAR) signing only; vulnerable to Janus on older Android if unhardened");
   }
 
+  const certificates = [...new Set(signers.map((x) => x.sha256).filter((x): x is string => x !== null))];
   return {
     ok: true as const,
     tool: "reaplus_apk_signature" as const,
-    summary: `APK signatures=${activeSchemes.length ? activeSchemes.join("+") : "unsigned"} signers=${signers.length} anomalies=${anomalies.length}`,
+    summary: `APK signatures=${activeSchemes.length ? activeSchemes.join("+") : "unsigned"} certificates=${certificates.length} anomalies=${anomalies.length}`,
     details: {
       signed: activeSchemes.length > 0,
       schemes,
       active_schemes: activeSchemes,
       signing_block_ids: blockIds,
       signers,
+      certificate_sha256: certificates,
+      // Yalnız yapı okunur: imza ve özet zinciri kriptografik olarak DOĞRULANMAZ.
+      cryptographically_verified: false,
       anomalies,
       unaccounted_zip_bytes: unaccountedZipBytes,
       entry_count: zip.entries.length,
@@ -451,24 +459,7 @@ export function reaplus_model_inspect(yol: string) {
     const version = buf.readUInt32LE(4);
     const tensorCount = Number(buf.readBigUInt64LE(8));
     const kvCount = Number(buf.readBigUInt64LE(16));
-    const kvKeys: string[] = [];
-    let pos = 24;
-    for (let k = 0; k < Math.min(kvCount, 32) && pos + 12 <= buf.length; k++) {
-      const kLen = Number(buf.readBigUInt64LE(pos)); pos += 8;
-      if (kLen <= 0 || kLen > 256 || pos + kLen + 4 > buf.length) break;
-      const key = buf.subarray(pos, pos + kLen).toString("utf8"); pos += kLen;
-      const vType = buf.readUInt32LE(pos); pos += 4;
-      kvKeys.push(key);
-      // Advance over scalar or string value types
-      const scalarSizes: Record<number, number> = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
-      if (vType in scalarSizes) {
-        pos += scalarSizes[vType]!;
-      } else if (vType === 8 && pos + 8 <= buf.length) {
-        const sLen = Number(buf.readBigUInt64LE(pos)); pos += 8 + sLen;
-      } else {
-        break; // Stop walking after complex array type
-      }
-    }
+    const gguf = ggufCoz(buf, kvCount, tensorCount);
     return {
       ok: true as const,
       tool: "reaplus_model_inspect" as const,
@@ -478,7 +469,7 @@ export function reaplus_model_inspect(yol: string) {
         version,
         tensor_count: tensorCount,
         kv_count: kvCount,
-        metadata_keys: kvKeys,
+        ...gguf,
         risk: "clean" as const,
         findings: [] as string[],
         truncated,

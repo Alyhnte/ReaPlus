@@ -2,6 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { withZip } from "../mobile/zip.js";
 
 // Facade prefix kuralı: reaplus_ öneki zorunlu.
 export const APKTOOL_TOOLS = [
@@ -109,7 +110,7 @@ export function reaplus_apktool_info() {
   const { cikti } = apktoolKos(["version"], 60_000);
   const surum = cikti.split("\n").map((s) => s.trim()).find((s) => s.length > 0) ?? "";
   const gozlem = apktoolSurumGozlem(surum);
-  return { ok: true as const, arac: "reaplus_apktool_info", surum, ...(gozlem ? { surumGozlem: gozlem } : {}) };
+  return { ok: true as const, arac: "reaplus_apktool_info", surum, aapt2: aapt2Surum(), ...(gozlem ? { surumGozlem: gozlem } : {}) };
 }
 
 // aapt2 yolu: REA_AAPT2_BIN önce (varsa ve mevcutsa), PATH sonra (dinamik env okuma).
@@ -159,15 +160,40 @@ export function reaplus_apktool_build(projeDir: string, ciktiApk: string) {
   return { ok: true as const, arac: "reaplus_apktool_build", proje: projeDir, ciktiApk };
 }
 
-// Framework APK kur: `apktool if <apkYolu>` (cihaz gerekmez, yalnız launcher + APK).
-export function reaplus_apktool_framework(apkYolu: string) {
+// resources.arsc içindeki ilk paket kimliği (framework 0x01, uygulama 0x7f).
+export function arscPaketKimligi(apkYolu: string): number | null {
+  try {
+    return withZip(apkYolu, (z) => {
+      const e = z.entries.find((x) => x.name === "resources.arsc");
+      if (!e) return null;
+      const b = z.read(e);
+      for (let p = b.length >= 12 ? b.readUInt16LE(2) : b.length; p + 12 <= b.length;) {
+        const size = b.readUInt32LE(p + 4);
+        if (size < 8) break;
+        if (b.readUInt16LE(p) === 0x0200) return b.readUInt32LE(p + 8);
+        p += size;
+      }
+      return null;
+    });
+  } catch {
+    return null;
+  }
+}
+
+// Framework APK kur: `apktool if <apk> [-p <dizin>]` (cihaz gerekmez). `-p` verilmezse
+// kullanıcı genelindeki dizine yazılır; orada yalnız gerçek framework paketi kabul edilir.
+export function reaplus_apktool_framework(apkYolu: string, frameDir?: string) {
   if (!apkYolu) return { ok: false as const, code: "capability_unsupported", neden: "APK yolu boş" };
   const engel = kapi();
   if (engel) return engel;
   if (!existsSync(apkYolu)) return { ok: false as const, code: "capability_unsupported", neden: `APK yok: ${apkYolu}` };
-  const { durum, cikti } = apktoolKos(["if", apkYolu]);
+  const kimlik = arscPaketKimligi(apkYolu);
+  if (!frameDir && (kimlik === null || kimlik === 0x7f)) {
+    return { ok: false as const, code: "capability_unsupported", neden: `framework APK değil (paket kimliği ${kimlik === null ? "okunamadı" : "0x7f, uygulama"}); kullanıcı genelindeki framework dizinine kurulmaz. Yalıtılmış kurulum için frame_dir verin` };
+  }
+  const { durum, cikti } = apktoolKos(["if", apkYolu, ...(frameDir ? ["-p", frameDir] : [])]);
   if (durum !== 0) throw new Error(`apktool install-framework başarısız (kod=${durum}): ${cikti.trim().slice(-500)}`);
-  return { ok: true as const, arac: "reaplus_apktool_framework", apk: apkYolu };
+  return { ok: true as const, arac: "reaplus_apktool_framework", apk: apkYolu, ...(kimlik !== null ? { paket_kimligi: kimlik } : {}), ...(frameDir ? { frame_dir: frameDir } : {}) };
 }
 
 // Yetenek bilgisi: apktool + aapt2 gerçek sürümleri (ikisi de gerçekten çalıştırılır).

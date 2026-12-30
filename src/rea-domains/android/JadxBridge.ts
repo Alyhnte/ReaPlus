@@ -1,9 +1,10 @@
 // Jadx köprüsü: headless decompile (throw etmez; her başarısızlık ok:false döner).
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { spawn, spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { accessSync, constants as fsSabitleri, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { getCacheSlot, markCacheReady, touchCacheHit } from "../re-workbench/ProjectCache.js";
+import { outlineJava, type JavaMethod } from "./javaOutline.js";
 
 // Katalog/facade ile uyumlu araç adları (reaplus_ prefix zorunlu).
 // Not: yeni WP-32-D araçları (reaplus_jadx_class_view / reaplus_jadx_method_view /
@@ -131,9 +132,8 @@ function hataliSinifSayisi(stdout: string, stderr: string): number | undefined {
 
 const CMD_GUVENSIZ = /[&|^%<>!"\r\n\0]/;
 
-// Ortak koşucu: asla throw etmez. spawnSync error/status/timeout ok:false
-// nedenine çevrilir; neden, stderr kuyruğunu (son 500 karakter) taşır.
-function jadxKos(args: string[], sureMs = 300_000): JadxKosSonuc {
+// Ortak hazırlık: komut keşfi + cmd.exe güvenlik kapısı.
+function jadxHazirla(args: string[]): { cmd: JadxCommand; tumArg: string[] } | JadxKosSonuc {
   const cmd = resolveJadxCommand();
   if (!cmd) {
     return {
@@ -151,18 +151,11 @@ function jadxKos(args: string[], sureMs = 300_000): JadxKosSonuc {
       }
     }
   }
-  let r: SpawnSyncReturns<string>;
-  try {
-    r = spawnSync(cmd.komut, tumArg, {
-      encoding: "utf8",
-      timeout: sureMs,
-      maxBuffer: 16 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true,
-    });
-  } catch (e) {
-    return { ok: false, neden: `jadx başlatılamadı (${cmd.kaynak}): ${e instanceof Error ? e.message : String(e)}`, stdout: "", stderr: "" };
-  }
+  return { cmd, tumArg };
+}
+
+// Süreç sonucunu JadxKosSonuc'a çevirir (senkron ve asenkron koşucu ortak kullanır).
+function jadxDegerlendir(cmd: JadxCommand, sureMs: number, r: { status: number | null; stdout?: unknown; stderr?: unknown; error?: Error }): JadxKosSonuc {
   const stdout = typeof r.stdout === "string" ? r.stdout : "";
   const stderr = typeof r.stderr === "string" ? r.stderr : "";
   const kuyruk = (stderr.trim() || stdout.trim()).slice(-500);
@@ -183,6 +176,63 @@ function jadxKos(args: string[], sureMs = 300_000): JadxKosSonuc {
     return { ok: false, neden: `jadx başarısız (kod=${r.status ?? "?"})${kuyruk ? `: ${kuyruk}` : ""}`, stdout, stderr };
   }
   return { ok: true, stdout, stderr };
+}
+
+// Ortak koşucu: asla throw etmez. spawnSync error/status/timeout ok:false
+// nedenine çevrilir; neden, stderr kuyruğunu (son 500 karakter) taşır.
+function jadxKos(args: string[], sureMs = 300_000): JadxKosSonuc {
+  const h = jadxHazirla(args);
+  if (!("cmd" in h)) return h;
+  let r: SpawnSyncReturns<string>;
+  try {
+    r = spawnSync(h.cmd.komut, h.tumArg, {
+      encoding: "utf8",
+      timeout: sureMs,
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    });
+  } catch (e) {
+    return { ok: false, neden: `jadx başlatılamadı (${h.cmd.kaynak}): ${e instanceof Error ? e.message : String(e)}`, stdout: "", stderr: "" };
+  }
+  return jadxDegerlendir(h.cmd, sureMs, r);
+}
+
+// Olay döngüsünü kilitlemeyen koşucu: uzun tam decompile sırasında sunucu yanıt vermeye
+// devam eder; iptal/zaman aşımında yalnız bu çağrının başlattığı süreç ağacı öldürülür.
+function jadxKosAsync(args: string[], sureMs: number, signal?: AbortSignal): Promise<JadxKosSonuc> {
+  const h = jadxHazirla(args);
+  if (!("cmd" in h)) return Promise.resolve(h);
+  return new Promise((coz) => {
+    const kuyruk = { stdout: "", stderr: "" };
+    let hata: Error | undefined;
+    let bitti = false;
+    const cocuk = spawn(h.cmd.komut, h.tumArg, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" });
+    const oldur = (kod: string, mesaj: string) => {
+      hata = Object.assign(new Error(mesaj), { code: kod });
+      if (cocuk.pid === undefined) return;
+      try {
+        if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(cocuk.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+        else process.kill(-cocuk.pid, "SIGKILL");
+      } catch { /* süreç zaten bitmiş */ }
+    };
+    const zaman = setTimeout(() => oldur("ETIMEDOUT", "timeout"), sureMs);
+    const iptal = () => oldur("ABORTED", "iptal edildi");
+    signal?.addEventListener("abort", iptal, { once: true });
+    const biriktir = (ad: "stdout" | "stderr") => (d: Buffer) => { kuyruk[ad] = (kuyruk[ad] + d.toString("utf8")).slice(-64 * 1024); };
+    cocuk.stdout?.on("data", biriktir("stdout"));
+    cocuk.stderr?.on("data", biriktir("stderr"));
+    const bitir = (status: number | null) => {
+      if (bitti) return;
+      bitti = true;
+      clearTimeout(zaman);
+      signal?.removeEventListener("abort", iptal);
+      coz(jadxDegerlendir(h.cmd, sureMs, { status, ...kuyruk, ...(hata ? { error: hata } : {}) }));
+    };
+    cocuk.on("error", (e) => { hata = e; bitir(null); });
+    cocuk.on("close", bitir);
+    if (signal?.aborted) iptal();
+  });
 }
 
 // ------------------------------------------------------------ saf yardımcılar
@@ -310,7 +360,14 @@ export function reaplus_jadx_manifest(apkYolu: string) {
 }
 
 // Sınıf listesi: kalıcı SHA-256 önbelleği açıksa ikinci çağrıda diskten milisaniyelerde döner.
-export function reaplus_jadx_classes(apkYolu: string, limit = 200) {
+function sinifSayfasi(siniflar: string[], offset: number, limit: number) {
+  const next = offset + limit < siniflar.length ? offset + limit : null;
+  return { toplam_sinif: siniflar.length, siniflar: siniflar.slice(offset, offset + limit), offset, limit, next_offset: next, truncated: next !== null };
+}
+
+export function reaplus_jadx_classes(apkYolu: string, limit = 200, offset = 0, filtre?: string) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 5000 || !Number.isInteger(offset) || offset < 0) return hata("geçersiz offset/limit (limit 1..5000)");
+  const sec = (hepsi: string[]) => sinifSayfasi(filtre ? hepsi.filter((s) => s.toLowerCase().includes(filtre.toLowerCase())) : hepsi, offset, limit);
   if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
   const cmd = resolveJadxCommand();
   const cacheExtra = `sources:${cmd ? `${cmd.komut}:${cmd.onEkArgs.join(" ")}` : "none"}`;
@@ -319,7 +376,7 @@ export function reaplus_jadx_classes(apkYolu: string, limit = 200) {
     const cachedClasses = collectClassFqcns(slot.dir);
     if (cachedClasses.length > 0) {
       touchCacheHit(slot);
-      return { ok: true as const, arac: "reaplus_jadx_classes", toplam_sinif: cachedClasses.length, siniflar: cachedClasses.slice(0, limit), cache_hit: true };
+      return { ok: true as const, arac: "reaplus_jadx_classes", ...sec(cachedClasses), cache_hit: true };
     }
   }
   let hedefDir: string;
@@ -336,7 +393,7 @@ export function reaplus_jadx_classes(apkYolu: string, limit = 200) {
     const siniflar = collectClassFqcns(hedefDir);
     if (siniflar.length === 0) return hata(`jadx çıktısında hiç .java üretilmedi (günlük: ${kosKuyrugu(kos)})`);
     if (slot.enabled) markCacheReady(slot, apkYolu, { extraKey: cacheExtra });
-    return { ok: true as const, arac: "reaplus_jadx_classes", toplam_sinif: siniflar.length, siniflar: siniflar.slice(0, limit), ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
+    return { ok: true as const, arac: "reaplus_jadx_classes", ...sec(siniflar), ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
   } finally {
     if (geciciMi) geciciTemizle(hedefDir);
   }
@@ -381,63 +438,102 @@ export function reaplus_jadx_decompile(apkYolu: string, sinif: string, ciktiDir:
   return { ok: true as const, arac: "reaplus_jadx_decompile", sinif, ciktiDir, dosya: hedefDosya, bayt: boyut, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
 }
 
-// Method imza deseni: erişim belirteçli bildirim satırları.
-const METHOD_DESENI = /(public|private|protected) .*\(.*\)/;
-
 // Tüm APK decompile: koşu öncesi mevcut .java kümesi snapshot'lanır; yalnız bu
 // koşuda YENİ üretilen dosyalar sayılır, yeni dosya yoksa başarı sayılmaz.
-export function reaplus_jadx_full(apkYolu: string, ciktiDir: string) {
-  if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
-  const onceki = new Set(existsSync(ciktiDir) ? javaDosyalari(ciktiDir) : []);
-  const kos = jadxKos(["-d", ciktiDir, apkYolu], 600_000);
+function fullSonuc(ciktiDir: string, onceki: Set<string>, kos: JadxKosSonuc) {
   if (!kos.ok) return hata(kos.neden ?? "jadx çalışmadı");
   const yeni = javaDosyalari(ciktiDir).filter((d) => !onceki.has(d));
   if (yeni.length === 0) return hata(`jadx yeni .java üretmedi (önceden mevcut ${onceki.size} dosya sayılmadı; günlük: ${kosKuyrugu(kos)})`);
   return { ok: true as const, arac: "reaplus_jadx_full", ciktiDir, java_dosya_sayisi: yeni.length, ...(kos.hataliSinif !== undefined ? { hatali_sinif: kos.hataliSinif } : {}) };
 }
 
-// Çıktı dizinindeki method imzaları (jadx gerektirmez, salt dosya tarama).
-export function reaplus_jadx_methods(ciktiDir: string, sinifFiltre?: string, limit = 200) {
+export function reaplus_jadx_full(apkYolu: string, ciktiDir: string) {
+  if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
+  const onceki = new Set(existsSync(ciktiDir) ? javaDosyalari(ciktiDir) : []);
+  return fullSonuc(ciktiDir, onceki, jadxKos(["-d", ciktiDir, apkYolu], 600_000));
+}
+
+// Sunucunun kullandığı varyant: jadx çalışırken olay döngüsü serbest kalır.
+export async function reaplus_jadx_full_async(apkYolu: string, ciktiDir: string, signal?: AbortSignal) {
+  if (!existsSync(apkYolu)) return hata(`APK yok: ${apkYolu}`);
+  const onceki = new Set(existsSync(ciktiDir) ? javaDosyalari(ciktiDir) : []);
+  return fullSonuc(ciktiDir, onceki, await jadxKosAsync(["-d", ciktiDir, apkYolu], 600_000, signal));
+}
+
+function sayfaGecerli(offset: number, limit: number, maks: number): boolean {
+  return Number.isInteger(offset) && offset >= 0 && Number.isInteger(limit) && limit >= 1 && limit <= maks;
+}
+
+// Çıktı dizinindeki method bildirimleri (jadx gerektirmez, salt dosya tarama).
+export function reaplus_jadx_methods(ciktiDir: string, sinifFiltre?: string, limit = 200, offset = 0) {
+  if (!sayfaGecerli(offset, limit, 5000)) return hata("geçersiz offset/limit (limit 1..5000)");
   if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
-  const methodlar: { sinif: string; method: string }[] = [];
-  for (const dosya of javaDosyalari(ciktiDir)) {
+  const methodlar: { sinif: string; method: string; satir: number }[] = [];
+  let toplam = 0;
+  for (const dosya of javaDosyalari(ciktiDir).sort()) {
     const sinif = dosya.split(/[\\/]/).pop()?.replace(/\.java$/, "") ?? dosya;
     if (sinifFiltre && !sinif.includes(sinifFiltre) && !dosya.includes(sinifFiltre)) continue;
-    for (const satir of readFileSync(dosya, "utf8").split("\n")) {
-      if (METHOD_DESENI.test(satir)) {
-        methodlar.push({ sinif, method: satir.trim() });
-        if (methodlar.length >= limit) return { ok: true as const, arac: "reaplus_jadx_methods", methodlar };
-      }
+    for (const m of outlineJava(readFileSync(dosya, "utf8")).methods) {
+      if (toplam >= offset && methodlar.length < limit) methodlar.push({ sinif, method: m.signature, satir: m.line });
+      toplam++;
     }
   }
-  return { ok: true as const, arac: "reaplus_jadx_methods", methodlar };
+  const next = offset + limit < toplam ? offset + limit : null;
+  return { ok: true as const, arac: "reaplus_jadx_methods", methodlar, toplam, offset, limit, next_offset: next, truncated: next !== null };
 }
 
-// Terim geçen satırlar: ajanın xref takibi için (dosya:satır:metin).
-export function reaplus_jadx_xrefs(ciktiDir: string, terim: string, limit = 100) {
+const XREF_TARAMA_TAVANI = 20_000;
+
+// Terim geçen satırlar (düz metin araması, gerçek çağrı grafiği değildir).
+export function reaplus_jadx_xrefs(ciktiDir: string, terim: string, limit = 100, offset = 0) {
   if (!terim) return hata("Arama terimi boş");
+  if (!sayfaGecerli(offset, limit, 2000)) return hata("geçersiz offset/limit (limit 1..2000)");
   if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
   const kayitlar: { dosya: string; satir: number; metin: string }[] = [];
-  for (const dosya of javaDosyalari(ciktiDir)) {
+  let toplam = 0;
+  for (const dosya of javaDosyalari(ciktiDir).sort()) {
     const satirlar = readFileSync(dosya, "utf8").split("\n");
-    for (let i = 0; i < satirlar.length; i++) {
+    for (let i = 0; i < satirlar.length && toplam < XREF_TARAMA_TAVANI; i++) {
       const metin = (satirlar[i] ?? "").trim();
-      if (metin.includes(terim)) {
-        kayitlar.push({ dosya, satir: i + 1, metin });
-        if (kayitlar.length >= limit) return { ok: true as const, arac: "reaplus_jadx_xrefs", kayitlar };
-      }
+      if (!metin.includes(terim)) continue;
+      if (toplam >= offset && kayitlar.length < limit) kayitlar.push({ dosya, satir: i + 1, metin });
+      toplam++;
     }
   }
-  return { ok: true as const, arac: "reaplus_jadx_xrefs", kayitlar };
+  const next = offset + limit < toplam ? offset + limit : null;
+  return { ok: true as const, arac: "reaplus_jadx_xrefs", kayitlar, toplam, offset, limit, next_offset: next, truncated: next !== null || toplam >= XREF_TARAMA_TAVANI };
 }
 
-// Sınıfın .java dosyasını bul, ilk 400 satırını döndür (ajan okusun diye).
-export function reaplus_jadx_read(ciktiDir: string, sinif: string) {
+// Sınıfın .java dosyasından bir pencere döndürür (varsayılan ilk 400 satır).
+export function reaplus_jadx_read(ciktiDir: string, sinif: string, offset = 0, limit = 400) {
+  if (!sayfaGecerli(offset, limit, 2000)) return hata("geçersiz offset/limit (limit 1..2000)");
   if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
-  const hedef = javaDosyalari(ciktiDir).find((d) => d.endsWith(`${sinif}.java`) || d.includes(sinif));
-  if (!hedef) return hata(`Sınıf bulunamadı: ${sinif}`);
-  const satirlar = readFileSync(hedef, "utf8").split("\n");
-  return { ok: true as const, arac: "reaplus_jadx_read", dosya: hedef, toplam_satir: satirlar.length, satirlar: satirlar.slice(0, 400) };
+  const bul = sinifBul(ciktiDir, sinif);
+  if (bul.dosya === null) return hata(bul.neden);
+  const satirlar = readFileSync(bul.dosya, "utf8").split("\n");
+  const next = offset + limit < satirlar.length ? offset + limit : null;
+  return { ok: true as const, arac: "reaplus_jadx_read", dosya: bul.dosya, toplam_satir: satirlar.length, satirlar: satirlar.slice(offset, offset + limit), offset, next_offset: next };
+}
+
+// Sınıf adını dosyaya çevirir: önce tam FQCN, sonra tam dosya adı. Parça eşleşmesi yok
+// ("Activity" MainActivity'yi döndürmez); iç sınıf dış sınıfın dosyasında aranır.
+function sinifBul(ciktiDir: string, sinif: string): { dosya: string; ic: string | null } | { dosya: null; neden: string } {
+  const sources = join(ciktiDir, "sources");
+  const kok = existsSync(sources) ? sources : ciktiDir;
+  const dosyalar = javaDosyalari(kok).sort();
+  const fqcn = (d: string) => fqcnFromRelativeJavaPath(relative(kok, d));
+  const parcalar = sinif.replace(/\.java$/, "").split(/[./$]/).filter(Boolean);
+  for (let kes = parcalar.length; kes >= 1; kes--) {
+    const ad = parcalar.slice(0, kes).join(".");
+    const ic = kes < parcalar.length ? parcalar.slice(kes - 1).join(".") : null;
+    const tam = dosyalar.filter((d) => fqcn(d) === ad);
+    const adaylar = tam.length ? tam : dosyalar.filter((d) => fqcn(d).endsWith(`.${ad}`));
+    if (adaylar.length === 1) return { dosya: adaylar[0] as string, ic };
+    if (adaylar.length > 1) {
+      return { dosya: null, neden: `Sınıf adı belirsiz: ${sinif}; tam adı verin (${adaylar.slice(0, 8).map(fqcn).join(", ")})` };
+    }
+  }
+  return { dosya: null, neden: `Sınıf bulunamadı: ${sinif}` };
 }
 
 // ------------------------------------------------------- WP-32-D görünümler --
@@ -454,87 +550,57 @@ function gorunumSayfa<T>(rows: T[], sec: GorunumSec) {
   };
 }
 
-function sinifDosyasi(ciktiDir: string, sinif: string): string | null {
-  if (!existsSync(ciktiDir)) return null;
-  const sources = join(ciktiDir, "sources");
-  const kok = existsSync(sources) ? sources : ciktiDir;
-  return javaDosyalari(kok).find((d) =>
-    d.endsWith(`${sinif}.java`) || fqcnFromRelativeJavaPath(relative(kok, d)) === sinif) ?? null;
-}
-
-const ALAN_DESENI = /^\s*(?:@\w+(?:\([^)]*\))?\s*)*(?:public|private|protected|static|final|transient|volatile|synchronized|native|abstract|strictfp|default)\s+(?:[\w$<>\[\],.?]+\s+)+[\w$]+\s*(?:=.*)?;\s*$/;
-
-type MetodGorunum = {
-  ad: string; imza: string; satir: number; baslangicSatir: number | null;
-  bitisSatir: number | null; govde: { no: number; metin: string }[]; not?: string;
-};
-
-function metodlariCoz(satirlar: string[]): MetodGorunum[] {
-  const out: MetodGorunum[] = [];
-  for (let i = 0; i < satirlar.length; i++) {
-    const satir = satirlar[i] ?? "";
-    if (!METHOD_DESENI.test(satir)) continue;
-    const ad = /\b([A-Za-z_$][\w$]*)\s*\(/.exec(satir)?.[1];
-    if (!ad) continue;
-    const imza = satir.trim().replace(/\s*\{\s*$/, "");
-    let ac: { satir: number; kolon: number } | null = null;
-    let kap: { satir: number; kolon: number } | null = null;
-    let derinlik = 0;
-    for (let j = i; j < satirlar.length && !kap; j++) {
-      const sat = satirlar[j] ?? "";
-      for (let k = 0; k < sat.length; k++) {
-        const c = sat[k];
-        if (c === "{") { if (!ac) ac = { satir: j, kolon: k }; derinlik++; }
-        else if (c === "}") {
-          derinlik--;
-          if (derinlik === 0 && ac) { kap = { satir: j, kolon: k }; break; }
-        }
-      }
-    }
-    if (!ac || !kap || kap.satir <= ac.satir) {
-      out.push({ ad, imza, satir: i + 1, baslangicSatir: null, bitisSatir: null, govde: [], not: "gövde yok (soyut/yerel metod)" });
-      continue;
-    }
-    const govde = satirlar.slice(ac.satir + 1, kap.satir)
-      .map((s, ix) => ({ no: ac!.satir + 2 + ix, metin: s.trim() }))
-      .filter((x) => x.metin !== "");
-    out.push({ ad, imza, satir: i + 1, baslangicSatir: ac.satir + 1, bitisSatir: kap.satir + 1, govde });
-    i = kap.satir;
-  }
-  return out;
+// İstenen iç sınıfa ait üyeleri seçer; iç sınıf istenmediyse dosyanın tamamı.
+function uyeSec<T extends { className: string }>(uyeler: T[], ic: string | null): T[] {
+  return ic === null ? uyeler : uyeler.filter((u) => u.className === ic || u.className.endsWith(`.${ic}`));
 }
 
 export function reaplus_jadx_class_view(ciktiDir: string, sinif: string, sec: GorunumSec = {}) {
   if (!sinif) return hata("Sınıf adı boş");
-  const dosya = sinifDosyasi(ciktiDir, sinif);
-  if (!dosya) return hata(`Çıktı dizininde sınıf yok: ${sinif}`);
-  const sayfalar = { alanlar: gorunumSayfa([], sec), metodlar: gorunumSayfa([], sec) };
-  if (!sayfalar.alanlar || !sayfalar.metodlar) return hata("geçersiz offset/limit");
-  const satirlar = readFileSync(dosya, "utf8").split("\n");
-  const alanlar = satirlar.flatMap((s, ix) => ALAN_DESENI.test(s) ? [{ no: ix + 1, metin: s.trim() }] : []);
-  const metodlar = metodlariCoz(satirlar).map((m) => ({ ad: m.ad, imza: m.imza, satir: m.satir, govdeSatirlari: m.govde.length }));
+  if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
+  const bul = sinifBul(ciktiDir, sinif);
+  if (bul.dosya === null) return hata(bul.neden);
+  const dosya = bul.dosya;
+  if (!gorunumSayfa([], sec)) return hata("geçersiz offset/limit");
+  const ana = outlineJava(readFileSync(dosya, "utf8"));
+  const alanlar = uyeSec(ana.fields, bul.ic).map((f) => ({ no: f.line, metin: f.text, sinif: f.className }));
+  const metodlar = uyeSec(ana.methods, bul.ic).map((m) => ({ ad: m.name, imza: m.signature, satir: m.line, govdeSatirlari: m.body.length, sinif: m.className }));
+  const alanSayfa = gorunumSayfa(alanlar, sec)!;
+  const metodSayfa = gorunumSayfa(metodlar, sec)!;
   return {
     ok: true as const, tool: "reaplus_jadx_class_view", dosya, sinif,
     details: {
-      dosya, sinif, alanlar, metodlar,
+      dosya, sinif, alanlar: alanSayfa.items, metodlar: metodSayfa.items,
       // İngilizce takma adlar MCP tüketicileri için; Türkçe alanlar korunur.
-      fields: alanlar, methods: metodlar,
-      fields_page: gorunumSayfa(alanlar, sec), methods_page: gorunumSayfa(metodlar, sec),
+      fields: alanSayfa.items, methods: metodSayfa.items,
+      fields_page: alanSayfa, methods_page: metodSayfa,
     },
   };
 }
 
 export function reaplus_jadx_method_view(ciktiDir: string, sinif: string, yontem: string, sec: GorunumSec = {}) {
   if (!sinif || !yontem) return hata("Sınıf ve metod adı gerekli");
-  const dosya = sinifDosyasi(ciktiDir, sinif);
-  if (!dosya) return hata(`Çıktı dizininde sınıf yok: ${sinif}`);
-  const m = metodlariCoz(readFileSync(dosya, "utf8").split("\n")).find((x) => x.ad === yontem);
+  if (!existsSync(ciktiDir)) return hata(`Çıktı dizini yok: ${ciktiDir}`);
+  const bul = sinifBul(ciktiDir, sinif);
+  if (bul.dosya === null) return hata(bul.neden);
+  const dosya = bul.dosya;
+  const tumu = uyeSec(outlineJava(readFileSync(dosya, "utf8")).methods, bul.ic);
+  // Aşırı yüklemeler: ad yerine imza parçası ("foo(int") verilerek seçilebilir.
+  const adaylar: JavaMethod[] = yontem.includes("(")
+    ? tumu.filter((x) => x.signature.includes(yontem))
+    : tumu.filter((x) => x.name === yontem);
+  const m = adaylar.find((x) => x.bodyStart !== null) ?? adaylar[0];
   if (!m) return hata(`Metod bulunamadı: ${sinif}.${yontem}`);
-  const page = gorunumSayfa(m.govde, sec);
+  const page = gorunumSayfa(m.body, sec);
   if (!page) return hata("geçersiz offset/limit");
   return {
     ok: true as const, tool: "reaplus_jadx_method_view", dosya, sinif, yontem,
-    details: { dosya, sinif, ad: m.ad, imza: m.imza, satir: m.satir, govdeVarMi: m.govde.length > 0, ...(m.not ? { not: m.not } : {}), body: m.govde, page },
+    details: {
+      dosya, sinif, ad: m.name, imza: m.signature, satir: m.line, govdeVarMi: m.bodyStart !== null,
+      ...(m.note ? { not: m.note } : {}),
+      ...(adaylar.length > 1 ? { asiri_yuklemeler: adaylar.map((x) => x.signature) } : {}),
+      body: page.items, page,
+    },
   };
 }
 
@@ -542,7 +608,8 @@ export function reaplus_jadx_method_view(ciktiDir: string, sinif: string, yontem
 
 const JNI_TABLO = /\bJNINativeMethod\s+([A-Za-z_$][\w$]*)\s*\[\s*\]\s*=\s*\{([\s\S]*?)\};/g;
 const JNI_GIRIS = /\{\s*"([^"]+)"\s*,\s*"([^"]+)"(?:\s*,\s*[^}]*)?\}/g;
-const JNI_CAGRI = /\bRegisterNatives\s*\(\s*[^,]+,\s*[^,]+,\s*([A-Za-z_$][\w$]*)\s*,/g;
+// C (`(*env)->RegisterNatives(env, clazz, tablo, n)`) ve C++ (`env->RegisterNatives(clazz, tablo, n)`).
+const JNI_CAGRI = /\bRegisterNatives\s*\(\s*(?:[^,;()]+,\s*){1,2}([A-Za-z_$][\w$]*)\s*,\s*(?:\d|sizeof|[A-Za-z_(])/g;
 const JNI_SIMGE = /\b(Java_[A-Za-z0-9_$]+)\s*\(/g;
 const LOAD_STATIC = /System\.loadLibrary\s*\(\s*(["'])([^"']+)\1\s*\)/g;
 const LOAD_DINAMIK = /System\.loadLibrary\s*\(\s*([A-Za-z_$][\w$]*)\s*\)/g;

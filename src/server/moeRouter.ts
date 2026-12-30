@@ -2,7 +2,7 @@
 // Mixture-of-Experts (MoE-MCP) Gating Network for ReaPlus.
 // Mirrors Qwen-style Sparse MoE:
 //   - Shared Expert (always active in REA_TOOLSETS=moe): 8 core tools (~9 KB / ~2.2K tokens/turn)
-//   - 14 Domain Experts covering ALL 312 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
+//   - 14 Domain Experts covering ALL 320 ReaPlus capabilities (PE, ELF, Mach-O, Android APK/JADX,
 //     Android Device/ADB, Native Decompilers, .NET/IL2CPP, Firmware/Hardware, ML/Supply-Chain,
 //     Crash/Forensics, Web3/Game, Web/Electron/DB, Unpack/Malware, Live Debug/Session)
 //   - Top-K Gating (`reaplus_expert_gate`) returns ONLY the active expert tool schemas for the task,
@@ -59,7 +59,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     formats: ["macho"],
     tools: [
       "reaplus_macho_info", "reaplus_macho_loads", "reaplus_macho_function_starts", "reaplus_macho_objc",
-      "reaplus_macho_classdump", "reaplus_apple_plist", "reaplus_apple_bundle", "reaplus_pkg_inspect",
+      "reaplus_macho_classdump", "reaplus_apple_plist", "reaplus_apple_bundle", "reaplus_ipa_inspect", "reaplus_pkg_inspect",
       "reaplus_binary_hardening", "reaplus_toolchain_identify",
     ],
   },
@@ -71,6 +71,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     formats: ["apk", "dex"],
     tools: [
       "reaplus_android_axml_inspect", "reaplus_android_jni_map", "reaplus_apk_signature", "reaplus_apk_splits",
+      "reaplus_dex_search", "reaplus_android_manifest_audit", "reaplus_apk_diff", "reaplus_archive_extract",
       "reaplus_jadx_manifest", "reaplus_jadx_classes", "reaplus_jadx_full", "reaplus_jadx_decompile",
       "reaplus_jadx_xrefs", "reaplus_jadx_class_view", "reaplus_jadx_method_view", "reaplus_jadx_read",
       "reaplus_android_jni", "reaplus_apktool_decode", "reaplus_apktool_resources",
@@ -84,7 +85,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
     summary: "Connected ADB devices, installed packages, logcat, pull, screenshot, dynamic recipes.",
     keywords: ["adb", "device", "emulator", "logcat", "screencap", "install apk", "pull", "cihaz"],
     tools: [
-      "reaplus_adb_devices", "reaplus_adb_packages", "reaplus_adb_ls", "reaplus_adb_pull",
+      "reaplus_adb_devices", "reaplus_adb_packages", "reaplus_adb_app_info", "reaplus_adb_ls", "reaplus_adb_pull",
       "reaplus_adb_logcat", "reaplus_adb_screencap", "reaplus_adb_install",
       "reaplus_android_dinamik_recete", "reaplus_android_recete_dogrula",
     ],
@@ -174,7 +175,7 @@ export const MOE_EXPERTS: readonly ExpertPack[] = [
       "reaplus_js_deobfuscate", "reaplus_electron_fuses", "reaplus_electron_ipc", "reaplus_electron_window",
       "reaplus_js_bundle", "reaplus_js_sourcemap", "reaplus_js_require", "reaplus_js_export_shape",
       "reaplus_sqlite_snapshot", "reaplus_sqlite_query", "reaplus_pcap_streams_ja3", "reaplus_pcap_packets",
-      "reaplus_protobuf_wire_decode", "reaplus_protocol_infer", "reaplus_browser_har_import", "reaplus_browser_caps",
+      "reaplus_protobuf_wire_decode", "reaplus_protocol_infer", "reaplus_browser_har_import", "reaplus_browser_caps", "reaplus_asar_extract", "reaplus_har_endpoint_map",
     ],
   },
   {

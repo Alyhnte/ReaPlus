@@ -127,7 +127,7 @@ export function reaplus_android_dinamik_recete(girdi: ReceteGirdi = {}) {
     {
       id: "trace_baslat",
       baslik: "Trace baslat",
-      komut: `frida -U -f ${paket} -l trace.js --no-pause`,
+      komut: `frida -U -f ${paket} -l trace.js`,
       beklenen_cikti: `Spawned ${paket}`,
       dogrulama: `frida-ps -U | grep ${paket}  # beklenen: ${paket} satiri`,
       durum: !fridaVar || !adbVar ? "eksik" : "hazir",

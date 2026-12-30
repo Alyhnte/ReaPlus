@@ -12,6 +12,7 @@ import zlib from "node:zlib";
 import { decodeProtobufBuffer } from "./CoreReIntel.js";
 import { CIL_FE_OPS, CIL_OPS } from "../dotnet/CilOpkodlari.js";
 import { ecmaAc, ilGovdesi, tipVeYontemler, tokenAdi } from "../dotnet/Ecma335.js";
+import { CaptureParser, cerceveAyristir, tcpBirlestir, type CaptureFrame, type Segment } from "../behavior/PcapCore.js";
 
 export const DEEP_DOMAIN_TOOLS = [
   "reaplus_dotnet_cil_inspect",
@@ -322,6 +323,16 @@ export function reaplus_dotnet_cil_inspect(
 const VLQ_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const VLQ_MAP = new Map<string, number>(VLQ_CHARS.split("").map((c, i) => [c, i]));
 
+// Kaynak metninden taşan noktalama ve eşi olmayan kapanış ayraçları URL'ye ait değildir.
+function urlKirp(u: string): string {
+  for (;;) {
+    const son = u.at(-1)!;
+    const esi = son === ")" ? "(" : son === "]" ? "[" : "";
+    if (".,;:!?&=#(".includes(son) || (esi && u.split(son).length > u.split(esi).length)) u = u.slice(0, -1);
+    else return u;
+  }
+}
+
 export function decodeVlqMappings(mappings: string, sources: string[], names: string[], limit = 80) {
   const entries: Array<{ gen_line: number; gen_col: number; source?: string; orig_line?: number; orig_col?: number; name?: string }> = [];
   let srcIdx = 0, origLine = 0, origCol = 0, nameIdx = 0;
@@ -549,7 +560,7 @@ export function parseHermesBytecode(buf: Buffer, maxStrings = 300, maxFuncs = 15
   }
 
   const allText = extractedStrings.join("\n");
-  const recoveredUrls = [...new Set([...allText.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,180}/g)].map((m) => m[0]))].slice(0, 60);
+  const recoveredUrls = [...new Set([...allText.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&()*+,;=%-]{4,180}/g)].map((m) => urlKirp(m[0])))].slice(0, 60);
   const baasSignals: string[] = [];
   if (/supabase\.co|\/rest\/v1\/|createClient/i.test(allText)) baasSignals.push("supabase");
   if (/firebaseio\.com|firestore\.googleapis\.com|firebaseapp\.com/i.test(allText)) baasSignals.push("firebase");
@@ -710,12 +721,12 @@ export function reaplus_js_deobfuscate(inputPath: string, opts: { max_bytes?: nu
 
   // 5. Dynamic sinks & recovered URLs (credentials redacted)
   const dynamicSinks = [...new Set([...transformed.matchAll(/\b(eval|Function|atob|fromCharCode|child_process|execSync|spawn|WebAssembly\.instantiate)\b/g)].map((m) => m[1]!))];
-  const urls = [...new Set([...transformed.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]{4,160}/g)].map((m) => {
+  const urls = [...new Set([...transformed.matchAll(/https?:\/\/[A-Za-z0-9._~:/?#[\]@!$&()*+,;=%-]{4,160}/g)].map((bulgu) => urlKirp(bulgu[0])).map((ham) => {
     try {
-      const u = new URL(m[0]);
+      const u = new URL(ham);
       if (u.username || u.password) { u.username = ""; u.password = ""; return u.toString(); }
-      return m[0];
-    } catch { return m[0]; }
+      return ham;
+    } catch { return ham; }
   }))].slice(0, 50);
 
   // 6. Electron IPC channel graph (redact renderer URL credentials)
@@ -1154,133 +1165,54 @@ function parseDnsQueryName(udpPayload: Buffer): string | null {
   return labels.length >= 2 ? labels.join(".") : null;
 }
 
-function extractPacketsFromPcapOrPcapng(buf: Buffer, maxPackets: number): { format: "pcap" | "pcapng"; linkType: number; packets: Buffer[] } | null {
-  if (buf.length < 24) return null;
-  const magic = buf.readUInt32LE(0);
-
-  // Classic PCAP (LE or BE, micro or nano)
-  if (magic === 0xa1b2c3d4 || magic === 0xd4c3b2a1 || magic === 0xa1b23c4d || magic === 0x4d3cb2a1) {
-    const le = magic === 0xa1b2c3d4 || magic === 0xa1b23c4d;
-    const u32 = (o: number) => (le ? buf.readUInt32LE(o) : buf.readUInt32BE(o));
-    const linkType = u32(20);
-    const packets: Buffer[] = [];
-    let p = 24;
-    while (p + 16 <= buf.length && packets.length < maxPackets) {
-      const inclLen = u32(p + 8);
-      p += 16;
-      if (inclLen > 65535 || p + inclLen > buf.length) break;
-      packets.push(buf.subarray(p, p + inclLen));
-      p += inclLen;
-    }
-    return { format: "pcap", linkType, packets };
-  }
-
-  // PCAPNG Section Header Block (0x0A0D0D0A)
-  if (magic === 0x0a0d0d0a) {
-    let linkType = 1;
-    const packets: Buffer[] = [];
-    let p = 0;
-    while (p + 12 <= buf.length && packets.length < maxPackets) {
-      const blockType = buf.readUInt32LE(p);
-      const blockLen = buf.readUInt32LE(p + 4);
-      if (blockLen < 12 || p + blockLen > buf.length) break;
-      if (blockType === 0x00000001 && blockLen >= 20) {
-        linkType = buf.readUInt16LE(p + 8);
-      } else if (blockType === 0x00000006 && blockLen >= 32) {
-        // Enhanced Packet Block
-        const capLen = buf.readUInt32LE(p + 20);
-        if (28 + capLen <= blockLen) packets.push(buf.subarray(p + 28, p + 28 + capLen));
-      }
-      p += blockLen;
-    }
-    return { format: "pcapng", linkType, packets };
-  }
-  return null;
-}
-
 export function reaplus_pcap_streams_ja3(inputPath: string, opts: { max_packets?: number; max_streams?: number } = {}) {
   if (!inputPath || !fs.existsSync(inputPath)) return { ok: false as const, code: "invalid_target", reason: `File not found: ${inputPath}` };
   const buf = basOku(inputPath, 32 * 1024 * 1024);
-  const parsed = extractPacketsFromPcapOrPcapng(buf, Math.min(opts.max_packets ?? 5000, 20000));
-  if (!parsed) return { ok: false as const, code: "unsupported", reason: "Not a valid PCAP or PCAPNG capture file" };
+  const cozucu = new CaptureParser();
+  let kareler: CaptureFrame[];
+  try { kareler = cozucu.push(buf).slice(0, Math.min(opts.max_packets ?? 5000, 20000)); } catch { kareler = []; }
+  if (!cozucu.info) return { ok: false as const, code: "unsupported", reason: "Not a valid PCAP or PCAPNG capture file" };
+  const parsed = { format: cozucu.info.format, packets: kareler };
 
-  interface TcpSeg { seq: number; data: Buffer; }
-  const streams = new Map<string, { src: string; dst: string; segs: TcpSeg[] }>();
+  const streams = new Map<string, { src: string; dst: string; segs: Segment[]; syn?: number }>();
   const tlsFingerprints: Array<{ flow: string; sni: string | null; alpn: string[]; tls_version: string; ja3_hash: string; ja3_string: string }> = [];
   const dnsQueries = new Map<string, { domain: string; count: number; entropy: number; suspicious_dga_or_tunnel: boolean }>();
 
-  for (const pkt of parsed.packets) {
-    let ipOff = 0;
-    let ethType = 0x0800;
-    if (parsed.linkType === 1) {
-      if (pkt.length < 14) continue;
-      ethType = pkt.readUInt16BE(12);
-      ipOff = 14;
-      if (ethType === 0x8100 && pkt.length >= 18) { ethType = pkt.readUInt16BE(16); ipOff = 18; }
-    } else if (parsed.linkType === 113) {
-      if (pkt.length < 16) continue;
-      ethType = pkt.readUInt16BE(14);
-      ipOff = 16;
-    } else if (parsed.linkType === 101) {
-      ipOff = 0;
-      ethType = (pkt[0]! >> 4) === 6 ? 0x86dd : 0x0800;
-    }
-
-    if (ethType !== 0x0800 || ipOff + 20 > pkt.length) continue;
-    const ihl = (pkt[ipOff]! & 0x0f) * 4;
-    if (ihl < 20 || ipOff + ihl > pkt.length) continue;
-    const proto = pkt[ipOff + 9]!;
-    const srcIp = `${pkt[ipOff + 12]}.${pkt[ipOff + 13]}.${pkt[ipOff + 14]}.${pkt[ipOff + 15]}`;
-    const dstIp = `${pkt[ipOff + 16]}.${pkt[ipOff + 17]}.${pkt[ipOff + 18]}.${pkt[ipOff + 19]}`;
-    const l4Off = ipOff + ihl;
-
-    if (proto === 6 && l4Off + 20 <= pkt.length) {
-      // TCP
-      const sPort = pkt.readUInt16BE(l4Off);
-      const dPort = pkt.readUInt16BE(l4Off + 2);
-      const seq = pkt.readUInt32BE(l4Off + 4);
-      const dataOff = ((pkt[l4Off + 12]! >> 4) & 0x0f) * 4;
-      if (dataOff < 20 || l4Off + dataOff >= pkt.length) continue;
-      const payload = pkt.subarray(l4Off + dataOff);
-      if (payload.length === 0) continue;
-
-      const flowKey = `${srcIp}:${sPort}->${dstIp}:${dPort}`;
+  for (const kare of parsed.packets) {
+    const c = cerceveAyristir(kare.data, kare.linktype);
+    if (c.family === "TCP") {
+      const flowKey = `${c.srcIp}:${c.srcPort}->${c.dstIp}:${c.dstPort}`;
       let st = streams.get(flowKey);
-      if (!st) { st = { src: `${srcIp}:${sPort}`, dst: `${dstIp}:${dPort}`, segs: [] }; streams.set(flowKey, st); }
-      if (st.segs.length < 128) st.segs.push({ seq, data: payload });
-
-      const ja3 = parseTlsClientHelloJa3(payload);
-      if (ja3 && tlsFingerprints.length < 60) {
-        tlsFingerprints.push({
-          flow: flowKey,
-          sni: ja3.sni,
-          alpn: ja3.alpn,
-          tls_version: `0x${ja3.tls_version.toString(16)}`,
-          ja3_hash: ja3.ja3_hash,
-          ja3_string: ja3.ja3_string,
-        });
-      }
-    } else if (proto === 17 && l4Off + 8 <= pkt.length) {
-      // UDP
-      const sPort = pkt.readUInt16BE(l4Off);
-      const dPort = pkt.readUInt16BE(l4Off + 2);
-      if (dPort === 53 || sPort === 53) {
-        const domain = parseDnsQueryName(pkt.subarray(l4Off + 8));
-        if (domain) {
-          const prev = dnsQueries.get(domain);
-          if (prev) prev.count++;
-          else {
-            const leftLabel = domain.split(".")[0] ?? domain;
-            const ent = shannonEntropyStr(leftLabel);
-            dnsQueries.set(domain, {
-              domain,
-              count: 1,
-              entropy: ent,
-              suspicious_dga_or_tunnel: leftLabel.length >= 24 || (leftLabel.length >= 14 && ent >= 3.8),
-            });
-          }
+      if (!st) { st = { src: `${c.srcIp}:${c.srcPort}`, dst: `${c.dstIp}:${c.dstPort}`, segs: [] }; streams.set(flowKey, st); }
+      if ((c.flags ?? 0) & 0x02) st.syn = c.seq!;
+      if (c.payload.length && st.segs.length < 512) st.segs.push({ seq: c.seq!, data: c.payload });
+    } else if (c.family === "UDP" && (c.dstPort === 53 || c.srcPort === 53)) {
+      const domain = parseDnsQueryName(c.payload);
+      if (domain) {
+        const prev = dnsQueries.get(domain);
+        if (prev) prev.count++;
+        else {
+          const leftLabel = domain.split(".")[0] ?? domain;
+          const ent = shannonEntropyStr(leftLabel);
+          dnsQueries.set(domain, {
+            domain,
+            count: 1,
+            entropy: ent,
+            suspicious_dga_or_tunnel: leftLabel.length >= 24 || (leftLabel.length >= 14 && ent >= 3.8),
+          });
         }
       }
+    }
+  }
+
+  // JA3, birleştirilmiş akıştan okunur: bölünmüş ClientHello bulunur, yeniden iletim tekrar saymaz.
+  const birlesik = new Map([...streams].filter(([, st]) => st.segs.length).map(([flow, st]) => [flow, tcpBirlestir(st.segs, st.syn)]));
+  let retransmissions = 0;
+  for (const [flow, b] of birlesik) {
+    retransmissions += b.yenidenIletim;
+    const ja3 = parseTlsClientHelloJa3(b.veri);
+    if (ja3 && tlsFingerprints.length < 60) {
+      tlsFingerprints.push({ flow, sni: ja3.sni, alpn: ja3.alpn, tls_version: `0x${ja3.tls_version.toString(16)}`, ja3_hash: ja3.ja3_hash, ja3_string: ja3.ja3_string });
     }
   }
 
@@ -1296,9 +1228,8 @@ export function reaplus_pcap_streams_ja3(inputPath: string, opts: { max_packets?
     preview: string;
   }> = [];
 
-  for (const [flow, st] of [...streams.entries()].slice(0, maxStreams)) {
-    st.segs.sort((a, b) => a.seq - b.seq);
-    const merged = Buffer.concat(st.segs.map((s) => s.data)).subarray(0, 64 * 1024);
+  for (const [flow, b] of [...birlesik].slice(0, maxStreams)) {
+    const merged = b.veri.subarray(0, 64 * 1024);
     const ascii = merged.toString("latin1");
     let protoHint = "tcp_raw";
     let httpReq: string | undefined;
@@ -1344,7 +1275,8 @@ export function reaplus_pcap_streams_ja3(inputPath: string, opts: { max_packets?
     details: {
       capture_format: parsed.format,
       packet_count: parsed.packets.length,
-      tcp_stream_count: streams.size,
+      tcp_stream_count: birlesik.size,
+      retransmitted_segments: retransmissions,
       tcp_streams: reassembled,
       tls_ja3: tlsFingerprints,
       dns_queries: dnsList,

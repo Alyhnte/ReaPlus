@@ -1,7 +1,7 @@
 // conduit-surface.test.mjs: conduit 33 aracinin MCP sozlesmesinin gercek
 // protokol kaniti (InMemoryTransport). Kos: npm run build sonrasi
 // `node --test tests/conduit-surface.test.mjs`.
-// Kapsam: toplam 312 korunur; 33 conduit adinin tamami annotations tasir;
+// Kapsam: toplam 320 korunur; 33 conduit adinin tamami annotations tasir;
 // tehlikeli araclar readOnly degildir; outputSchema 33 conduit aracinin
 // tamaminda (dalga E/1: motor cevabi paylasilan arayuzde sabit olan 20 arac
 // eklendi); tools/call'da structuredContent == text JSON (basari + isError).
@@ -240,9 +240,9 @@ describe("conduit yuzeyi (gercek protokol, InMemoryTransport)", () => {
     await bag?.kapat();
   });
 
-  it("tools/list toplam 312 araci korur; conduit 33'un tamami vardir", () => {
-    assert.equal(araclar.length, 312, `beklenen 312, gelen ${araclar.length}`);
-    assert.equal(new Set(araclar.map((a) => a.name)).size, 312);
+  it("tools/list toplam 320 araci korur; conduit 33'un tamami vardir", () => {
+    assert.equal(araclar.length, 320, `beklenen 320, gelen ${araclar.length}`);
+    assert.equal(new Set(araclar.map((a) => a.name)).size, 320);
     assert.deepEqual(conduitAraclar.map((a) => a.name).sort(), BEKLENEN_33);
   });
 

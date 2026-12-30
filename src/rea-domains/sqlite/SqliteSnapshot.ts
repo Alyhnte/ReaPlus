@@ -8,7 +8,7 @@ export const SQLITE_SNAPSHOT_TOOLS = ["reaplus_sqlite_snapshot", "reaplus_sqlite
 
 type NodeSqliteModule = {
   DatabaseSync: new (path: string, options?: { readOnly?: boolean; open?: boolean }) => {
-    prepare(sql: string): { all(...args: unknown[]): Array<Record<string, unknown>>; get(...args: unknown[]): Record<string, unknown> | undefined };
+    prepare(sql: string): { setReadBigInts?(on: boolean): void; all(...args: unknown[]): Array<Record<string, unknown>>; get(...args: unknown[]): Record<string, unknown> | undefined };
     close(): void;
   };
 };
@@ -309,7 +309,7 @@ export function reaplus_sqlite_snapshot(yol: string) {
 }
 
 const READONLY_SQL_START = /^\s*(?:SELECT|WITH|EXPLAIN|PRAGMA)\b/i;
-const FORBIDDEN_SQL_TOKENS = /\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|VACUUM|REINDEX|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
+const FORBIDDEN_SQL_TOKENS = /\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE(?!\s*\()|ATTACH|DETACH|VACUUM|REINDEX|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 
 export function reaplus_sqlite_query(yol: string, sql: string, limit = 100) {
   if (!yol) return engel("yol boş");
@@ -318,11 +318,13 @@ export function reaplus_sqlite_query(yol: string, sql: string, limit = 100) {
   if (sql.length > 4096) return engel("SQL sorgusu çok uzun (maks 4096 karakter)");
   // Çoklu ifade (;) ve yazma komutları kesinlikle yasaktır.
   const cleaned = sql.trim().replace(/;\s*$/, "");
-  if (cleaned.includes(";")) return engel("yalnız tek SQL ifadesi desteklenir (noktalı virgül yasak)");
-  if (!READONLY_SQL_START.test(cleaned) || FORBIDDEN_SQL_TOKENS.test(cleaned)) {
+  // Anahtar sözcük denetimi dize, tırnaklı ad ve yorum içeriğine bakmaz.
+  const kod = cleaned.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?\*\//g, " _ ");
+  if (kod.includes(";")) return engel("yalnız tek SQL ifadesi desteklenir (noktalı virgül yasak)");
+  if (!READONLY_SQL_START.test(cleaned) || FORBIDDEN_SQL_TOKENS.test(kod)) {
     return engel("yalnız salt-okunur SELECT / WITH / EXPLAIN / PRAGMA sorgularına izin verilir");
   }
-  if (/^\s*PRAGMA\b/i.test(cleaned) && cleaned.includes("=")) {
+  if (/^\s*PRAGMA\b/i.test(cleaned) && kod.includes("=")) {
     return engel("PRAGMA yazma (atama) yasaktır");
   }
   const sqlite = loadNodeSqlite();
@@ -333,6 +335,7 @@ export function reaplus_sqlite_query(yol: string, sql: string, limit = 100) {
   try {
     db = new sqlite.DatabaseSync(yol, { readOnly: true });
     const stmt = db.prepare(cleaned);
+    stmt.setReadBigInts?.(true); // 2^53 üstü tamsayılar hata vermesin
     // iterate() yoksa (eski Node 22) all() ile aynı davranış.
     const rawRows: Iterable<object> = "iterate" in stmt ? (stmt as unknown as { iterate(): Iterable<object> }).iterate() : (stmt as unknown as { all(): object[] }).all();
     const rows: Array<Record<string, unknown>> = [];
@@ -345,7 +348,7 @@ export function reaplus_sqlite_query(yol: string, sql: string, limit = 100) {
       if (rows.length >= maxRows) { truncated = true; continue; }
       const safeRow: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(r)) {
-        safeRow[k] = v instanceof Uint8Array ? Buffer.from(v).toString("hex") : typeof v === "bigint" ? v.toString() : v;
+        safeRow[k] = v instanceof Uint8Array ? Buffer.from(v).toString("hex") : typeof v === "bigint" ? (Number.isSafeInteger(Number(v)) ? Number(v) : v.toString()) : v;
       }
       const rowBytes = Buffer.byteLength(JSON.stringify(safeRow), "utf8") + 1;
       if (bytes + rowBytes > MAX_BYTES && rows.length > 0) { truncated = true; continue; }
@@ -398,12 +401,17 @@ export function reaplus_sqlite_diff(yolA: string, yolB: string, maxRowsPerTable 
       const pkCols = cols.filter((c) => c.pk).map((c) => c.name);
       const keyCols = pkCols.length > 0 ? pkCols : cols.slice(0, 2).map((c) => c.name);
       const makeKey = (row: Record<string, unknown>, idx: number) =>
-        keyCols.length > 0 ? keyCols.map((k) => JSON.stringify(row[k] ?? null)).join("\u001f") : String(idx);
+        keyCols.length > 0 ? keyCols.map((k) => JSON.stringify(row[k] ?? null, (_, v) => (typeof v === "bigint" ? v.toString() : v))).join("\u001f") : String(idx);
       const serializeRow = (row: Record<string, unknown>) =>
         JSON.stringify(row, (_, v) => (v instanceof Uint8Array ? Buffer.from(v).toString("hex") : typeof v === "bigint" ? v.toString() : v));
 
-      const rowsA = dbA.prepare(`SELECT * FROM ${q} LIMIT ${lim}`).all();
-      const rowsB = dbB.prepare(`SELECT * FROM ${q} LIMIT ${lim}`).all();
+      const tumu = (db: InstanceType<NodeSqliteModule["DatabaseSync"]>) => {
+        const st = db.prepare(`SELECT * FROM ${q} LIMIT ${lim}`);
+        st.setReadBigInts?.(true);
+        return st.all();
+      };
+      const rowsA = tumu(dbA);
+      const rowsB = tumu(dbB);
       const mapA = new Map<string, string>();
       for (let i = 0; i < rowsA.length; i++) mapA.set(makeKey(rowsA[i]!, i), serializeRow(rowsA[i]!));
 

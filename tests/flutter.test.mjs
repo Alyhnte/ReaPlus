@@ -17,8 +17,10 @@ before(() => {
   BOZUK = join(DIR, "bozuk.so");
   // Sahte ELF: sihir + snapshot sembolleri + engine rev + GNU notu.
   const bas = Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01, 0x00]);
-  const govde = Buffer.from("kDartVmSnapshotData kDartIsolateSnapshotData flutter/abc1234def libflutter.so libapp.so build-id GNU0123456789ABCDEF.dart", "latin1");
-  writeFileSync(LIBAPP, Buffer.concat([bas, Buffer.alloc(64, 0), govde]));
+  const govde = Buffer.from("kDartVmSnapshotData kDartIsolateSnapshotData flutter/abc1234def libflutter.so libapp.so build-id .dart", "latin1");
+  // Gerçek GNU build-id notu: namesz=4, descsz=20 (SHA1), type=3, "GNU\0".
+  const not = Buffer.alloc(16); not.writeUInt32LE(4, 0); not.writeUInt32LE(20, 4); not.writeUInt32LE(3, 8); not.write("GNU\0", 12, "latin1");
+  writeFileSync(LIBAPP, Buffer.concat([bas, Buffer.alloc(64, 0), govde, not, Buffer.alloc(20, 0xab)]));
   // Bozuk: ELF sihri var ama Dart izi yok.
   writeFileSync(BOZUK, Buffer.concat([bas, Buffer.alloc(64, 0), Buffer.from("sadece pocketsifir duz yazi", "latin1")]));
 });
@@ -37,7 +39,7 @@ describe("flutter tarama", () => {
   it("scan: buildId hex + motor flutter/ yolu", () => {
     const s = reaplus_flutter_scan(LIBAPP);
     assert.equal(s.ok, true);
-    assert.ok(typeof s.buildId === "string" && s.buildId.length >= 8);
+    assert.equal(s.buildId, "ab".repeat(20));
     assert.ok(typeof s.motor === "string" && s.motor.includes("flutter/"));
   });
   it("payload: iz listesi snapshot içerir", () => {

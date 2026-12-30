@@ -163,7 +163,7 @@ describe("perf bütçeleri (saf, timersız InMemory)", () => {
   });
 
   it("(a) tools/list medyanı bütçe altında", () => {
-    assert.equal(olcum.aracSayisi, 312, "araç sayısı 312 olmalı (gerçek değer)");
+    assert.equal(olcum.aracSayisi, 320, "araç sayısı 320 olmalı (gerçek değer)");
     assert.ok(olcum.listMed < BUTCE.listMs, `tools/list medyan ${olcum.listMed.toFixed(1)}ms bütçe ${BUTCE.listMs}ms üstünde`);
   });
 
