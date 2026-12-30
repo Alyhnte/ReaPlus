@@ -26,10 +26,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Node 22 kur (npm registry)
+      - name: Node 26 kur (npm registry)
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
           registry-url: "https://registry.npmjs.org"
           cache: npm
 
@@ -65,10 +65,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Node 22 kur
+      - name: Node 26 kur
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       - name: Temiz kurulum (npm ci)
@@ -90,7 +90,7 @@ jobs:
         run: node scripts/setup-paketle.mjs
 
       - name: GitHub Release olustur (SBOM ekli)
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes sbom.cdx.json portable/*.zip dist-release/setup.mjs dist-release/setup.ps1
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes sbom.cdx.json portable/*.zip dist-release/setup.mjs dist-release/setup.ps1 setup.sh
         env:
           GH_TOKEN: ${{ github.token }}
 

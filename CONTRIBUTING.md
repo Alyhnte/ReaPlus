@@ -37,7 +37,7 @@ node --test tests/<area>.test.mjs   # single-file run
 
 A single-file run gives the fastest feedback: make that test red first, then
 move to the full suite (`npm test`). CI (`.github/workflows/ci.yml`, Ubuntu,
-Node 20 + 22) runs the same gates: `npm ci` → `typecheck` → `build` → `test`.
+Node 26) runs the same gates: `npm ci` → `typecheck` → `build` → `test`.
 
 Rules:
 
@@ -136,7 +136,7 @@ npm test                              # default lane (node scripts/run-tests.mjs
 
 Additional rules:
 
-- CI (`.github/workflows/ci.yml`, Ubuntu, Node 20 + 22) runs the same gates:
+- CI (`.github/workflows/ci.yml`, Ubuntu, Node 26) runs the same gates:
   `npm ci` → `typecheck` → `build` → `test`.
 - Do not touch or break these:
   - The 30 conduit core tool names are frozen

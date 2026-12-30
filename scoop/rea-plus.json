@@ -17,7 +17,7 @@
     "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-$version.tgz"
   },
   "notes": [
-    "Node.js >=20 gerektirir.",
+    "Node.js >=26 gerektirir.",
     "Kurulum dosyasi hazirlik asamasindadir; hash her surumde yayinlanan tarball'dan guncellenmelidir."
   ]
 }

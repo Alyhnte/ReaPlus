@@ -33,7 +33,7 @@ jobs:
           path: app
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - name: Build portable bundle
         working-directory: app
         shell: pwsh

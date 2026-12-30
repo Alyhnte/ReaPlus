@@ -53,7 +53,7 @@ transfer(address,uint256) -> 0xa9059cbb
 
 ### Assistant de configuration (téléchargement autonome)
 
-Pas de npm ? Téléchargez [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ Windows [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1)) depuis la [dernière release](https://github.com/Alyhnte/ReaPlus/releases/latest) — seul Node.js 20+ est nécessaire :
+Pas de npm ? Téléchargez [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ Windows [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1)) depuis la [dernière release](https://github.com/Alyhnte/ReaPlus/releases/latest) — seul Node.js 26+ est nécessaire :
 
 ```bash
 node setup.mjs --list        # detect installed clients
@@ -304,7 +304,7 @@ rea-plus est un débogueur : par conception, il peut lancer, attacher et instrum
 
 ## 🧪 Tests
 
-97 fichiers de tests. Le couloir par défaut (`npm test`) exécute 91 fichiers et exclut les suites live-injection/débogueur, capture de paquets, navigateur, e2e et Ghidra locale — celles-ci touchent de vrais processus ou des installations spécifiques à la machine et appartiennent à une VM ou à un job CI dédié (`npm run test:live`). Chaque fichier est plafonné à 90 s avec destruction de l'arbre de processus, un backend bloqué ne peut donc jamais bloquer le couloir. Le CI de la ligne publiée exécute le couloir par défaut sur Ubuntu (Node 20 + 22).
+97 fichiers de tests. Le couloir par défaut (`npm test`) exécute 91 fichiers et exclut les suites live-injection/débogueur, capture de paquets, navigateur, e2e et Ghidra locale — celles-ci touchent de vrais processus ou des installations spécifiques à la machine et appartiennent à une VM ou à un job CI dédié (`npm run test:live`). Chaque fichier est plafonné à 90 s avec destruction de l'arbre de processus, un backend bloqué ne peut donc jamais bloquer le couloir. Le CI de la ligne publiée exécute le couloir par défaut sur Ubuntu (Node 26).
 
 ```bash
 npm test                        # default lane: 91 files (live suites excluded)

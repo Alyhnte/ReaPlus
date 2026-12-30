@@ -7,7 +7,7 @@
   "license": "MIT",
   "author": "",
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
   },
   "bin": {
     "rea-plus": "dist/server.js",

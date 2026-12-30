@@ -4,7 +4,8 @@
 // zamanı sahibidir; REA_FORMATS_BIN verilirse testler Rust parity'sini koşar.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { gunzipSync, inflateSync, zstdDecompressSync } from "node:zlib";
+import * as zlib from "node:zlib";
+import { gunzipSync, inflateSync } from "node:zlib";
 
 export const ARTIFACT_TOOLS = ["reaplus_deb_inspect", "reaplus_pkg_inspect"] as const;
 
@@ -85,7 +86,7 @@ function controlAc(ad: string, veri: Buffer): Buffer {
   const maks = ARTIFACT_TOC_MAX_BYTES;
   if (ad.endsWith(".tar")) return veri;
   if (ad.endsWith(".gz")) return gunzipSync(veri, { maxOutputLength: maks });
-  if (ad.endsWith(".zst")) return zstdDecompressSync(veri, { maxOutputLength: maks });
+  if (ad.endsWith(".zst")) return zlib.zstdDecompressSync(veri, { maxOutputLength: maks });
   if (ad.endsWith(".xz") || ad.endsWith(".lzma")) {
     const r = spawnSync("xz", [...(ad.endsWith(".lzma") ? ["--format=lzma"] : []), "-dc"], { input: veri, maxBuffer: maks, timeout: 15_000, windowsHide: true });
     if (r.status !== 0) throw new Error(r.error ? "xz PATH'te yok" : "xz açılamadı");

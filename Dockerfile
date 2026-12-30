@@ -5,7 +5,7 @@
 # statik analiz + CLI + HTTP yuzeyi calisir. Token icin: -e DBG_BRIDGE_TOKEN=...
 
 # --- build: bagimliliklar + derleme (prepare, kaynak varken dist uretir) ---
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.json ./
 COPY src ./src
@@ -13,7 +13,7 @@ COPY scripts ./scripts
 RUN npm ci --no-audit --no-fund && npm prune --omit=dev --no-audit --no-fund
 
 # --- production: yalniz calisma zamani dosyalari, root olmayan kullanici ---
-FROM node:22-bookworm-slim AS production
+FROM node:26-bookworm-slim AS production
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/dist ./dist

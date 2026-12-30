@@ -4,6 +4,7 @@ All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
 ## [Unreleased]
 
+- **Breaking:** Node.js 26 or newer is required (was 20). `setup.ps1` and the new `setup.sh` install it when it is missing or too old; an older Node now gets a clear message instead of a crash.
 - **All 296 tools were audited and repaired:** broken and half-working tools now do what their description says, or fail with an explicit reason; `296 → 328`.
 - **Breaking:** `reaplus_managed_import` takes `json` instead of `path`; the input schemas of the `reaplus_recon_*`, Hopper and `reaplus_ida_hexrays_caps` tools changed; `reaplus_kb_annotate clear` needs `confirm: true`; `reaplus_storage_dump` masks values by default.
 - `reaplus_expert_run` now also reaches the hidden live-debug tools, so approving it covers them.

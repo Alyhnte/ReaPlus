@@ -30,7 +30,7 @@
 
 - `npm start`/`npm test` cassés, incohérence de version, assets runtime non copiés vers dist : corrigés.
 - Enveloppe d'erreurs (`isError`), porte d'injection d'adresses, outils renvoyant un faux `ok`, timeouts/demi-sessions Frida, écritures croisées de checkpoints : corrigés.
-- Suite de tests par défaut au vert hors machine de l'auteur (fixtures portables, portes d'outils honnêtes, zéro chemin personnel) ; CI Ubuntu Node 20+22 au vert.
+- Suite de tests par défaut au vert hors machine de l'auteur (fixtures portables, portes d'outils honnêtes, zéro chemin personnel) ; CI Ubuntu Node 26 au vert.
 - Installation : installation git via `prepare`, connexions Cursor/VS Code en un clic, Dockerfile + workflow GHCR, exemples de config client.
 
 ## A) Distribution et installation

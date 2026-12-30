@@ -55,7 +55,7 @@ The v0.10.0 summary below is the historical baseline. Its "191 tools" sentence i
 
 - Fixed broken `npm start`/`npm test`, version mismatch, and runtime assets not copied to dist.
 - Fixed the error envelope (`isError`), the address-injection gate, tools returning fake `ok`, Frida timeout/half-session, and cross-session checkpoint writes.
-- Default test suite is green outside the author's machine too (portable fixtures, honest tool gates, zero personal paths); CI Ubuntu Node 20+22 green.
+- Default test suite is green outside the author's machine too (portable fixtures, honest tool gates, zero personal paths); CI Ubuntu Node 26 green.
 - Install: git install via `prepare`, one-click Cursor/VS Code links, Dockerfile + GHCR workflow, client config samples.
 
 ## A) Distribution and install

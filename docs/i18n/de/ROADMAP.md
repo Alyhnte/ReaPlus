@@ -30,7 +30,7 @@
 
 - Kaputte `npm start`/`npm test`, Versionsinkonsistenz, nicht nach dist kopierte Runtime-Assets behoben.
 - Fehlerhülle (`isError`), Adressinjektions-Tor, `ok` fälschende Werkzeuge, Frida-Timeout/Halbsitzung, Checkpoint-Fremdschreibung behoben.
-- Standard-Testmenge auch außerhalb der Autorenmaschine grün (portable Fixtures, ehrliche Werkzeugtore, null persönliche Pfade); CI Ubuntu Node 20+22 grün.
+- Standard-Testmenge auch außerhalb der Autorenmaschine grün (portable Fixtures, ehrliche Werkzeugtore, null persönliche Pfade); CI Ubuntu Node 26 grün.
 - Installation: `prepare`-gestützte Git-Installation, Ein-Klick-Cursor-/VS-Code-Anbindungen, Dockerfile + GHCR-Workflow, Client-Config-Beispiele.
 
 ## A) Verteilung und Installation

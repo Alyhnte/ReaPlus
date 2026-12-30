@@ -28,10 +28,24 @@ runSetupCommand(__args, __args.includes("--json"));
 writeFileSync(join(cikis, "setup.mjs"), mjs, "utf8");
 const ps1 = `# rea-plus setup (Windows tek-tik, v${surum}).
 # Kullanim: .\\setup.ps1 [--client <id>] [--yes] [--dry-run] [--force] [--update-check|--no-update-check] [--list]
-# node gerekir (https://nodejs.org). Yaninda setup.mjs yoksa (irm | iex) release'ten indirir.
+# Node.js 26+ gerekir; yoksa ya da eskiyse winget ile kurulur. Yaninda setup.mjs yoksa (irm | iex) release'ten indirir.
 $ErrorActionPreference = 'Stop'
-$node = (Get-Command node -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
-if (-not $node) { Write-Error "node bulunamadi: https://nodejs.org adresinden Node.js 20+ kurun." }
+$min = 26
+function Get-NodeMajor {
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) { return 0 }
+  return [int](((& node --version) | Select-Object -First 1) -replace '^v(\\d+).*', '$1')
+}
+if ((Get-NodeMajor) -lt $min) {
+  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Write-Error "Node.js $min+ gerekli ve winget yok. https://nodejs.org adresinden kurup yeniden calistirin." }
+  Write-Host "Node.js $min+ bulunamadi; winget ile Node.js LTS kuruluyor..."
+  $eylem = if (Get-Command node -ErrorAction SilentlyContinue) { 'upgrade' } else { 'install' }
+  & winget $eylem -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+  if ($LASTEXITCODE -ne 0 -and $eylem -eq 'upgrade') { & winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements }
+  # Bu kabuk eski PATH'i tutar.
+  $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+  if ((Get-NodeMajor) -lt $min) { Write-Error "Node.js $min+ kurulamadi. PATH'te eski bir Node olabilir; https://nodejs.org adresinden kurup yeni bir terminalde yeniden calistirin." }
+}
+$node = (Get-Command node).Source
 $mjs = if ($PSCommandPath) { Join-Path (Split-Path -Parent $PSCommandPath) "setup.mjs" }
 if (-not $mjs -or -not (Test-Path $mjs)) {
   $mjs = Join-Path ([IO.Path]::GetTempPath()) "rea-plus-setup-${surum}.mjs"

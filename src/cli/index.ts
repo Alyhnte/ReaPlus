@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // cli: rea-plus komut satırı (analyze-evm/wasm/js + flutter/apple/hap/pe/go/wasm2 + doctor + setup)
 // --json bayrağı her komutta JSON çıktı verir, bin eklemez.
+import "../node-surum.js";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";

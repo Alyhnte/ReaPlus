@@ -53,7 +53,7 @@ transfer(address,uint256) -> 0xa9059cbb
 
 ### Setup-Assistent (eigenständiger Download)
 
-Kein npm? Laden Sie [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ Windows [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1)) aus dem [neuesten Release](https://github.com/Alyhnte/ReaPlus/releases/latest) herunter — braucht nur Node.js 20+:
+Kein npm? Laden Sie [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ Windows [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1)) aus dem [neuesten Release](https://github.com/Alyhnte/ReaPlus/releases/latest) herunter — braucht nur Node.js 26+:
 
 ```bash
 node setup.mjs --list        # detect installed clients
@@ -304,7 +304,7 @@ rea-plus ist ein Debugger: Per Design kann es lokale Prozesse starten, sich an s
 
 ## 🧪 Tests
 
-97 Testdateien. Die Standardstrecke (`npm test`) führt 91 Dateien aus und schließt die Live-Injektion-/Debugger-, Paketaufzeichnungs-, Browser-, e2e- und Lokal-Ghidra-Suiten aus — diese berühren echte Prozesse oder maschinenspezifische Installationen und gehören in eine VM oder einen dedizierten CI-Job (`npm run test:live`). Jede Datei ist auf 90 s mit Prozessbaum-Kill gedeckelt, sodass ein hängendes Backend die Strecke niemals hängen lassen kann. Die CI der releasten Linie fährt die Standardstrecke auf Ubuntu (Node 20 + 22).
+97 Testdateien. Die Standardstrecke (`npm test`) führt 91 Dateien aus und schließt die Live-Injektion-/Debugger-, Paketaufzeichnungs-, Browser-, e2e- und Lokal-Ghidra-Suiten aus — diese berühren echte Prozesse oder maschinenspezifische Installationen und gehören in eine VM oder einen dedizierten CI-Job (`npm run test:live`). Jede Datei ist auf 90 s mit Prozessbaum-Kill gedeckelt, sodass ein hängendes Backend die Strecke niemals hängen lassen kann. Die CI der releasten Linie fährt die Standardstrecke auf Ubuntu (Node 26).
 
 ```bash
 npm test                        # default lane: 91 files (live suites excluded)

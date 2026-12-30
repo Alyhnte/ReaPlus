@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // rea-plus çalışır MCP sunucusu: conduit araçları + reaplus_* araçları (stdio/HTTP).
+import "./node-surum.js";
 import { GUVENILMEYEN_VERI_TALIMATI } from "./server/untrusted.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { realpathSync } from "node:fs";

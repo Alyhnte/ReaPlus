@@ -53,7 +53,7 @@ transfer(address,uint256) -> 0xa9059cbb
 
 ### Asistente de configuración (descarga independiente)
 
-¿Sin npm? Descarga [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1) en Windows) desde el [último release](https://github.com/Alyhnte/ReaPlus/releases/latest) — solo necesita Node.js 20+:
+¿Sin npm? Descarga [`setup.mjs`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs) (+ [`setup.ps1`](https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1) en Windows) desde el [último release](https://github.com/Alyhnte/ReaPlus/releases/latest) — solo necesita Node.js 26+:
 
 ```bash
 node setup.mjs --list        # detect installed clients
@@ -304,7 +304,7 @@ rea-plus es un depurador: por diseño puede lanzar, adjuntar e instrumentar proc
 
 ## 🧪 Pruebas
 
-97 archivos de prueba. El carril por defecto (`npm test`) corre 91 archivos y excluye los conjuntos de depuración en vivo/inyección, captura de paquetes, navegador, e2e y Ghidra local — esos tocan procesos reales o installs específicos de máquina y pertenecen a una VM o a un job CI dedicado (`npm run test:live`). Cada archivo tiene tope de 90 s con muerte del árbol de procesos, así un backend colgado nunca puede colgar el carril. El CI de la línea publicada corre el carril por defecto en Ubuntu (Node 20 + 22).
+97 archivos de prueba. El carril por defecto (`npm test`) corre 91 archivos y excluye los conjuntos de depuración en vivo/inyección, captura de paquetes, navegador, e2e y Ghidra local — esos tocan procesos reales o installs específicos de máquina y pertenecen a una VM o a un job CI dedicado (`npm run test:live`). Cada archivo tiene tope de 90 s con muerte del árbol de procesos, así un backend colgado nunca puede colgar el carril. El CI de la línea publicada corre el carril por defecto en Ubuntu (Node 26).
 
 ```bash
 npm test                        # default lane: 91 files (live suites excluded)

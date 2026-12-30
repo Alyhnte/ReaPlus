@@ -5,7 +5,7 @@
 //   3. node.exe'nin kopyasına postject ile blob'u enjekte eder (güncel sentinel fuse).
 //   4. Üretilen exe'yi çalıştırıp çıktıyı doğrular.
 // Koş: node scripts/sea-build.mjs [--cikti <yol>]
-// Gereksinim: Node 20+, postject (PATH'te ya da npx ile indirilebilir; ağ gerekir).
+// Gereksinim: Node 26+, postject (PATH'te ya da npx ile indirilebilir; ağ gerekir).
 // Not: postject repoya kurulmaz; test kümesi bu scripti çağırmaz (bkz. tests/sea-fizibilite.test.mjs).
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, statSync, writeFileSync } from "node:fs";

@@ -35,7 +35,7 @@ Point your agent at a binary, mobile app, firmware image, or live Windows/Linux 
 
 ## ⚡ Quick Start
 
-Requires **Node.js 20+**. Run `rea-plus@0.26.0` — **MoE-MCP (`8 Shared Experts / 7.7 KB`) + Zero-Loss Spillover are ON by default**, with all **328 tools** reachable on-demand:
+Requires **Node.js 26+**. Run `rea-plus@0.26.0` — **MoE-MCP (`8 Shared Experts / 7.7 KB`) + Zero-Loss Spillover are ON by default**, with all **328 tools** reachable on-demand:
 
 ```bash
 npx -y rea-plus
@@ -77,7 +77,7 @@ irm https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.ps1 | iex
 
 ```bash
 # macOS / Linux (standalone Node setup)
-curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.mjs -o setup.mjs && node setup.mjs
+curl -fsSL https://github.com/Alyhnte/ReaPlus/releases/latest/download/setup.sh | sh
 
 # Docker (GHCR)
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest

@@ -31,7 +31,7 @@
 
 - Kırık `npm start`/`npm test`, sürüm uyumsuzluğu, dist'e kopyalanmayan runtime asset'leri düzeltildi.
 - Hata zarfı (`isError`), adres enjeksiyonu kapısı, sahte `ok` dönen araçlar, Frida timeout/yarım oturum, checkpoint çapraz yazımı düzeltildi.
-- Varsayılan test kümesi yazar makinesi dışında da yeşil (taşınabilir fixture'lar, dürüst araç kapıları, kişisel yol sıfır); CI Ubuntu Node 20+22 yeşil.
+- Varsayılan test kümesi yazar makinesi dışında da yeşil (taşınabilir fixture'lar, dürüst araç kapıları, kişisel yol sıfır); CI Ubuntu Node 26 yeşil.
 - Kurulum: `prepare` ile git kurulumu, tek-tık Cursor/VS Code bağlantıları, Dockerfile + GHCR workflow'u, istemci config örnekleri.
 
 ## A) Dağıtım ve kurulum
