@@ -171,6 +171,9 @@ describe("live explain", { skip: built ? false : "needs Windows x64 and gcc" }, 
     const out = await server.call("explain", { session_id, confirm: true, address: T.info.tick, count: 8 });
     assert.equal(out.komut_sayisi, 8, JSON.stringify(out));
     assert.equal(out.cagrilar.some((c) => /!GetTickCount/.test(c.hedef)), true, JSON.stringify(out.cagrilar));
+    // The worker loop loads Sleep into a register first; `call reg` must be named too.
+    const wide = await server.call("explain", { session_id, confirm: true, address: T.info.tick, count: 16 });
+    assert.equal(wide.cagrilar.some((c) => /!Sleep/.test(c.hedef)), true, JSON.stringify(wide.cagrilar));
     await server.call("debug_close", { session_id });
   });
 });

@@ -75,6 +75,24 @@ function callOperand(row: { address: string; bytes: string; operands: string }):
   return {};
 }
 
+const VOLATILE_REGISTER = /^(?:[re]?ax|[re]?cx|[re]?dx|r8|r9|r10|r11)$/i;
+
+/** For `call reg`: the earlier `mov reg, [slot]` in the window that loaded it, if nothing replaced it since. */
+function loadedFrom<T extends { mnemonic: string; operands: string }>(rows: T[], index: number): T | null {
+  const register = rows[index]?.operands.trim() ?? "";
+  if (!/^(?:[re][a-z]{2}|r\d{1,2})$/i.test(register)) return null;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const row = rows[i] as T;
+    const mnemonic = row.mnemonic.toLowerCase();
+    if (mnemonic === "call" && VOLATILE_REGISTER.test(register)) return null;
+    const comma = row.operands.indexOf(",");
+    if (comma < 0 || row.operands.slice(0, comma).trim().toLowerCase() !== register.toLowerCase()) continue;
+    const source = row.operands.slice(comma + 1).trim();
+    return mnemonic === "mov" && source.includes("[") ? { ...row, operands: source } : null;
+  }
+  return null;
+}
+
 /** module!name for each call in the window, keyed by instruction address. */
 async function callSymbols(
   engine: LiveDebugEngine,
@@ -82,10 +100,10 @@ async function callSymbols(
   rows: Array<{ address: string; bytes: string; mnemonic: string; operands: string }>,
 ): Promise<Map<string, string>> {
   const names = new Map<string, string>();
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     if (row.mnemonic.toLowerCase() !== "call") continue;
     try {
-      const found = callOperand(row);
+      const found = callOperand(loadedFrom(rows, index) ?? row);
       let target = found.direct;
       if (found.slot !== undefined) {
         const memory = await readMemory(engine, sessionId, `0x${found.slot.toString(16)}`, 8);
