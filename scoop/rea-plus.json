@@ -4,7 +4,7 @@
   "homepage": "https://github.com/Alyhnte/ReaPlus",
   "license": "MIT",
   "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-1.0.1.tgz",
-  "hash": "bilinmiyor",
+  "hash": "8f30f2a0bbe4d156c32157808556b2d34ff4ca1f15a43f70adf87ed0d6c425e7",
   "_hashNotu": "sha256 of the published registry tarball.",
   "bin": [
     "dist/cli/index.js"
