@@ -3,7 +3,10 @@
 Todos los cambios notables se guardan en este archivo. Formato: Keep a Changelog + SemVer.
 All notable changes are documented here (resumen en español + English detail).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-31
+
+- `reaplus_autopilot` ya no marca como sin firma los archivos de Windows firmados por catálogo.
+- `rea-plus-cli setup` ahora habla inglés.
 
 ## [1.0.0] - 2026-12-31
 

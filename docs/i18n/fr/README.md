@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand" width="100%">
+<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 16 offline tools in one call, then 328 tools on demand" width="100%">
 
 # ReaPlus
 
@@ -36,7 +36,7 @@ Pointez votre agent sur un binaire, une application mobile, une image de firmwar
 Nécessite Node.js 26 ou plus récent.
 
 ```bash
-npx -y rea-plus@1.0.0
+npx -y rea-plus@1.0.1
 ```
 
 Ajoutez-le à votre client MCP:

@@ -1,5 +1,5 @@
 PackageIdentifier: Alyhnte.ReaPlus
-PackageVersion: 1.0.0
+PackageVersion: 1.0.1
 PackageLocale: en-US
 Publisher: Alyhnte
 PublisherUrl: https://github.com/Alyhnte/ReaPlus
@@ -15,6 +15,6 @@ Tags:
   - reverse-engineering
   - ghidra
   - frida
-ReleaseNotesUrl: https://github.com/Alyhnte/ReaPlus/releases/tag/v1.0.0
+ReleaseNotesUrl: https://github.com/Alyhnte/ReaPlus/releases/tag/v1.0.1
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

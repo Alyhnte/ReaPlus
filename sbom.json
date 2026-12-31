@@ -1,24 +1,24 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:d34240cf-a19e-4cd0-a756-d1369d837cc2",
+  "serialNumber": "urn:uuid:89954cca-4304-4c00-9672-815db08b9651",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-30T23:16:04.418Z",
+    "timestamp": "2026-12-31T00:23:12.943Z",
     "tools": [
       {
         "vendor": "ReaPlus",
         "name": "scripts/sbom-uret.mjs",
-        "version": "1.0.0"
+        "version": "1.0.1"
       }
     ],
     "component": {
       "type": "application",
-      "bom-ref": "pkg:npm/rea-plus@1.0.0",
+      "bom-ref": "pkg:npm/rea-plus@1.0.1",
       "name": "rea-plus",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Conduit live-debug core + Rea static domains. 30 frozen tools + prefixed rea domains over stdio/HTTP.",
-      "purl": "pkg:npm/rea-plus@1.0.0",
+      "purl": "pkg:npm/rea-plus@1.0.1",
       "licenses": [
         {
           "license": {
@@ -29,17 +29,17 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-1.0.0.tgz"
+          "url": "https://registry.npmjs.org/rea-plus/-/rea-plus-1.0.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "66fa206e2deb50476aac2652c702ec84a0780ddc92a8f1327fab193f399484e5"
+          "content": "6c751b111268258f587aa2291b96461f8bcf4eeee876caa2b55657b22e81637d"
         },
         {
           "alg": "SHA-512",
-          "content": "212943b67749d4548dfbe1a6a3a0d0132344d9a005217836f3a7b0e8b7dd374114a8e7e575989d8e8abe4ee61e05a5b000fadf16a63918ddbb0244de080cbd7b"
+          "content": "1b9912c71a6d0d41e733ba6128630b345080a3b013fc78c4b1296176c76eb4280fa8ae16459c064f51982106d7ec9ac672154cdbfa1622c9e4acfc67d9662d7e"
         }
       ]
     }

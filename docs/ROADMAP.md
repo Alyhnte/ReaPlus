@@ -1,6 +1,6 @@
 # ROADMAP — ReaPlus roadmap
 
-> Status: v1.0.0. 328 MCP tools (33 conduit + 295 `reaplus_*`), 326 `outputSchema`s, 328 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.7 KB), Zero-Loss Artifact Spillover (`reaplus_artifact_query`), and 25+ scenario `reaplus_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
+> Status: v1.0.1. 328 MCP tools (33 conduit + 295 `reaplus_*`), 326 `outputSchema`s, 328 annotations, 2 resources, 7 prompts. Ships **Apex RE Engine** (5 active RE modules: CAPA-Lite ATT&CK, 0-Ghidra Patch Diff, 400+ API Hash + x86/x64 Micro-Emu, ImpHash/FuzzyHash + self-verified YARA-X/Frida/x64dbg Synth, Unknown Binary Protocol Inferencer), full **`morluto/rea` 7.2.0 parity + leapfrog upgrades**, MoE-MCP (`REA_TOOLSETS=moe`, 8 Shared Experts = 7.7 KB), Zero-Loss Artifact Spillover (`reaplus_artifact_query`), and 25+ scenario `reaplus_autopilot`. Numbers below match the compiled surface in [`TOOLS.md`](TOOLS.md).
 >
 > **Scales:** Impact = contribution to user/agent value · Effort = S (days) / M (1-2 weeks) / L (month+) · Priority = P0 (outer gate) → P3 (long term).
 

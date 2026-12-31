@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { baslikOku } from "./sniff.js";
+import { reaplus_authenticode_verify } from "../rea-domains/static-plus/PeAraclari.js";
 import { buildEvidenceBundle } from "./evidenceBundle.js";
 import { reaplus_pe_info, reaplus_pe_imports, reaplus_pe_sections, reaplus_pe_overlay } from "../rea-domains/winpe/PeReader.js";
 import {
@@ -748,6 +749,11 @@ export async function reaplus_autopilot(opts: AutopilotOptions) {
 
       // Build compact digest
       const deepD = (deep?.details ?? {}) as Record<string, unknown>;
+      // Windows dosyalarinin cogu gomulu degil katalog imzalidir; "imzasiz" demeden once Windows'a sorulur.
+      const imza = deepD.cert_status === "unsigned" && process.platform === "win32"
+        ? runTool("reaplus_authenticode_verify", () => reaplus_authenticode_verify(target) as Record<string, unknown>) as { gecerli?: boolean; status?: string; signature_type?: string; signer?: { subject?: string } | null } | null
+        : null;
+      const katalogImzali = imza?.gecerli === true && imza.signature_type === "Catalog";
       const hardD = (hard?.details ?? {}) as Record<string, unknown>;
       const packD = (pack?.details ?? {}) as Record<string, unknown>;
       const tcD = (tc?.details ?? {}) as Record<string, unknown>;
@@ -782,7 +788,8 @@ export async function reaplus_autopilot(opts: AutopilotOptions) {
         format: deepD.format ?? (info as { bit?: number } | null)?.bit ?? "PE",
         imphash: fpPe.imphash,
         fuzzy_hash: fpPe.fuzzy_hash,
-        cert_status: deepD.cert_status ?? "unknown",
+        cert_status: katalogImzali ? "catalog-signed" : deepD.cert_status ?? "unknown",
+        ...(katalogImzali ? { catalog_signer: imza.signer?.subject ?? null } : {}),
         rich_header: deepD.rich_header
           ? {
               entry_count: (deepD.rich_header as Record<string, unknown>).entry_count,
@@ -814,7 +821,9 @@ export async function reaplus_autopilot(opts: AutopilotOptions) {
       if (antiScore >= 20) addRisk(Math.min(20, Math.round(antiScore / 2)), `Static anti-analysis indicators detected (score=${antiScore}/100)`);
 
       // Correlated risk scoring & smart escalations
-      if (deepD.cert_status === "unsigned") addRisk(12, "PE binary is unsigned");
+      if (deepD.cert_status === "unsigned" && !katalogImzali) {
+        addRisk(12, imza?.status === "NotSigned" ? "PE binary is unsigned" : "PE binary has no embedded signature (catalog signature not confirmed)");
+      }
       if (typeof hardD.score === "number" && hardD.score < 50) {
         addRisk(18, `Weak binary hardening (score ${hardD.score}/100, grade ${String(hardD.grade)})`);
       }

@@ -3,7 +3,10 @@
 Tüm önemli değişiklikler bu dosyada tutulur. Format: Keep a Changelog + SemVer.
 All notable changes are documented here (Türkçe özet + English detail).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-31
+
+- `reaplus_autopilot` katalog imzalı Windows dosyalarına artık imzasız demiyor.
+- `rea-plus-cli setup` artık İngilizce konuşuyor.
 
 ## [1.0.0] - 2026-12-31
 

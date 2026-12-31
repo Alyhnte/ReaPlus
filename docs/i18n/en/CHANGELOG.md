@@ -2,7 +2,10 @@
 
 All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
-## [Unreleased]
+## [1.0.1] - 2026-12-31
+
+- `reaplus_autopilot` no longer calls catalog-signed Windows files unsigned.
+- `rea-plus-cli setup` now speaks English.
 
 ## [1.0.0] - 2026-12-31
 

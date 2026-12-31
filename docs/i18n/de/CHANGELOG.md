@@ -3,7 +3,10 @@
 Alle wichtigen Änderungen werden in dieser Datei festgehalten. Format: Keep a Changelog + SemVer.
 Alle nennenswerten Änderungen sind hier dokumentiert (deutsche Zusammenfassung + englisches Detail).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-31
+
+- `reaplus_autopilot` meldet kataloggesignierte Windows-Dateien nicht mehr als unsigniert.
+- `rea-plus-cli setup` spricht jetzt Englisch.
 
 ## [1.0.0] - 2026-12-31
 

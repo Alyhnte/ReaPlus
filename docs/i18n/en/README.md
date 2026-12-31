@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 15 offline tools in one call, then 328 tools on demand" width="100%">
+<img src="../../../docs/assets/reaplus-demo.gif" alt="ReaPlus analyses notepad.exe: 16 offline tools in one call, then 328 tools on demand" width="100%">
 
 # ReaPlus
 
@@ -36,7 +36,7 @@ Point your agent at a binary, a mobile app, a firmware image or a running proces
 Needs Node.js 26 or newer.
 
 ```bash
-npx -y rea-plus@1.0.0
+npx -y rea-plus@1.0.1
 ```
 
 Add it to your MCP client:
