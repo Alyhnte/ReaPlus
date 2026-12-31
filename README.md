@@ -15,7 +15,7 @@ Point your agent at a binary, a mobile app, a firmware image or a running proces
 
 **English** · [Turkish](docs/i18n/tr/README.md) · [German](docs/i18n/de/README.md) · [French](docs/i18n/fr/README.md) · [Spanish](docs/i18n/es/README.md)
 
-**★ If it saves you an afternoon, give it a star** · [MP4](docs/assets/reaplus-demo.mp4)
+**★ If it saves you an afternoon, give it a star** ·
 
 </div>
 
