@@ -42,7 +42,8 @@
 
 *&quot;Bu olay günlükleri ve Prefetch dosyalarından tek bir zaman çizelgesi çıkar.&quot;*</blockquote>
 <h2 id="hızlı-başlangıç">Hızlı başlangıç</h2>
-<p>Node.js 26 veya üstü gerekir.</p>
+<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent">
+Node.js 26 veya üstü gerekir.</p>
 <pre><code class="language-bash">npx -y rea-plus@1.0.0</code></pre>
 <p>MCP istemcinize ekleyin:</p>
 <pre><code class="language-json">{ &quot;mcpServers&quot;: { &quot;rea-plus&quot;: { &quot;command&quot;: &quot;npx&quot;, &quot;args&quot;: [&quot;-y&quot;, &quot;rea-plus&quot;] } } }</code></pre>
@@ -58,7 +59,6 @@ sh setup.sh
 
 # Docker
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest</code></pre>
-<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand"></p>
 <h2 id="neleri-inceler">Neleri inceler</h2>
 <table><thead><tr><th>Alan</th><th>Kapsam</th></tr></thead><tbody><tr><td>Yerel ikili dosyalar</td><td>PE, ELF, Mach-O, minidump, paketleyiciler, kripto sabitleri, yama karşılaştırma</td></tr><tr><td>Canlı hata ayıklama</td><td>x64dbg, cdb, Frida, Radare2, süreç belleği, Ghidra ve JADX projeleri</td></tr><tr><td>Mobil</td><td>APK, DEX, IPA, Hermes, JNI eşleme, sertifikalar, ADB</td></tr><tr><td>Yönetilen kod ve web</td><td>.NET, IL2CPP, JavaScript, Electron, kaynak haritaları, HAR, SQLite</td></tr><tr><td>Donanım yazılımı ve ağ</td><td>UEFI, SquashFS, MMIO, PCAP, TLS parmak izleri</td></tr><tr><td>Adli inceleme ve tedarik zinciri</td><td>EVTX, kayıt defteri, Prefetch, YARA, Sigma, zaman çizelgeleri, OCI, ML model dosyaları</td></tr></tbody></table>
 <p>Tam liste: <a href="tools.html">TOOLS.md</a></p>

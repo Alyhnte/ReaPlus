@@ -42,7 +42,8 @@
 
 *&quot;Baue aus diesen Ereignisprotokollen und Prefetch-Dateien eine Zeitleiste.&quot;*</blockquote>
 <h2 id="schnellstart">Schnellstart</h2>
-<p>Benötigt Node.js 26 oder neuer.</p>
+<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent">
+Benötigt Node.js 26 oder neuer.</p>
 <pre><code class="language-bash">npx -y rea-plus@1.0.0</code></pre>
 <p>In den MCP-Client eintragen:</p>
 <pre><code class="language-json">{ &quot;mcpServers&quot;: { &quot;rea-plus&quot;: { &quot;command&quot;: &quot;npx&quot;, &quot;args&quot;: [&quot;-y&quot;, &quot;rea-plus&quot;] } } }</code></pre>
@@ -58,7 +59,6 @@ sh setup.sh
 
 # Docker
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest</code></pre>
-<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand"></p>
 <h2 id="was-analysiert-werden-kann">Was analysiert werden kann</h2>
 <table><thead><tr><th>Bereich</th><th>Umfang</th></tr></thead><tbody><tr><td>Native Binärdateien</td><td>PE, ELF, Mach-O, Minidumps, Packer, Kryptokonstanten, Patch-Vergleich</td></tr><tr><td>Live-Debugging</td><td>x64dbg, cdb, Frida, Radare2, Prozessspeicher, Ghidra- und JADX-Projekte</td></tr><tr><td>Mobil</td><td>APK, DEX, IPA, Hermes, JNI-Zuordnung, Zertifikate, ADB</td></tr><tr><td>Managed und Web</td><td>.NET, IL2CPP, JavaScript, Electron, Source Maps, HAR, SQLite</td></tr><tr><td>Firmware und Netzwerk</td><td>UEFI, SquashFS, MMIO, PCAP, TLS-Fingerabdrücke</td></tr><tr><td>Forensik und Lieferkette</td><td>EVTX, Registry, Prefetch, YARA, Sigma, Zeitleisten, OCI, ML-Modelldateien</td></tr></tbody></table>
 <p>Vollständige Liste: <a href="tools.html">TOOLS.md</a></p>

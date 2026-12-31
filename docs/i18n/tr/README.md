@@ -31,6 +31,8 @@ Ajanınızı bir çalıştırılabilir dosyaya, mobil uygulamaya, donanım yazı
 
 ## Hızlı başlangıç
 
+<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent" width="100%">
+
 Node.js 26 veya üstü gerekir.
 
 ```bash
@@ -68,8 +70,6 @@ docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 ```
 
 </details>
-
-<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
 
 ## Neleri inceler
 

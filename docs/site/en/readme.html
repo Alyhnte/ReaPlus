@@ -42,7 +42,8 @@
 
 *&quot;Build one timeline from these event logs and Prefetch files.&quot;*</blockquote>
 <h2 id="quick-start">Quick start</h2>
-<p>Needs Node.js 26 or newer.</p>
+<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent">
+Needs Node.js 26 or newer.</p>
 <pre><code class="language-bash">npx -y rea-plus@1.0.0</code></pre>
 <p>Add it to your MCP client:</p>
 <pre><code class="language-json">{ &quot;mcpServers&quot;: { &quot;rea-plus&quot;: { &quot;command&quot;: &quot;npx&quot;, &quot;args&quot;: [&quot;-y&quot;, &quot;rea-plus&quot;] } } }</code></pre>
@@ -58,7 +59,6 @@ sh setup.sh
 
 # Docker
 docker run --rm -i ghcr.io/alyhnte/reaplus:latest</code></pre>
-<p><img src="https://github.com/Alyhnte/ReaPlus/raw/main/docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand"></p>
 <h2 id="what-it-can-analyze">What it can analyze</h2>
 <table><thead><tr><th>Area</th><th>Covers</th></tr></thead><tbody><tr><td>Native binaries</td><td>PE, ELF, Mach-O, minidumps, packers, crypto constants, patch diffing</td></tr><tr><td>Live debugging</td><td>x64dbg, cdb, Frida, Radare2, process memory, Ghidra and JADX projects</td></tr><tr><td>Mobile</td><td>APK, DEX, IPA, Hermes, JNI mapping, certificates, ADB</td></tr><tr><td>Managed and web</td><td>.NET, IL2CPP, JavaScript, Electron, source maps, HAR, SQLite</td></tr><tr><td>Firmware and network</td><td>UEFI, SquashFS, MMIO, PCAP, TLS fingerprints</td></tr><tr><td>Forensics and supply chain</td><td>EVTX, registry, Prefetch, YARA, Sigma, timelines, OCI, ML model files</td></tr></tbody></table>
 <p>Full list: <a href="tools.html">TOOLS.md</a></p>

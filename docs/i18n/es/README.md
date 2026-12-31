@@ -31,6 +31,8 @@ Apunta tu agente a un binario, una aplicación móvil, una imagen de firmware o 
 
 ## Inicio rápido
 
+<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent" width="100%">
+
 Requiere Node.js 26 o superior.
 
 ```bash
@@ -68,8 +70,6 @@ docker run --rm -i ghcr.io/alyhnte/reaplus:latest
 ```
 
 </details>
-
-<img src="../../../docs/assets/readme-flow.svg" alt="8 tools at start, 328 on demand" width="100%">
 
 ## Qué puede analizar
 
