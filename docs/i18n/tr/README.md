@@ -31,7 +31,7 @@ Ajanınızı bir çalıştırılabilir dosyaya, mobil uygulamaya, donanım yazı
 
 ## Hızlı başlangıç
 
-<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent" width="100%">
+<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: run the setup, check the config, ask the agent" width="100%">
 
 Node.js 26 veya üstü gerekir.
 

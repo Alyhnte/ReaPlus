@@ -47,10 +47,10 @@ export interface IstemciTanim {
 // kullanıcı izni olmadan asla otomatik indirme/kurulum yapmadığı açıkça belirtilir.
 export const UPDATE_CHECK_PROMPT = [
   "",
-  "Otomatik sürüm kontrolü açılsın mı?",
-  "  - Yalnızca yeni bir ReaPlus sürümü çıkıp çıkmadığını kontrol eder (24 saat önbellekli).",
-  "  - Kullanıcı izni olmadan ASLA otomatik indirme veya kurulum yapılmaz; yeni sürüm varsa ajan size sorar.",
-  "Etkinleştirilsin mi? (e/h) [varsayılan: h] ",
+  "Turn on automatic version checks?",
+  "  - It only checks whether a newer ReaPlus version exists (cached for 24 hours).",
+  "  - Nothing is EVER downloaded or installed without your permission; the agent asks you first.",
+  "Enable? (y/n) [default: n] ",
 ].join("\n");
 
 // Kanonik MCP bloğu: bütün JSON istemcilerde aynı ad+komut (README ile aynı).
@@ -298,12 +298,12 @@ export class SetupHatasi extends Error {
 // Manuel config örneği: istemci yoksa/bilinmeyende basılır (sahte kurulum yok).
 export function manuelOrnek(home: string): string {
   const satirlar = [
-    "manuel kurulum (otomatik yazılmadı):",
+    "manual setup (nothing was written):",
     ...ISTEMCILER.map((t) => `  - ${t.ad} (${t.id}): ${t.yol(home)}`),
-    "JSON istemciler (cursor/claude/vscode/windsurf) için blok:",
+    "Block for JSON clients (cursor/claude/vscode/windsurf):",
     '  { "mcpServers": { "rea-plus": { "command": "npx", "args": ["-y", "rea-plus"] } } }',
-    "  (VS Code mcp.json üst anahtarı mcpServers yerine servers kullanır.)",
-    "Codex (~/.codex/config.toml) için bölüm:",
+    "  (VS Code mcp.json uses servers instead of mcpServers as the top-level key.)",
+    "Section for Codex (~/.codex/config.toml):",
     '  [mcp_servers.rea-plus]',
     '  command = "npx"',
     '  args = ["-y", "rea-plus"]',
@@ -314,7 +314,7 @@ export function manuelOrnek(home: string): string {
 // Destek listesi: her istemcinin kurulu/kurulu-değil durumu + hedef yolu.
 export function destekListesi(home: string, kurulu: IstemciTanim[]): string {
   const kuruluKume = new Set(kurulu.map((t) => t.id));
-  return ISTEMCILER.map((t) => `  [${kuruluKume.has(t.id) ? "*" : " "}] ${t.id} (${t.ad}): ${kuruluKume.has(t.id) ? "kurulu" : "kurulu değil"} -> ${t.yol(home)}`).join("\n");
+  return ISTEMCILER.map((t) => `  [${kuruluKume.has(t.id) ? "*" : " "}] ${t.id} (${t.ad}): ${kuruluKume.has(t.id) ? "installed" : "not installed"} -> ${t.yol(home)}`).join("\n");
 }
 
 // JSON planı: mevcut metinden sonuç içeriğini üret, bozukluğu raporla.
@@ -338,7 +338,7 @@ function jsonPlanla(ham: string | null, ust: string, force: boolean, updateCheck
   } else {
     const ustHam = taban[ust];
     if (ustHam !== undefined && (ustHam === null || typeof ustHam !== "object" || Array.isArray(ustHam))) {
-      throw new SetupHatasi(`üst anahtar "${ust}" beklenen tipte değil; --force ile sıfırlayabilirsiniz`);
+      throw new SetupHatasi(`top-level key "${ust}" has an unexpected type; use --force to reset it`);
     }
     const birlesik: Record<string, unknown> = { ...((ustHam ?? {}) as Record<string, unknown>) };
     // Preserve existing `enabled` toggle on refresh (e.g. Pi client #19237)
@@ -410,7 +410,7 @@ export function planla(tanim: IstemciTanim, home: string, force: boolean, update
       ham = readFileSync(yol, "utf8");
     } catch (hata) {
       const neden = hata instanceof Error ? hata.message : String(hata);
-      throw new SetupHatasi(`config okunamadı: ${yol} (${neden}); yazma yapılmadı`);
+      throw new SetupHatasi(`cannot read config: ${yol} (${neden}); nothing was written`);
     }
   }
   if (tanim.tur === "toml") {
@@ -438,11 +438,11 @@ export function uygula(plan: YazmaPlani): { yedek: string | null } {
     try {
       const lst = lstatSync(plan.yol);
       if (lst.nlink > 1) {
-        throw new SetupHatasi(`hard-link hedef reddedildi: ${plan.yol} (nlink=${lst.nlink})`);
+        throw new SetupHatasi(`refusing a hard-linked target: ${plan.yol} (nlink=${lst.nlink})`);
       }
       // On POSIX check symlink uid ownership; on Windows user-owned symlinks are allowed when target is writable (#19502)
       if (lst.isSymbolicLink() && process.platform !== "win32" && typeof process.getuid === "function" && lst.uid !== process.getuid()) {
-        throw new SetupHatasi(`farklı kullanıcıya ait symlink reddedildi: ${plan.yol}`);
+        throw new SetupHatasi(`refusing a symlink owned by another user: ${plan.yol}`);
       }
     } catch (e) {
       if (e instanceof SetupHatasi) throw e;
@@ -455,7 +455,7 @@ export function uygula(plan: YazmaPlani): { yedek: string | null } {
       yedek = `${plan.yol}.bak`;
     } catch (hata) {
       const neden = hata instanceof Error ? hata.message : String(hata);
-      throw new SetupHatasi(`yedek alınamadı: ${plan.yol}.bak (${neden}); yazma DURDURULDU`);
+      throw new SetupHatasi(`backup failed: ${plan.yol}.bak (${neden}); writing STOPPED`);
     }
   }
   try {
@@ -463,7 +463,7 @@ export function uygula(plan: YazmaPlani): { yedek: string | null } {
     writeFileSync(plan.yol, plan.icerik, "utf8");
   } catch (hata) {
     const neden = hata instanceof Error ? hata.message : String(hata);
-    throw new SetupHatasi(`config yazılamadı: ${plan.yol} (${neden})`);
+    throw new SetupHatasi(`cannot write config: ${plan.yol} (${neden})`);
   }
   return { yedek };
 }
@@ -509,7 +509,7 @@ export function bayraklariOku(args: string[]): SetupSecenek {
       sec.home = args[i + 1] ?? "";
       i++;
     } else if (a.startsWith("--home=")) sec.home = a.slice("--home=".length);
-    else throw new SetupHatasi(`bilinmeyen bayrak: ${a} (kullanım: setup [--client <id>] [--yes] [--dry-run] [--force] [--update-check|--no-update-check] [--list])`);
+    else throw new SetupHatasi(`unknown flag: ${a} (usage: setup [--client <id>] [--yes] [--dry-run] [--force] [--update-check|--no-update-check] [--list])`);
   }
   return sec;
 }
@@ -522,7 +522,7 @@ export function runSetupCommand(args: string[], json: boolean): void {
   } catch (hata) {
     const msg = hata instanceof Error ? hata.message : String(hata);
     if (json) console.log(JSON.stringify({ ok: false, code: "kullanim_hatasi", reason: msg }));
-    else console.error(`hata: ${msg}`);
+    else console.error(`error: ${msg}`);
     process.exitCode = 1;
     return;
   }
@@ -543,7 +543,7 @@ export function runSetupCommand(args: string[], json: boolean): void {
         )
       );
     } else {
-      console.log("desteklenen istemciler:");
+      console.log("supported clients:");
       console.log(destekListesi(home, kurulu));
     }
     return;
@@ -553,10 +553,10 @@ export function runSetupCommand(args: string[], json: boolean): void {
   if (sec.client) {
     tanim = istemciBul(sec.client);
     if (!tanim) {
-      const msg = `bilinmeyen istemci: ${sec.client}`;
+      const msg = `unknown client: ${sec.client}`;
       if (json) console.log(JSON.stringify({ ok: false, code: "bilinmeyen_istemci", reason: msg }));
       else {
-        console.error(`hata: ${msg}`);
+        console.error(`error: ${msg}`);
         console.log(destekListesi(home, kurulu));
         console.log(manuelOrnek(home));
       }
@@ -566,20 +566,20 @@ export function runSetupCommand(args: string[], json: boolean): void {
   } else if (kurulu.length === 1 && kurulu[0]) {
     tanim = kurulu[0];
   } else if (kurulu.length === 0) {
-    const msg = "kurulu istemci bulunamadı";
+    const msg = "no installed client found";
     if (json) console.log(JSON.stringify({ ok: false, code: "istemci_yok", reason: msg }));
     else {
-      console.error(`hata: ${msg} (sahte kurulum yapılmadı)`);
+      console.error(`hata: ${msg} (nothing was written)`);
       console.log(destekListesi(home, kurulu));
       console.log(manuelOrnek(home));
     }
     process.exitCode = 1;
     return;
   } else {
-    const msg = `birden fazla istemci bulundu (${kurulu.map((t) => t.id).join(", ")}); --client ile seçin`;
+    const msg = `several clients found (${kurulu.map((t) => t.id).join(", ")}); pick one with --client`;
     if (json) console.log(JSON.stringify({ ok: false, code: "istemci_secimi_gerekli", reason: msg }));
     else {
-      console.error(`hata: ${msg}`);
+      console.error(`error: ${msg}`);
       console.log(destekListesi(home, kurulu));
     }
     process.exitCode = 1;
@@ -597,39 +597,39 @@ export function runSetupCommand(args: string[], json: boolean): void {
   } catch (hata) {
     const msg = hata instanceof Error ? hata.message : String(hata);
     if (json) console.log(JSON.stringify({ ok: false, code: "okuma_hatasi", reason: msg, istemci: tanim.id }));
-    else console.error(`hata: ${msg}`);
+    else console.error(`error: ${msg}`);
     process.exitCode = 1;
     return;
   }
   // Zaten kanonikse yazmadan bildir (gereksiz churn yok).
   if (plan.zatenKurulu) {
-    if (json) console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "zaten kurulu", updateCheck: plan.updateCheck, yedek: null }));
-    else console.log(`zaten kurulu: ${tanim.ad} -> ${plan.yol}`);
+    if (json) console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "already installed", updateCheck: plan.updateCheck, yedek: null }));
+    else console.log(`already installed: ${tanim.ad} -> ${plan.yol}`);
     return;
   }
   // Kuru-çalıştırma: gösterir, yazmaz.
   if (sec.kuru) {
     if (json) {
-      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "kuru-çalıştırma (yazılmadı)", updateCheck: plan.updateCheck, icerik: plan.icerik, yedek: null }, null, 2));
+      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: "dry-run (nothing written)", updateCheck: plan.updateCheck, icerik: plan.icerik, yedek: null }, null, 2));
     } else {
-      console.log(`kuru-çalıştırma (yazılmadı): ${tanim.ad} -> ${plan.yol}`);
-      if (plan.yedekAlinacak) console.log(`yedek alınacaktı: ${plan.yol}.bak`);
-      console.log(`sürüm kontrolü: ${plan.updateCheck ? "açık (yalnız bildirim; izinsiz indirme yok)" : "kapalı (açmak için --update-check)"}`);
-      console.log("--- yazılacak içerik ---");
+      console.log(`dry-run (nothing written): ${tanim.ad} -> ${plan.yol}`);
+      if (plan.yedekAlinacak) console.log(`a backup would be made: ${plan.yol}.bak`);
+      console.log(`update check: ${plan.updateCheck ? "on (notice only; nothing is downloaded without permission)" : "off (enable with --update-check)"}`);
+      console.log("--- content to be written ---");
       console.log(plan.icerik.trimEnd());
     }
     return;
   }
   // Onay: --yes yoksa TTY'de sor, etkileşimsizde --yes iste (asla asılma).
   if (!sec.onay) {
-    if (process.stdin.isTTY && soruSor(`${tanim.ad} için ${plan.yol} yazılsın mı? (e/h) `)) {
+    if (process.stdin.isTTY && soruSor(`Write ${plan.yol} for ${tanim.ad}? (y/n) `)) {
       // onaylandı, devam et
     } else {
-      const msg = process.stdin.isTTY ? "onay verilmedi, yazılmadı" : "etkileşimsiz kip: yazmak için --yes ekleyin (önizleme için --dry-run)";
+      const msg = process.stdin.isTTY ? "not confirmed, nothing written" : "non-interactive: add --yes to write (--dry-run to preview)";
       if (json) console.log(JSON.stringify({ ok: false, code: "onay_yok", reason: msg, istemci: tanim.id, yol: plan.yol }));
       else {
-        console.error(`hata: ${msg}`);
-        console.log(`hedef: ${plan.yol}`);
+        console.error(`error: ${msg}`);
+        console.log(`target: ${plan.yol}`);
       }
       process.exitCode = 1;
       return;
@@ -639,16 +639,16 @@ export function runSetupCommand(args: string[], json: boolean): void {
   try {
     const sonuc = uygula(plan);
     if (json) {
-      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: plan.bozuk ? "yedeklendi + yazıldı" : "yazıldı", updateCheck: plan.updateCheck, yedek: sonuc.yedek }));
+      console.log(JSON.stringify({ ok: true, istemci: tanim.id, yol: plan.yol, durum: plan.bozuk ? "backed up + written" : "written", updateCheck: plan.updateCheck, yedek: sonuc.yedek }));
     } else {
-      if (sonuc.yedek) console.log(`yedek: ${sonuc.yedek}`);
-      console.log(`yazıldı: ${tanim.ad} -> ${plan.yol}`);
-      console.log(`sürüm kontrolü: ${plan.updateCheck ? "açık (yalnız bildirim; kullanıcı izni olmadan indirme yapılmaz)" : "kapalı (açmak için --update-check)"}`);
+      if (sonuc.yedek) console.log(`backup: ${sonuc.yedek}`);
+      console.log(`written: ${tanim.ad} -> ${plan.yol}`);
+      console.log(`update check: ${plan.updateCheck ? "on (notice only; nothing is downloaded without permission)" : "off (enable with --update-check)"}`);
     }
   } catch (hata) {
     const msg = hata instanceof Error ? hata.message : String(hata);
     if (json) console.log(JSON.stringify({ ok: false, code: "yazma_hatasi", reason: msg, istemci: tanim.id, yol: plan.yol }));
-    else console.error(`hata: ${msg}`);
+    else console.error(`error: ${msg}`);
     process.exitCode = 1;
   }
 }

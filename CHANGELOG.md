@@ -4,6 +4,10 @@ All notable changes are kept in this file. Format: Keep a Changelog + SemVer.
 
 ## [Unreleased]
 
+## [Unreleased]
+
+- `rea-plus-cli setup` now speaks English.
+
 ## [1.0.0] - 2026-12-31
 
 - **Breaking:** Node.js 26 or newer is required (was 20). `setup.ps1` and the new `setup.sh` install it when it is missing or too old; an older Node now gets a clear message instead of a crash.

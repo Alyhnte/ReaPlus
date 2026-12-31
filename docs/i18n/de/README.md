@@ -31,7 +31,7 @@ Richten Sie Ihren Agenten auf eine Binärdatei, eine Mobile-App, ein Firmware-Im
 
 ## Schnellstart
 
-<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent" width="100%">
+<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: run the setup, check the config, ask the agent" width="100%">
 
 Benötigt Node.js 26 oder neuer.
 

@@ -31,7 +31,7 @@ Point your agent at a binary, a mobile app, a firmware image or a running proces
 
 ## Quick start
 
-<img src="docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent" width="100%">
+<img src="docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: run the setup, check the config, ask the agent" width="100%">
 
 Needs Node.js 26 or newer.
 

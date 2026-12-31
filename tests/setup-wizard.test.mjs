@@ -149,7 +149,7 @@ describe("setup (c): bilinmeyen istemci -> liste + örnek, yazma yok", () => {
     const ev = yeniEv();
     const r = kos(ev, ["setup", "--client", "boyle-bir-istemci-yok", "--yes"]);
     assert.equal(r.kod, 1, "bilinmeyen istemci exit 1 olmalı");
-    assert.ok(r.out.includes("bilinmeyen istemci"), "hata metni açık olmalı");
+    assert.ok(r.out.includes("unknown client"), "hata metni açık olmalı");
     for (const id of ["cursor", "claude", "vscode", "codex", "windsurf"]) {
       assert.ok(r.out.includes(id), `destek listesi ${id} içermeli`);
     }
@@ -200,7 +200,7 @@ describe("setup (d): bozuk JSON -> .bak + yazma; yedek alınamazsa durma", () =>
     mkdirSync(`${yol}.bak`, { recursive: true }); // copyFile hedefi dizin -> yedek başarısız olur
     const r = kos(ev, ["setup", "--client", "cursor", "--yes"]);
     assert.equal(r.kod, 1, "yedeksiz yazma exit 1 olmalı");
-    assert.ok(r.out.toLowerCase().includes("yedek"), "yedek hatası açıkça raporlanmalı");
+    assert.ok(r.out.toLowerCase().includes("backup"), "yedek hatası açıkça raporlanmalı");
     assert.equal(readFileSync(yol, "utf8"), bozuk, "config değiştirilmeden durmalı");
   });
   it("yazılamayan dizinde (config yolu dizinse) açık hata verir", () => {

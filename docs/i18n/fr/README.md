@@ -31,7 +31,7 @@ Pointez votre agent sur un binaire, une application mobile, une image de firmwar
 
 ## Démarrage rapide
 
-<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: list clients, run setup, ask the agent" width="100%">
+<img src="../../../docs/assets/reaplus-setup.gif" alt="Installing ReaPlus on a desktop: run the setup, check the config, ask the agent" width="100%">
 
 Nécessite Node.js 26 ou plus récent.
 

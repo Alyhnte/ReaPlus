@@ -212,9 +212,9 @@ describe("MCP server integration: once-per-session update notice + server-info",
 
 describe("setup wizard: explicit opt-in prompt & --update-check / --no-update-check", () => {
   it("interactive prompt clearly states check-only & no auto-download without permission", () => {
-    assert.match(UPDATE_CHECK_PROMPT, /sürüm kontrolü/i);
-    assert.match(UPDATE_CHECK_PROMPT, /ASLA otomatik indirme/i);
-    assert.match(UPDATE_CHECK_PROMPT, /izni olmadan/i);
+    assert.match(UPDATE_CHECK_PROMPT, /version checks/i);
+    assert.match(UPDATE_CHECK_PROMPT, /EVER downloaded/i);
+    assert.match(UPDATE_CHECK_PROMPT, /without your permission/i);
   });
 
   it("--update-check writes REA_UPDATE_CHECK=1 in JSON and TOML, and --no-update-check disables it", () => {
